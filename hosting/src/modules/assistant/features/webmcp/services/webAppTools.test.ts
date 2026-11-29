@@ -1,0 +1,292 @@
+/**
+ * Adaptador web contra os emuladores (docker compose: Firestore 8080, Storage 9199), com as rules
+ * reais e tokens simulados por usuário. Pulado quando FIRESTORE_EMULATOR_HOST não está definido.
+ */
+import { AppToolError, type AppToolErrorCode, type ToolContext } from '@nossa-mudanca/app-tools';
+import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  connectFirestoreEmulator,
+  doc,
+  getDoc,
+  getFirestore,
+  setDoc,
+  terminate,
+  updateDoc,
+  type Firestore,
+} from 'firebase/firestore';
+import { connectStorageEmulator, getStorage } from 'firebase/storage';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createWebAppTools } from './webAppTools';
+import { createStorageMediaFiles, type WebMediaFiles } from './webMediaFiles';
+
+const env =
+  (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const firestoreHost = env.FIRESTORE_EMULATOR_HOST;
+const storageHost = env.FIREBASE_STORAGE_EMULATOR_HOST ?? '127.0.0.1:9199';
+
+const split = (value: string) => {
+  const [host = '127.0.0.1', port = '0'] = value.split(':');
+  return { host, port: Number(port) };
+};
+
+// PNG 1x1.
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+interface Client {
+  app: FirebaseApp;
+  db: Firestore;
+  files: WebMediaFiles;
+  port: ReturnType<typeof createWebAppTools>;
+}
+
+function client(uid: string): Client {
+  const app = initializeApp(
+    {
+      projectId: 'nossamudanca',
+      apiKey: 'test',
+      storageBucket: 'nossamudanca.firebasestorage.app',
+    },
+    `web-${uid}-${crypto.randomUUID()}`,
+  );
+  const db = getFirestore(app);
+  const fs = split(firestoreHost ?? '');
+  connectFirestoreEmulator(db, fs.host, fs.port, { mockUserToken: { user_id: uid } });
+  const storage = getStorage(app);
+  const st = split(storageHost);
+  connectStorageEmulator(storage, st.host, st.port, { mockUserToken: { user_id: uid } });
+  const files = createStorageMediaFiles(storage);
+  return { app, db, files, port: createWebAppTools({ db, files }) };
+}
+
+const rejectsWith = (promise: Promise<unknown>, code: AppToolErrorCode) =>
+  expect(promise).rejects.toSatisfy(
+    (error) => error instanceof AppToolError && error.code === code,
+  );
+
+describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
+  const alice: ToolContext = { uid: `web-alice-${crypto.randomUUID()}`, name: 'Alice' };
+  const bob: ToolContext = { uid: `web-bob-${crypto.randomUUID()}` };
+  let a: Client;
+  let b: Client;
+  let moveId = '';
+
+  beforeAll(async () => {
+    a = client(alice.uid);
+    b = client(bob.uid);
+    moveId = (await a.port.createMove(alice, { name: '  Casa   nova ' })).id;
+  });
+
+  afterAll(async () => {
+    for (const c of [a, b]) {
+      await terminate(c.db);
+      await deleteApp(c.app);
+    }
+  });
+
+  it('cria mudança com o usuário como membro e lista só as dele', async () => {
+    const move = (await a.port.listMoves(alice)).moves.find((item) => item.id === moveId);
+    expect(move).toMatchObject({ name: 'Casa nova', members: [alice.uid], createdBy: alice.uid });
+    expect(move?.memberProfiles[alice.uid]).toEqual({ name: 'Alice' });
+    expect((await b.port.listMoves(bob)).moves.map((item) => item.id)).not.toContain(moveId);
+  });
+
+  it('quem não é membro (ou mudança inexistente) recebe not_found', async () => {
+    const box = await a.port.createBox(alice, { moveId });
+    const target = { moveId, boxCode: box.code };
+    await rejectsWith(b.port.listBoxes(bob, { moveId }), 'not_found');
+    await rejectsWith(b.port.getBox(bob, target), 'not_found');
+    await rejectsWith(b.port.createBox(bob, { moveId }), 'not_found');
+    await rejectsWith(b.port.addItem(bob, { ...target, name: 'x', quantity: 1 }), 'not_found');
+    await rejectsWith(b.port.updateMove(bob, { moveId, name: 'Invasão' }), 'not_found');
+    await rejectsWith(b.port.getMoveOverview(bob, { moveId }), 'not_found');
+    await rejectsWith(a.port.listBoxes(alice, { moveId: 'nao-existe' }), 'not_found');
+    expect((await a.port.getBox(alice, target)).name).toBe('');
+  });
+
+  it('gera CX-NNN em transação, pulando códigos já usados e sem colisão', async () => {
+    const other = (await a.port.createMove(alice, { name: 'Sequência' })).id;
+    expect((await a.port.createBox(alice, { moveId: other, name: 'Panelas' })).code).toBe('CX-001');
+    await setDoc(doc(a.db, 'moves', other, 'boxes', 'CX-002'), { code: 'CX-002', sequence: 2 });
+    expect((await a.port.createBox(alice, { moveId: other })).code).toBe('CX-003');
+    const codes = await Promise.all(
+      Array.from({ length: 4 }, () => a.port.createBox(alice, { moveId: other })),
+    );
+    expect(new Set(codes.map((box) => box.code)).size).toBe(4);
+    expect((await getDoc(doc(a.db, 'moves', other))).data()?.lastBoxSequence).toBe(7);
+  });
+
+  it('soma itens de mesmo nome e remove com exclusão lógica', async () => {
+    const { code } = await a.port.createBox(alice, { moveId });
+    const target = { moveId, boxCode: code };
+    const first = await a.port.addItem(alice, { ...target, name: 'Pratos', quantity: 2 });
+    const merged = await a.port.addItem(alice, { ...target, name: ' PRÁTOS ', quantity: 3 });
+    expect(merged).toMatchObject({ id: first.id, quantity: 5 });
+    const updated = await a.port.updateItem(alice, {
+      ...target,
+      itemId: first.id,
+      description: 'Fundos',
+    });
+    expect(updated).toMatchObject({ description: 'Fundos', updatedBy: alice.uid });
+    expect((await a.port.getBox(alice, target)).itemCount).toBe(1);
+    const removed = await a.port.removeItem(alice, { ...target, itemId: first.id });
+    expect(removed.removed).toBe(true);
+    const box = await a.port.getBox(alice, target);
+    expect(box.items).toEqual([]);
+    expect(box.itemCount).toBe(0);
+    const raw = await getDoc(doc(a.db, 'moves', moveId, 'boxes', code, 'items', first.id));
+    expect(raw.data()).toMatchObject({ deletedBy: alice.uid });
+    await rejectsWith(
+      a.port.updateItem(alice, { ...target, itemId: first.id, quantity: 1 }),
+      'not_found',
+    );
+  });
+
+  it('valida a caixa mãe: própria caixa, ciclo e mãe inexistente', async () => {
+    const outer = await a.port.createBox(alice, { moveId, name: 'Externa' });
+    const inner = await a.port.createBox(alice, { moveId, name: 'Interna' });
+    const edit = (boxCode: string, parentBoxCode: string | null) =>
+      a.port.updateBox(alice, { moveId, boxCode, parentBoxCode });
+    expect((await edit(inner.code, outer.code)).parentBoxCode).toBe(outer.code);
+    await rejectsWith(edit(outer.code, outer.code), 'invalid_argument');
+    await rejectsWith(edit(outer.code, inner.code), 'invalid_argument');
+    await rejectsWith(edit(outer.code, 'CX-999'), 'not_found');
+    const details = await a.port.getBox(alice, { moveId, boxCode: outer.code });
+    expect(details.childBoxes).toEqual([{ code: inner.code, name: 'Interna' }]);
+    expect((await edit(inner.code, null)).parentBoxCode).toBeNull();
+    await a.port.removeBox(alice, { moveId, boxCode: inner.code });
+    expect((await a.port.listBoxes(alice, { moveId })).boxes.map((box) => box.code)).not.toContain(
+      inner.code,
+    );
+  });
+
+  it('envia foto ao Storage, marca a revisão pendente e valida com proteção de corrida', async () => {
+    const { code } = await a.port.createBox(alice, { moveId, name: 'Fotos' });
+    const target = { moveId, boxCode: code };
+    const photo = await a.port.uploadPhoto(alice, {
+      ...target,
+      base64: PNG,
+      contentType: 'image/png',
+    });
+    const raw = await getDoc(doc(a.db, photo.path));
+    expect(raw.data()).toMatchObject({ sizeBytes: 70, uploadedBy: alice.uid, description: null });
+    const image = await a.port.getPhotoImage(alice, { path: photo.path });
+    expect(image).toMatchObject({ base64: PNG, mimeType: 'image/png' });
+    const listed = await a.port.listPhotos(alice, { ...target, onlyWithoutDescription: true });
+    expect(listed.photos.map((item) => item.path)).toEqual([photo.path]);
+    expect(listed.photos[0]?.url).toContain('alt=media');
+    const pending = await a.port.listPendingMedia(alice, { moveId });
+    expect(pending.pending.find((item) => item.path === photo.path)?.missing).toEqual([
+      'photo_description',
+      'photo_text',
+    ]);
+    const described = await a.port.setPhotoDescription(alice, {
+      path: photo.path,
+      description: 'Panelas',
+    });
+    expect(described).toMatchObject({ description: 'Panelas', describedBy: 'ai' });
+    const text = await a.port.setPhotoExtractedText(alice, { path: photo.path, text: '' });
+    expect(text).toMatchObject({ extractedText: '', extractedBy: 'ai' });
+
+    const review = await a.port.listBoxesNeedingReview(alice, { moveId });
+    const seen = review.boxes.find((box) => box.code === code)?.aiReview.contentChangedAt;
+    expect(seen).toBeTruthy();
+    const validated = await a.port.markBoxAiValidated(alice, {
+      ...target,
+      expectedContentChangedAt: seen,
+    });
+    expect(validated.aiReview).toMatchObject({ status: 'validated', validatedBy: 'ai' });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await a.port.removePhoto(alice, { path: photo.path });
+    await rejectsWith(
+      a.port.markBoxAiValidated(alice, { ...target, expectedContentChangedAt: seen }),
+      'conflict',
+    );
+    const box = await a.port.getBox(alice, target);
+    expect(box).toMatchObject({ photoCount: 0, photos: [], aiReview: { status: 'pending' } });
+    await rejectsWith(
+      a.port.uploadPhoto(alice, { ...target, base64: '!!!', contentType: 'image/png' }),
+      'invalid_argument',
+    );
+  });
+
+  it('lê, transcreve e remove áudios da caixa', async () => {
+    const { code } = await a.port.createBox(alice, { moveId });
+    const path = `moves/${moveId}/boxes/${code}/audios/a1`;
+    const storagePath = path + '.webm';
+    await a.files.upload(storagePath, new Uint8Array([1, 2, 3]), 'audio/webm');
+    await setDoc(doc(a.db, path), {
+      storagePath,
+      contentType: 'audio/webm',
+      durationMs: 1200,
+      sizeBytes: 3,
+      transcript: null,
+      uploadedBy: alice.uid,
+      createdAt: new Date().toISOString(),
+    });
+    await updateDoc(doc(a.db, 'moves', moveId, 'boxes', code), { audioCount: 1 });
+    const audio = await a.port.getAudio(alice, { path, includeContent: true });
+    expect(audio).toMatchObject({ base64: 'AQID', sizeBytes: 3, transcript: null });
+    const listed = await a.port.listAudios(alice, { moveId, onlyWithoutTranscript: true });
+    expect(listed.audios.map((item) => item.path)).toContain(path);
+    const transcribed = await a.port.setAudioTranscript(alice, {
+      path,
+      transcript: 'Copos e pratos',
+    });
+    expect(transcribed).toMatchObject({ transcript: 'Copos e pratos', transcribedBy: 'ai' });
+    await a.port.removeAudio(alice, { path });
+    const box = await a.port.getBox(alice, { moveId, boxCode: code });
+    expect(box).toMatchObject({ audioCount: 0, aiReview: { status: 'pending' } });
+    await rejectsWith(a.port.getAudio(alice, { path, includeContent: false }), 'not_found');
+  });
+
+  it('edita a planta (cômodos e móveis, com remoção lógica) e o caminhão', async () => {
+    const room = await a.port.addRoom(alice, {
+      moveId,
+      name: 'Sala',
+      kind: 'living',
+      x: 0,
+      y: 0,
+      width: 4,
+      depth: 3,
+    });
+    const sofa = await a.port.addFurniture(alice, {
+      moveId,
+      name: 'Sofá',
+      kind: 'furniture',
+      w: 2,
+      d: 0.9,
+      h: 0.8,
+      roomId: room.id,
+      rotation: 0,
+      goesInTruck: true,
+    });
+    expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id });
+    await a.port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });
+    await a.port.updateFurniture(alice, {
+      moveId,
+      furnitureId: sofa.id,
+      goesInTruck: false,
+      roomId: null,
+    });
+    let plan = await a.port.getApartmentPlan(alice, { moveId });
+    expect(plan.rooms[0]).toMatchObject({ name: 'Sala de estar' });
+    expect(plan.furniture[0]).toMatchObject({ goesInTruck: false });
+    expect(plan.furniture[0]).not.toHaveProperty('roomId');
+    await a.port.removeFurniture(alice, { moveId, furnitureId: sofa.id });
+    plan = await a.port.getApartmentPlan(alice, { moveId });
+    expect(plan.furniture).toEqual([]);
+    await rejectsWith(
+      a.port.updateFurniture(alice, { moveId, furnitureId: sofa.id, h: 1 }),
+      'not_found',
+    );
+
+    const truck = await a.port.updateTruckConfig(alice, { moveId, preset: 'large' });
+    expect(truck.config.preset).toBe('large');
+    expect((await a.port.getTruckPlan(alice, { moveId })).config.truck).toEqual(truck.config.truck);
+    const overview = await a.port.getMoveOverview(alice, { moveId });
+    expect(overview.apartment).toMatchObject({ exists: true, rooms: 1, furniture: 0 });
+    expect(overview.truck.preset).toBe('large');
+    expect(overview.totals.boxes).toBe(overview.boxes.length);
+  });
+});

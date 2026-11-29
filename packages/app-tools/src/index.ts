@@ -8,3 +8,5 @@ export * from './registry.js';
 export * from './text.js';
 export * from './truck.js';
 export * from './prompts.js';
+export * from './parity.js';
+export * from './documents.js';

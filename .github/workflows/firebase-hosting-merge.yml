@@ -5,6 +5,8 @@ on:
       - main
     paths:
       - 'hosting/**'
+      - 'packages/**'
+      - 'package.json'
       - 'firebase.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/firebase-hosting-merge.yml'
@@ -22,6 +24,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm check:tools-parity
       - run: pnpm --filter ./hosting lint
       - run: pnpm --filter ./hosting typecheck
       - run: pnpm --filter ./hosting test

@@ -1,5 +1,6 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 import type ApartmentTranslation from '@/modules/apartment/i18n/base';
+import type AssistantTranslation from '@/modules/assistant/i18n/base';
 import type BoxesTranslation from '@/modules/boxes/i18n/base';
 import type LabelsTranslation from '@/modules/labels/i18n/base';
 import type MovesTranslation from '@/modules/moves/i18n/base';
@@ -13,6 +14,7 @@ export default interface AppTranslation extends Translation {
   shell: ShellTranslation;
   boxes: BoxesTranslation;
   apartment: ApartmentTranslation;
+  assistant: AssistantTranslation;
   labels: LabelsTranslation;
   moves: MovesTranslation;
   truck: TruckTranslation;

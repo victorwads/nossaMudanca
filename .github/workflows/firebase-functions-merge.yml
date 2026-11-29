@@ -5,6 +5,8 @@ on:
       - main
     paths:
       - 'functions/**'
+      - 'packages/**'
+      - 'package.json'
       - 'firebase.json'
       - 'firestore.rules'
       - 'pnpm-lock.yaml'
@@ -25,6 +27,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm check:tools-parity
+      - run: pnpm --filter ./functions test
       - run: pnpm --filter ./functions build
       - uses: google-github-actions/auth@v2
         with:

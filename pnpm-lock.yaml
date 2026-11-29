@@ -205,6 +205,9 @@ importers:
 
   hosting:
     dependencies:
+      '@nossa-mudanca/app-tools':
+        specifier: workspace:*
+        version: link:../packages/app-tools
       '@nossa-mudanca/planner-core':
         specifier: workspace:*
         version: link:../packages/planner-core

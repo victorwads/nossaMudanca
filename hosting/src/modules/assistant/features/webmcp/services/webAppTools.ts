@@ -1,0 +1,670 @@
+import {
+  apartmentPlanView,
+  AppToolError,
+  boxUpdatePatch,
+  buildBoxesForReview,
+  buildMoveOverview,
+  byCreation,
+  bySequence,
+  collectPendingMedia,
+  contentChanged,
+  formatBoxCode,
+  isDeleted,
+  isMember,
+  itemUpdatePatch,
+  MAX_PHOTO_BYTES,
+  mergedItemPatch,
+  moveUpdatePatch,
+  newBox,
+  newItem,
+  newMoveDocument,
+  newPhotoDocument,
+  normalizeName,
+  parentBoxProblem,
+  parseAudioPath,
+  parsePhotoPath,
+  photoStoragePath,
+  planEdits,
+  readNumber,
+  readString,
+  sameName,
+  toAudio,
+  toBox,
+  toItem,
+  toMove,
+  toolErrors,
+  toPhoto,
+  toRawPlan,
+  truckConfigPatch,
+  truckView,
+  validatedReview,
+  validatePlan,
+  type AppToolsPort,
+  type Audio,
+  type DocData,
+  type Item,
+  type Photo,
+  type PlanEdit,
+  type ScannedBox,
+  type ToolContext,
+} from '@nossa-mudanca/app-tools';
+import {
+  collection,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Firestore,
+  type Transaction,
+} from 'firebase/firestore';
+import { base64ToBytes, bytesToBase64 } from '../models/base64';
+import type { WebMediaFiles } from './webMediaFiles';
+
+export interface WebAppToolsDeps {
+  db: Firestore;
+  files: WebMediaFiles;
+  now?: () => string;
+  newId?: () => string;
+}
+
+/** URL de download do Storage não expira (vale até o token do arquivo ser revogado). */
+export const DOWNLOAD_URL_EXPIRES_AT = '9999-12-31T23:59:59.999Z';
+
+const alive = (snapshot: DocumentSnapshot) => snapshot.exists() && !isDeleted(snapshot.data());
+const photoOf = (snapshot: DocumentSnapshot): Photo =>
+  toPhoto(snapshot.ref.path, snapshot.id, snapshot.data());
+const audioOf = (snapshot: DocumentSnapshot): Audio =>
+  toAudio(snapshot.ref.path, snapshot.id, snapshot.data());
+
+/** As rules negam leitura de quem não é membro (ou de mudança inexistente): vira not_found. */
+const isPermissionDenied = (error: unknown) =>
+  (error as { code?: unknown } | null)?.code === 'permission-denied';
+
+function denyAsNotFound<T extends object>(port: T): T {
+  const wrapped: Record<string, unknown> = {};
+  for (const [name, method] of Object.entries(port) as [string, unknown][]) {
+    if (typeof method !== 'function') continue;
+    wrapped[name] = async (...args: unknown[]): Promise<unknown> => {
+      try {
+        return await (method as (...params: unknown[]) => Promise<unknown>)(...args);
+      } catch (error) {
+        if (!(error instanceof AppToolError) && isPermissionDenied(error))
+          throw toolErrors.moveNotFound();
+        throw error;
+      }
+    };
+  }
+  return wrapped as T;
+}
+
+/**
+ * Porta das ferramentas com o Firestore Web SDK, agindo como o usuário logado (as rules valem).
+ * Mesmo comportamento do backend (functions/src/data/firestore-app-tools.ts): as regras puras
+ * ficam em @nossa-mudanca/app-tools (documents.ts) e aqui só há leitura e gravação.
+ */
+export function createWebAppTools({
+  db,
+  files,
+  now = () => new Date().toISOString(),
+  newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12),
+}: WebAppToolsDeps) {
+  const moveRef = (moveId: string) => doc(db, 'moves', moveId);
+  const boxesOf = (moveId: string) => collection(moveRef(moveId), 'boxes');
+  const boxRef = (moveId: string, boxCode: string) => doc(boxesOf(moveId), boxCode);
+  const apartmentRef = (moveId: string) => doc(moveRef(moveId), 'plans', 'apartment');
+  const truckRef = (moveId: string) => doc(moveRef(moveId), 'plans', 'truck');
+  const touch = (ctx: ToolContext) => ({ updatedAt: now(), updatedBy: ctx.uid });
+  const removal = (ctx: ToolContext) => {
+    const deletedAt = now();
+    return { deletedAt, deletedBy: ctx.uid, updatedAt: deletedAt, updatedBy: ctx.uid };
+  };
+
+  /** Mudança inexistente e sem acesso dão o mesmo erro (não revela IDs). */
+  async function requireMember(ctx: ToolContext, moveId: string) {
+    const snapshot = await getDoc(moveRef(moveId));
+    if (!snapshot.exists() || !isMember(snapshot.data(), ctx.uid)) throw toolErrors.moveNotFound();
+    return snapshot;
+  }
+
+  async function requireMemberIn(transaction: Transaction, ctx: ToolContext, moveId: string) {
+    const snapshot = await transaction.get(moveRef(moveId));
+    if (!snapshot.exists() || !isMember(snapshot.data(), ctx.uid)) throw toolErrors.moveNotFound();
+    return snapshot;
+  }
+
+  /** Formato antigo: itens em array no documento da caixa vão para a subcoleção. */
+  async function migrateLegacyItems(ctx: ToolContext, ref: DocumentReference, data: DocData) {
+    if (!Array.isArray(data.items)) return;
+    const batch = writeBatch(db);
+    for (const raw of data.items as DocData[]) {
+      const id = readString(raw.id) || crypto.randomUUID();
+      batch.set(doc(ref, 'items', id), {
+        name: readString(raw.name),
+        quantity: readNumber(raw.quantity, 1),
+        photoCount: 0,
+        createdAt: readString(data.createdAt, now()),
+        updatedAt: readString(data.updatedAt, now()),
+        updatedBy: ctx.uid,
+      });
+    }
+    batch.update(ref, { items: deleteField(), itemCount: data.items.length });
+    await batch.commit();
+  }
+
+  async function requireBox(ctx: ToolContext, moveId: string, boxCode: string) {
+    await requireMember(ctx, moveId);
+    const ref = boxRef(moveId, boxCode);
+    const snapshot = await getDoc(ref);
+    if (!alive(snapshot)) throw toolErrors.boxNotFound(boxCode);
+    await migrateLegacyItems(ctx, ref, snapshot.data() ?? {});
+    return ref;
+  }
+
+  async function requireItem(
+    ctx: ToolContext,
+    input: { moveId: string; boxCode: string; itemId: string },
+  ) {
+    const box = await requireBox(ctx, input.moveId, input.boxCode);
+    const ref = doc(box, 'items', input.itemId);
+    const snapshot = await getDoc(ref);
+    if (!alive(snapshot)) throw toolErrors.itemNotFound();
+    return { box, ref, snapshot };
+  }
+
+  async function liveBoxes(moveId: string) {
+    return (await getDocs(boxesOf(moveId))).docs.filter((item) => !isDeleted(item.data()));
+  }
+
+  async function itemsOf(box: DocumentReference) {
+    return (await getDocs(collection(box, 'items'))).docs.filter((item) => !isDeleted(item.data()));
+  }
+
+  async function photosOf(owner: DocumentReference): Promise<Photo[]> {
+    const snapshot = await getDocs(collection(owner, 'photos'));
+    return snapshot.docs
+      .filter((item) => !isDeleted(item.data()))
+      .map(photoOf)
+      .sort(byCreation);
+  }
+
+  async function audiosOf(box: DocumentReference): Promise<Audio[]> {
+    const snapshot = await getDocs(collection(box, 'audios'));
+    return snapshot.docs
+      .filter((item) => !isDeleted(item.data()))
+      .map(audioOf)
+      .sort(byCreation);
+  }
+
+  /** URL de visualização/download; arquivo ausente no Storage não derruba a listagem. */
+  async function withUrl<T extends { storagePath: string }>(media: T) {
+    const url = await files.url(media.storagePath).catch(() => '');
+    return { ...media, url, urlExpiresAt: DOWNLOAD_URL_EXPIRES_AT };
+  }
+
+  async function requirePhoto(ctx: ToolContext, path: string) {
+    const location = parsePhotoPath(path);
+    if (!location) throw toolErrors.invalidPhotoPath();
+    const box = location.itemId
+      ? (await requireItem(ctx, { ...location, itemId: location.itemId })).box
+      : await requireBox(ctx, location.moveId, location.boxCode);
+    const ref = doc(db, path);
+    const snapshot = await getDoc(ref);
+    if (!alive(snapshot)) throw toolErrors.photoNotFound();
+    const owner = ref.parent.parent ?? box;
+    return { ref, snapshot, box, owner };
+  }
+
+  async function requireAudio(ctx: ToolContext, path: string) {
+    const location = parseAudioPath(path);
+    if (!location) throw toolErrors.invalidAudioPath();
+    const box = await requireBox(ctx, location.moveId, location.boxCode);
+    const ref = doc(db, path);
+    const snapshot = await getDoc(ref);
+    if (!alive(snapshot)) throw toolErrors.audioNotFound();
+    return { ref, snapshot, box };
+  }
+
+  /** Tudo o que está vivo na mudança: caixas, itens, fotos (caixa e item) e áudios. */
+  async function scanMove(moveId: string): Promise<ScannedBox[]> {
+    const scanned = await Promise.all(
+      (await liveBoxes(moveId)).map(async (box) => {
+        const [items, photos, audios] = await Promise.all([
+          itemsOf(box.ref),
+          photosOf(box.ref),
+          audiosOf(box.ref),
+        ]);
+        const withPhotos = await Promise.all(
+          items.map(async (item) => ({
+            item: toItem(item.id, item.data()),
+            photos: await photosOf(item.ref),
+          })),
+        );
+        return {
+          box: toBox(box.data()),
+          items: withPhotos.sort((a, b) => byCreation(a.item, b.item)),
+          photos,
+          audios,
+        };
+      }),
+    );
+    return scanned.sort((a, b) => bySequence(a.box, b.box));
+  }
+
+  /** Lê, altera e regrava a planta numa transação, validando como o app valida. */
+  function editPlan<T>(ctx: ToolContext, moveId: string, edit: PlanEdit<T>): Promise<T> {
+    const ref = apartmentRef(moveId);
+    return runTransaction(db, async (transaction) => {
+      await requireMemberIn(transaction, ctx, moveId);
+      const snapshot = await transaction.get(ref);
+      const { plan, result } = edit(toRawPlan(snapshot.data()));
+      validatePlan(plan);
+      transaction.set(ref, { ...plan, ...touch(ctx) });
+      return result;
+    });
+  }
+
+  /** Mãe atual de cada caixa na cadeia acima de `parentCode` (inclusive removidas), lida na transação. */
+  async function ancestry(
+    transaction: Transaction,
+    moveId: string,
+    code: string,
+    parentCode: string,
+  ) {
+    const parents = new Map<string, string | null>();
+    const parent = await transaction.get(boxRef(moveId, parentCode));
+    if (!parent.exists() || isDeleted(parent.data()))
+      throw toolErrors.parentBoxNotFound(parentCode);
+    let next = toBox(parent.data()).parentBoxCode;
+    parents.set(parentCode, next);
+    while (next && next !== code && !parents.has(next)) {
+      const snapshot = await transaction.get(boxRef(moveId, next));
+      const parentOfNext = snapshot.exists() ? toBox(snapshot.data()).parentBoxCode : null;
+      parents.set(next, parentOfNext);
+      next = parentOfNext;
+    }
+    return parents;
+  }
+
+  const port = {
+    // ---- Mudanças (nunca excluídas) ----
+    async listMoves(ctx) {
+      const moves = collection(db, 'moves');
+      const snapshot = await getDocs(query(moves, where('members', 'array-contains', ctx.uid)));
+      return { moves: snapshot.docs.map((item) => toMove(item.id, item.data())) };
+    },
+
+    async createMove(ctx, input) {
+      const ref = doc(collection(db, 'moves'));
+      await setDoc(ref, { ...newMoveDocument(ctx, input), createdAt: serverTimestamp() });
+      return toMove(ref.id, (await getDoc(ref)).data());
+    },
+
+    async updateMove(ctx, input) {
+      const snapshot = await requireMember(ctx, input.moveId);
+      await updateDoc(snapshot.ref, moveUpdatePatch(snapshot.data(), input, touch(ctx)));
+      return toMove(snapshot.id, (await getDoc(snapshot.ref)).data());
+    },
+
+    // ---- Caixas ----
+    async listBoxes(ctx, input) {
+      await requireMember(ctx, input.moveId);
+      const boxes = (await liveBoxes(input.moveId)).map((item) => toBox(item.data()));
+      return { boxes: boxes.sort(bySequence) };
+    },
+
+    async getBox(ctx, input) {
+      const ref = await requireBox(ctx, input.moveId, input.boxCode);
+      const children = query(boxesOf(input.moveId), where('parentBoxCode', '==', input.boxCode));
+      const [box, items, photos, childDocs] = await Promise.all([
+        getDoc(ref),
+        itemsOf(ref),
+        photosOf(ref),
+        getDocs(children),
+      ]);
+      const detailed = await Promise.all(
+        items.map(async (item) => ({
+          ...toItem(item.id, item.data()),
+          photos: await photosOf(item.ref),
+        })),
+      );
+      const childBoxes = childDocs.docs
+        .filter((item) => !isDeleted(item.data()))
+        .map((item) => toBox(item.data()))
+        .sort(bySequence)
+        .map(({ code, name }) => ({ code, name }));
+      return { ...toBox(box.data()), items: detailed.sort(byCreation), photos, childBoxes };
+    },
+
+    createBox(ctx, input) {
+      return runTransaction(db, async (transaction) => {
+        const snapshot = await requireMemberIn(transaction, ctx, input.moveId);
+        let sequence = readNumber(snapshot.data().lastBoxSequence) + 1;
+        // Contador defasado (dados antigos) ou caixas removidas: pula códigos já usados.
+        while ((await transaction.get(boxRef(input.moveId, formatBoxCode(sequence)))).exists())
+          sequence += 1;
+        const code = formatBoxCode(sequence);
+        const { box, document } = newBox(sequence, code, input, now(), ctx.uid);
+        transaction.update(moveRef(input.moveId), { lastBoxSequence: sequence });
+        transaction.set(boxRef(input.moveId, code), document);
+        return box;
+      });
+    },
+
+    async updateBox(ctx, input) {
+      const ref = await requireBox(ctx, input.moveId, input.boxCode);
+      const patch = boxUpdatePatch(input, touch(ctx));
+      const parentBoxCode = input.parentBoxCode;
+      if (parentBoxCode === undefined) {
+        await updateDoc(ref, patch);
+        return toBox((await getDoc(ref)).data());
+      }
+      return runTransaction(db, async (transaction) => {
+        const current = await transaction.get(ref);
+        if (parentBoxCode !== null) {
+          const parents = await ancestry(transaction, input.moveId, input.boxCode, parentBoxCode);
+          const problem = parentBoxProblem(input.boxCode, parentBoxCode, (code) =>
+            parents.get(code),
+          );
+          if (problem === 'self') throw toolErrors.boxInsideItself();
+          if (problem === 'cycle') throw toolErrors.boxCycle(parentBoxCode, input.boxCode);
+        }
+        transaction.update(ref, { ...patch, parentBoxCode });
+        return toBox({ ...current.data(), ...patch, parentBoxCode });
+      });
+    },
+
+    async removeBox(ctx, input) {
+      const ref = await requireBox(ctx, input.moveId, input.boxCode);
+      const fields = removal(ctx);
+      await updateDoc(ref, fields);
+      return { removed: true as const, deletedAt: fields.deletedAt, boxCode: input.boxCode };
+    },
+
+    // ---- Itens ----
+    async addItem(ctx, input) {
+      const box = await requireBox(ctx, input.moveId, input.boxCode);
+      const name = normalizeName(input.name);
+      // O SDK web não lê consultas em transação: acha o homônimo antes e relê o documento nela.
+      const existing = (await itemsOf(box)).find((item) =>
+        sameName(readString(item.data().name), name),
+      );
+      return runTransaction(db, async (transaction): Promise<Item> => {
+        const fields = touch(ctx);
+        if (existing) {
+          const snapshot = await transaction.get(existing.ref);
+          if (alive(snapshot)) {
+            const current = toItem(snapshot.id, snapshot.data());
+            const patch = mergedItemPatch(current, input, fields);
+            transaction.update(existing.ref, patch);
+            transaction.update(box, fields);
+            return { ...current, ...patch };
+          }
+        }
+        const ref = doc(collection(box, 'items'));
+        const { item, document } = newItem(ref.id, input, fields);
+        transaction.set(ref, document);
+        transaction.update(box, { ...fields, itemCount: increment(1) });
+        return item;
+      });
+    },
+
+    async updateItem(ctx, input) {
+      const { box, ref } = await requireItem(ctx, input);
+      const fields = touch(ctx);
+      const batch = writeBatch(db);
+      batch.update(ref, itemUpdatePatch(input, fields));
+      batch.update(box, fields);
+      await batch.commit();
+      return toItem(ref.id, (await getDoc(ref)).data());
+    },
+
+    async removeItem(ctx, input) {
+      const { box, ref } = await requireItem(ctx, input);
+      const fields = removal(ctx);
+      const batch = writeBatch(db);
+      batch.update(ref, fields);
+      batch.update(box, { itemCount: increment(-1), ...touch(ctx) });
+      await batch.commit();
+      return { removed: true as const, deletedAt: fields.deletedAt, itemId: input.itemId };
+    },
+
+    // ---- Fotos ----
+    async listPhotos(ctx, input) {
+      await requireMember(ctx, input.moveId);
+      const owners: DocumentReference[] = [];
+      if (input.boxCode && input.itemId) {
+        const { boxCode, itemId } = input;
+        owners.push((await requireItem(ctx, { moveId: input.moveId, boxCode, itemId })).ref);
+      } else {
+        const boxes = input.boxCode
+          ? [await requireBox(ctx, input.moveId, input.boxCode)]
+          : (await liveBoxes(input.moveId)).map((item) => item.ref);
+        for (const box of boxes) owners.push(box, ...(await itemsOf(box)).map((item) => item.ref));
+      }
+      const all = (await Promise.all(owners.map(photosOf))).flat();
+      const photos = input.onlyWithoutDescription ? all.filter((photo) => !photo.description) : all;
+      return { photos: await Promise.all(photos.map(withUrl)) };
+    },
+
+    async getPhotoImage(ctx, input) {
+      const { snapshot } = await requirePhoto(ctx, input.path);
+      const photo = photoOf(snapshot);
+      const data = await files.read(photo.storagePath);
+      return { photo, base64: bytesToBase64(data), mimeType: photo.contentType };
+    },
+
+    async setPhotoDescription(ctx, input) {
+      const { ref } = await requirePhoto(ctx, input.path);
+      await updateDoc(ref, {
+        description: input.description,
+        describedBy: 'ai',
+        describedAt: now(),
+      });
+      return photoOf(await getDoc(ref));
+    },
+
+    async setPhotoExtractedText(ctx, input) {
+      const { ref } = await requirePhoto(ctx, input.path);
+      await updateDoc(ref, { extractedText: input.text, extractedBy: 'ai', extractedAt: now() });
+      return photoOf(await getDoc(ref));
+    },
+
+    async uploadPhoto(ctx, input) {
+      const box = await requireBox(ctx, input.moveId, input.boxCode);
+      const owner = input.itemId
+        ? (await requireItem(ctx, { ...input, itemId: input.itemId })).ref
+        : box;
+      const data = base64ToBytes(input.base64);
+      if (!data?.length) throw toolErrors.emptyImage();
+      if (data.length > MAX_PHOTO_BYTES) throw toolErrors.imageTooLarge();
+      const ref = doc(collection(owner, 'photos'));
+      const storagePath = photoStoragePath(
+        {
+          moveId: input.moveId,
+          boxCode: input.boxCode,
+          ...(input.itemId ? { itemId: input.itemId } : {}),
+          photoId: ref.id,
+        },
+        input.contentType,
+      );
+      await files.upload(storagePath, data, input.contentType);
+      const at = now();
+      try {
+        const batch = writeBatch(db);
+        batch.set(ref, newPhotoDocument(input, storagePath, data.length, ctx.uid, at));
+        batch.update(owner, { photoCount: increment(1), updatedAt: at, updatedBy: ctx.uid });
+        batch.update(box, { updatedAt: at, updatedBy: ctx.uid, ...contentChanged(at) });
+        await batch.commit();
+      } catch (error) {
+        await files.remove(storagePath).catch(() => undefined);
+        throw error;
+      }
+      return photoOf(await getDoc(ref));
+    },
+
+    async removePhoto(ctx, input) {
+      const { ref, box, owner } = await requirePhoto(ctx, input.path);
+      const fields = removal(ctx);
+      const batch = writeBatch(db);
+      batch.update(ref, { deletedAt: fields.deletedAt, deletedBy: fields.deletedBy });
+      batch.update(owner, { photoCount: increment(-1), ...touch(ctx) });
+      batch.update(box, { ...touch(ctx), ...contentChanged(fields.deletedAt) });
+      await batch.commit();
+      return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
+    },
+
+    // ---- Áudios da caixa ----
+    async listAudios(ctx, input) {
+      await requireMember(ctx, input.moveId);
+      const boxes = input.boxCode
+        ? [await requireBox(ctx, input.moveId, input.boxCode)]
+        : (await liveBoxes(input.moveId)).map((item) => item.ref);
+      const all = (await Promise.all(boxes.map(audiosOf))).flat();
+      const audios = input.onlyWithoutTranscript ? all.filter((audio) => !audio.transcript) : all;
+      return { audios: await Promise.all(audios.map(withUrl)) };
+    },
+
+    async getAudio(ctx, input) {
+      const { snapshot } = await requireAudio(ctx, input.path);
+      const audio = await withUrl(audioOf(snapshot));
+      if (!input.includeContent) return audio;
+      return { ...audio, base64: bytesToBase64(await files.read(audio.storagePath)) };
+    },
+
+    async setAudioTranscript(ctx, input) {
+      const { ref } = await requireAudio(ctx, input.path);
+      await updateDoc(ref, {
+        transcript: input.transcript,
+        transcribedBy: 'ai',
+        transcribedAt: now(),
+      });
+      return audioOf(await getDoc(ref));
+    },
+
+    async removeAudio(ctx, input) {
+      const { ref, box } = await requireAudio(ctx, input.path);
+      const fields = removal(ctx);
+      const batch = writeBatch(db);
+      batch.update(ref, { deletedAt: fields.deletedAt, deletedBy: fields.deletedBy });
+      batch.update(box, {
+        audioCount: increment(-1),
+        ...touch(ctx),
+        ...contentChanged(fields.deletedAt),
+      });
+      await batch.commit();
+      return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
+    },
+
+    // ---- Visão geral e pendências de IA ----
+    async listPendingMedia(ctx, input) {
+      await requireMember(ctx, input.moveId);
+      const found = collectPendingMedia(await scanMove(input.moveId), input.kinds);
+      const pending = await Promise.all(
+        found.map(async ({ entry, media }) => {
+          const { url, urlExpiresAt } = await withUrl(media);
+          return { ...entry, url, urlExpiresAt };
+        }),
+      );
+      return { pending };
+    },
+
+    async getMoveOverview(ctx, input) {
+      const snapshot = await requireMember(ctx, input.moveId);
+      const [scan, apartment, truck] = await Promise.all([
+        scanMove(input.moveId),
+        getDoc(apartmentRef(input.moveId)),
+        getDoc(truckRef(input.moveId)),
+      ]);
+      return buildMoveOverview(
+        toMove(snapshot.id, snapshot.data()),
+        scan,
+        { exists: apartment.exists(), data: apartment.data() },
+        truck.data(),
+      );
+    },
+
+    async listBoxesNeedingReview(ctx, input) {
+      await requireMember(ctx, input.moveId);
+      return { boxes: buildBoxesForReview(await scanMove(input.moveId)) };
+    },
+
+    markBoxAiValidated(ctx, input) {
+      const ref = boxRef(input.moveId, input.boxCode);
+      return runTransaction(db, async (transaction) => {
+        await requireMemberIn(transaction, ctx, input.moveId);
+        const snapshot = await transaction.get(ref);
+        if (!alive(snapshot)) throw toolErrors.boxNotFound(input.boxCode);
+        // Mídia nova depois da leitura da IA: recusa para não validar o que ela não viu.
+        const aiReview = validatedReview(
+          snapshot.data()?.aiReview,
+          input.expectedContentChangedAt,
+          now(),
+        );
+        transaction.update(ref, { aiReview });
+        return { boxCode: input.boxCode, aiReview };
+      });
+    },
+
+    // ---- Planta do apartamento (moves/{id}/plans/apartment) ----
+    async getApartmentPlan(ctx, input) {
+      await requireMember(ctx, input.moveId);
+      const snapshot = await getDoc(apartmentRef(input.moveId));
+      return apartmentPlanView(snapshot.exists(), snapshot.data());
+    },
+
+    addRoom(ctx, input) {
+      return editPlan(ctx, input.moveId, planEdits.addRoom(input, 'room-' + newId()));
+    },
+
+    updateRoom(ctx, input) {
+      return editPlan(ctx, input.moveId, planEdits.updateRoom(input));
+    },
+
+    addFurniture(ctx, input) {
+      return editPlan(ctx, input.moveId, planEdits.addFurniture(input, 'f-' + newId()));
+    },
+
+    updateFurniture(ctx, input) {
+      return editPlan(ctx, input.moveId, planEdits.updateFurniture(input));
+    },
+
+    removeFurniture(ctx, input) {
+      const { deletedAt, deletedBy } = removal(ctx);
+      return editPlan(
+        ctx,
+        input.moveId,
+        planEdits.removeFurniture(input, { deletedAt, deletedBy }),
+      );
+    },
+
+    // ---- Caminhão (moves/{id}/plans/truck) ----
+    async getTruckPlan(ctx, input) {
+      await requireMember(ctx, input.moveId);
+      return truckView((await getDoc(truckRef(input.moveId))).data());
+    },
+
+    updateTruckConfig(ctx, input) {
+      const ref = truckRef(input.moveId);
+      return runTransaction(db, async (transaction) => {
+        await requireMemberIn(transaction, ctx, input.moveId);
+        const data = (await transaction.get(ref)).data();
+        const patch = truckConfigPatch(data, input, touch(ctx));
+        // O resultado salvo (placements) é mantido; o app o marca como desatualizado pela assinatura.
+        transaction.set(ref, patch, { merge: true });
+        return truckView({ ...data, ...patch });
+      });
+    },
+  } satisfies AppToolsPort;
+
+  return denyAsNotFound(port);
+}

@@ -7,6 +7,7 @@
     "build": "pnpm --filter ./hosting build",
     "lint": "pnpm --filter ./hosting lint",
     "typecheck": "pnpm --filter ./hosting typecheck",
-    "test": "pnpm --filter ./hosting test"
+    "test": "pnpm --filter ./hosting test",
+    "check:tools-parity": "pnpm --filter @nossa-mudanca/app-tools exec vitest run src/parity.test.ts && pnpm --filter functions typecheck && pnpm --filter functions exec vitest run src/data/tools-parity.test.ts && pnpm --filter ./hosting typecheck && pnpm --filter ./hosting exec vitest run src/modules/assistant/features/webmcp/services/toolsParity.test.ts"
   }
 }

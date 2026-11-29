@@ -24,7 +24,7 @@ const PHOTO_PATH = new RegExp(
 export function parsePhotoPath(path: string): PhotoLocation | null {
   const match = PHOTO_PATH.exec(path);
   if (!match) return null;
-  const [, moveId, boxCode, itemId, photoId] = match;
+  const [, moveId = '', boxCode = '', itemId, photoId = ''] = match;
   return itemId ? { moveId, boxCode, itemId, photoId } : { moveId, boxCode, photoId };
 }
 
@@ -40,7 +40,7 @@ const AUDIO_PATH = new RegExp(`^moves/(${SEGMENT})/boxes/(CX-\\d{3,})/audios/(${
 export function parseAudioPath(path: string): AudioLocation | null {
   const match = AUDIO_PATH.exec(path);
   if (!match) return null;
-  const [, moveId, boxCode, audioId] = match;
+  const [, moveId = '', boxCode = '', audioId = ''] = match;
   return { moveId, boxCode, audioId };
 }
 
