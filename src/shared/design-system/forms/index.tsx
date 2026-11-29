@@ -1,8 +1,8 @@
-import { useId, type FormEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type SubmitEvent } from 'react';
 import { Button } from '../buttons';
 
 export function Form({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) {
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit();
   }
@@ -24,20 +24,39 @@ export interface TextFieldProps {
   error?: string | null;
   autoFocus?: boolean;
   compact?: boolean;
-  inputRef?: Ref<HTMLInputElement>;
+  /** Quando muda, o campo recebe foco de novo (ex.: após adicionar um item). */
+  focusToken?: number;
 }
 
 export function TextField(props: TextFieldProps) {
   const id = useId();
-  const { label, value, onChange, onBlur, placeholder, type = 'text', inputMode, error, autoFocus } = props;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const {
+    label,
+    value,
+    onChange,
+    onBlur,
+    placeholder,
+    type = 'text',
+    inputMode,
+    error,
+    autoFocus,
+    compact,
+    focusToken,
+  } = props;
+
+  useEffect(() => {
+    if (focusToken) inputRef.current?.focus();
+  }, [focusToken]);
+
   return (
-    <div className={props.compact ? 'ds-field ds-field--compact' : 'ds-field'}>
+    <div className={compact ? 'ds-field ds-field--compact' : 'ds-field'}>
       <label className="ds-field__label" htmlFor={id}>
         {label}
       </label>
       <input
         id={id}
-        ref={props.inputRef}
+        ref={inputRef}
         className="ds-input"
         type={type}
         inputMode={inputMode}
@@ -64,13 +83,23 @@ export interface QuantityStepperProps {
 export function QuantityStepper(props: QuantityStepperProps) {
   return (
     <div className="ds-stepper">
-      <Button variant="ghost" size="icon" onClick={props.onDecrease} accessibleLabel={props.decreaseLabel}>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={props.onDecrease}
+        accessibleLabel={props.decreaseLabel}
+      >
         −
       </Button>
       <span className="ds-stepper__value" aria-live="polite">
         {props.value}
       </span>
-      <Button variant="ghost" size="icon" onClick={props.onIncrease} accessibleLabel={props.increaseLabel}>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={props.onIncrease}
+        accessibleLabel={props.increaseLabel}
+      >
         +
       </Button>
     </div>

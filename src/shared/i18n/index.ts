@@ -13,7 +13,10 @@ export const Langs = {
   },
 } satisfies AvailableLangs<AppLanguage, AppTranslation>;
 
-export const { TranslationProvider, useTranslation } = createTranslationRuntime<AppLanguage, AppTranslation>({
+export const { TranslationProvider, useTranslation } = createTranslationRuntime<
+  AppLanguage,
+  AppTranslation
+>({
   availableLangs: Langs,
   defaultLang: 'pt',
 });

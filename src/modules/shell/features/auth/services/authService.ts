@@ -13,7 +13,10 @@ export const authService = {
     return onAuthStateChanged(firebase.auth, (user) =>
       listener(
         user
-          ? { status: 'signedIn', user: { uid: user.uid, displayName: user.displayName, email: user.email } }
+          ? {
+              status: 'signedIn',
+              user: { uid: user.uid, displayName: user.displayName, email: user.email },
+            }
           : { status: 'signedOut' },
       ),
     );

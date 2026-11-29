@@ -23,7 +23,9 @@ export function getFirebase(): FirebaseServices | null {
     const auth = getAuth(app);
     const db = getFirestore(app);
     if (useFirebaseEmulators) {
-      connectAuthEmulator(auth, `http://${EMULATOR_HOST}:${AUTH_EMULATOR_PORT}`, { disableWarnings: true });
+      connectAuthEmulator(auth, `http://${EMULATOR_HOST}:${AUTH_EMULATOR_PORT}`, {
+        disableWarnings: true,
+      });
       connectFirestoreEmulator(db, EMULATOR_HOST, FIRESTORE_EMULATOR_PORT);
     }
     services = { app, auth, db };

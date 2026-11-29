@@ -10,7 +10,15 @@ export interface NavItem {
   end?: boolean;
 }
 
-export function TopBar({ brand, homeTo, trailing }: { brand: string; homeTo: string; trailing?: ReactNode }) {
+export function TopBar({
+  brand,
+  homeTo,
+  trailing,
+}: {
+  brand: string;
+  homeTo: string;
+  trailing?: ReactNode;
+}) {
   return (
     <header className="ds-topbar">
       <Link className="ds-topbar__brand" to={homeTo}>
@@ -45,7 +53,13 @@ export interface PhaseTileItem {
   available: boolean;
 }
 
-export function PhaseTiles({ items, unavailableLabel }: { items: readonly PhaseTileItem[]; unavailableLabel: string }) {
+export function PhaseTiles({
+  items,
+  unavailableLabel,
+}: {
+  items: readonly PhaseTileItem[];
+  unavailableLabel: string;
+}) {
   return (
     <div className="ds-tiles">
       {items.map((item) => (
@@ -63,7 +77,9 @@ export function PhaseTiles({ items, unavailableLabel }: { items: readonly PhaseT
             <span className="ds-tile__title">{item.title}</span>
             <span className="ds-tile__description">{item.description}</span>
           </span>
-          {!item.available && <span className="ds-badge ds-badge--neutral">{unavailableLabel}</span>}
+          {!item.available && (
+            <span className="ds-badge ds-badge--neutral">{unavailableLabel}</span>
+          )}
         </Link>
       ))}
     </div>

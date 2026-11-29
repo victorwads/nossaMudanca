@@ -41,6 +41,16 @@ export function Banner({ tone = 'info', children }: { tone?: BannerTone; childre
   );
 }
 
-export function Badge({ tone = 'primary', children }: { tone?: 'primary' | 'neutral'; children: ReactNode }) {
-  return <span className={tone === 'primary' ? 'ds-badge' : 'ds-badge ds-badge--neutral'}>{children}</span>;
+export function Badge({
+  tone = 'primary',
+  children,
+}: {
+  tone?: 'primary' | 'neutral';
+  children: ReactNode;
+}) {
+  return (
+    <span className={tone === 'primary' ? 'ds-badge' : 'ds-badge ds-badge--neutral'}>
+      {children}
+    </span>
+  );
 }

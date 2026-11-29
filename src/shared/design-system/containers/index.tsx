@@ -53,7 +53,15 @@ export function Card({ children }: { children: ReactNode }) {
   return <div className="ds-card">{children}</div>;
 }
 
-export function Section({ title, actions, children }: { title: ReactNode; actions?: ReactNode; children: ReactNode }) {
+export function Section({
+  title,
+  actions,
+  children,
+}: {
+  title: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="ds-section">
       <div className="ds-row ds-row--between ds-gap-2">

@@ -14,7 +14,12 @@ interface CommonProps {
 }
 
 function classes({ variant = 'primary', size = 'medium', block = false }: CommonProps): string {
-  return ['ds-button', `ds-button--${variant}`, size !== 'medium' ? `ds-button--${size}` : '', block ? 'ds-button--block' : '']
+  return [
+    'ds-button',
+    `ds-button--${variant}`,
+    size !== 'medium' ? `ds-button--${size}` : '',
+    block ? 'ds-button--block' : '',
+  ]
     .filter(Boolean)
     .join(' ');
 }

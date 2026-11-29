@@ -14,8 +14,12 @@ const pt: PackingTranslation = {
     emptyTitle: 'Nenhuma caixa ainda',
     emptyDescription: 'Crie a primeira caixa com um toque. O código é gerado automaticamente.',
     noResults: 'Nenhuma caixa encontrada para esta busca.',
-    itemsSummary: (units, kinds) => (units === 0 ? 'Vazia' : `${plural(units, 'unidade', 'unidades')} · ${plural(kinds, 'item', 'itens')}`),
+    itemsSummary: (units, kinds) =>
+      units === 0
+        ? 'Vazia'
+        : `${plural(units, 'unidade', 'unidades')} · ${plural(kinds, 'item', 'itens')}`,
     noCategory: 'Sem categoria',
+    rowSubtitle: (category, summary) => `${category} · ${summary}`,
     labelsTitle: 'Etiquetas',
     loadError: 'Não foi possível carregar as caixas.',
     createError: 'Não foi possível criar a caixa.',
@@ -36,7 +40,8 @@ const pt: PackingTranslation = {
     dimensionsSummary: (width, height, depth) => `${width} × ${height} × ${depth} cm`,
     dimensionsIncomplete: 'Preencha largura, altura e profundidade, ou deixe todas vazias.',
     dimensionsInvalid: 'Use números maiores que zero.',
-    itemsTitle: (units) => (units === 0 ? 'Itens' : `Itens (${plural(units, 'unidade', 'unidades')})`),
+    itemsTitle: (units) =>
+      units === 0 ? 'Itens' : `Itens (${plural(units, 'unidade', 'unidades')})`,
     itemName: 'Item',
     itemNamePlaceholder: 'Ex.: cabo HDMI',
     quantity: 'Qtd.',

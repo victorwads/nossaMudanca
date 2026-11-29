@@ -15,9 +15,9 @@ import { sortBoxes, type BoxRepository } from './boxRepository';
 interface BoxDocument {
   code: string;
   sequence: number;
-  category: string;
-  dimensions: BoxDimensions | null;
-  items: BoxItem[];
+  category?: string;
+  dimensions?: BoxDimensions | null;
+  items?: BoxItem[];
   createdAt: string;
   updatedAt: string;
 }
@@ -62,7 +62,9 @@ export function createFirestoreBoxRepository(
     create: (dimensions = null) =>
       runTransaction(db, async (transaction) => {
         const current = await transaction.get(counter);
-        const lastSequence = current.exists() ? (current.data() as CounterDocument).lastSequence : 0;
+        const lastSequence = current.exists()
+          ? (current.data() as CounterDocument).lastSequence
+          : 0;
         const box = createBox(lastSequence + 1, now(), dimensions);
         transaction.set(counter, { lastSequence: box.sequence } satisfies CounterDocument);
         transaction.set(doc(boxes, box.code), toDocument(box));

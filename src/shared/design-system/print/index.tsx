@@ -9,11 +9,18 @@ export function QrCode({ matrix, title }: { matrix: QrMatrix; title: string }) {
   const quiet = 1;
   const total = size + quiet * 2;
   return (
-    <svg viewBox={`0 0 ${total} ${total}`} role="img" aria-label={title} shapeRendering="crispEdges">
+    <svg
+      viewBox={`0 0 ${total} ${total}`}
+      role="img"
+      aria-label={title}
+      shapeRendering="crispEdges"
+    >
       <rect width={total} height={total} fill="#fff" />
       {matrix.flatMap((row, y) =>
         row.map((dark, x) =>
-          dark ? <rect key={`${x}-${y}`} x={x + quiet} y={y + quiet} width={1} height={1} fill="#000" /> : null,
+          dark ? (
+            <rect key={`${x}-${y}`} x={x + quiet} y={y + quiet} width={1} height={1} fill="#000" />
+          ) : null,
         ),
       )}
     </svg>

@@ -9,7 +9,13 @@ export function Title({ level = 2, children }: { level?: 1 | 2 | 3; children: Re
 
 export type TextVariant = 'body' | 'muted' | 'small' | 'strong';
 
-export function Text({ variant = 'body', children }: { variant?: TextVariant; children: ReactNode }) {
+export function Text({
+  variant = 'body',
+  children,
+}: {
+  variant?: TextVariant;
+  children: ReactNode;
+}) {
   const modifier = variant === 'body' ? '' : ` ds-text--${variant}`;
   return <p className={`ds-text${modifier}`}>{children}</p>;
 }

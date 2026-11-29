@@ -83,7 +83,10 @@ describe('itens da caixa', () => {
 
 describe('medidas', () => {
   it('aceita todas vazias como sem medidas', () => {
-    expect(parseDimensions({ width: '', height: ' ', depth: '' })).toEqual({ ok: true, value: null });
+    expect(parseDimensions({ width: '', height: ' ', depth: '' })).toEqual({
+      ok: true,
+      value: null,
+    });
   });
 
   it('aceita números com vírgula', () => {
@@ -94,8 +97,14 @@ describe('medidas', () => {
   });
 
   it('rejeita medidas incompletas ou inválidas', () => {
-    expect(parseDimensions({ width: '40', height: '', depth: '25' })).toEqual({ ok: false, error: 'incomplete' });
-    expect(parseDimensions({ width: '40', height: '-1', depth: 'x' })).toEqual({ ok: false, error: 'invalid' });
+    expect(parseDimensions({ width: '40', height: '', depth: '25' })).toEqual({
+      ok: false,
+      error: 'incomplete',
+    });
+    expect(parseDimensions({ width: '40', height: '-1', depth: 'x' })).toEqual({
+      ok: false,
+      error: 'invalid',
+    });
   });
 });
 

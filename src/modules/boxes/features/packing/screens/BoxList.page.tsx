@@ -1,0 +1,78 @@
+import { Button } from '@design/buttons';
+import { Screen, Section, Stack } from '@design/containers';
+import { Banner, EmptyState, Loading } from '@design/feedback';
+import { TextField } from '@design/forms';
+import { List, ListItem } from '@design/lists';
+import { Code, Text } from '@design/typography';
+import { LabelPrintPanel } from '@/modules/labels';
+import { useTranslation } from '@/shared/i18n';
+import { useBoxListViewModel } from './BoxList.viewmodel';
+
+export function BoxListPage() {
+  const vm = useBoxListViewModel();
+  const { scoped: commons } = useTranslation((translation) => translation.commons);
+  const newBoxButton = (
+    <Button onClick={vm.createBox} disabled={vm.creating}>
+      {vm.creating ? vm.t.creating : vm.t.newBox}
+    </Button>
+  );
+
+  return (
+    <Screen
+      title={vm.t.title}
+      subtitle={vm.t.subtitle(vm.total)}
+      actions={vm.total > 0 && newBoxButton}
+    >
+      {vm.error && <Banner tone="error">{vm.error}</Banner>}
+      {vm.status === 'loading' && <Loading label={vm.t.loading} />}
+      {vm.status === 'error' && (
+        <Banner tone="error">
+          <Stack gap={2}>
+            {vm.t.loadError}
+            <Button variant="secondary" size="small" onClick={vm.retry}>
+              {commons.retry}
+            </Button>
+          </Stack>
+        </Banner>
+      )}
+      {vm.status === 'ready' && vm.total === 0 && (
+        <EmptyState
+          icon="📦"
+          title={vm.t.emptyTitle}
+          description={vm.t.emptyDescription}
+          action={newBoxButton}
+        />
+      )}
+      {vm.status === 'ready' && vm.total > 0 && (
+        <>
+          <TextField
+            type="search"
+            inputMode="search"
+            label={vm.t.search}
+            placeholder={vm.t.searchPlaceholder}
+            value={vm.query}
+            onChange={vm.setQuery}
+          />
+          {vm.hasResults ? (
+            <List>
+              {vm.rows.map((row) => (
+                <ListItem
+                  key={row.code}
+                  to={row.to}
+                  title={<Code>{row.code}</Code>}
+                  subtitle={row.subtitle}
+                  chevron
+                />
+              ))}
+            </List>
+          ) : (
+            <Text variant="muted">{vm.t.noResults}</Text>
+          )}
+          <Section title={vm.t.labelsTitle}>
+            <LabelPrintPanel sources={vm.allBoxes} previewLimit={0} />
+          </Section>
+        </>
+      )}
+    </Screen>
+  );
+}

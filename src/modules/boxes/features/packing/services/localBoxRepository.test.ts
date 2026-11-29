@@ -35,7 +35,9 @@ describe('createLocalBoxRepository', () => {
     const repository = createLocalBoxRepository(memoryStorage(), now);
     const box = await repository.create();
     await repository.save(addItem(box, { name: 'Panela', quantity: 2 }, now(), () => 'i1'));
-    expect((await repository.get('CX-001'))?.items).toEqual([{ id: 'i1', name: 'Panela', quantity: 2 }]);
+    expect((await repository.get('CX-001'))?.items).toEqual([
+      { id: 'i1', name: 'Panela', quantity: 2 },
+    ]);
     expect(await repository.get('CX-999')).toBeNull();
   });
 });

@@ -42,7 +42,11 @@ export function nextBoxSequence(boxes: readonly Pick<Box, 'sequence'>[]): number
   return boxes.reduce((max, box) => Math.max(max, box.sequence), 0) + 1;
 }
 
-export function createBox(sequence: number, now: string, dimensions: BoxDimensions | null = null): Box {
+export function createBox(
+  sequence: number,
+  now: string,
+  dimensions: BoxDimensions | null = null,
+): Box {
   return {
     code: formatBoxCode(sequence),
     sequence,
@@ -108,12 +112,13 @@ export function setDimensions(box: Box, dimensions: BoxDimensions | null, now: s
 
 export type DimensionsInput = Record<'width' | 'height' | 'depth', string>;
 export type DimensionsResult =
-  | { ok: true; value: BoxDimensions | null }
-  | { ok: false; error: 'incomplete' | 'invalid' };
+  { ok: true; value: BoxDimensions | null } | { ok: false; error: 'incomplete' | 'invalid' };
 
 /** Valida medidas digitadas: todas vazias (sem medidas) ou todas números positivos. */
 export function parseDimensions(input: DimensionsInput): DimensionsResult {
-  const raw = [input.width, input.height, input.depth].map((value) => value.trim().replace(',', '.'));
+  const raw = [input.width, input.height, input.depth].map((value) =>
+    value.trim().replace(',', '.'),
+  );
   if (raw.every((value) => value === '')) return { ok: true, value: null };
   if (raw.some((value) => value === '')) return { ok: false, error: 'incomplete' };
   const [widthCm, heightCm, depthCm] = raw.map(Number) as [number, number, number];

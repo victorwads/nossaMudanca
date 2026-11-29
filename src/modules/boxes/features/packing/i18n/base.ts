@@ -14,6 +14,7 @@ export default interface PackingTranslation extends Translation {
     noResults: string;
     itemsSummary: (units: number, kinds: number) => string;
     noCategory: string;
+    rowSubtitle: (category: string, summary: string) => string;
     labelsTitle: string;
     loadError: string;
     createError: string;

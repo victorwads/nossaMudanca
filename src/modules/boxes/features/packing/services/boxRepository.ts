@@ -10,4 +10,5 @@ export interface BoxRepository {
   remove(code: string): Promise<void>;
 }
 
-export const sortBoxes = (boxes: Box[]): Box[] => [...boxes].sort((a, b) => b.sequence - a.sequence);
+export const sortBoxes = (boxes: Box[]): Box[] =>
+  [...boxes].sort((a, b) => b.sequence - a.sequence);

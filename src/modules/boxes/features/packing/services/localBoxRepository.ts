@@ -20,7 +20,7 @@ export function createLocalBoxRepository(
   function read(): StoredBoxes {
     const raw = storage.getItem(key);
     if (!raw) return { version: 1, lastSequence: 0, boxes: [] };
-    const parsed = JSON.parse(raw) as StoredBoxes;
+    const parsed = JSON.parse(raw) as Partial<StoredBoxes>;
     return { version: 1, lastSequence: parsed.lastSequence ?? 0, boxes: parsed.boxes ?? [] };
   }
 
@@ -28,27 +28,39 @@ export function createLocalBoxRepository(
     storage.setItem(key, JSON.stringify(data));
   }
 
+  /** Executa a operação síncrona e expõe o resultado como Promise (mesmo contrato do Firestore). */
+  function run<T>(operation: () => T): Promise<T> {
+    try {
+      return Promise.resolve(operation());
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
   return {
-    list: async () => sortBoxes(read().boxes),
-    get: async (code) => read().boxes.find((box) => box.code === code) ?? null,
-    create: async (dimensions = null) => {
-      const data = read();
-      const sequence = Math.max(data.lastSequence, nextBoxSequence(data.boxes) - 1) + 1;
-      const box = createBox(sequence, now(), dimensions);
-      write({ ...data, lastSequence: sequence, boxes: [...data.boxes, box] });
-      return box;
-    },
-    save: async (box) => {
-      const data = read();
-      const exists = data.boxes.some((candidate) => candidate.code === box.code);
-      const boxes = exists
-        ? data.boxes.map((candidate) => (candidate.code === box.code ? box : candidate))
-        : [...data.boxes, box];
-      write({ ...data, boxes, lastSequence: Math.max(data.lastSequence, box.sequence) });
-    },
-    remove: async (code) => {
-      const data = read();
-      write({ ...data, boxes: data.boxes.filter((box) => box.code !== code) });
-    },
+    list: () => run(() => sortBoxes(read().boxes)),
+    get: (code) => run(() => read().boxes.find((box) => box.code === code) ?? null),
+    create: (dimensions = null) =>
+      run(() => {
+        const data = read();
+        const sequence = Math.max(data.lastSequence, nextBoxSequence(data.boxes) - 1) + 1;
+        const box = createBox(sequence, now(), dimensions);
+        write({ ...data, lastSequence: sequence, boxes: [...data.boxes, box] });
+        return box;
+      }),
+    save: (box) =>
+      run(() => {
+        const data = read();
+        const exists = data.boxes.some((candidate) => candidate.code === box.code);
+        const boxes = exists
+          ? data.boxes.map((candidate) => (candidate.code === box.code ? box : candidate))
+          : [...data.boxes, box];
+        write({ ...data, boxes, lastSequence: Math.max(data.lastSequence, box.sequence) });
+      }),
+    remove: (code) =>
+      run(() => {
+        const data = read();
+        write({ ...data, boxes: data.boxes.filter((box) => box.code !== code) });
+      }),
   };
 }

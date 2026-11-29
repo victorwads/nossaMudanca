@@ -9,7 +9,8 @@ const pt: TruckTranslation = {
   planning: {
     title: 'Caminhão',
     comingSoonTitle: 'Em breve',
-    comingSoonDescription: 'A organização 3D das caixas no caminhão será construída aqui, usando as medidas registradas.',
+    comingSoonDescription:
+      'A organização 3D das caixas no caminhão será construída aqui, usando as medidas registradas.',
   },
 };
 

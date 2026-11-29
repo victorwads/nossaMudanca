@@ -14,10 +14,19 @@ export interface ListItemProps {
   subtitle?: ReactNode;
   leading?: ReactNode;
   trailing?: ReactNode;
+  /** Mostra a seta de navegação no fim do item. */
+  chevron?: boolean;
   to?: string;
 }
 
-export function ListItem({ title, subtitle, leading, trailing, to }: ListItemProps) {
+export function ListItem({
+  title,
+  subtitle,
+  leading,
+  trailing,
+  chevron = false,
+  to,
+}: ListItemProps) {
   const content = (
     <>
       {leading}
@@ -25,7 +34,12 @@ export function ListItem({ title, subtitle, leading, trailing, to }: ListItemPro
         <span className="ds-list-item__title">{title}</span>
         {subtitle && <span className="ds-list-item__subtitle">{subtitle}</span>}
       </span>
-      {trailing && <span className="ds-list-item__trailing">{trailing}</span>}
+      {(trailing !== undefined || chevron) && (
+        <span className="ds-list-item__trailing">
+          {trailing}
+          {chevron && <span aria-hidden="true">›</span>}
+        </span>
+      )}
     </>
   );
   return (
