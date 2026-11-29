@@ -31,6 +31,12 @@ function write(key: string, value: string): void {
 const LEGACY_DENSITY_KEY = 'nossaMudanca.labels.printDensity';
 const ENERGY_KEY = 'nossaMudanca.labels.printEnergy';
 const COPIES_KEY = 'nossaMudanca.labels.printCopies';
+const PRINTER_KEY = 'nossaMudanca.labels.printer';
+
+export interface RememberedPrinter {
+  id: string | null;
+  name: string | null;
+}
 const ORIENTATION_KEY = 'nossaMudanca.labels.printOrientation';
 
 /** Preferências de impressão de etiquetas persistidas no navegador. */
@@ -47,6 +53,25 @@ export const printSettingsStorage = {
     },
     set: (energy: number) => {
       write(ENERGY_KEY, String(clampPrintEnergy(energy)));
+    },
+  },
+  /** Última impressora usada (id do Web Bluetooth e nome), para reconectar sem seletor. */
+  printer: {
+    get: (): RememberedPrinter | null => {
+      try {
+        const raw = window.localStorage.getItem(PRINTER_KEY);
+        if (!raw) return null;
+        const value = JSON.parse(raw) as Partial<RememberedPrinter>;
+        return {
+          id: typeof value.id === 'string' ? value.id : null,
+          name: typeof value.name === 'string' ? value.name : null,
+        };
+      } catch {
+        return null;
+      }
+    },
+    set: (printer: RememberedPrinter) => {
+      write(PRINTER_KEY, JSON.stringify(printer));
     },
   },
   copies: {

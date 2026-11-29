@@ -71,7 +71,8 @@ interface BleCharacteristic {
   properties: { writeWithoutResponse: boolean };
   writeValueWithoutResponse(value: Uint8Array): Promise<void>;
 }
-interface BleDevice extends EventTarget {
+export interface BleDevice extends EventTarget {
+  id?: string;
   name?: string;
   gatt?: {
     connected: boolean;
@@ -85,6 +86,8 @@ interface BleDevice extends EventTarget {
 }
 export interface BleApi {
   requestDevice(options: { filters: object[]; optionalServices: string[] }): Promise<BleDevice>;
+  /** Dispositivos já autorizados (Chrome; nem todo navegador expõe). */
+  getDevices?(): Promise<BleDevice[]>;
 }
 
 export function getBluetooth(): BleApi | null {
@@ -95,7 +98,13 @@ export function getBluetooth(): BleApi | null {
 export class Pd01Error extends Error {
   constructor(
     readonly reason:
-      'unsupported' | 'busy' | 'notConnected' | 'tooMany' | 'incompatible' | 'disconnected',
+      | 'unsupported'
+      | 'busy'
+      | 'notConnected'
+      | 'tooMany'
+      | 'incompatible'
+      | 'disconnected'
+      | 'cancelled',
   ) {
     super(reason);
   }
@@ -107,6 +116,7 @@ export class Pd01Printer {
   private device: BleDevice | null = null;
   private tx: BleCharacteristic | null = null;
   private busy = false;
+  private readonly control = { cancelled: false };
 
   constructor(
     private readonly bluetooth: BleApi | null = getBluetooth(),
@@ -129,27 +139,35 @@ export class Pd01Printer {
     return this.device?.name ?? 'PD01';
   }
 
-  async connect(): Promise<void> {
+  get deviceId(): string | null {
+    return this.device?.id ?? null;
+  }
+
+  /**
+   * Conecta à impressora lembrada (`getDevices`, sem seletor) quando possível; senão, ou se ela
+   * não responder, abre o seletor do navegador.
+   */
+  async connect(remembered?: { id: string | null; name: string | null }): Promise<void> {
     if (!this.bluetooth) throw new Pd01Error('unsupported');
     if (this.busy) throw new Pd01Error('busy');
     this.busy = true;
     try {
       this.disconnect();
-      const device = await this.bluetooth.requestDevice({
-        filters: [{ namePrefix: 'PD01' }, { services: [PD01_SERVICE] }],
-        optionalServices: [PD01_SERVICE],
-      });
-      device.addEventListener('gattserverdisconnected', () => {
-        this.tx = null;
-        this.onDisconnect();
-      });
-      if (!device.gatt) throw new Pd01Error('incompatible');
-      const server = await device.gatt.connect();
-      const service = await server.getPrimaryService(PD01_SERVICE);
-      const tx = await service.getCharacteristic(PD01_TX_CHARACTERISTIC);
-      if (!tx.properties.writeWithoutResponse) throw new Pd01Error('incompatible');
-      this.device = device;
-      this.tx = tx;
+      const known = await this.findRemembered(remembered);
+      if (known) {
+        try {
+          await this.attach(known);
+          return;
+        } catch {
+          this.disconnect();
+        }
+      }
+      await this.attach(
+        await this.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'PD01' }, { services: [PD01_SERVICE] }],
+          optionalServices: [PD01_SERVICE],
+        }),
+      );
     } catch (error) {
       this.disconnect();
       throw error;
@@ -158,10 +176,48 @@ export class Pd01Printer {
     }
   }
 
+  private async findRemembered(remembered?: {
+    id: string | null;
+    name: string | null;
+  }): Promise<BleDevice | null> {
+    if (!remembered?.id || !this.bluetooth?.getDevices) return null;
+    try {
+      const devices = await this.bluetooth.getDevices();
+      return devices.find((device) => device.id === remembered.id) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async attach(device: BleDevice): Promise<void> {
+    if (!device.gatt) throw new Pd01Error('incompatible');
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(PD01_SERVICE);
+    const tx = await service.getCharacteristic(PD01_TX_CHARACTERISTIC);
+    if (!tx.properties.writeWithoutResponse) throw new Pd01Error('incompatible');
+    device.addEventListener('gattserverdisconnected', () => {
+      if (this.device !== device) return;
+      this.tx = null;
+      this.onDisconnect();
+    });
+    this.device = device;
+    this.tx = tx;
+  }
+
+  private isCancelled(): boolean {
+    return this.control.cancelled;
+  }
+
+  /** Interrompe o envio na próxima fatia; dados já enviados não podem ser desfeitos. */
+  cancel(): void {
+    this.control.cancelled = true;
+  }
+
   disconnect(): void {
+    const device = this.device;
     this.tx = null;
-    this.device?.gatt?.disconnect();
     this.device = null;
+    device?.gatt?.disconnect();
   }
 
   /** Envia rasters (linhas de 48 bytes = 384 px) num único trabalho. Não reenvia em caso de falha. */
@@ -175,6 +231,7 @@ export class Pd01Printer {
     if (!this.connected) throw new Pd01Error('notConnected');
     if (rasters.length === 0 || rasters.length > PD01_MAX_LABELS) throw new Pd01Error('tooMany');
     this.busy = true;
+    this.control.cancelled = false;
     try {
       const labels = jobFrames(rasters, energy);
       const total = labels.reduce((sum, frames) => sum + frames.length, 0);
@@ -183,6 +240,7 @@ export class Pd01Printer {
         onProgress(Math.round((sent / total) * 100), index + 1);
         for (const bytes of labels[index] ?? []) {
           for (let offset = 0; offset < bytes.length; offset += CHUNK_SIZE) {
+            if (this.isCancelled()) throw new Pd01Error('cancelled');
             if (!this.tx || !this.isConnected()) throw new Pd01Error('disconnected');
             await this.tx.writeValueWithoutResponse(bytes.slice(offset, offset + CHUNK_SIZE));
             await wait(20);

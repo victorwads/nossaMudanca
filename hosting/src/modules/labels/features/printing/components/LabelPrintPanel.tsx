@@ -2,6 +2,7 @@ import { Button } from '@design/buttons';
 import { Row, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
 import { QuantityStepper, RangeField } from '@design/forms';
+import { Sheet } from '@design/overlays';
 import { LabelCard, LabelGallery, PrintSheet } from '@design/print';
 import { Text } from '@design/typography';
 import type { LabelSource } from '../models/label';
@@ -39,22 +40,15 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
       )}
       <Row gap={2}>
         <Button onClick={vm.printWithBrowser}>{vm.t.print(vm.total)}</Button>
-        {bluetooth.supported && !bluetooth.connected && (
-          <Button variant="secondary" onClick={bluetooth.connect} disabled={bluetooth.busy}>
-            {bluetooth.phase === 'connecting' ? vm.t.bluetoothConnecting : vm.t.bluetoothConnect}
+        {bluetooth.supported && (
+          <Button variant="secondary" onClick={bluetooth.print} disabled={bluetooth.busy}>
+            {vm.t.bluetoothPrint(vm.total)}
           </Button>
         )}
         {bluetooth.connected && (
-          <>
-            <Button variant="secondary" onClick={bluetooth.print} disabled={bluetooth.busy}>
-              {bluetooth.phase === 'printing'
-                ? vm.t.bluetoothPrinting(Math.max(1, bluetooth.current), bluetooth.total)
-                : vm.t.bluetoothPrint(vm.total)}
-            </Button>
-            <Button variant="ghost" onClick={bluetooth.disconnect} disabled={bluetooth.busy}>
-              {vm.t.bluetoothDisconnect}
-            </Button>
-          </>
+          <Button variant="ghost" onClick={bluetooth.disconnect}>
+            {vm.t.bluetoothDisconnect}
+          </Button>
         )}
       </Row>
       <Row gap={2}>
@@ -95,9 +89,32 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
           disabled={bluetooth.busy}
         />
       )}
-      {bluetooth.connected && (
-        <Text variant="small">{vm.t.bluetoothConnected(bluetooth.deviceName)}</Text>
+      {bluetooth.supported && bluetooth.deviceName && (
+        <Text variant="small">{vm.t.bluetoothPrinterName(bluetooth.deviceName)}</Text>
       )}
+      <Sheet
+        open={bluetooth.busy}
+        onClose={bluetooth.cancel}
+        title={vm.t.bluetoothOverlayTitle}
+        closeLabel={vm.t.bluetoothCancel}
+      >
+        <Stack gap={3}>
+          <Text>
+            {bluetooth.phase === 'connecting'
+              ? vm.t.bluetoothConnecting
+              : vm.t.bluetoothPrinting(Math.max(1, bluetooth.current), bluetooth.total)}
+          </Text>
+          {bluetooth.phase === 'printing' && (
+            <Text variant="small">{vm.t.bluetoothProgress(bluetooth.progress)}</Text>
+          )}
+          {bluetooth.deviceName && (
+            <Text variant="small">{vm.t.bluetoothPrinterName(bluetooth.deviceName)}</Text>
+          )}
+          <Button variant="danger" block onClick={bluetooth.cancel}>
+            {vm.t.bluetoothCancel}
+          </Button>
+        </Stack>
+      </Sheet>
       {bluetooth.feedbackText && (
         <Banner tone={bluetooth.feedbackIsError ? 'error' : 'info'}>
           {bluetooth.feedbackText}

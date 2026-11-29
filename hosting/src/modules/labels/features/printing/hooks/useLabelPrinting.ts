@@ -46,6 +46,8 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
     switch (feedback.kind) {
       case 'done':
         return t.bluetoothDone(feedback.count);
+      case 'cancelled':
+        return t.bluetoothCancelled(feedback.sent, feedback.total);
       case 'unsupported':
         return t.bluetoothUnsupported;
       case 'error':
@@ -82,12 +84,13 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
       ...bluetooth,
       busy: bluetooth.phase !== 'idle',
       feedbackText: feedbackText(bluetooth.feedback),
-      feedbackIsError: bluetooth.feedback?.kind !== 'done',
+      feedbackIsError:
+        bluetooth.feedback?.kind === 'error' || bluetooth.feedback?.kind === 'unsupported',
       energyRange: { min: MIN_PRINT_ENERGY, max: MAX_PRINT_ENERGY, step: PRINT_ENERGY_STEP },
       energyText: formatPrintEnergy(bluetooth.energy),
       setEnergy: (energy: number) => bluetoothPrinter.setEnergy(energy),
-      connect: () => void bluetoothPrinter.connect(),
       disconnect: () => bluetoothPrinter.disconnect(),
+      cancel: () => bluetoothPrinter.cancel(),
       print: () => void bluetoothPrinter.print(labels),
     },
   };

@@ -6,12 +6,15 @@ export default interface PrintingTranslation extends Translation {
   moreItems: (count: number) => string;
   qrTitle: (code: string) => string;
   print: (count: number) => string;
-  bluetoothConnect: string;
   bluetoothConnecting: string;
   bluetoothPrint: (count: number) => string;
   bluetoothPrinting: (current: number, total: number) => string;
   bluetoothDisconnect: string;
-  bluetoothConnected: (name: string) => string;
+  bluetoothPrinterName: (name: string) => string;
+  bluetoothOverlayTitle: string;
+  bluetoothProgress: (percent: number) => string;
+  bluetoothCancel: string;
+  bluetoothCancelled: (sent: number, total: number) => string;
   bluetoothUnsupported: string;
   bluetoothDone: (count: number) => string;
   bluetoothError: (message: string) => string;
