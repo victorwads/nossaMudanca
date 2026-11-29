@@ -71,10 +71,10 @@ export function useBoxListViewModel() {
     rows: visible.map((box) => ({
       code: box.code,
       parent: parentBadge(box, boxes, nestingT),
-      open: () => void navigate(packingPaths.tab(box.code, 'itens')),
+      open: () => void navigate(packingPaths.detail(box.code)),
       name: box.name || null,
       marks: boxMarks(box, marksT),
-      to: packingPaths.tab(box.code, 'itens'),
+      to: packingPaths.detail(box.code),
       subtitle: t.rowSubtitle(
         box.category || t.noCategory,
         t.itemsSummary(totalUnits(box), box.items.length),

@@ -20,7 +20,7 @@ export const packingRoutes: RouteObject[] = [
         path: ':code',
         element: <BoxDetailPage />,
         children: [
-          { index: true, element: <Navigate to="itens" replace /> },
+          { index: true, element: <Navigate to="detalhes" replace /> },
           { path: 'detalhes', element: <BoxInfoPage /> },
           { path: 'itens', element: <BoxItemsPage /> },
           { path: 'itens/:itemId', element: <ItemDetailPage /> },
