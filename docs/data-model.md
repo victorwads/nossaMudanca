@@ -52,3 +52,15 @@ moves/{moveId}/plans/truck
 ```
 
 Ordem das fases: Encaixotar → Apartamento novo (planta + móveis) → Caminhão (caixas com medidas + móveis com goesInTruck) → Desencaixotar.
+
+## Áudios da caixa
+
+```text
+moves/{moveId}/boxes/{boxCode}/audios/{audioId}
+  storagePath, contentType, durationMs, sizeBytes,
+  transcript?: string | null,     # vazio = pendente (transcrição via MCP/IA)
+  transcribedBy?: 'user' | 'ai', transcribedAt?,
+  uploadedBy, createdAt, deletedAt?, deletedBy?
+```
+
+Storage: `moves/{moveId}/boxes/{boxCode}/audios/{audioId}.{webm|m4a|ogg}` (audio/*, até 20 MB).
