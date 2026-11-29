@@ -27,6 +27,15 @@ export interface AppDependencies {
   emulator: boolean;
 }
 
+/** Motivo seguro para log e resposta (códigos do Firebase Auth e mensagens próprias, nunca tokens). */
+export function rejectionReason(error: unknown): { reason: string; detail?: string } {
+  const code = (error as { code?: unknown } | null)?.code;
+  const message = error instanceof Error ? error.message.slice(0, 300) : undefined;
+  if (typeof code === 'string' && code) return { reason: code, ...(message ? { detail: message } : {}) };
+  if (error instanceof Error && error.name === 'InvalidGrantError') return { reason: error.message };
+  return { reason: error instanceof Error ? error.name : 'unknown', ...(message ? { detail: message } : {}) };
+}
+
 /**
  * Rotas relativas à raiz da função; funcionam tanto na URL direta do emulador
  * (/{projeto}/{região}/mcp/...) quanto via rewrites do Hosting na raiz do domínio.
@@ -94,6 +103,8 @@ export function createApp(deps: AppDependencies) {
   // Tela de consentimento + endpoints que ela chama (mesma origem).
   app.get('/mcp/login', (_req, res) => {
     res.set('X-Frame-Options', 'DENY');
+    // same-origin: o fetch para /mcp/complete leva o Origin (no-referrer o anularia).
+    res.set('Referrer-Policy', 'same-origin');
     res.type('html').send(loginPage({ emulator: deps.emulator }));
   });
   app.get('/mcp/flow', async (req, res) => {
@@ -113,9 +124,22 @@ export function createApp(deps: AppDependencies) {
     consent: z.literal(true),
   });
   app.post('/mcp/complete', async (req, res) => {
-    // O navegador precisa vir da nossa página de login, não de um site de terceiros.
-    if (req.get('origin') !== new URL(base).origin) {
-      res.status(403).json({ error: 'invalid_origin', message: 'Origem inválida.' });
+    // O navegador precisa vir da nossa página de login, não de um site de terceiros. Com
+    // Referrer-Policy no-referrer o navegador manda Origin: null em POST, então também vale
+    // Sec-Fetch-Site: same-origin (definido pelo navegador, não por scripts).
+    const origin = req.get('origin');
+    const sameOrigin = origin === new URL(base).origin || req.get('sec-fetch-site') === 'same-origin';
+    if (!sameOrigin) {
+      console.warn(
+        JSON.stringify({
+          severity: 'WARNING',
+          message: 'oauth_complete_rejected',
+          reason: 'invalid_origin',
+          origin: origin ?? null,
+          secFetchSite: req.get('sec-fetch-site') ?? null,
+        }),
+      );
+      res.status(403).json({ error: 'invalid_origin', reason: 'invalid_origin', message: 'Origem inválida.' });
       return;
     }
     const body = completeSchema.safeParse(req.body);
@@ -125,10 +149,14 @@ export function createApp(deps: AppDependencies) {
     }
     try {
       res.json({ redirect: await provider.complete(body.data.flow, body.data.idToken) });
-    } catch {
+    } catch (error) {
+      const reason = rejectionReason(error);
+      // Log estruturado sem token/flow: só o motivo (código do Firebase ou mensagem própria).
+      console.warn(JSON.stringify({ severity: 'WARNING', message: 'oauth_complete_rejected', ...reason }));
       res.status(403).json({
         error: 'access_denied',
-        message: 'Use uma conta Google verificada. A solicitação pode ter expirado.',
+        reason: reason.reason,
+        message: 'Não foi possível autorizar (' + reason.reason + '). Tente novamente pela IA.',
       });
     }
   });
