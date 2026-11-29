@@ -2,6 +2,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { buildLabelContent, labelText, type LabelSource } from '../models/label';
 import { PRINT_DENSITIES, type PrintDensity } from '../models/printDensity';
+import { PRINT_ORIENTATIONS, type PrintOrientation } from '../models/printOrientation';
+import { printWithBrowser } from '../services/browserPrint';
 import {
   bluetoothPrinter,
   type BluetoothFeedback,
@@ -51,7 +53,13 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
     t,
     labels,
     count: labels.length,
-    printWithBrowser: () => window.print(),
+    printWithBrowser: () => printWithBrowser(bluetooth.orientation),
+    orientations: PRINT_ORIENTATIONS.map((value) => ({
+      value,
+      label: t.orientation[value],
+      selected: value === bluetooth.orientation,
+    })),
+    setOrientation: (orientation: PrintOrientation) => bluetoothPrinter.setOrientation(orientation),
     bluetooth: {
       ...bluetooth,
       busy: bluetooth.phase !== 'idle',

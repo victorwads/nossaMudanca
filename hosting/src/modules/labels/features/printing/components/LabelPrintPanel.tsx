@@ -56,6 +56,21 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
           </>
         )}
       </Row>
+      <Row gap={2}>
+        <Text variant="small">{vm.t.orientationLabel}</Text>
+        {vm.orientations.map((option) => (
+          <Button
+            key={option.value}
+            size="small"
+            variant={option.selected ? 'primary' : 'secondary'}
+            onClick={() => vm.setOrientation(option.value)}
+            disabled={bluetooth.busy}
+            accessibleLabel={vm.t.orientationOption(option.label, option.selected)}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </Row>
       {bluetooth.supported && (
         <Row gap={2}>
           <Text variant="small">{vm.t.densityLabel}</Text>

@@ -5,16 +5,39 @@ import {
   DENSITY_THRESHOLD,
   type PrintDensity,
 } from '../models/printDensity';
+import { DEFAULT_PRINT_ORIENTATION, type PrintOrientation } from '../models/printOrientation';
 import { PD01_ROW_BYTES } from './pd01';
 
 const PRINT_WIDTH_PX = PD01_ROW_BYTES * 8;
-/** 203 dpi limitado à largura útil da cabeça (384 px). */
-export const PX_PER_MM = Math.min(200 / 25.4, PRINT_WIDTH_PX / layout.width);
+
+/**
+ * Pixels por mm do layout largo. Em pé, o lado curto (34 mm) ocupa toda a largura do cabeçote
+ * (384 px) e o conteúdo inteiro escala junto; deitada, 200 dpi limitado aos 384 px.
+ */
+export function labelScale(orientation: PrintOrientation): number {
+  return orientation === 'portrait'
+    ? PRINT_WIDTH_PX / layout.height
+    : Math.min(200 / 25.4, PRINT_WIDTH_PX / layout.width);
+}
 
 export interface RgbaImage {
   data: ArrayLike<number>;
   width: number;
   height: number;
+}
+
+/** Gira uma imagem RGBA 90° no sentido horário (largura e altura se invertem). */
+export function rotateClockwise({ data, width, height }: RgbaImage): RgbaImage {
+  const rotated = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = (y * width + x) * 4;
+      const to = (x * height + (height - 1 - y)) * 4;
+      for (let channel = 0; channel < 4; channel++)
+        rotated[to + channel] = data[from + channel] ?? 0;
+    }
+  }
+  return { data: rotated, width: height, height: width };
 }
 
 /** Converte uma imagem RGBA em linhas monocromáticas de 48 bytes (bit = ponto preto). */
@@ -60,14 +83,18 @@ function fit(context: CanvasRenderingContext2D, text: string, maxWidthPx: number
   return characters.slice(0, length).join('').trimEnd() + '...';
 }
 
-/** Desenha a etiqueta num canvas (mesmo layout da prévia) e devolve as linhas para a PD01. */
+/**
+ * Desenha a etiqueta num canvas (mesmo layout da prévia) e devolve as linhas para a PD01,
+ * girada 90° quando em pé para preencher o papel.
+ */
 export async function renderLabelRaster(
   text: LabelText,
   qr: QrMatrix,
   density: PrintDensity = DEFAULT_PRINT_DENSITY,
+  orientation: PrintOrientation = DEFAULT_PRINT_ORIENTATION,
   doc: Document = document,
 ): Promise<Uint8Array[]> {
-  const scale = PX_PER_MM;
+  const scale = labelScale(orientation);
   const canvas = doc.createElement('canvas');
   canvas.width = Math.round(layout.width * scale);
   canvas.height = Math.round(layout.height * scale);
@@ -109,8 +136,9 @@ export async function renderLabelRaster(
     }),
   );
 
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
   return packRaster(
-    context.getImageData(0, 0, canvas.width, canvas.height),
+    orientation === 'portrait' ? rotateClockwise(image) : image,
     DENSITY_THRESHOLD[density],
   );
 }

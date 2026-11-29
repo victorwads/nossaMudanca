@@ -1,7 +1,6 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface PrintingTranslation extends Translation {
-  noCategory: string;
   noItems: string;
   itemLine: (quantity: number, name: string) => string;
   moreItems: (count: number) => string;
@@ -17,6 +16,9 @@ export default interface PrintingTranslation extends Translation {
   bluetoothDone: (count: number) => string;
   bluetoothTooMany: (max: number) => string;
   bluetoothError: (message: string) => string;
+  orientationLabel: string;
+  orientation: Record<'portrait' | 'landscape', string>;
+  orientationOption: (label: string, selected: boolean) => string;
   densityLabel: string;
   density: Record<'low' | 'medium' | 'high' | 'max', string>;
   densityOption: (label: string, selected: boolean) => string;

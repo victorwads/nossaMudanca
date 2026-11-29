@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { abbreviate, buildLabelContent, labelText, type LabelTextFormat } from './label';
 
 const format: LabelTextFormat = {
-  noCategory: 'Sem categoria',
   noItems: 'Sem itens',
   itemLine: (quantity, name) => `${quantity}× ${name}`,
   moreItems: (count) => `Mais ${count}`,
@@ -31,9 +30,9 @@ describe('etiqueta de caixa', () => {
     });
   });
 
-  it('usa textos padrão sem categoria e sem itens', () => {
+  it('deixa a categoria em branco (sem "Sem categoria") e usa texto padrão sem itens', () => {
     const text = labelText(buildLabelContent({ code: 'CX-002', category: ' ', items: [] }), format);
-    expect(text).toEqual({ code: 'CX-002', category: 'Sem categoria', lines: ['Sem itens'] });
+    expect(text).toEqual({ code: 'CX-002', category: '', lines: ['Sem itens'] });
   });
 
   it('abrevia textos longos', () => {

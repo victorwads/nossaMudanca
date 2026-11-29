@@ -3,7 +3,6 @@ import type PrintingTranslation from './base';
 const labels = (count: number) => (count === 1 ? 'label' : `${count} labels`);
 
 const en: PrintingTranslation = {
-  noCategory: 'No category',
   noItems: 'No items recorded',
   itemLine: (quantity, name) => (quantity === 1 ? name : `${quantity}× ${name}`),
   moreItems: (count) => `${count} more ${count === 1 ? 'item' : 'items'}`,
@@ -19,6 +18,9 @@ const en: PrintingTranslation = {
   bluetoothDone: (count) => `Sent ${labels(count)}. Check the paper.`,
   bluetoothTooMany: (max) => `Send at most ${max} labels at a time via Bluetooth.`,
   bluetoothError: (message) => `Printer error: ${message}`,
+  orientationLabel: 'Paper orientation:',
+  orientation: { portrait: 'Portrait (rotated)', landscape: 'Landscape' },
+  orientationOption: (label, selected) => `Orientation ${label}${selected ? ' (selected)' : ''}`,
   densityLabel: 'Print darkness:',
   density: { low: 'Low', medium: 'Medium', high: 'High', max: 'Maximum' },
   densityOption: (label, selected) => `Darkness ${label}${selected ? ' (selected)' : ''}`,

@@ -22,7 +22,6 @@ export interface LabelText {
 }
 
 export interface LabelTextFormat {
-  noCategory: string;
   noItems: string;
   itemLine: (quantity: number, name: string) => string;
   moreItems: (count: number) => string;
@@ -72,5 +71,5 @@ export function labelText(content: LabelContent, format: LabelTextFormat): Label
   const lines = content.items.map((item) => format.itemLine(item.quantity, item.name));
   if (lines.length === 0) lines.push(format.noItems);
   if (content.hiddenCount > 0) lines.push(format.moreItems(content.hiddenCount));
-  return { code: content.code, category: content.category ?? format.noCategory, lines };
+  return { code: content.code, category: content.category ?? '', lines };
 }
