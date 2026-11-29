@@ -17,6 +17,9 @@ const en: MembershipTranslation = {
     newIntro: 'Give it a name, add members (scanning the QR or pasting the ID) and create it.',
     membersTitle: 'Members',
     removeMember: (name) => `Remove ${name}`,
+    joinTitle: 'Join someone else’s move',
+    joinHelp:
+      'Is there already a move? Show your QR code so someone in it can scan it and add you.',
   },
   details: {
     originTitle: 'Origin (optional)',
@@ -68,6 +71,8 @@ const en: MembershipTranslation = {
     },
     scanLabel: 'Camera to read the QR code',
     scanHelp: 'Point the camera at the other person QR code (account menu → Show my QR code).',
+    scanCamera: 'Camera',
+    scanCameraName: (position) => `Camera ${position}`,
     scanInvalid: 'This QR code is not a nossaMudança invitation.',
     scanErrors: {
       unsupported: 'Camera unavailable in this browser. Use “Paste ID”.',

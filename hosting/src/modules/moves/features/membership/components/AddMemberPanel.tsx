@@ -1,8 +1,8 @@
 import { Button } from '@design/buttons';
+import { CameraQrScanner } from '@design/camera';
 import { Card, Row, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
 import { Form, TextField } from '@design/forms';
-import { QrScanner } from '@design/media';
 import { Text } from '@design/typography';
 import { useAddMemberViewModel, type AddMemberPanelOptions } from './AddMemberPanel.viewmodel';
 
@@ -25,7 +25,13 @@ export function AddMemberPanel(props: AddMemberPanelOptions) {
         <Card>
           <Stack gap={3}>
             <Text variant="small">{vm.t.scanHelp}</Text>
-            <QrScanner onDetected={vm.onDetected} onError={vm.onScanError} label={vm.t.scanLabel} />
+            <CameraQrScanner
+              onDetected={vm.onDetected}
+              onError={vm.onScanError}
+              label={vm.t.scanLabel}
+              cameraLabel={vm.t.scanCamera}
+              cameraName={vm.t.scanCameraName}
+            />
             <Button variant="ghost" onClick={vm.cancel}>
               {vm.t.cancel}
             </Button>

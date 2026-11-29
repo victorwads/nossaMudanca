@@ -5,6 +5,7 @@ import { Text } from '@design/typography';
 import { AddMemberPanel } from '../components/AddMemberPanel';
 import { MemberList } from '../components/MemberList';
 import { MoveDetailsFields } from '../components/MoveDetailsFields';
+import { MyInviteCard } from '../components/MyInviteCard';
 import { useCreateMoveViewModel } from './CreateMove.viewmodel';
 
 /** Primeira mudança: exibida quando o usuário ainda não participa de nenhuma. */
@@ -27,6 +28,12 @@ export function CreateMovePage() {
         <Button size="large" block onClick={vm.submit} disabled={vm.saving}>
           {vm.saving ? vm.t.creating : vm.t.submit}
         </Button>
+        {!vm.local && (
+          <Section title={vm.t.joinTitle}>
+            <Text variant="small">{vm.t.joinHelp}</Text>
+            <MyInviteCard />
+          </Section>
+        )}
       </Stack>
     </Screen>
   );

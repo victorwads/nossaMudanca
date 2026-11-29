@@ -16,6 +16,8 @@ export default interface MembershipTranslation extends Translation {
     newIntro: string;
     membersTitle: string;
     removeMember: (name: string) => string;
+    joinTitle: string;
+    joinHelp: string;
   };
   details: {
     originTitle: string;
@@ -59,6 +61,8 @@ export default interface MembershipTranslation extends Translation {
     memberErrors: { empty: string; invalid: string; duplicate: string };
     scanLabel: string;
     scanHelp: string;
+    scanCamera: string;
+    scanCameraName: (position: number) => string;
     scanInvalid: string;
     scanErrors: { unsupported: string; denied: string };
     myInviteTitle: string;

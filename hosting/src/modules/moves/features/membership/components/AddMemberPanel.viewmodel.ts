@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { QrScannerError } from '@design/media';
+import type { CameraScanError } from '@design/camera';
 import { useTranslation } from '@/shared/i18n';
 import { parseMemberInvite, validateMemberUid, type MemberInvite } from '../models/move';
 
@@ -68,7 +68,7 @@ export function useAddMemberViewModel({ existing, onAdd }: AddMemberPanelOptions
       }
       void add(invite);
     },
-    onScanError: (kind: QrScannerError) => {
+    onScanError: (kind: CameraScanError) => {
       setError(t.scanErrors[kind]);
       setMode('idle');
     },

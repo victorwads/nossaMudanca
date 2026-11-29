@@ -21,6 +21,9 @@ const pt: MembershipTranslation = {
     newIntro: 'Dê um nome, adicione membros (escaneando o QR ou colando o ID) e crie.',
     membersTitle: 'Membros',
     removeMember: (name) => `Remover ${name}`,
+    joinTitle: 'Entrar na mudança de outra pessoa',
+    joinHelp:
+      'Já existe uma mudança? Mostre seu QR Code para quem está nela escanear e adicionar você.',
   },
   details: {
     originTitle: 'Origem (opcional)',
@@ -73,6 +76,8 @@ const pt: MembershipTranslation = {
     scanLabel: 'Câmera para ler o QR Code',
     scanHelp:
       'Aponte a câmera para o QR Code da outra pessoa (menu da conta → Mostrar meu QR Code).',
+    scanCamera: 'Câmera',
+    scanCameraName: (position) => `Câmera ${position}`,
     scanInvalid: 'Este QR Code não é um convite do nossaMudança.',
     scanErrors: {
       unsupported: 'Câmera indisponível neste navegador. Use “Colar ID”.',
