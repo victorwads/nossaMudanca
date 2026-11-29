@@ -1,0 +1,34 @@
+# Pesquisa: busca semântica (embeddings) no Nossa Mudança
+
+Registro da pesquisa de 29/11/2026 para retomar depois. Ainda NÃO implementado.
+
+## Objetivo
+Buscar "onde está o item X" num índice único com itens, descrições e textos das fotos, transcrições dos áudios e (opcional) embedding da própria imagem.
+
+## O que o Firebase oferece
+- **Firestore Vector Search** (nativo): campo vetorial (`FieldValue.vector([...])`) + índice vetorial de campo único (gcloud) + consulta `findNearest` (COSINE, EUCLIDEAN, DOT_PRODUCT).
+  - Máx. 2048 dimensões (OpenAI `text-embedding-3-small` = 1536 ✓; `-large` = 3072 → usar `dimensions: 1024`).
+  - Até 1000 resultados por consulta; pode combinar com filtros de igualdade (ex.: `moveId`) se o índice for composto.
+  - Só pelos SDKs de servidor (Node Admin/Python/Go/Java): a busca tem de passar pelo backend (MCP/Function), não pelo app web direto.
+  - Docs: https://firebase.google.com/docs/firestore/vector-search
+- **Extensão "Vector Search with Firestore"** (googlecloud/firestore-vector-search): gera embeddings automaticamente ao escrever documentos (Gemini/Vertex, OpenAI ou endpoint próprio) e expõe uma função de consulta. Instala funções próprias → conflita com a regra "uma única Function". https://extensions.dev/extensions/googlecloud/firestore-vector-search
+- **Semantic Search with Vertex AI** (extensão alternativa, usa Vertex Vector Search; mais caro/complexo).
+
+## Proposta recomendada
+1. **Coleção de índice** `moves/{moveId}/searchIndex/{docId}` com: `kind` (item | photo | audio | box), `boxCode`, `itemId?`, `text` (o texto que foi embedado), `embedding` (vector 1536), `sourcePath`, `updatedAt`. Um doc por item/foto/áudio/caixa.
+2. **Geração dos embeddings**:
+   - Opção A (sem novas Functions, respeita a regra de 1 função): o validador de 5 min (ou a própria função `mcp`, numa tool `reindex_search`) gera os embeddings quando processa a caixa: OpenAI `text-embedding-3-small` ou modelo local na máquina do Victor.
+   - Opção B (tempo real): trigger `onDocumentWritten` em boxes/items/photos/audios → precisa de Functions extras (quebra a regra de 1 função). Alternativa: registrar os gatilhos dentro do mesmo codebase só se o Victor liberar.
+   - Imagens: usar a descrição + texto extraído (OCR) como texto embedado (simples e barato). Embedding multimodal da imagem (CLIP/local ou Vertex multimodal) é opcional, num campo separado.
+   - Transcrição: Whisper local (já existe) ou OpenAI `gpt-4o-mini-transcribe`; visão: `gpt-4o-mini` para descrição/OCR.
+3. **Busca**: tool MCP `search_move(moveId, query)` e endpoint usado pelo app (via a função `mcp` com auth do Firebase) → embed da consulta → `findNearest(limit 10, COSINE)` filtrado por `moveId` → devolve "está na CX-003 (item 'cabo HDMI', trecho do áudio...)".
+4. **Índice vetorial**: `gcloud firestore indexes composite create --collection-group=searchIndex --query-scope=COLLECTION_GROUP --field-config field-path=embedding,vector-config='{"dimension":"1536","flat": "{}"}'` (adicionar ao firestore.indexes.json).
+5. **Fallback barato já hoje**: busca textual no app sobre itens + descrições + OCR + transcrições (sem embeddings).
+
+## Custos (ordem de grandeza)
+- `text-embedding-3-small`: ~US$0,02 por 1M tokens → centenas de caixas custam centavos.
+- Firestore: leituras do findNearest cobradas por documento retornado/varrido (índice flat).
+
+## Decisões pendentes
+- Manter a regra de uma única Function (opção A) ou liberar triggers (opção B)?
+- Embeddings via OpenAI (chave do Victor, guardar em Secret Manager: `firebase functions:secrets:set OPENAI_API_KEY`) ou local.
