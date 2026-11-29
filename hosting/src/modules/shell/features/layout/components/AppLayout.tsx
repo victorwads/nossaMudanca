@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Outlet } from 'react-router';
 import { AppFrame } from '@design/containers';
 import { BottomNav, TopBar, type NavItem } from '@design/navigation';
@@ -7,7 +8,13 @@ import { SessionMenu } from '../../auth';
 import { NavigationContext } from '../context/navigationContext';
 
 /** Shell persistente: cabeçalho, conteúdo das rotas filhas e navegação dos módulos. */
-export function AppLayout({ navigation }: { navigation: readonly ModuleNavigation[] }) {
+export interface AppLayoutProps {
+  navigation: readonly ModuleNavigation[];
+  /** Conteúdo extra no cabeçalho, composto pela aplicação (ex.: troca de mudança). */
+  headerAccessory?: ReactNode;
+}
+
+export function AppLayout({ navigation, headerAccessory }: AppLayoutProps) {
   const { scoped: t } = useTranslation((translation) => translation.shell.layout);
   const items: NavItem[] = [
     { id: 'home', to: '/', label: t.home, icon: '🏠', end: true },
@@ -16,7 +23,18 @@ export function AppLayout({ navigation }: { navigation: readonly ModuleNavigatio
   return (
     <NavigationContext.Provider value={navigation}>
       <AppFrame
-        header={<TopBar brand={t.appName} homeTo="/" trailing={<SessionMenu />} />}
+        header={
+          <TopBar
+            brand={t.appName}
+            homeTo="/"
+            trailing={
+              <>
+                {headerAccessory}
+                <SessionMenu />
+              </>
+            }
+          />
+        }
         navigation={<BottomNav items={items} label={t.navigationLabel} />}
       >
         <Outlet />

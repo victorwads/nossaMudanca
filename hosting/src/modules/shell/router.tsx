@@ -8,13 +8,24 @@ import { phasesRoutes } from './features/phases/router';
  * Rotas do shell: o layout persistente envolve a tela de fases e as rotas dos
  * outros módulos (montadas pela aplicação), todas protegidas pela sessão.
  */
-export function createShellRoutes(layout: ReactNode, moduleRoutes: RouteObject[]): RouteObject[] {
+export interface ShellRoutesOptions {
+  layout: ReactNode;
+  /** Elemento de rota adicional após a sessão (ex.: exigir uma mudança selecionada). */
+  guard?: ReactNode;
+  routes: RouteObject[];
+}
+
+export function createShellRoutes({ layout, guard, routes }: ShellRoutesOptions): RouteObject[] {
+  const protectedRoutes = [...phasesRoutes, ...routes];
   return [
     {
       path: '/',
       element: layout,
       children: [
-        { element: <RequireSession />, children: [...phasesRoutes, ...moduleRoutes] },
+        {
+          element: <RequireSession />,
+          children: guard ? [{ element: guard, children: protectedRoutes }] : protectedRoutes,
+        },
         ...notFoundRoutes,
       ],
     },

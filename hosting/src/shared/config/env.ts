@@ -36,4 +36,5 @@ export const firebaseConfig = readFirebaseConfig({
 });
 
 export const isFirebaseConfigured = firebaseConfig !== null;
-export const useFirebaseEmulators = import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true';
+/** Em desenvolvimento o app sempre usa os emuladores locais (Docker); o build de produção usa o Firebase real. */
+export const useFirebaseEmulators = import.meta.env.DEV;

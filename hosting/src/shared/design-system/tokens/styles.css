@@ -415,11 +415,22 @@ body {
   border-bottom: 1px solid var(--ds-color-border);
 }
 .ds-topbar__brand {
+  flex-shrink: 0;
   font-weight: 800;
   font-size: 1.1rem;
   color: var(--ds-color-primary);
   text-decoration: none;
   letter-spacing: -0.02em;
+}
+.ds-topbar__trailing > .ds-button {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 34px;
+}
+.ds-topbar__trailing > .ds-badge {
+  flex-shrink: 0;
 }
 .ds-topbar__trailing {
   display: flex;

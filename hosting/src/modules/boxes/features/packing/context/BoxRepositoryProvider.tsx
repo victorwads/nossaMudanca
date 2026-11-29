@@ -1,20 +1,20 @@
 import { useMemo } from 'react';
 import { Outlet } from 'react-router';
-import { useSession } from '@/modules/shell';
+import { LOCAL_MOVE_ID, useCurrentMove } from '@/modules/moves';
 import { getFirebase } from '@/shared/config/firebase';
 import { createFirestoreBoxRepository } from '../services/firestoreBoxRepository';
 import { createLocalBoxRepository } from '../services/localBoxRepository';
 import { BoxRepositoryContext } from './boxRepositoryContext';
 
-/** Elemento de rota: escolhe Firestore (sessão autenticada) ou localStorage (modo local). */
+/** Elemento de rota: caixas da mudança atual no Firestore, ou no localStorage (mudança local). */
 export function BoxRepositoryProvider() {
-  const session = useSession();
-  const uid = session.status === 'signedIn' ? session.user.uid : null;
+  const moveId = useCurrentMove().id;
   const repository = useMemo(() => {
     const firebase = getFirebase();
-    if (firebase && uid) return createFirestoreBoxRepository(firebase.db, uid);
+    if (firebase && moveId !== LOCAL_MOVE_ID)
+      return createFirestoreBoxRepository(firebase.db, moveId);
     return createLocalBoxRepository(window.localStorage);
-  }, [uid]);
+  }, [moveId]);
   return (
     <BoxRepositoryContext.Provider value={repository}>
       <Outlet />

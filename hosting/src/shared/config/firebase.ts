@@ -9,7 +9,6 @@ export interface FirebaseServices {
   db: Firestore;
 }
 
-const EMULATOR_HOST = '127.0.0.1';
 const AUTH_EMULATOR_PORT = 9099;
 const FIRESTORE_EMULATOR_PORT = 8080;
 
@@ -23,10 +22,11 @@ export function getFirebase(): FirebaseServices | null {
     const auth = getAuth(app);
     const db = getFirestore(app);
     if (useFirebaseEmulators) {
-      connectAuthEmulator(auth, `http://${EMULATOR_HOST}:${AUTH_EMULATOR_PORT}`, {
+      const host = window.location.hostname;
+      connectAuthEmulator(auth, `http://${host}:${AUTH_EMULATOR_PORT}`, {
         disableWarnings: true,
       });
-      connectFirestoreEmulator(db, EMULATOR_HOST, FIRESTORE_EMULATOR_PORT);
+      connectFirestoreEmulator(db, host, FIRESTORE_EMULATOR_PORT);
     }
     services = { app, auth, db };
   }

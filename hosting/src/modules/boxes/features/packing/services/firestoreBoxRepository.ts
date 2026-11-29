@@ -22,8 +22,9 @@ interface BoxDocument {
   updatedAt: string;
 }
 
-interface CounterDocument {
-  lastSequence: number;
+/** Campo do documento `moves/{moveId}` usado como contador de caixas. */
+interface MoveCounter {
+  lastBoxSequence?: number;
 }
 
 const toBox = (data: BoxDocument): Box => ({
@@ -39,16 +40,16 @@ const toBox = (data: BoxDocument): Box => ({
 const toDocument = (box: Box): BoxDocument => ({ ...box });
 
 /**
- * Caixas em `users/{uid}/boxes/{code}`. O código sequencial vem de um contador
- * em `users/{uid}/meta/boxCounter`, incrementado em transação.
+ * Caixas em `moves/{moveId}/boxes/{code}`. O código sequencial (CX-001 por mudança) vem do
+ * campo `lastBoxSequence` do documento da mudança, incrementado em transação.
  */
 export function createFirestoreBoxRepository(
   db: Firestore,
-  ownerUid: string,
+  moveId: string,
   now: () => string = () => new Date().toISOString(),
 ): BoxRepository {
-  const boxes = collection(db, 'users', ownerUid, 'boxes');
-  const counter = doc(db, 'users', ownerUid, 'meta', 'boxCounter');
+  const move = doc(db, 'moves', moveId);
+  const boxes = collection(move, 'boxes');
 
   return {
     list: async () => {
@@ -61,12 +62,10 @@ export function createFirestoreBoxRepository(
     },
     create: (dimensions = null) =>
       runTransaction(db, async (transaction) => {
-        const current = await transaction.get(counter);
-        const lastSequence = current.exists()
-          ? (current.data() as CounterDocument).lastSequence
-          : 0;
+        const current = await transaction.get(move);
+        const lastSequence = (current.data() as MoveCounter | undefined)?.lastBoxSequence ?? 0;
         const box = createBox(lastSequence + 1, now(), dimensions);
-        transaction.set(counter, { lastSequence: box.sequence } satisfies CounterDocument);
+        transaction.update(move, { lastBoxSequence: box.sequence } satisfies MoveCounter);
         transaction.set(doc(boxes, box.code), toDocument(box));
         return box;
       }),
