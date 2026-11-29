@@ -41,6 +41,8 @@ export interface Box {
   photoCount: number;
   /** Áudios gravados para a caixa. */
   audioCount: number;
+  /** Revisão dos itens pela IA, como gravada (null = nunca marcada). */
+  aiReview: AiReview | null;
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
@@ -198,13 +200,48 @@ export type PendingCounts = Record<PendingKind, number>;
 
 export interface MoveOverview {
   move: Move;
-  totals: { boxes: number; items: number; photos: number; audios: number; pending: PendingCounts };
+  totals: {
+    boxes: number;
+    items: number;
+    photos: number;
+    audios: number;
+    pending: PendingCounts;
+    boxesNeedingReview: number;
+  };
   boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions'> & {
     items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
+    /** Revisão efetiva: sem aiReview e com fotos/áudios conta como pendente. */
+    aiReview: AiReview | null;
     photos: number;
     audios: number;
     pending: PendingCounts;
   })[];
   apartment: { exists: boolean; rooms: number; furniture: number; furnitureInTruck: number };
   truck: { preset: string; hasLoad: boolean; loadComputedAt?: string };
+}
+/** docs/data-model.md, 'Revisão de itens pela IA'. */
+export interface AiReview {
+  status: 'pending' | 'validated';
+  validatedAt?: string;
+  validatedBy?: 'ai';
+  /** Última mudança de mídia (upload/remoção de foto ou áudio). */
+  contentChangedAt?: string;
+}
+
+/** Tudo que a IA precisa para reconciliar os itens de uma caixa. */
+export interface BoxForReview {
+  code: string;
+  name: string;
+  category: string;
+  aiReview: AiReview;
+  items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
+  audios: { path: string; transcript: string | null; createdAt: string }[];
+  photos: {
+    path: string;
+    itemId?: string;
+    itemName?: string;
+    description: string | null;
+    extractedText: string | null;
+    createdAt: string;
+  }[];
 }

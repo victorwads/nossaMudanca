@@ -3,8 +3,10 @@ import type {
   Audio,
   AudioContent,
   AudioWithUrl,
+  AiReview,
   Box,
   BoxDetails,
+  BoxForReview,
   Furniture,
   Item,
   Move,
@@ -70,6 +72,11 @@ export interface AudiosPort {
 export interface OverviewPort {
   listPendingMedia(ctx: ToolContext, input: ToolInput<'list_pending_media'>): Promise<{ pending: PendingMedia[] }>;
   getMoveOverview(ctx: ToolContext, input: ToolInput<'get_move_overview'>): Promise<MoveOverview>;
+  listBoxesNeedingReview(ctx: ToolContext, input: ToolInput<'list_boxes_needing_review'>): Promise<{ boxes: BoxForReview[] }>;
+  markBoxAiValidated(
+    ctx: ToolContext,
+    input: ToolInput<'mark_box_ai_validated'>,
+  ): Promise<{ boxCode: string; aiReview: AiReview }>;
 }
 
 export interface ApartmentPort {

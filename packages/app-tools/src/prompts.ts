@@ -12,7 +12,8 @@ export interface AppPromptDefinition {
 export const processPendingMediaPrompt: AppPromptDefinition = {
   name: 'processar_midias_pendentes',
   title: 'Processar mídias pendentes',
-  description: 'Descreve fotos, extrai o texto visível (OCR) e transcreve áudios pendentes de uma mudança.',
+  description:
+    'Descreve fotos, extrai o texto visível (OCR), transcreve áudios pendentes e revisa os itens das caixas de uma mudança.',
   args: { moveId: z.string().describe('ID da mudança (de list_moves).') },
   build: ({ moveId }) =>
     [
@@ -29,7 +30,12 @@ export const processPendingMediaPrompt: AppPromptDefinition = {
       '4. Use o contexto da caixa e do item (nomes) só para ajudar a entender; não invente o que não está na mídia.',
       '5. As ferramentas já marcam describedBy/extractedBy/transcribedBy = "ai". Não altere caixas, itens nem outras mídias.',
       '6. Se uma mídia falhar, anote o path e continue com as próximas.',
-      '7. Ao final, chame list_pending_media de novo para confirmar e informe: quantas fotos descritas, textos extraídos, áudios transcritos e as falhas.',
+      '7. Chame list_pending_media de novo para confirmar que não sobrou pendência de mídia.',
+      '8. Revise os ITENS das caixas: chame list_boxes_needing_review com o mesmo moveId. Para cada caixa:',
+      '   a. Compare os itens atuais com o que as transcrições dos áudios e as descrições/textos das fotos dizem que há na caixa.',
+      '   b. Adicione itens que faltam (add_item, com quantidade), corrija nome/quantidade/descrição (update_item) e remova (remove_item) só o que a mídia diz claramente que saiu da caixa. Na dúvida, mantenha.',
+      '   c. Chame mark_box_ai_validated com moveId, boxCode e expectedContentChangedAt = aiReview.contentChangedAt da caixa. Se recusar (conflict), chegou mídia nova: processe-a e revise a caixa de novo.',
+      '9. Ao final, informe: fotos descritas, textos extraídos, áudios transcritos, caixas revisadas (itens adicionados/alterados/removidos) e as falhas.',
     ].join('\n'),
 };
 

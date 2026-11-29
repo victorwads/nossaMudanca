@@ -137,6 +137,16 @@ export const schemas = {
       .describe('Pendências a buscar; padrão: todas (photo_description, photo_text, audio_transcript).'),
   }),
   get_move_overview: z.object({ moveId }),
+  list_boxes_needing_review: z.object({ moveId }),
+  mark_box_ai_validated: z.object({
+    moveId,
+    boxCode,
+    expectedContentChangedAt: z
+      .string()
+      .max(40)
+      .optional()
+      .describe('aiReview.contentChangedAt lido em list_boxes_needing_review; recusa se a caixa mudou depois.'),
+  }),
   upload_photo: z.object({
     moveId,
     boxCode,
@@ -301,6 +311,14 @@ export const appTools = [
   define({ name: 'get_move_overview', title: 'Resumo da mudança', annotations: read, result: 'json', input: schemas.get_move_overview,
     description: 'Resumo da mudança inteira: dados, caixas com itens, contagens de fotos/áudios, pendências de IA, planta e caminhão.',
     run: (port, ctx, input) => port.getMoveOverview(ctx, input) }),
+  define({ name: 'list_boxes_needing_review', title: 'Caixas para revisar', annotations: read, result: 'json', input: schemas.list_boxes_needing_review,
+    description:
+      'Caixas com revisão de itens pendente (mídia nova ou removida), com itens atuais, transcrições dos áudios e descrições/textos das fotos, para a IA reconciliar os itens.',
+    run: (port, ctx, input) => port.listBoxesNeedingReview(ctx, input) }),
+  define({ name: 'mark_box_ai_validated', title: 'Validar caixa (IA)', annotations: edit, result: 'json', input: schemas.mark_box_ai_validated,
+    description:
+      'Marca a revisão dos itens da caixa como concluída pela IA (aiReview.status = validated). Informe expectedContentChangedAt para recusar se chegou mídia nova no meio.',
+    run: (port, ctx, input) => port.markBoxAiValidated(ctx, input) }),
   define({ name: 'upload_photo', title: 'Enviar foto', annotations: {}, result: 'json', input: schemas.upload_photo,
     description: 'Envia uma foto (base64) para a caixa ou para um item da caixa.',
     run: (port, ctx, input) => port.uploadPhoto(ctx, input) }),

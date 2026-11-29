@@ -102,7 +102,7 @@ describe('adaptadores', () => {
     expect(name).toBe('processar_midias_pendentes');
     expect(Object.keys(config.argsSchema)).toEqual(['moveId']);
     const text = handler({ moveId: 'abc' }).messages[0].content.text as string;
-    for (const tool of ['list_pending_media', 'get_photo_image', 'get_audio', 'set_photo_description', 'set_photo_extracted_text', 'set_audio_transcript'])
+    for (const tool of ['list_pending_media', 'get_photo_image', 'get_audio', 'set_photo_description', 'set_photo_extracted_text', 'set_audio_transcript', 'list_boxes_needing_review', 'mark_box_ai_validated'])
       expect(text).toContain(tool);
     expect(text).toContain('abc');
     expect(text).toContain('string vazia');
