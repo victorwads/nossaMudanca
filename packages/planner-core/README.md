@@ -39,10 +39,12 @@ pnpm --filter @nossa-mudanca/planner-core sample    # regrava docs/samples/apart
 ## Caminhão
 
 - `truck/truckLoad.ts`: `TruckItem`, `Placement`, `Truck`, `DEFAULT_TRUCK` (4,40 × 2,20 × 2,50 m),
-  `packTruck(items, truck?, gap?)`, `weightOf`, `BUBBLE`, `MAX_BOX_STACK`.
+  `packTruck(items, truck?, gap?)`, `weightOf`, `BUBBLE`, `MAX_BOX_STACK`. Se algo sobra, uma segunda
+  passada repete o cálculo com as sobras na frente e fica com a carga de maior volume.
 - `truck/items.ts`: `buildTruckItems({ boxes, furniture, defaultBoxCm, overrides, excluded, extra })` junta
   as duas fontes: caixas do app (`boxToTruckItem`, cm → m, `DEFAULT_BOX_CM` quando faltar medida) e móveis
-  com `goesInTruck` (`furnitureToTruckItem`). Caixas da planta (`kind: 'box'`) não vão pelo plano para não
+  com `goesInTruck` (`furnitureToTruckItem`). Eletrodomésticos de piso (≥ `APPLIANCE_MIN_HEIGHT`) aceitam
+  só caixas em cima, até `APPLIANCE_BOX_STACK`. Caixas da planta (`kind: 'box'`) não vão pelo plano para não
   contar duas vezes.
 
 ## Scripts

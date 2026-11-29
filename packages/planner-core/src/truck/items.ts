@@ -52,6 +52,11 @@ export function boxToTruckItem(
   return item;
 }
 
+/** Eletrodomésticos a partir desta altura (m) aceitam caixas em cima. */
+export const APPLIANCE_MIN_HEIGHT = 0.8;
+/** Máximo de caixas empilhadas sobre um eletrodoméstico. */
+export const APPLIANCE_BOX_STACK = 3;
+
 const CATEGORY: Record<FurnitureKind, TruckItemCategory> = {
   furniture: 'móvel',
   appliance: 'eletro',
@@ -90,6 +95,13 @@ export function furnitureToTruckItem(
     supports: !standing,
     source: { type: 'furniture', id: f.id },
   };
+  // Eletrodoméstico de piso (geladeira, lavadora, lava-louças, fogão): aceita só caixas em cima,
+  // no máximo APPLIANCE_BOX_STACK, como fazem os carregadores; o tampo vira espaço útil.
+  if (f.kind === 'appliance' && f.h >= APPLIANCE_MIN_HEIGHT) {
+    item.supports = true;
+    item.supportOnly = 'caixa';
+    item.maxBoxStack = APPLIANCE_BOX_STACK;
+  }
   if (wrap > 0) {
     item.wrap = wrap;
     item.note = 'Plástico bolha ' + Math.round(wrap * 100) + ' cm.';

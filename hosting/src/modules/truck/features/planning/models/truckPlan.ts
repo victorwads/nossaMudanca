@@ -106,12 +106,17 @@ export function truckItemsFor(sources: TruckSources, config: TruckConfig): Truck
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
+/** Muda quando as regras de empacotamento mudam: cargas salvas antes aparecem desatualizadas. */
+const LOAD_RULES_VERSION = 'rules-2';
+
 /** Identifica itens + caminhão; muda quando algo que afeta o cálculo muda. */
 export function loadSignature(items: readonly TruckItem[], truck: Truck): string {
   const parts = items
     .map((it) => [it.id, r3(it.l), r3(it.w), r3(it.h), it.weightKg ?? ''].join(':'))
     .sort();
-  return [r3(truck.length), r3(truck.width), r3(truck.height), ...parts].join('|');
+  return [LOAD_RULES_VERSION, r3(truck.length), r3(truck.width), r3(truck.height), ...parts].join(
+    '|',
+  );
 }
 
 export function toSavedLoad(

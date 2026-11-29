@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createTemplateHigh } from '../templates.js';
-import { boxToTruckItem, buildTruckItems, DEFAULT_BOX_CM } from './items.js';
-import { packTruck } from './truckLoad.js';
+import { APPLIANCE_BOX_STACK, boxToTruckItem, buildTruckItems, DEFAULT_BOX_CM } from './items.js';
+import { DEFAULT_TRUCK, packTruck } from './truckLoad.js';
 
 it('caixa com medidas em cm vira metros; sem medidas usa defaultBoxCm', () => {
   expect(
@@ -62,3 +62,40 @@ it('empacota uma carga mista (caixas + móveis) sem sobreposição', () => {
   expect(r.unplaced).toEqual([]);
   expect(r.placed).toHaveLength(items.length);
 });
+
+it('eletrodomésticos de piso aceitam só caixas em cima (até APPLIANCE_BOX_STACK)', () => {
+  const plan = createTemplateHigh();
+  const items = buildTruckItems({ furniture: plan.furniture });
+  const washer = items.find((i) => i.name.startsWith('Máquina de lavar'))!;
+  expect(washer).toMatchObject({
+    supports: true,
+    supportOnly: 'caixa',
+    maxBoxStack: APPLIANCE_BOX_STACK,
+  });
+  const microwave = items.find((i) => i.name.startsWith('Micro-ondas'))!;
+  expect(microwave.supports).toBe(false);
+});
+
+it('planta HIGH no caminhão médio: caixa pequena não fica de fora (vai sobre eletrodoméstico)', () => {
+  const plan = createTemplateHigh();
+  const items = buildTruckItems({
+    furniture: plan.furniture.filter((f) => f.kind !== 'box'),
+    boxes: [{ code: 'CX-001', dimensions: { widthCm: 40, heightCm: 50, depthCm: 40 } }],
+  });
+  const r = packTruck(items, DEFAULT_TRUCK);
+  const box = r.placed.find((p) => p.item.id === 'box:CX-001');
+  expect(box).toBeDefined();
+  expect(r.placedVolume / r.truckVolume).toBeGreaterThan(0.73);
+  const appliances = r.placed.filter((p) => p.item.category === 'eletro' && p.item.supports);
+  const onAppliance = r.placed.filter(
+    (p) =>
+      p.z > 0 &&
+      appliances.some(
+        (a) =>
+          Math.abs(a.z + a.dz - p.z) < 1e-6 &&
+          Math.min(a.x + a.dx, p.x + p.dx) > Math.max(a.x, p.x) &&
+          Math.min(a.y + a.dy, p.y + p.dy) > Math.max(a.y, p.y),
+      ),
+  );
+  for (const p of onAppliance) expect(p.item.category).toBe('caixa');
+}, 60_000);

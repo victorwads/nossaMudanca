@@ -132,6 +132,8 @@ interface Strategy {
   seed?: number;
   /** Carrega camas/colchões antes de tudo (forram a parede da cabine). */
   bedsFirst?: boolean;
+  /** Segunda passada: itens que sobraram numa tentativa anterior vão antes dos demais. */
+  priority?: ReadonlySet<string>;
 }
 
 interface Best {
@@ -178,7 +180,7 @@ function packWith(items: TruckItem[], truck: Truck, gap: number, strategy: Strat
   // Itens do fim são colocados primeiro nas portas, reservando o espaço; a ordem de carga é
   // renumerada no final para que ainda saiam por último. Como fazem os carregadores: mais
   // pesados e maiores primeiro (geladeira, lavadora…) junto à cabine, leves por cima, caixas.
-  const phase = (it: TruckItem) =>
+  const basePhase = (it: TruckItem) =>
     it.onTopOf
       ? -0.5
       : it.loadLast
@@ -190,6 +192,10 @@ function packWith(items: TruckItem[], truck: Truck, gap: number, strategy: Strat
             : it.preferTop
               ? 4
               : 1;
+  const phase = (it: TruckItem) => {
+    const p = basePhase(it);
+    return p >= 0 && strategy.priority?.has(it.id) ? -0.25 : p;
+  };
   // Colunas de caixas: no máximo MAX_BOX_STACK umas sobre as outras.
   const boxStack = new Map<Placement, number>();
   // Item na base de cada coluna de caixas (móvel, base do carrinho, assoalho…).
@@ -450,6 +456,21 @@ export function packTruck(
           if (!bestRun || lexLess(rate(run), rate(bestRun))) bestRun = run;
           if (!run.unplaced.length) break search;
         }
+  // Segunda passada: os itens que sobraram entram primeiro (acumulando a cada rodada), com a
+  // mesma estratégia e com as outras ordenações; fica a melhor carga.
+  if (bestRun?.unplaced.length) {
+    const priority = new Set<string>();
+    for (let round = 0; round < 3 && bestRun.unplaced.length; round++) {
+      const before: Run = bestRun;
+      for (const it of before.unplaced) priority.add(it.id);
+      for (const sort of ['base', 'volume', 'height', 'length'] as const)
+        for (const score of ['point', 'depth'] as const) {
+          const run = packWith(items, truck, gap, { sort, score, priority: new Set(priority) });
+          if (lexLess(rate(run), rate(bestRun))) bestRun = run;
+        }
+      if (bestRun === before) break;
+    }
+  }
   const { placed, unplaced } = bestRun ?? { placed: [], unplaced: [...items] };
   return {
     placed,
