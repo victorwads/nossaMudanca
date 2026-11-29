@@ -32,6 +32,9 @@ interface PhotoDocument {
   description?: string | null;
   describedBy?: 'user' | 'ai';
   describedAt?: string;
+  extractedText?: string | null;
+  extractedBy?: 'user' | 'ai';
+  extractedAt?: string;
   uploadedBy: string;
   createdAt: string;
   /** Exclusão lógica (MCP): fotos com deletedAt não aparecem. */
@@ -64,6 +67,7 @@ export function createFirestorePhotoRepository(
     height: data.height ?? null,
     description: data.description ?? null,
     describedBy: data.describedBy ?? null,
+    extractedText: data.extractedText ?? null,
     uploadedBy: data.uploadedBy,
     createdAt: data.createdAt,
     url,

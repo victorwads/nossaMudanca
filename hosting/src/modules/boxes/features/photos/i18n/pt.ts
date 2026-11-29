@@ -16,6 +16,7 @@ const pt: PhotosTranslation = {
   sheetTitle: 'Foto',
   description: 'Descrição (opcional)',
   descriptionPlaceholder: 'O que aparece na foto?',
+  extractedText: 'Texto na foto (lido pela IA)',
   saveDescription: 'Salvar descrição',
   saved: 'Descrição salva.',
   saveError: 'Não foi possível salvar.',

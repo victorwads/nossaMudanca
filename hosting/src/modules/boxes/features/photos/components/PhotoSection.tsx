@@ -54,6 +54,12 @@ export function PhotoSection(props: PhotoSectionOptions) {
               value={vm.open.description}
               onChange={vm.setDescription}
             />
+            {vm.open.extractedText && (
+              <Stack gap={1}>
+                <Text variant="small">{vm.t.extractedText}</Text>
+                <Text variant="muted">{vm.open.extractedText}</Text>
+              </Stack>
+            )}
             {vm.feedback && <Text variant="small">{vm.feedback}</Text>}
             <Row gap={2}>
               <Button onClick={vm.saveDescription}>{vm.t.saveDescription}</Button>

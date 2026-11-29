@@ -15,6 +15,7 @@ export default interface PhotosTranslation extends Translation {
   sheetTitle: string;
   description: string;
   descriptionPlaceholder: string;
+  extractedText: string;
   saveDescription: string;
   saved: string;
   saveError: string;

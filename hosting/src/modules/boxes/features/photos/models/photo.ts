@@ -13,6 +13,8 @@ export interface Photo {
   /** `null` = pendente de descrição (pode ser descrita pela IA via MCP). */
   description: string | null;
   describedBy: 'user' | 'ai' | null;
+  /** Texto lido na imagem (OCR, via MCP/IA); `''` = verificado, sem texto; `null` = pendente. */
+  extractedText: string | null;
   uploadedBy: string;
   createdAt: string;
   /** URL de download (preenchida ao listar). */

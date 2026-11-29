@@ -119,6 +119,8 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
       alt: open.description ?? t.pendingDescription,
       description,
       pending: open.description === null,
+      /** Somente leitura; a tela só mostra quando há texto ('' = verificado, sem texto). */
+      extractedText: open.extractedText,
     },
     feedback,
     setDescription: (text: string) => {
