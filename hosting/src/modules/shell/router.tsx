@@ -4,6 +4,7 @@ import { RequireSession } from './features/auth';
 import { authRoutes } from './features/auth/router';
 import { notFoundRoutes } from './features/layout/router';
 import { phasesRoutes } from './features/phases/router';
+import { createSettingsRoutes } from './features/settings/router';
 
 /**
  * Rotas do shell: o layout persistente envolve a tela de fases e as rotas dos
@@ -14,10 +15,17 @@ export interface ShellRoutesOptions {
   /** Elemento de rota adicional após a sessão (ex.: exigir uma mudança selecionada). */
   guard?: ReactNode;
   routes: RouteObject[];
+  /** Seções extras de armazenamento em Configurações (ex.: uso na nuvem da mudança). */
+  settingsContent?: ReactNode;
 }
 
-export function createShellRoutes({ layout, guard, routes }: ShellRoutesOptions): RouteObject[] {
-  const protectedRoutes = [...phasesRoutes, ...routes];
+export function createShellRoutes({
+  layout,
+  guard,
+  routes,
+  settingsContent,
+}: ShellRoutesOptions): RouteObject[] {
+  const protectedRoutes = [...phasesRoutes, ...createSettingsRoutes(settingsContent), ...routes];
   return [
     {
       path: '/',

@@ -19,7 +19,7 @@ moves/{moveId}/boxes/{boxCode}/items/{itemId}
 
 moves/{moveId}/boxes/{boxCode}/photos/{photoId}            # fotos soltas da caixa
 moves/{moveId}/boxes/{boxCode}/items/{itemId}/photos/{photoId}   # fotos do item
-  storagePath, contentType, width?, height?,
+  storagePath, contentType, sizeBytes?, width?, height?,   # sizeBytes ausente em fotos antigas
   description?: string | null,    # vazio = pendente de descrição (IA via MCP)
   describedBy?: 'user' | 'ai', describedAt?,
   uploadedBy, createdAt, deletedAt?, deletedBy?

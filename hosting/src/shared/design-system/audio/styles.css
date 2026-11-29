@@ -14,7 +14,7 @@
   display: grid;
   place-items: center;
   background: var(--ds-color-primary);
-  color: #fff;
+  color: var(--ds-color-on-primary);
   cursor: pointer;
   touch-action: none;
   user-select: none;

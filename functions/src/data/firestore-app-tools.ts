@@ -663,6 +663,7 @@ export class FirestoreAppTools implements AppToolsPort {
     const document: Data = {
       storagePath,
       contentType: input.contentType,
+      sizeBytes: data.length,
       description: input.description || null,
       ...(input.description ? { describedBy: 'ai', describedAt: now } : {}),
       uploadedBy: ctx.uid,

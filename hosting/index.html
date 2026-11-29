@@ -12,6 +12,24 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <title>Nossa Mudança</title>
+    <script>
+      // Tema salvo em Configurações, aplicado antes do React para não piscar (ver themeService.ts).
+      (function () {
+        try {
+          var theme = localStorage.getItem('nossaMudanca.theme');
+          var dark =
+            theme === 'dark' ||
+            (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          if (theme === 'light' || theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', theme);
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#18201d' : '#1f6f5c');
+        } catch (error) {
+          // Sem localStorage: segue o tema do sistema pelo CSS.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

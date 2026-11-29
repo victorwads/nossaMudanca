@@ -32,6 +32,8 @@ const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 interface PhotoDocument {
   storagePath: string;
   contentType: string;
+  /** Tamanho do arquivo; fotos antigas não têm. */
+  sizeBytes?: number;
   width?: number;
   height?: number;
   description?: string | null;
@@ -121,6 +123,7 @@ export function createFirestorePhotoRepository(
       const data: PhotoDocument = {
         storagePath,
         contentType,
+        sizeBytes: file.size,
         ...(size ?? {}),
         description: null,
         uploadedBy: userId,

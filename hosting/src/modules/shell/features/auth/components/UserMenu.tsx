@@ -29,6 +29,9 @@ export function UserMenu({ children }: { children?: ReactNode }) {
           </Stack>
         </Row>
         {children}
+        <Button variant="secondary" block onClick={vm.openSettings}>
+          {vm.t.settings}
+        </Button>
         <Button variant="danger" block onClick={vm.signOut}>
           {vm.t.signOut}
         </Button>

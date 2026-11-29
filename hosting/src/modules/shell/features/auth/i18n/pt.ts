@@ -6,6 +6,7 @@ const pt: AuthTranslation = {
   signIn: 'Entrar com Google',
   signingIn: 'Entrando…',
   signOut: 'Sair',
+  settings: 'Configurações',
   account: 'Sua conta',
   openAccount: 'Abrir menu da conta',
   close: 'Fechar',

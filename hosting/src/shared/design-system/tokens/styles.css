@@ -7,10 +7,17 @@
   --ds-color-primary: #1f6f5c;
   --ds-color-primary-strong: #175545;
   --ds-color-primary-soft: #e3f1ec;
+  /* Texto/ícone sobre fundo primário (botão, avatar). */
+  --ds-color-on-primary: #ffffff;
+  /* Faixa do sistema (safe area do topo e meta theme-color). */
+  --ds-color-chrome: #1f6f5c;
   --ds-color-success: #2e7d32;
   --ds-color-danger: #b3261e;
   --ds-color-danger-soft: #fbe9e7;
   --ds-color-warning-soft: #fff4d6;
+  --ds-color-warning-text: #6b4e00;
+  --ds-color-neutral-soft: #eef1ef;
+  --ds-color-backdrop: rgb(0 0 0 / 40%);
   --ds-radius-sm: 8px;
   --ds-radius-md: 12px;
   --ds-radius-lg: 16px;
@@ -24,6 +31,52 @@
   --ds-font: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --ds-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   color-scheme: light;
+}
+
+/* Tema escuro: escolha explícita (data-theme no <html>) ou automático pelo sistema. */
+:root[data-theme='dark'] {
+  --ds-color-bg: #0f1513;
+  --ds-color-surface: #18201d;
+  --ds-color-text: #e3eae7;
+  --ds-color-muted: #9fada7;
+  --ds-color-border: #2e3a35;
+  --ds-color-primary: #5cc6a6;
+  --ds-color-primary-strong: #8adcc3;
+  --ds-color-primary-soft: #1a3a30;
+  --ds-color-on-primary: #062119;
+  --ds-color-chrome: #18201d;
+  --ds-color-success: #74c47a;
+  --ds-color-danger: #f28b82;
+  --ds-color-danger-soft: #3b1f1d;
+  --ds-color-warning-soft: #3a3115;
+  --ds-color-warning-text: #f2d27f;
+  --ds-color-neutral-soft: #26312d;
+  --ds-color-backdrop: rgb(0 0 0 / 60%);
+  --ds-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 30%);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ds-color-bg: #0f1513;
+    --ds-color-surface: #18201d;
+    --ds-color-text: #e3eae7;
+    --ds-color-muted: #9fada7;
+    --ds-color-border: #2e3a35;
+    --ds-color-primary: #5cc6a6;
+    --ds-color-primary-strong: #8adcc3;
+    --ds-color-primary-soft: #1a3a30;
+    --ds-color-on-primary: #062119;
+    --ds-color-chrome: #18201d;
+    --ds-color-success: #74c47a;
+    --ds-color-danger: #f28b82;
+    --ds-color-danger-soft: #3b1f1d;
+    --ds-color-warning-soft: #3a3115;
+    --ds-color-warning-text: #f2d27f;
+    --ds-color-neutral-soft: #26312d;
+    --ds-color-backdrop: rgb(0 0 0 / 60%);
+    --ds-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 30%);
+    color-scheme: dark;
+  }
 }
 
 *,
@@ -193,7 +246,7 @@ body {
 }
 .ds-button--primary {
   background: var(--ds-color-primary);
-  color: #fff;
+  color: var(--ds-color-on-primary);
 }
 .ds-button--primary:hover:not(:disabled) {
   background: var(--ds-color-primary-strong);
@@ -418,7 +471,7 @@ select.ds-input {
 }
 .ds-banner--warning {
   background: var(--ds-color-warning-soft);
-  color: #6b4e00;
+  color: var(--ds-color-warning-text);
 }
 .ds-badge {
   display: inline-flex;
@@ -432,7 +485,7 @@ select.ds-input {
   white-space: nowrap;
 }
 .ds-badge--neutral {
-  background: #eef1ef;
+  background: var(--ds-color-neutral-soft);
   color: var(--ds-color-muted);
 }
 .ds-badge--link {
@@ -511,7 +564,7 @@ select.ds-input {
     max(var(--ds-space-4), env(safe-area-inset-left));
   background: linear-gradient(
     to bottom,
-    var(--ds-color-primary) env(safe-area-inset-top),
+    var(--ds-color-chrome) env(safe-area-inset-top),
     var(--ds-color-surface) env(safe-area-inset-top)
   );
   border-bottom: 1px solid var(--ds-color-border);
@@ -717,7 +770,7 @@ select.ds-input {
   border-radius: 50%;
   overflow: hidden;
   background: var(--ds-color-primary);
-  color: #fff;
+  color: var(--ds-color-on-primary);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -760,7 +813,7 @@ select.ds-input {
   color: inherit;
 }
 .ds-sheet::backdrop {
-  background: rgb(0 0 0 / 40%);
+  background: var(--ds-color-backdrop);
 }
 @media (min-width: 600px) {
   .ds-sheet {
@@ -897,8 +950,8 @@ select.ds-input {
   font-weight: 600;
 }
 .ds-media-field__badge--pending {
-  background: #fdf0cf;
-  color: #8a5a00;
+  background: var(--ds-color-warning-soft);
+  color: var(--ds-color-warning-text);
 }
 .ds-media-field__value {
   white-space: pre-wrap;
@@ -916,7 +969,7 @@ select.ds-input {
   border: 1px solid var(--ds-color-border);
   border-radius: var(--ds-radius-sm);
   overflow: hidden;
-  background: #eef1ef;
+  background: var(--ds-color-neutral-soft);
   cursor: pointer;
   display: grid;
   place-items: center;
