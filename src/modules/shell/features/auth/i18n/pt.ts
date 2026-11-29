@@ -1,0 +1,14 @@
+import type AuthTranslation from './base';
+
+const pt: AuthTranslation = {
+  title: 'Entre para continuar',
+  description: 'Suas caixas ficam salvas na nuvem e sincronizadas entre os aparelhos.',
+  signIn: 'Entrar com Google',
+  signingIn: 'Entrando…',
+  signOut: 'Sair',
+  localMode: 'Modo local',
+  checking: 'Verificando sessão…',
+  error: 'Não foi possível entrar. Tente novamente.',
+};
+
+export default pt;

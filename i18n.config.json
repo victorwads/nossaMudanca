@@ -1,0 +1,22 @@
+{
+  "format": "wads-i18n-project-config",
+  "version": 1,
+  "catalogFile": "src/shared/i18n/index.ts",
+  "levelCount": 2,
+  "levelNames": "Module, Feature",
+  "levelImports": [
+    { "path": "@/shared", "fullReplacer": { "commons": null } },
+    { "path": "@/modules/{value}", "fullReplacer": { "commons": null } },
+    {
+      "path": "features/{value}",
+      "fullReplacer": { "boxes.navigation": null, "truck.navigation": null, "truck.planning": null }
+    }
+  ],
+  "exportConfig": {
+    "importAliases": { "@design/": "src/shared/design-system/", "@/": "src/" },
+    "codeFormat": { "useDoubleQuotes": false, "useSemicolons": true, "printWidth": 100 }
+  },
+  "translationsDirectory": "i18n",
+  "languageFileTemplate": "{language}.ts",
+  "deletion": { "ignoredExtensions": [".md"], "autoDelete": false }
+}

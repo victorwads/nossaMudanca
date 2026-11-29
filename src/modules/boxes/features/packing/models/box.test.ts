@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addItem,
+  changeItemQuantity,
+  createBox,
+  formatBoxCode,
+  matchesBoxQuery,
+  nextBoxSequence,
+  parseBoxSequence,
+  parseDimensions,
+  removeItem,
+  setCategory,
+  totalUnits,
+} from './box';
+
+const NOW = '2025-01-01T00:00:00.000Z';
+const ids = () => {
+  let n = 0;
+  return () => `item-${++n}`;
+};
+
+describe('códigos de caixa', () => {
+  it('formata com prefixo e três dígitos', () => {
+    expect(formatBoxCode(1)).toBe('CX-001');
+    expect(formatBoxCode(42)).toBe('CX-042');
+    expect(formatBoxCode(1234)).toBe('CX-1234');
+  });
+
+  it('rejeita sequência inválida', () => {
+    expect(() => formatBoxCode(0)).toThrow(RangeError);
+    expect(() => formatBoxCode(1.5)).toThrow(RangeError);
+  });
+
+  it('lê a sequência do código', () => {
+    expect(parseBoxSequence('CX-007')).toBe(7);
+    expect(parseBoxSequence('cx-12')).toBe(12);
+    expect(parseBoxSequence('ABC')).toBeNull();
+  });
+
+  it('calcula a próxima sequência a partir da maior existente', () => {
+    expect(nextBoxSequence([])).toBe(1);
+    expect(nextBoxSequence([{ sequence: 1 }, { sequence: 5 }, { sequence: 3 }])).toBe(6);
+  });
+});
+
+describe('itens da caixa', () => {
+  it('adiciona itens e soma quantidades de nomes iguais', () => {
+    const newId = ids();
+    let box = createBox(1, NOW);
+    box = addItem(box, { name: ' Cabo  HDMI ', quantity: 2 }, NOW, newId);
+    box = addItem(box, { name: 'cabo hdmi', quantity: 1 }, NOW, newId);
+    box = addItem(box, { name: 'Pilhas', quantity: 4 }, NOW, newId);
+    expect(box.items).toEqual([
+      { id: 'item-1', name: 'Cabo HDMI', quantity: 3 },
+      { id: 'item-2', name: 'Pilhas', quantity: 4 },
+    ]);
+    expect(totalUnits(box)).toBe(7);
+  });
+
+  it('rejeita nome vazio ou quantidade inválida', () => {
+    const box = createBox(1, NOW);
+    expect(() => addItem(box, { name: '  ', quantity: 1 }, NOW, ids())).toThrow(RangeError);
+    expect(() => addItem(box, { name: 'Copo', quantity: 0 }, NOW, ids())).toThrow(RangeError);
+  });
+
+  it('altera quantidade e remove ao chegar a zero', () => {
+    let box = addItem(createBox(1, NOW), { name: 'Copo', quantity: 2 }, NOW, ids());
+    box = changeItemQuantity(box, 'item-1', 5, NOW);
+    expect(box.items[0]?.quantity).toBe(5);
+    box = changeItemQuantity(box, 'item-1', 0, NOW);
+    expect(box.items).toHaveLength(0);
+  });
+
+  it('remove item pelo id', () => {
+    const box = addItem(createBox(1, NOW), { name: 'Copo', quantity: 1 }, NOW, ids());
+    expect(removeItem(box, 'item-1', NOW).items).toEqual([]);
+  });
+
+  it('normaliza a categoria', () => {
+    expect(setCategory(createBox(1, NOW), '  Cozinha ', NOW).category).toBe('Cozinha');
+  });
+});
+
+describe('medidas', () => {
+  it('aceita todas vazias como sem medidas', () => {
+    expect(parseDimensions({ width: '', height: ' ', depth: '' })).toEqual({ ok: true, value: null });
+  });
+
+  it('aceita números com vírgula', () => {
+    expect(parseDimensions({ width: '40', height: '30,5', depth: '25' })).toEqual({
+      ok: true,
+      value: { widthCm: 40, heightCm: 30.5, depthCm: 25 },
+    });
+  });
+
+  it('rejeita medidas incompletas ou inválidas', () => {
+    expect(parseDimensions({ width: '40', height: '', depth: '25' })).toEqual({ ok: false, error: 'incomplete' });
+    expect(parseDimensions({ width: '40', height: '-1', depth: 'x' })).toEqual({ ok: false, error: 'invalid' });
+  });
+});
+
+describe('busca', () => {
+  it('encontra por código, categoria e item sem acentos', () => {
+    let box = setCategory(createBox(3, NOW), 'Eletrônicos', NOW);
+    box = addItem(box, { name: 'Cabo HDMI', quantity: 1 }, NOW, ids());
+    expect(matchesBoxQuery(box, 'cx-003')).toBe(true);
+    expect(matchesBoxQuery(box, 'eletronicos')).toBe(true);
+    expect(matchesBoxQuery(box, 'hdmi')).toBe(true);
+    expect(matchesBoxQuery(box, 'panela')).toBe(false);
+  });
+});

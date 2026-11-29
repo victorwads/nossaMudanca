@@ -1,0 +1,143 @@
+/** Medidas externas da caixa, em centímetros. */
+export interface BoxDimensions {
+  widthCm: number;
+  heightCm: number;
+  depthCm: number;
+}
+
+export interface BoxItem {
+  id: string;
+  name: string;
+  quantity: number;
+}
+
+export interface Box {
+  /** Código legível e único, ex.: CX-001. */
+  code: string;
+  sequence: number;
+  category: string;
+  dimensions: BoxDimensions | null;
+  items: BoxItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const BOX_CODE_PREFIX = 'CX';
+
+export function formatBoxCode(sequence: number): string {
+  if (!Number.isInteger(sequence) || sequence < 1) {
+    throw new RangeError('A sequência da caixa deve ser um inteiro positivo.');
+  }
+  return `${BOX_CODE_PREFIX}-${String(sequence).padStart(3, '0')}`;
+}
+
+export function parseBoxSequence(code: string): number | null {
+  const match = /^CX-(\d+)$/i.exec(code.trim());
+  if (!match?.[1]) return null;
+  const sequence = Number(match[1]);
+  return sequence > 0 ? sequence : null;
+}
+
+export function nextBoxSequence(boxes: readonly Pick<Box, 'sequence'>[]): number {
+  return boxes.reduce((max, box) => Math.max(max, box.sequence), 0) + 1;
+}
+
+export function createBox(sequence: number, now: string, dimensions: BoxDimensions | null = null): Box {
+  return {
+    code: formatBoxCode(sequence),
+    sequence,
+    category: '',
+    dimensions,
+    items: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function totalUnits(box: Pick<Box, 'items'>): number {
+  return box.items.reduce((sum, item) => sum + item.quantity, 0);
+}
+
+const normalize = (text: string) => text.trim().replace(/\s+/g, ' ');
+const sameName = (a: string, b: string) =>
+  normalize(a).localeCompare(normalize(b), 'pt-BR', { sensitivity: 'base' }) === 0;
+
+/** Adiciona um item; se já existir item com o mesmo nome, soma as quantidades. */
+export function addItem(
+  box: Box,
+  input: { name: string; quantity: number },
+  now: string,
+  newId: () => string,
+): Box {
+  const name = normalize(input.name);
+  if (!name) throw new RangeError('O item precisa de um nome.');
+  if (!Number.isInteger(input.quantity) || input.quantity < 1) {
+    throw new RangeError('A quantidade deve ser um inteiro positivo.');
+  }
+  const existing = box.items.find((item) => sameName(item.name, name));
+  const items = existing
+    ? box.items.map((item) =>
+        item.id === existing.id ? { ...item, quantity: item.quantity + input.quantity } : item,
+      )
+    : [...box.items, { id: newId(), name, quantity: input.quantity }];
+  return { ...box, items, updatedAt: now };
+}
+
+/** Altera a quantidade; zero ou menos remove o item. */
+export function changeItemQuantity(box: Box, itemId: string, quantity: number, now: string): Box {
+  if (quantity < 1) return removeItem(box, itemId, now);
+  return {
+    ...box,
+    items: box.items.map((item) => (item.id === itemId ? { ...item, quantity } : item)),
+    updatedAt: now,
+  };
+}
+
+export function removeItem(box: Box, itemId: string, now: string): Box {
+  return { ...box, items: box.items.filter((item) => item.id !== itemId), updatedAt: now };
+}
+
+export function setCategory(box: Box, category: string, now: string): Box {
+  const value = normalize(category);
+  return value === box.category ? box : { ...box, category: value, updatedAt: now };
+}
+
+export function setDimensions(box: Box, dimensions: BoxDimensions | null, now: string): Box {
+  return { ...box, dimensions, updatedAt: now };
+}
+
+export type DimensionsInput = Record<'width' | 'height' | 'depth', string>;
+export type DimensionsResult =
+  | { ok: true; value: BoxDimensions | null }
+  | { ok: false; error: 'incomplete' | 'invalid' };
+
+/** Valida medidas digitadas: todas vazias (sem medidas) ou todas números positivos. */
+export function parseDimensions(input: DimensionsInput): DimensionsResult {
+  const raw = [input.width, input.height, input.depth].map((value) => value.trim().replace(',', '.'));
+  if (raw.every((value) => value === '')) return { ok: true, value: null };
+  if (raw.some((value) => value === '')) return { ok: false, error: 'incomplete' };
+  const [widthCm, heightCm, depthCm] = raw.map(Number) as [number, number, number];
+  if (![widthCm, heightCm, depthCm].every((value) => Number.isFinite(value) && value > 0)) {
+    return { ok: false, error: 'invalid' };
+  }
+  return { ok: true, value: { widthCm, heightCm, depthCm } };
+}
+
+export function dimensionsToInput(dimensions: BoxDimensions | null): DimensionsInput {
+  if (!dimensions) return { width: '', height: '', depth: '' };
+  return {
+    width: String(dimensions.widthCm),
+    height: String(dimensions.heightCm),
+    depth: String(dimensions.depthCm),
+  };
+}
+
+/** Busca simples por código, categoria ou nome de item (sem diferenciar acentos). */
+export function matchesBoxQuery(box: Box, query: string): boolean {
+  const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const needle = fold(query.trim());
+  if (!needle) return true;
+  return [box.code, box.category, ...box.items.map((item) => item.name)].some((text) =>
+    fold(text).includes(needle),
+  );
+}
