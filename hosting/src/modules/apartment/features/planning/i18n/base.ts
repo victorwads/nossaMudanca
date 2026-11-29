@@ -1,0 +1,72 @@
+import type { Translation } from '@wads.dev/i18n-ts';
+
+export default interface PlanningTranslation extends Translation {
+  title: string;
+  loading: string;
+  loadError: string;
+  saveError: string;
+  tabsLabel: string;
+  tabs: { planta: string; '3d': string; moveis: string };
+  exportJson: string;
+  replacePlan: string;
+  confirmReplace: string;
+  warningsSummary: (count: number) => string;
+  warnings: {
+    outsidePlan: string;
+    outsideRoom: string;
+    overlap: (other: string) => string;
+  };
+  area: (squareMeters: number) => string;
+  dimensions: (width: number, depth: number, height: number) => string;
+  setup: {
+    subtitle: string;
+    importTitle: string;
+    importDescription: string;
+    importAction: string;
+    working: string;
+    templateTitle: string;
+    templateDescription: string;
+    templateAction: string;
+    importErrorsTitle: string;
+    storedInvalidTitle: string;
+  };
+  importWarningsTitle: string;
+  plan2d: {
+    label: string;
+    rotate: string;
+    hint: string;
+    edit: string;
+  };
+  scene3d: {
+    label: string;
+    loading: string;
+    unavailable: string;
+    hint: string;
+  };
+  furniture: {
+    title: (count: number) => string;
+    listLabel: (room: string) => string;
+    add: string;
+    empty: string;
+    noRoom: string;
+    goesInTruck: string;
+    warningLine: (warning: string) => string;
+    editTitle: string;
+    newTitle: string;
+    close: string;
+    name: string;
+    namePlaceholder: string;
+    width: string;
+    depth: string;
+    height: string;
+    room: string;
+    noRoomOption: string;
+    goesInTruckLabel: string;
+    goesInTruckDescription: string;
+    save: string;
+    remove: string;
+    confirmRemove: (name: string) => string;
+    nameRequired: string;
+    dimensionsInvalid: string;
+  };
+}

@@ -72,6 +72,109 @@ export function TextField(props: TextFieldProps) {
   );
 }
 
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export interface SelectFieldProps {
+  label: string;
+  value: string;
+  options: readonly SelectOption[];
+  onChange: (value: string) => void;
+}
+
+export function SelectField({ label, value, options, onChange }: SelectFieldProps) {
+  const id = useId();
+  return (
+    <div className="ds-field">
+      <label className="ds-field__label" htmlFor={id}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className="ds-input"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export interface CheckboxFieldProps {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  description?: string;
+}
+
+export function CheckboxField({ label, checked, onChange, description }: CheckboxFieldProps) {
+  return (
+    <label className="ds-checkbox">
+      <input
+        type="checkbox"
+        className="ds-checkbox__input"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="ds-checkbox__body">
+        <span className="ds-checkbox__label">{label}</span>
+        {description && <span className="ds-checkbox__description">{description}</span>}
+      </span>
+    </label>
+  );
+}
+
+export interface FileButtonProps {
+  /** Texto do botão (já traduzido). */
+  children: ReactNode;
+  /** Tipos aceitos, ex.: "application/json,.json". */
+  accept?: string;
+  onSelect: (file: File) => void;
+  variant?: 'primary' | 'secondary';
+  disabled?: boolean;
+}
+
+/** Botão que abre o seletor de arquivos e entrega um arquivo; escolher o mesmo arquivo de novo funciona. */
+export function FileButton({
+  children,
+  accept,
+  onSelect,
+  variant = 'secondary',
+  disabled,
+}: FileButtonProps) {
+  return (
+    <label
+      className={[
+        'ds-button ds-button--block ds-file',
+        'ds-button--' + variant,
+        disabled ? 'ds-button--disabled' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <input
+        type="file"
+        className="ds-visually-hidden"
+        accept={accept}
+        disabled={disabled}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) onSelect(file);
+        }}
+      />
+      {children}
+    </label>
+  );
+}
+
 export interface QuantityStepperProps {
   value: number;
   onDecrease: () => void;

@@ -205,7 +205,7 @@ export function Plan2D({
               fill={item.color ?? '#c8a27a'}
               vectorEffect="non-scaling-stroke"
             />
-            {item.label ? (
+            {item.label && (item.showLabel !== false || isSelected) ? (
               <text
                 x={x}
                 y={z}

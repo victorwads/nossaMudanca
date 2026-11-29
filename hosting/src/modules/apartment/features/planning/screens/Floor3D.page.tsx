@@ -1,0 +1,42 @@
+import { ButtonLink } from '@design/buttons';
+import { Card, Stack } from '@design/containers';
+import { Banner } from '@design/feedback';
+import { Scene3D } from '@design/scene3d';
+import { Text } from '@design/typography';
+import { useFloor3DViewModel } from './Floor3D.viewmodel';
+
+export function Floor3DPage() {
+  const vm = useFloor3DViewModel();
+  return (
+    <Stack gap={3}>
+      <Scene3D
+        label={vm.t.scene3d.label}
+        loadingLabel={vm.t.scene3d.loading}
+        unavailableLabel={vm.t.scene3d.unavailable}
+        rooms={vm.rooms}
+        boxes={vm.boxes}
+        selectedId={vm.selectedId}
+        onSelect={vm.select}
+        height="min(65vh, 560px)"
+      />
+      {vm.selected ? (
+        <Card>
+          <Stack gap={2}>
+            <Text variant="strong">{vm.selected.name}</Text>
+            <Text variant="small">{vm.selected.dimensions}</Text>
+            {vm.selected.warnings.map((warning) => (
+              <Banner key={warning} tone="warning">
+                {warning}
+              </Banner>
+            ))}
+            <ButtonLink to={vm.selected.editTo} variant="secondary" size="small">
+              {vm.t.plan2d.edit}
+            </ButtonLink>
+          </Stack>
+        </Card>
+      ) : (
+        <Text variant="muted">{vm.t.scene3d.hint}</Text>
+      )}
+    </Stack>
+  );
+}

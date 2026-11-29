@@ -60,8 +60,11 @@ export function fitViewBox(
   items: readonly Plan2DItem[],
   margin = 0.5,
 ): ViewBox {
-  const points: PlanPoint[] = rooms.flatMap((room) => [...room.points]);
-  if (points.length === 0) points.push(...items.flatMap((item) => itemCorners(item)));
+  // Itens fora dos cômodos (ex.: móvel ainda sem lugar) também precisam ficar visíveis e arrastáveis.
+  const points: PlanPoint[] = [
+    ...rooms.flatMap((room) => [...room.points]),
+    ...items.flatMap((item) => itemCorners(item)),
+  ];
   if (points.length === 0) return { x: -5, y: -5, width: 10, height: 10 };
   const xs = points.map(([x]) => x);
   const zs = points.map(([, z]) => z);

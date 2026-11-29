@@ -21,6 +21,8 @@ export interface Plan2DItem {
   rotation?: number;
   color?: string;
   label?: string;
+  /** Escreve o rótulo sobre o item (padrão true; o rótulo continua como nome acessível). */
+  showLabel?: boolean;
   /** Permite arrastar e girar (padrão true). */
   movable?: boolean;
 }

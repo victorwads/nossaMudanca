@@ -9,7 +9,7 @@ export function usePhasesViewModel() {
   const contributions = useModuleNavigation();
   const unpack: PhaseTileItem = {
     id: 'unpack',
-    step: 3,
+    step: 4,
     title: t.unpackTitle,
     description: t.unpackDescription,
     to: '/',

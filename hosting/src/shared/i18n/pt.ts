@@ -1,4 +1,5 @@
 import type AppTranslation from './base';
+import apartment from '@/modules/apartment/i18n/pt';
 import boxes from '@/modules/boxes/i18n/pt';
 import labels from '@/modules/labels/i18n/pt';
 import moves from '@/modules/moves/i18n/pt';
@@ -9,6 +10,7 @@ const pt: AppTranslation = {
   commons: { retry: 'Tentar novamente' },
   shell,
   boxes,
+  apartment,
   labels,
   moves,
   truck,

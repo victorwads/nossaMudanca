@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createTemplateHigh, type ApartmentPlan } from '@nossa-mudanca/planner-core';
+import { useMoves } from '@/modules/moves';
+import { useTranslation } from '@/shared/i18n';
+import { touch, warningsById } from '../models/plan';
+import { usePlanRepository } from '../context/planRepositoryContext';
+import type { PlanSession } from '../context/planSession';
+import { downloadPlan, readPlanFile } from '../services/planFile';
+import { PlanFormatError } from '../services/planRepository';
+import { planningPaths, type ApartmentTab } from '../paths';
+
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'empty' }
+  | { status: 'ready'; plan: ApartmentPlan }
+  /** Há um plano salvo, mas fora do formato: pode ser substituído por importação/modelo. */
+  | { status: 'invalid'; errors: string[] }
+  | { status: 'error' };
+
+const TABS: readonly ApartmentTab[] = ['planta', '3d', 'moveis'];
+const now = () => new Date().toISOString();
+
+/** Tela do apartamento: carrega o plano (ou oferece importar/modelo) e o compartilha com as abas. */
+export function useApartmentPlanViewModel() {
+  const { scoped: t } = useTranslation((translation) => translation.apartment.planning);
+  const repository = usePlanRepository();
+  const { userId } = useMoves();
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [importWarnings, setImportWarnings] = useState<string[]>([]);
+  const [working, setWorking] = useState(false);
+
+  const fetchPlan = useCallback(
+    () =>
+      repository
+        .get()
+        .then((plan) => {
+          setState(plan ? { status: 'ready', plan } : { status: 'empty' });
+        })
+        .catch((error: unknown) => {
+          setState(
+            error instanceof PlanFormatError
+              ? { status: 'invalid', errors: error.errors }
+              : { status: 'error' },
+          );
+        }),
+    [repository],
+  );
+
+  useEffect(() => {
+    void fetchPlan();
+  }, [fetchPlan]);
+
+  function retry() {
+    setState({ status: 'loading' });
+    void fetchPlan();
+  }
+
+  async function start(plan: ApartmentPlan, warnings: string[]) {
+    const stamped = touch(plan, now(), userId);
+    setWorking(true);
+    setImportErrors([]);
+    try {
+      await repository.save(stamped);
+      setImportWarnings(warnings);
+      setSaveError(null);
+      setState({ status: 'ready', plan: stamped });
+    } catch {
+      setSaveError(t.saveError);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function importFile(file: File) {
+    setWorking(true);
+    const result = await readPlanFile(file);
+    setWorking(false);
+    if (!result.ok) {
+      setImportErrors(result.errors);
+      return;
+    }
+    await start(result.plan, result.warnings);
+  }
+
+  async function replacePlan() {
+    if (!window.confirm(t.confirmReplace)) return;
+    try {
+      await repository.remove();
+      setImportWarnings([]);
+      setSaveError(null);
+      setState({ status: 'empty' });
+    } catch {
+      setSaveError(t.saveError);
+    }
+  }
+
+  const plan = state.status === 'ready' ? state.plan : null;
+  const warnings = useMemo(() => (plan ? warningsById(plan) : new Map()), [plan]);
+
+  const session: PlanSession | null = plan && {
+    plan,
+    warnings,
+    commit: (next) => {
+      const stamped = touch(next, now(), userId);
+      setState({ status: 'ready', plan: stamped });
+      setSaveError(null);
+      repository.save(stamped).catch(() => {
+        setSaveError(t.saveError);
+      });
+    },
+  };
+
+  return {
+    t,
+    status: state.status,
+    session,
+    subtitle: plan?.name ?? t.setup.subtitle,
+    saveError,
+    importErrors,
+    storedErrors: state.status === 'invalid' ? state.errors : [],
+    importWarnings,
+    working,
+    warningsSummary: warnings.size ? t.warningsSummary(warnings.size) : null,
+    retry,
+    importFile: (file: File) => void importFile(file),
+    useTemplate: () => void start(createTemplateHigh(), []),
+    exportJson: () => {
+      if (plan) downloadPlan(plan);
+    },
+    replacePlan: () => void replacePlan(),
+    tabs: TABS.map((tab) => ({ id: tab, to: planningPaths.tab(tab), label: t.tabs[tab] })),
+  };
+}

@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router';
+import { apartmentRoutes } from '@/modules/apartment/router';
 import { boxesRoutes } from '@/modules/boxes/router';
 import { RequireMove } from '@/modules/moves';
 import { movesRoutes } from '@/modules/moves/router';
@@ -10,6 +11,6 @@ export const router = createBrowserRouter(
   createShellRoutes({
     layout: <AppShell />,
     guard: <RequireMove />,
-    routes: [...boxesRoutes, ...movesRoutes, ...truckRoutes],
+    routes: [...boxesRoutes, ...apartmentRoutes, ...movesRoutes, ...truckRoutes],
   }),
 );

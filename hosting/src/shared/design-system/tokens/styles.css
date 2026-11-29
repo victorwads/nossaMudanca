@@ -273,6 +273,40 @@ body {
 .ds-input[aria-invalid='true'] {
   border-color: var(--ds-color-danger);
 }
+.ds-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  padding: var(--ds-space-2) 0;
+  cursor: pointer;
+}
+.ds-checkbox__input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--ds-color-primary);
+  flex: none;
+}
+.ds-checkbox__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ds-checkbox__label {
+  font-weight: 600;
+}
+.ds-checkbox__description {
+  font-size: 0.85rem;
+  color: var(--ds-color-muted);
+}
+.ds-file:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+select.ds-input {
+  appearance: auto;
+}
 .ds-stepper {
   display: inline-flex;
   align-items: center;

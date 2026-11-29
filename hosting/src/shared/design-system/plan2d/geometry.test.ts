@@ -36,6 +36,13 @@ describe('plan2d geometry', () => {
     });
     const box = fitViewBox([], [{ id: 'i', x: 0, z: 0, width: 2, depth: 2 }], 0);
     expect(box).toEqual({ x: -1, y: -1, width: 2, height: 2 });
+    // Item fora dos cômodos continua dentro do enquadramento.
+    const outside = fitViewBox(
+      [{ id: 'r', points: square }],
+      [{ id: 'i', x: -2, z: 1, width: 2, depth: 2 }],
+      0,
+    );
+    expect(outside.x).toBe(-3);
   });
 
   it('encaixa e gira em passos', () => {
