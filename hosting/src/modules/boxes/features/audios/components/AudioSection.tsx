@@ -50,7 +50,9 @@ export function AudioSection(props: AudioSectionOptions) {
               src={clip.src}
               playerLabel={clip.playerLabel}
               transcript={clip.transcript}
-              pendingLabel={vm.t.pendingTranscript}
+              pendingLabel={vm.t.pending}
+              transcriptLabel={vm.t.transcriptLabel}
+              transcriptSource={clip.transcriptSource}
               actions={
                 <Button variant="danger" size="small" onClick={clip.remove}>
                   {vm.t.remove}

@@ -16,6 +16,14 @@ export default interface PhotosTranslation extends Translation {
   description: string;
   descriptionPlaceholder: string;
   extractedText: string;
+  listLabel: string;
+  openPhoto: (index: number) => string;
+  descriptionLabel: string;
+  extractedTextLabel: string;
+  pending: string;
+  noText: string;
+  byAi: string;
+  byYou: string;
   saveDescription: string;
   saved: string;
   saveError: string;

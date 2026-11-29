@@ -27,6 +27,9 @@ export default interface AudiosTranslation extends Translation {
   clipMeta: (duration: string, author: string) => string;
   player: (date: Date) => string;
   pendingTranscript: string;
+  pending: string;
+  transcriptLabel: string;
+  byAi: string;
   aiTranscript: string;
   unknownAuthor: string;
   you: string;

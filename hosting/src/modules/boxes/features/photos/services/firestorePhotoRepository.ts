@@ -68,6 +68,7 @@ export function createFirestorePhotoRepository(
     description: data.description ?? null,
     describedBy: data.describedBy ?? null,
     extractedText: data.extractedText ?? null,
+    extractedBy: data.extractedBy ?? null,
     uploadedBy: data.uploadedBy,
     createdAt: data.createdAt,
     url,

@@ -96,6 +96,9 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
     }
   }
 
+  const sourceLabel = (by: 'user' | 'ai' | null) =>
+    by === 'ai' ? t.byAi : by === 'user' ? t.byYou : null;
+
   return {
     t,
     available: repository !== null,
@@ -104,15 +107,32 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
     uploading: uploading > 0,
     error,
     addFiles: (files: File[]) => void addFiles(files),
-    thumbs: photos.map((photo, index) => ({
+    cards: photos.map((photo, index) => ({
       id: photo.id,
       url: photo.url,
       alt: photo.description ?? t.photoAlt(index + 1),
-      pending: photo.description === null,
+      openLabel: t.openPhoto(index + 1),
       onOpen: () => {
         setFeedback(null);
         setOpenId(photo.id);
       },
+      fields: [
+        {
+          id: 'description',
+          label: t.descriptionLabel,
+          value: photo.description,
+          pendingLabel: t.pending,
+          source: sourceLabel(photo.describedBy),
+        },
+        {
+          id: 'extractedText',
+          label: t.extractedTextLabel,
+          value: photo.extractedText,
+          pendingLabel: t.pending,
+          emptyLabel: t.noText,
+          source: sourceLabel(photo.extractedBy),
+        },
+      ],
     })),
     open: open && {
       url: open.url,

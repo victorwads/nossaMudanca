@@ -2,7 +2,7 @@ import { Button } from '@design/buttons';
 import { Row, Stack } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
 import { TextField } from '@design/forms';
-import { FileButton, PhotoGrid, PhotoView } from '@design/media';
+import { FileButton, PhotoCardList, PhotoView } from '@design/media';
 import { Sheet } from '@design/overlays';
 import { Text } from '@design/typography';
 import { usePhotoSectionViewModel, type PhotoSectionOptions } from './PhotoSection.viewmodel';
@@ -36,7 +36,7 @@ export function PhotoSection(props: PhotoSectionOptions) {
       {vm.status === 'ready' && vm.count === 0 && !vm.uploading && (
         <Text variant="muted">{vm.t.empty}</Text>
       )}
-      {vm.count > 0 && <PhotoGrid photos={vm.thumbs} />}
+      {vm.count > 0 && <PhotoCardList photos={vm.cards} label={vm.t.listLabel} />}
       {vm.uploading && <Loading label={vm.t.uploading} />}
       {vm.error && <Banner tone="error">{vm.error}</Banner>}
       <Sheet

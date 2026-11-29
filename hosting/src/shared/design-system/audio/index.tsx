@@ -5,6 +5,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
+import { MediaField } from '../media';
 import './styles.css';
 
 export interface HoldToRecordButtonProps {
@@ -146,6 +147,9 @@ export interface AudioClipProps {
   /** Transcrição; `null` mostra `pendingLabel`. */
   transcript: string | null;
   pendingLabel: string;
+  transcriptLabel: string;
+  /** Quem transcreveu (ex.: "IA", "você"). */
+  transcriptSource?: string | null;
   /** Ações (ex.: remover). */
   actions?: ReactNode;
 }
@@ -158,6 +162,8 @@ export function AudioClip({
   playerLabel,
   transcript,
   pendingLabel,
+  transcriptLabel,
+  transcriptSource,
   actions,
 }: AudioClipProps) {
   return (
@@ -167,13 +173,12 @@ export function AudioClip({
         <span className="ds-audio-clip__meta">{meta}</span>
       </span>
       <AudioPlayer src={src} label={playerLabel} />
-      {transcript ? (
-        <span className="ds-audio-clip__transcript">{transcript}</span>
-      ) : (
-        <span className="ds-audio-clip__transcript ds-audio-clip__transcript--pending">
-          {pendingLabel}
-        </span>
-      )}
+      <MediaField
+        label={transcriptLabel}
+        value={transcript === '' ? null : transcript}
+        pendingLabel={pendingLabel}
+        source={transcriptSource ?? null}
+      />
       {actions && <span className="ds-audio-clip__actions">{actions}</span>}
     </li>
   );

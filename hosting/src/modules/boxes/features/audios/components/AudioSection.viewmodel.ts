@@ -229,6 +229,8 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
         src: audio.url,
         playerLabel: t.player(date),
         transcript: audio.transcript,
+        transcriptSource:
+          audio.transcribedBy === 'ai' ? t.byAi : audio.transcribedBy === 'user' ? t.you : null,
         remove: () => void remove(audio),
       };
     }),

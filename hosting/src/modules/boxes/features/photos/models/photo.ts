@@ -15,6 +15,7 @@ export interface Photo {
   describedBy: 'user' | 'ai' | null;
   /** Texto lido na imagem (OCR, via MCP/IA); `''` = verificado, sem texto; `null` = pendente. */
   extractedText: string | null;
+  extractedBy: 'user' | 'ai' | null;
   uploadedBy: string;
   createdAt: string;
   /** URL de download (preenchida ao listar). */

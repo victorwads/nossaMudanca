@@ -88,42 +88,93 @@ export function FileButton({
   );
 }
 
-export interface PhotoThumb {
-  id: string;
-  url: string | null;
-  alt: string;
-  /** Marca visual (ex.: descrição pendente). */
-  pending?: boolean;
-  onOpen: () => void;
-}
-
-export function PhotoGrid({ photos }: { photos: readonly PhotoThumb[] }) {
-  return (
-    <div className="ds-photo-grid">
-      {photos.map((photo) => (
-        <button
-          key={photo.id}
-          type="button"
-          className="ds-photo-thumb"
-          onClick={photo.onOpen}
-          aria-label={photo.alt}
-        >
-          {photo.url ? (
-            <img src={photo.url} alt="" loading="lazy" />
-          ) : (
-            <span className="ds-spinner" />
-          )}
-          {photo.pending && <span className="ds-photo-thumb__dot" aria-hidden="true" />}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function PhotoView({ url, alt }: { url: string | null; alt: string }) {
   return (
     <div className="ds-photo-view">
       {url ? <img src={url} alt={alt} /> : <span className="ds-spinner" />}
     </div>
+  );
+}
+
+export interface MediaFieldProps {
+  label: string;
+  /** Texto preenchido; `null` mostra `pendingLabel`; `''` mostra `emptyLabel`. */
+  value: string | null;
+  pendingLabel: string;
+  emptyLabel?: string;
+  /** Quem preencheu (ex.: "IA", "você"). */
+  source?: string | null;
+}
+
+/** Um texto de mídia (descrição, OCR, transcrição) com rótulo, origem e estado pendente. */
+export function MediaField({ label, value, pendingLabel, emptyLabel, source }: MediaFieldProps) {
+  const pending = value === null;
+  const empty = value === '';
+  return (
+    <span className="ds-media-field">
+      <span className="ds-media-field__label">
+        {label}
+        {pending ? (
+          <span className="ds-media-field__badge ds-media-field__badge--pending">
+            {pendingLabel}
+          </span>
+        ) : (
+          source && <span className="ds-media-field__badge">{source}</span>
+        )}
+      </span>
+      {!pending && (
+        <span
+          className={
+            empty ? 'ds-media-field__value ds-media-field__value--empty' : 'ds-media-field__value'
+          }
+        >
+          {empty ? emptyLabel : value}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export interface PhotoCardItem {
+  id: string;
+  url: string | null;
+  alt: string;
+  openLabel: string;
+  onOpen: () => void;
+  fields: readonly (MediaFieldProps & { id: string })[];
+}
+
+/** Lista de fotos em cartões: miniatura e os textos visíveis sem precisar abrir. */
+export function PhotoCardList({
+  photos,
+  label,
+}: {
+  photos: readonly PhotoCardItem[];
+  label: string;
+}) {
+  return (
+    <ul className="ds-photo-cards" aria-label={label}>
+      {photos.map((photo) => (
+        <li key={photo.id} className="ds-photo-card">
+          <button
+            type="button"
+            className="ds-photo-thumb ds-photo-card__thumb"
+            onClick={photo.onOpen}
+            aria-label={photo.openLabel}
+          >
+            {photo.url ? (
+              <img src={photo.url} alt={photo.alt} loading="lazy" />
+            ) : (
+              <span className="ds-spinner" />
+            )}
+          </button>
+          <span className="ds-photo-card__fields">
+            {photo.fields.map(({ id, ...field }) => (
+              <MediaField key={id} {...field} />
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
