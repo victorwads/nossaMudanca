@@ -32,3 +32,8 @@ Buscar "onde está o item X" num índice único com itens, descrições e textos
 ## Decisões pendentes
 - Manter a regra de uma única Function (opção A) ou liberar triggers (opção B)?
 - Embeddings via OpenAI (chave do Victor, guardar em Secret Manager: `firebase functions:secrets:set OPENAI_API_KEY`) ou local.
+
+## Estado atual e visão de produto
+
+- Hoje NÃO há IA no servidor: descrição de fotos, OCR, transcrição e revisão de itens rodam nas assinaturas do Victor (DSH + Whisper local), via MCP, pela tarefa de 5 min.
+- Se virar produto: mover esse processamento para o backend (chave OpenAI em Secret Manager, fila por mudança, limites de custo por usuário) e oferecer um **assistente de chat no app** que usa as MESMAS ferramentas declaradas em `packages/app-tools` (o contrato já é compartilhado entre MCP e o app; o chat seria mais um cliente dessas tools, com o usuário logado).
