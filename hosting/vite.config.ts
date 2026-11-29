@@ -43,8 +43,51 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: SERVER_ROUTES,
         cleanupOutdatedCaches: true,
-        // Sem runtimeCaching: Firestore, Storage, Auth e googleapis vão direto para a rede.
-        runtimeCaching: [],
+        // Só o download de arquivos do Storage é cacheado; Firestore, Auth, uploads (POST) e
+        // demais googleapis vão direto para a rede.
+        runtimeCaching: [
+          {
+            // Conteúdo (alt=media): imutável, cada upload tem caminho novo.
+            urlPattern: ({ url }) =>
+              url.origin === 'https://firebasestorage.googleapis.com' &&
+              url.pathname.startsWith('/v0/b/nossamudanca.firebasestorage.app/o/') &&
+              url.searchParams.get('alt') === 'media',
+            method: 'GET',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'storage-media',
+              expiration: { maxEntries: 500, maxAgeSeconds: 60 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [200] },
+              rangeRequests: true,
+              plugins: [
+                {
+                  // <img>/<audio> pedem no-cors e o áudio pede Range: baixa o arquivo inteiro
+                  // via CORS (o Storage responde ACAO *) para nunca guardar resposta parcial/opaca.
+                  requestWillFetch: ({ request }) =>
+                    Promise.resolve(
+                      new Request(request.url, { mode: 'cors', credentials: 'omit' }),
+                    ),
+                },
+              ],
+            },
+          },
+          {
+            // Metadados (getDownloadURL): rede primeiro, cache para abrir offline.
+            urlPattern: ({ url }) =>
+              url.origin === 'https://firebasestorage.googleapis.com' &&
+              url.pathname.startsWith('/v0/b/nossamudanca.firebasestorage.app/o/') &&
+              !url.searchParams.has('alt') &&
+              !url.searchParams.has('name'),
+            method: 'GET',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'storage-metadata',
+              networkTimeoutSeconds: 4,
+              expiration: { maxEntries: 1000, maxAgeSeconds: 60 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

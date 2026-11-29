@@ -25,6 +25,9 @@ import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
 import { readImageSize } from './imageSize';
 import type { PhotoRepository } from './photoRepository';
 
+/** Cada upload tem caminho novo: o arquivo nunca muda e pode ficar em cache para sempre. */
+const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
 /** Documento de foto (ver docs/data-model.md). */
 interface PhotoDocument {
   storagePath: string;
@@ -114,7 +117,7 @@ export function createFirestorePhotoRepository(
         photoExtension(name, contentType),
       );
       const fileRef = ref(storage, storagePath);
-      await uploadBytes(fileRef, file, { contentType });
+      await uploadBytes(fileRef, file, { contentType, cacheControl: IMMUTABLE_CACHE_CONTROL });
       const data: PhotoDocument = {
         storagePath,
         contentType,

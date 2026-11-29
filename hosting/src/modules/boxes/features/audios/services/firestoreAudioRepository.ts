@@ -17,6 +17,9 @@ import {
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
 import { AudioUploadFailure, type AudioRepository } from './audioRepository';
 
+/** Cada upload tem caminho novo: o arquivo nunca muda e pode ficar em cache para sempre. */
+const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
 /** Documento de áudio (ver docs/data-model.md, "Áudios da caixa"). */
 interface AudioDocument {
   storagePath: string;
@@ -79,7 +82,10 @@ export function createFirestoreAudioRepository(
       const storagePath = audioStoragePath(moveId, boxCode, audioRef.id, contentType);
       const fileRef = ref(storage, storagePath);
       try {
-        await uploadBytes(fileRef, recording.blob, { contentType });
+        await uploadBytes(fileRef, recording.blob, {
+          contentType,
+          cacheControl: IMMUTABLE_CACHE_CONTROL,
+        });
         const data: AudioDocument = {
           storagePath,
           contentType,
