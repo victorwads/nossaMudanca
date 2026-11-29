@@ -11,3 +11,4 @@ firestore-debug.log
 functions/lib
 functions/node_modules
 .DS_Store
+firebase/

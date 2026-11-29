@@ -1,4 +1,9 @@
-FROM node:22-alpine AS builder
+FROM node:22-bookworm-slim AS node
+
+FROM eclipse-temurin:21-jre AS builder
+
+# Node from the official image; Java from Temurin (Firestore emulator needs it).
+COPY --from=node /usr/local /usr/local
 
 WORKDIR /app
 
@@ -7,22 +12,23 @@ WORKDIR /app
 RUN npm install --global --omit=dev --no-audit --no-fund firebase-tools@15.28.1 \
     && npm cache clean --force
 
-COPY firebase.json ./
+COPY firebase.json firestore.rules firestore.indexes.json ./
 
-# Authentication and the Emulator UI run on Node; this configuration needs no
-# Java runtime. Pre-download emulator assets so startup also works offline.
+# Pre-download emulator assets so startup also works offline.
 RUN firebase setup:emulators:ui \
-    && firebase emulators:exec --only auth --project nossamudanca "true"
+    && firebase setup:emulators:firestore
 
-FROM node:22-alpine AS runtime
+FROM eclipse-temurin:21-jre AS runtime
+
+COPY --from=node /usr/local /usr/local
 
 WORKDIR /app
 
 # Copy only the CLI and emulator assets, not npm caches or build/debug logs.
 COPY --from=builder /usr/local/lib/node_modules/firebase-tools /usr/local/lib/node_modules/firebase-tools
 COPY --from=builder /root/.cache/firebase/emulators /root/.cache/firebase/emulators
-RUN ln -s /usr/local/lib/node_modules/firebase-tools/lib/bin/firebase.js /usr/local/bin/firebase
+RUN ln -sf /usr/local/lib/node_modules/firebase-tools/lib/bin/firebase.js /usr/local/bin/firebase
 
-COPY firebase.json ./
+COPY firebase.json firestore.rules firestore.indexes.json ./
 
-CMD ["firebase", "emulators:start", "--only", "auth", "--project", "nossamudanca", "--import", "/data/auth"]
+CMD ["firebase", "emulators:start", "--only", "auth,firestore", "--project", "nossamudanca", "--import", "/data/emulators", "--export-on-exit", "/data/emulators"]
