@@ -2,6 +2,6 @@ packages:
   - hosting
   - functions
 
-ignoredBuiltDependencies:
-  - '@firebase/util'
-  - protobufjs
+allowBuilds:
+  '@firebase/util': false
+  protobufjs: false
