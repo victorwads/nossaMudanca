@@ -1,0 +1,2272 @@
+{
+  "version": 1,
+  "name": "Meu apartamento · HIGH · 3 quartos",
+  "updatedAt": "2026-10-23T20:20:56.343Z",
+  "rooms": [
+    {
+      "id": "pdf-sala",
+      "name": "Estar / jantar",
+      "kind": "living",
+      "x": 0.24,
+      "y": 1.98,
+      "width": 4.590000000000001,
+      "depth": 5.17,
+      "outline": [
+        {
+          "x": 4.83,
+          "y": 7.15
+        },
+        {
+          "x": 4.83,
+          "y": 3.86
+        },
+        {
+          "x": 4.14,
+          "y": 3.86
+        },
+        {
+          "x": 4.14,
+          "y": 1.98
+        },
+        {
+          "x": 1.95,
+          "y": 1.98
+        },
+        {
+          "x": 1.95,
+          "y": 5.13
+        },
+        {
+          "x": 0.24,
+          "y": 5.13
+        },
+        {
+          "x": 0.24,
+          "y": 6.28
+        },
+        {
+          "x": 1.88,
+          "y": 6.28
+        },
+        {
+          "x": 1.88,
+          "y": 7.15
+        }
+      ],
+      "labelPoint": {
+        "x": 3.05,
+        "y": 4.59
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 4.83,
+            "y": 7.15
+          },
+          "b": {
+            "x": 4.83,
+            "y": 4.75
+          }
+        },
+        {
+          "a": {
+            "x": 4.83,
+            "y": 7.15
+          },
+          "b": {
+            "x": 1.88,
+            "y": 7.15
+          }
+        },
+        {
+          "a": {
+            "x": 1.88,
+            "y": 7.15
+          },
+          "b": {
+            "x": 1.88,
+            "y": 6.28
+          }
+        },
+        {
+          "a": {
+            "x": 1.88,
+            "y": 6.28
+          },
+          "b": {
+            "x": 1.14,
+            "y": 6.28
+          }
+        },
+        {
+          "a": {
+            "x": 0.34,
+            "y": 6.28
+          },
+          "b": {
+            "x": 0.24,
+            "y": 6.28
+          }
+        },
+        {
+          "a": {
+            "x": 0.24,
+            "y": 6.28
+          },
+          "b": {
+            "x": 0.24,
+            "y": 5.13
+          }
+        },
+        {
+          "a": {
+            "x": 0.24,
+            "y": 5.13
+          },
+          "b": {
+            "x": 0.92,
+            "y": 5.13
+          }
+        },
+        {
+          "a": {
+            "x": 4.49,
+            "y": 3.86
+          },
+          "b": {
+            "x": 4.14,
+            "y": 3.86
+          }
+        },
+        {
+          "a": {
+            "x": 4.14,
+            "y": 3.86
+          },
+          "b": {
+            "x": 4.14,
+            "y": 1.98
+          }
+        },
+        {
+          "a": {
+            "x": 4.14,
+            "y": 1.98
+          },
+          "b": {
+            "x": 3.35,
+            "y": 1.98
+          }
+        }
+      ],
+      "publishedArea": 15.51,
+      "measurementNote": "Cota de 2,95 m à esquerda e recuo de entrada conforme PDF. Limite aberto com circulação/cozinha e recortes reconstruídos; diferença para a área publicada deve ser conferida.",
+      "enabled": true,
+      "baseboard": true,
+      "doorWidth": 0,
+      "angle": 0,
+      "offset": 50,
+      "customOffset": false,
+      "gridShift": 0.26013264554163595,
+      "gridShiftVertical": 0.34285714285714286,
+      "startEdge": "left",
+      "startVertical": "bottom"
+    },
+    {
+      "id": "pdf-quarto-01",
+      "name": "Quarto 01",
+      "kind": "bedroom",
+      "x": 4.38,
+      "y": 1.32,
+      "width": 2.1500000000000004,
+      "depth": 2.4000000000000004,
+      "outline": [
+        {
+          "x": 6.53,
+          "y": 3.72
+        },
+        {
+          "x": 6.53,
+          "y": 1.32
+        },
+        {
+          "x": 4.38,
+          "y": 1.32
+        },
+        {
+          "x": 4.38,
+          "y": 3.72
+        }
+      ],
+      "labelPoint": {
+        "x": 5.5,
+        "y": 2.52
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 6.53,
+            "y": 3.72
+          },
+          "b": {
+            "x": 6.53,
+            "y": 1.32
+          }
+        },
+        {
+          "a": {
+            "x": 6.53,
+            "y": 1.32
+          },
+          "b": {
+            "x": 4.38,
+            "y": 1.32
+          }
+        },
+        {
+          "a": {
+            "x": 4.38,
+            "y": 1.32
+          },
+          "b": {
+            "x": 4.38,
+            "y": 3.72
+          }
+        },
+        {
+          "a": {
+            "x": 6.53,
+            "y": 3.72
+          },
+          "b": {
+            "x": 5.19,
+            "y": 3.72
+          }
+        },
+        {
+          "a": {
+            "x": 4.49,
+            "y": 3.72
+          },
+          "b": {
+            "x": 4.38,
+            "y": 3.72
+          }
+        }
+      ],
+      "publishedArea": 5.17,
+      "measurementNote": "Cotas internas 2,40 × 2,15 m; área geométrica 5,16 m² versus 5,17 m² publicada (arredondamento). Porta de 0,70 m à esquerda, voltada à circulação.",
+      "enabled": true,
+      "baseboard": true,
+      "doorWidth": 0,
+      "angle": 0,
+      "offset": 56.963890935887996,
+      "customOffset": true,
+      "gridShift": 0,
+      "gridShiftVertical": 0,
+      "startEdge": "right",
+      "startVertical": "top"
+    },
+    {
+      "id": "pdf-quarto-02",
+      "name": "Quarto 02",
+      "kind": "bedroom",
+      "x": 6.67,
+      "y": 1.32,
+      "width": 3.29,
+      "depth": 2.4000000000000004,
+      "outline": [
+        {
+          "x": 9.96,
+          "y": 3.72
+        },
+        {
+          "x": 9.96,
+          "y": 1.32
+        },
+        {
+          "x": 6.67,
+          "y": 1.32
+        },
+        {
+          "x": 6.67,
+          "y": 3.72
+        }
+      ],
+      "labelPoint": {
+        "x": 8.35,
+        "y": 2.52
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 9.96,
+            "y": 3.72
+          },
+          "b": {
+            "x": 9.96,
+            "y": 1.32
+          }
+        },
+        {
+          "a": {
+            "x": 9.96,
+            "y": 1.32
+          },
+          "b": {
+            "x": 6.67,
+            "y": 1.32
+          }
+        },
+        {
+          "a": {
+            "x": 6.67,
+            "y": 1.32
+          },
+          "b": {
+            "x": 6.67,
+            "y": 3.72
+          }
+        },
+        {
+          "a": {
+            "x": 9.96,
+            "y": 3.72
+          },
+          "b": {
+            "x": 7.47,
+            "y": 3.72
+          }
+        },
+        {
+          "a": {
+            "x": 6.77,
+            "y": 3.72
+          },
+          "b": {
+            "x": 6.67,
+            "y": 3.72
+          }
+        }
+      ],
+      "publishedArea": 7.9,
+      "measurementNote": "Cotas internas 2,40 × 3,29 m. Porta de 0,70 m na parede esquerda, junto à circulação, conforme PDF.",
+      "enabled": true,
+      "baseboard": true,
+      "doorWidth": 0,
+      "angle": 0,
+      "offset": 40.97273397199706,
+      "customOffset": true,
+      "gridShift": 0,
+      "gridShiftVertical": 0,
+      "startEdge": "left",
+      "startVertical": "top"
+    },
+    {
+      "id": "pdf-quarto-03",
+      "name": "Quarto 03",
+      "kind": "bedroom",
+      "x": 7.56,
+      "y": 3.86,
+      "width": 2.4000000000000004,
+      "depth": 3.29,
+      "outline": [
+        {
+          "x": 9.96,
+          "y": 7.15
+        },
+        {
+          "x": 9.96,
+          "y": 3.86
+        },
+        {
+          "x": 7.73,
+          "y": 3.86
+        },
+        {
+          "x": 7.73,
+          "y": 4.89
+        },
+        {
+          "x": 7.56,
+          "y": 4.89
+        },
+        {
+          "x": 7.56,
+          "y": 7.15
+        }
+      ],
+      "labelPoint": {
+        "x": 8.75,
+        "y": 5.74
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 9.96,
+            "y": 7.15
+          },
+          "b": {
+            "x": 9.96,
+            "y": 3.86
+          }
+        },
+        {
+          "a": {
+            "x": 9.96,
+            "y": 3.86
+          },
+          "b": {
+            "x": 7.73,
+            "y": 3.86
+          }
+        },
+        {
+          "a": {
+            "x": 7.73,
+            "y": 3.86
+          },
+          "b": {
+            "x": 7.73,
+            "y": 3.97
+          }
+        },
+        {
+          "a": {
+            "x": 7.73,
+            "y": 4.67
+          },
+          "b": {
+            "x": 7.73,
+            "y": 4.89
+          }
+        },
+        {
+          "a": {
+            "x": 7.73,
+            "y": 4.89
+          },
+          "b": {
+            "x": 7.56,
+            "y": 4.89
+          }
+        },
+        {
+          "a": {
+            "x": 7.56,
+            "y": 4.89
+          },
+          "b": {
+            "x": 7.56,
+            "y": 5
+          }
+        },
+        {
+          "a": {
+            "x": 7.56,
+            "y": 5.6
+          },
+          "b": {
+            "x": 7.56,
+            "y": 7.15
+          }
+        },
+        {
+          "a": {
+            "x": 7.56,
+            "y": 7.15
+          },
+          "b": {
+            "x": 9.96,
+            "y": 7.15
+          }
+        }
+      ],
+      "publishedArea": 7.71,
+      "measurementNote": "Cotas delimitadoras 3,29 × 2,40 m, com recorte junto à porta. Recorte de aproximadamente 1,03 × 0,17 m medido visualmente; porta de 0,70 m voltada à circulação. O BWC superior tem sua porta na divisa com este quarto, conforme o desenho técnico.",
+      "enabled": true,
+      "baseboard": true,
+      "doorWidth": 0,
+      "angle": 0,
+      "offset": 37.80397936624908,
+      "customOffset": true,
+      "gridShift": 0,
+      "gridShiftVertical": 0,
+      "startEdge": "right",
+      "startVertical": "top"
+    },
+    {
+      "id": "pdf-circulacao",
+      "name": "Circulação",
+      "kind": "hall",
+      "x": 4.83,
+      "y": 3.86,
+      "width": 2.73,
+      "depth": 0.8899999999999997,
+      "outline": [
+        {
+          "x": 7.56,
+          "y": 4.75
+        },
+        {
+          "x": 7.56,
+          "y": 3.86
+        },
+        {
+          "x": 4.83,
+          "y": 3.86
+        },
+        {
+          "x": 4.83,
+          "y": 4.75
+        }
+      ],
+      "labelPoint": {
+        "x": 5.95,
+        "y": 4.31
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 7.56,
+            "y": 4.75
+          },
+          "b": {
+            "x": 7.56,
+            "y": 4.67
+          }
+        },
+        {
+          "a": {
+            "x": 7.56,
+            "y": 3.97
+          },
+          "b": {
+            "x": 7.56,
+            "y": 3.86
+          }
+        },
+        {
+          "a": {
+            "x": 7.56,
+            "y": 3.86
+          },
+          "b": {
+            "x": 7.47,
+            "y": 3.86
+          }
+        },
+        {
+          "a": {
+            "x": 6.77,
+            "y": 3.86
+          },
+          "b": {
+            "x": 5.19,
+            "y": 3.86
+          }
+        },
+        {
+          "a": {
+            "x": 7.56,
+            "y": 4.75
+          },
+          "b": {
+            "x": 5.78,
+            "y": 4.75
+          }
+        },
+        {
+          "a": {
+            "x": 5.18,
+            "y": 4.75
+          },
+          "b": {
+            "x": 4.83,
+            "y": 4.75
+          }
+        }
+      ],
+      "publishedArea": 2.48,
+      "measurementNote": "Corredor separado do estar. Largura aproximada 0,89 m derivada das paredes. Patamares e soleiras das portas não estão integralmente cotados: confirmar a diferença para 2,48 m² publicados.",
+      "enabled": true,
+      "baseboard": true,
+      "doorWidth": 0,
+      "angle": 0,
+      "offset": 50,
+      "customOffset": false,
+      "gridShift": 0.26013264554163595,
+      "gridShiftVertical": 0.34285714285714286,
+      "startEdge": "left",
+      "startVertical": "bottom"
+    },
+    {
+      "id": "pdf-bwc-01",
+      "name": "BWC superior",
+      "kind": "bathroom",
+      "x": 6.32,
+      "y": 4.89,
+      "width": 1.1,
+      "depth": 2.26,
+      "outline": [
+        {
+          "x": 7.42,
+          "y": 7.15
+        },
+        {
+          "x": 7.42,
+          "y": 4.89
+        },
+        {
+          "x": 6.32,
+          "y": 4.89
+        },
+        {
+          "x": 6.32,
+          "y": 6.55
+        },
+        {
+          "x": 6.63,
+          "y": 6.55
+        },
+        {
+          "x": 6.63,
+          "y": 7.15
+        }
+      ],
+      "labelPoint": {
+        "x": 6.92,
+        "y": 5.84
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 7.42,
+            "y": 7.15
+          },
+          "b": {
+            "x": 7.42,
+            "y": 5.6
+          }
+        },
+        {
+          "a": {
+            "x": 7.42,
+            "y": 5
+          },
+          "b": {
+            "x": 7.42,
+            "y": 4.89
+          }
+        },
+        {
+          "a": {
+            "x": 7.42,
+            "y": 4.89
+          },
+          "b": {
+            "x": 6.32,
+            "y": 4.89
+          }
+        },
+        {
+          "a": {
+            "x": 6.32,
+            "y": 4.89
+          },
+          "b": {
+            "x": 6.32,
+            "y": 6.55
+          }
+        },
+        {
+          "a": {
+            "x": 6.32,
+            "y": 6.55
+          },
+          "b": {
+            "x": 6.63,
+            "y": 6.55
+          }
+        },
+        {
+          "a": {
+            "x": 6.63,
+            "y": 6.55
+          },
+          "b": {
+            "x": 6.63,
+            "y": 7.15
+          }
+        },
+        {
+          "a": {
+            "x": 6.63,
+            "y": 7.15
+          },
+          "b": {
+            "x": 7.42,
+            "y": 7.15
+          }
+        }
+      ],
+      "publishedArea": 2.3,
+      "measurementNote": "Cota de 1,10 m e largura derivada de 2,26 m. Shaft inferior esquerdo aproximado 0,60 × 0,31 m. Porta de 0,60 m na parede superior, como no PDF; acesso pelo Quarto 03, sem aplicar o layout mobiliado.",
+      "enabled": false,
+      "baseboard": false,
+      "doorWidth": 0,
+      "angle": 90,
+      "offset": 33,
+      "customOffset": false,
+      "gridShift": 0
+    },
+    {
+      "id": "pdf-bwc-02",
+      "name": "BWC inferior",
+      "kind": "bathroom",
+      "x": 5.07,
+      "y": 4.89,
+      "width": 1.1100000000000003,
+      "depth": 2.26,
+      "outline": [
+        {
+          "x": 6.18,
+          "y": 6.55
+        },
+        {
+          "x": 6.18,
+          "y": 4.89
+        },
+        {
+          "x": 5.07,
+          "y": 4.89
+        },
+        {
+          "x": 5.07,
+          "y": 7.15
+        },
+        {
+          "x": 5.87,
+          "y": 7.15
+        },
+        {
+          "x": 5.87,
+          "y": 6.55
+        }
+      ],
+      "labelPoint": {
+        "x": 5.55,
+        "y": 5.84
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 6.18,
+            "y": 6.55
+          },
+          "b": {
+            "x": 6.18,
+            "y": 4.89
+          }
+        },
+        {
+          "a": {
+            "x": 6.18,
+            "y": 4.89
+          },
+          "b": {
+            "x": 5.78,
+            "y": 4.89
+          }
+        },
+        {
+          "a": {
+            "x": 5.18,
+            "y": 4.89
+          },
+          "b": {
+            "x": 5.07,
+            "y": 4.89
+          }
+        },
+        {
+          "a": {
+            "x": 5.07,
+            "y": 4.89
+          },
+          "b": {
+            "x": 5.07,
+            "y": 7.15
+          }
+        },
+        {
+          "a": {
+            "x": 5.07,
+            "y": 7.15
+          },
+          "b": {
+            "x": 5.87,
+            "y": 7.15
+          }
+        },
+        {
+          "a": {
+            "x": 5.87,
+            "y": 7.15
+          },
+          "b": {
+            "x": 5.87,
+            "y": 6.55
+          }
+        },
+        {
+          "a": {
+            "x": 5.87,
+            "y": 6.55
+          },
+          "b": {
+            "x": 6.18,
+            "y": 6.55
+          }
+        }
+      ],
+      "publishedArea": 2.32,
+      "measurementNote": "Cota de 1,11 m; largura derivada de 2,26 m. Shaft superior esquerdo aproximado 0,60 × 0,31 m. Porta de 0,60 m à direita para circulação.",
+      "enabled": false,
+      "baseboard": false,
+      "doorWidth": 0,
+      "angle": 90,
+      "offset": 50,
+      "customOffset": false
+    },
+    {
+      "id": "pdf-cozinha",
+      "name": "Cozinha",
+      "kind": "kitchen",
+      "x": 0.24,
+      "y": 1.98,
+      "width": 1.7100000000000009,
+      "depth": 3.1500000000000004,
+      "outline": [
+        {
+          "x": 1.95,
+          "y": 5.13
+        },
+        {
+          "x": 1.95,
+          "y": 1.98
+        },
+        {
+          "x": 0.24,
+          "y": 1.98
+        },
+        {
+          "x": 0.24,
+          "y": 5.13
+        }
+      ],
+      "labelPoint": {
+        "x": 1.1,
+        "y": 3.57
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 0.95,
+            "y": 1.98
+          },
+          "b": {
+            "x": 0.24,
+            "y": 1.98
+          }
+        },
+        {
+          "a": {
+            "x": 0.24,
+            "y": 1.98
+          },
+          "b": {
+            "x": 0.24,
+            "y": 5.13
+          }
+        },
+        {
+          "a": {
+            "x": 0.24,
+            "y": 5.13
+          },
+          "b": {
+            "x": 0.92,
+            "y": 5.13
+          }
+        }
+      ],
+      "publishedArea": 5.4,
+      "measurementNote": "Largura cotada 3,15 m; profundidade de aproximadamente 1,71 m pelo desenho (área publicada 5,40 m²). Integração aberta com estar/jantar; conferir limite de revestimentos.",
+      "enabled": false,
+      "baseboard": false,
+      "doorWidth": 0,
+      "angle": 0,
+      "offset": 50
+    },
+    {
+      "id": "pdf-sacada",
+      "name": "Sacada",
+      "kind": "balcony",
+      "x": 0.45,
+      "y": 0.24,
+      "width": 9.51,
+      "depth": 1.5,
+      "outline": [
+        {
+          "x": 9.96,
+          "y": 1.08
+        },
+        {
+          "x": 9.96,
+          "y": 0.24
+        },
+        {
+          "x": 0.45,
+          "y": 0.24
+        },
+        {
+          "x": 0.45,
+          "y": 1.74
+        },
+        {
+          "x": 3.45,
+          "y": 1.74
+        },
+        {
+          "x": 3.45,
+          "y": 0.76
+        },
+        {
+          "x": 4.38,
+          "y": 0.76
+        },
+        {
+          "x": 4.38,
+          "y": 1.08
+        }
+      ],
+      "labelPoint": {
+        "x": 2.4,
+        "y": 0.59
+      },
+      "walls": [
+        {
+          "a": {
+            "x": 9.96,
+            "y": 1.08
+          },
+          "b": {
+            "x": 9.96,
+            "y": 0.24
+          }
+        },
+        {
+          "a": {
+            "x": 9.96,
+            "y": 0.24
+          },
+          "b": {
+            "x": 0.45,
+            "y": 0.24
+          }
+        },
+        {
+          "a": {
+            "x": 0.45,
+            "y": 0.24
+          },
+          "b": {
+            "x": 0.45,
+            "y": 1.74
+          }
+        },
+        {
+          "a": {
+            "x": 0.45,
+            "y": 1.74
+          },
+          "b": {
+            "x": 0.95,
+            "y": 1.74
+          }
+        },
+        {
+          "a": {
+            "x": 3.35,
+            "y": 1.74
+          },
+          "b": {
+            "x": 3.45,
+            "y": 1.74
+          }
+        },
+        {
+          "a": {
+            "x": 3.45,
+            "y": 1.74
+          },
+          "b": {
+            "x": 3.45,
+            "y": 0.76
+          }
+        },
+        {
+          "a": {
+            "x": 3.45,
+            "y": 0.76
+          },
+          "b": {
+            "x": 4.38,
+            "y": 0.76
+          }
+        },
+        {
+          "a": {
+            "x": 4.38,
+            "y": 0.76
+          },
+          "b": {
+            "x": 4.38,
+            "y": 1.08
+          }
+        },
+        {
+          "a": {
+            "x": 4.38,
+            "y": 1.08
+          },
+          "b": {
+            "x": 9.96,
+            "y": 1.08
+          }
+        }
+      ],
+      "externalFaces": [
+        {
+          "a": {
+            "x": 9.96,
+            "y": 0
+          },
+          "b": {
+            "x": 0.45,
+            "y": 0
+          }
+        }
+      ],
+      "wallFootprints": [
+        [
+          {
+            "x": 9.96,
+            "y": 0.24
+          },
+          {
+            "x": 9.96,
+            "y": 0
+          },
+          {
+            "x": 0.45,
+            "y": 0
+          },
+          {
+            "x": 0.45,
+            "y": 0.24
+          }
+        ]
+      ],
+      "publishedArea": 10.6,
+      "measurementNote": "Referências corrigidas: 1,08 m até a face EXTERNA no trecho estreito; 1,50 m internos + 0,24 m de parede = 1,74 m até a mesma face externa no trecho largo. Face externa contínua em x=7,39 m, sem degrau. Trecho inferior corrigido para 3,00 m. Para o piso mantém-se provisoriamente face interna alinhada em x=7,15 m (0,84 m livres no trecho estreito); estender os 24 cm de espessura ao trecho inteiro é uma hipótese de modelagem, não cota explícita desse trecho. Área publicada: 10,60 m²; diferença geométrica permanece e não foi compensada por escala.",
+      "enabled": false,
+      "baseboard": false,
+      "doorWidth": 0,
+      "angle": 0,
+      "offset": 50,
+      "startEdge": "left",
+      "startVertical": "bottom"
+    }
+  ],
+  "furniture": [
+    {
+      "id": "pdf-bwc-01:vaso",
+      "name": "Vaso sanitário",
+      "kind": "fixture",
+      "roomId": "pdf-bwc-01",
+      "w": 0.38,
+      "d": 0.655,
+      "h": 0.648,
+      "x": 6.703906,
+      "z": 5.720391,
+      "rotation": -90,
+      "goesInTruck": false,
+      "color": "#e5e8e3"
+    },
+    {
+      "id": "pdf-bwc-01:pia",
+      "name": "Pia de banheiro",
+      "kind": "fixture",
+      "roomId": "pdf-bwc-01",
+      "w": 0.44,
+      "d": 0.46,
+      "h": 0.94,
+      "x": 6.605469,
+      "z": 5.175313,
+      "rotation": -90,
+      "goesInTruck": false,
+      "color": "#bba68d"
+    },
+    {
+      "id": "pdf-bwc-01:chuveiro",
+      "name": "Chuveiro",
+      "kind": "fixture",
+      "roomId": "pdf-bwc-01",
+      "w": 0.7175,
+      "d": 0.7,
+      "h": 2.1,
+      "x": 6.99125,
+      "z": 6.79,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#cddbd9"
+    },
+    {
+      "id": "pdf-bwc-02:vaso",
+      "name": "Vaso sanitário",
+      "kind": "fixture",
+      "roomId": "pdf-bwc-02",
+      "w": 0.38,
+      "d": 0.655,
+      "h": 0.648,
+      "x": 5.796328,
+      "z": 5.730742,
+      "rotation": 90,
+      "goesInTruck": false,
+      "color": "#e5e8e3"
+    },
+    {
+      "id": "pdf-bwc-02:pia",
+      "name": "Pia de banheiro",
+      "kind": "fixture",
+      "roomId": "pdf-bwc-02",
+      "w": 0.44,
+      "d": 0.46,
+      "h": 0.94,
+      "x": 5.925352,
+      "z": 5.169609,
+      "rotation": 90,
+      "goesInTruck": false,
+      "color": "#bba68d"
+    },
+    {
+      "id": "pdf-bwc-02:chuveiro",
+      "name": "Chuveiro",
+      "kind": "fixture",
+      "roomId": "pdf-bwc-02",
+      "w": 0.7175,
+      "d": 0.7,
+      "h": 2.1,
+      "x": 5.50875,
+      "z": 6.79,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#cddbd9"
+    },
+    {
+      "id": "pdf-sacada:pote-agua-1",
+      "name": "Bebedouro dos gatos",
+      "kind": "decor",
+      "roomId": "pdf-sacada",
+      "w": 0.21,
+      "d": 0.32,
+      "h": 0.394,
+      "x": 1.5,
+      "z": 0.54,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#252625"
+    },
+    {
+      "id": "pdf-sacada:pote-agua-2",
+      "name": "Comedouro dos gatos",
+      "kind": "decor",
+      "roomId": "pdf-sacada",
+      "w": 0.32,
+      "d": 0.35,
+      "h": 0.396,
+      "x": 1.85,
+      "z": 0.54,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#252625"
+    },
+    {
+      "id": "pdf-sacada:caixa-areia-automatica",
+      "name": "Caixa de areia automática",
+      "kind": "electronics",
+      "roomId": "pdf-sacada",
+      "w": 0.54,
+      "d": 0.735,
+      "h": 0.68,
+      "x": 2.5,
+      "z": 0.7075,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#e3dfd5"
+    },
+    {
+      "id": "pdf-sala:mesa-porta-cavaletes",
+      "name": "Mesa porta sobre cavaletes",
+      "kind": "furniture",
+      "roomId": "pdf-sala",
+      "w": 2,
+      "d": 0.8,
+      "h": 0.81,
+      "x": 1.95,
+      "z": 3.44,
+      "rotation": 90,
+      "goesInTruck": true,
+      "color": "#c0a17c"
+    },
+    {
+      "id": "pdf-sala:estante",
+      "name": "Estante aberta de madeira mel",
+      "kind": "furniture",
+      "roomId": "pdf-sala",
+      "w": 0.8,
+      "d": 0.32,
+      "h": 1.7,
+      "x": 1.59,
+      "z": 6.08,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#c68b49"
+    },
+    {
+      "id": "pdf-sala:robo-aspirador",
+      "name": "Robô aspirador + base autolimpante",
+      "kind": "electronics",
+      "roomId": "pdf-sala",
+      "w": 0.35,
+      "d": 0.504,
+      "h": 0.521,
+      "x": 3.828477,
+      "z": 2.20493,
+      "rotation": -90,
+      "goesInTruck": false,
+      "color": "#e7e8e3"
+    },
+    {
+      "id": "pdf-sala:arvore-natal",
+      "name": "Árvore de Natal",
+      "kind": "decor",
+      "roomId": "pdf-sala",
+      "w": 0.8,
+      "d": 0.8,
+      "h": 1.8,
+      "x": 2.29,
+      "z": 6.619766,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#a17b47"
+    },
+    {
+      "id": "pdf-sala:sofa",
+      "name": "Sofá",
+      "kind": "furniture",
+      "roomId": "pdf-sala",
+      "w": 2.08,
+      "d": 0.9,
+      "h": 0.9,
+      "x": -1,
+      "z": 5.4,
+      "rotation": 90,
+      "goesInTruck": true,
+      "weightKg": 45,
+      "color": "#b98058"
+    },
+    {
+      "id": "pdf-sala:rack",
+      "name": "Rack 160 × 44 cm",
+      "kind": "furniture",
+      "roomId": "pdf-sala",
+      "w": 1.6,
+      "d": 0.45,
+      "h": 0.64,
+      "x": 3.78832,
+      "z": 6.855352,
+      "rotation": 0,
+      "goesInTruck": true,
+      "weightKg": 35,
+      "color": "#c98a45"
+    },
+    {
+      "id": "pdf-sala:home-theater-aparelho",
+      "name": "Home theater · aparelho",
+      "kind": "electronics",
+      "roomId": "pdf-sala",
+      "w": 0.48,
+      "d": 0.333,
+      "h": 0.07,
+      "x": 4.31832,
+      "z": 6.873852,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.25,
+      "color": "#a3a9ad"
+    },
+    {
+      "id": "pdf-sala:home-theater-caixas",
+      "name": "Home theater · caixas",
+      "kind": "electronics",
+      "roomId": "pdf-sala",
+      "w": 1.57,
+      "d": 0.345,
+      "h": 0.2,
+      "x": 3.78832,
+      "z": 6.827852,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.64,
+      "color": "#8b9196"
+    },
+    {
+      "id": "pdf-sala:home-theater-subwoofer",
+      "name": "Home theater · subwoofer",
+      "kind": "electronics",
+      "roomId": "pdf-sala",
+      "w": 0.19,
+      "d": 0.363,
+      "h": 0.35,
+      "x": 2.87332,
+      "z": 6.878852,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#8b9196"
+    },
+    {
+      "id": "pdf-quarto-02:cama",
+      "name": "Cama — Quarto 02",
+      "kind": "bed",
+      "roomId": "pdf-quarto-02",
+      "w": 1.41,
+      "d": 1.85,
+      "h": 0.62,
+      "x": 9.187578,
+      "z": 2.299102,
+      "rotation": 0,
+      "goesInTruck": true,
+      "weightKg": 45,
+      "color": "#a48b70"
+    },
+    {
+      "id": "pdf-quarto-02:cabeceira",
+      "name": "Mesinha 1",
+      "kind": "furniture",
+      "roomId": "pdf-quarto-02",
+      "w": 0.3,
+      "d": 0.2,
+      "h": 0.4,
+      "x": 8.28625,
+      "z": 1.501797,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#bba386"
+    },
+    {
+      "id": "pdf-quarto-03:cama",
+      "name": "Cama — Quarto 03",
+      "kind": "bed",
+      "roomId": "pdf-quarto-03",
+      "w": 1.41,
+      "d": 1.85,
+      "h": 0.62,
+      "x": 8.967734,
+      "z": 6.377813,
+      "rotation": -90,
+      "goesInTruck": true,
+      "weightKg": 45,
+      "color": "#a48b70"
+    },
+    {
+      "id": "pdf-quarto-03:cabeceira",
+      "name": "Mesinha 2",
+      "kind": "furniture",
+      "roomId": "pdf-quarto-03",
+      "w": 0.3,
+      "d": 0.2,
+      "h": 0.4,
+      "x": 9.746836,
+      "z": 5.428086,
+      "rotation": 90,
+      "goesInTruck": true,
+      "color": "#bba386"
+    },
+    {
+      "id": "pdf-quarto-02:guarda-roupa",
+      "name": "Guarda-roupa 210 × 240 cm",
+      "kind": "furniture",
+      "roomId": "pdf-quarto-01",
+      "w": 0.6,
+      "d": 2.1,
+      "h": 2.4,
+      "x": 6.155273,
+      "z": 2.600547,
+      "rotation": 179.828125,
+      "goesInTruck": true,
+      "weightKg": 75,
+      "color": "#1f2224"
+    },
+    {
+      "id": "pdf-quarto-01:mesa-0.4",
+      "name": "Mesa de escritório 1",
+      "kind": "furniture",
+      "roomId": "pdf-quarto-03",
+      "w": 0.64,
+      "d": 1.21,
+      "h": 1.415,
+      "x": 9.558555,
+      "z": 4.498789,
+      "rotation": 180,
+      "goesInTruck": true,
+      "color": "#303a40"
+    },
+    {
+      "id": "pdf-quarto-01:mesa-1.75",
+      "name": "Mesa de escritório 2",
+      "kind": "furniture",
+      "roomId": "pdf-quarto-02",
+      "w": 0.64,
+      "d": 1.21,
+      "h": 1.415,
+      "x": 7.047305,
+      "z": 1.987422,
+      "rotation": 180,
+      "goesInTruck": true,
+      "color": "#303a40"
+    },
+    {
+      "id": "pdf-cozinha:lava-loucas-cooktop",
+      "name": "Lava-louças + móvel + cooktop",
+      "kind": "appliance",
+      "roomId": "pdf-cozinha",
+      "w": 0.634,
+      "d": 0.735,
+      "h": 0.944,
+      "x": 0.647,
+      "z": 2.7275,
+      "rotation": 180,
+      "goesInTruck": true,
+      "weightKg": 55,
+      "color": "#b6b5a9"
+    },
+    {
+      "id": "pdf-cozinha:Móvel cozinha 201,5 cm",
+      "name": "Móvel cozinha 201,5 cm",
+      "kind": "furniture",
+      "roomId": "pdf-cozinha",
+      "w": 0.54,
+      "d": 2.015,
+      "h": 0.85,
+      "x": 0.6,
+      "z": 4.1125,
+      "rotation": 0,
+      "goesInTruck": true,
+      "weightKg": 45,
+      "color": "#ece9e1"
+    },
+    {
+      "id": "pdf-cozinha:armario-superior",
+      "name": "Armário superior",
+      "kind": "furniture",
+      "roomId": "pdf-cozinha",
+      "w": 0.426,
+      "d": 0.655,
+      "h": 0.73,
+      "x": 0.453,
+      "z": 3.6925,
+      "rotation": 0,
+      "goesInTruck": true,
+      "weightKg": 15,
+      "elevation": 1.42,
+      "color": "#c9a77c"
+    },
+    {
+      "id": "pdf-cozinha:Geladeira 91 × 80 cm",
+      "name": "Geladeira Samsung side-by-side",
+      "kind": "appliance",
+      "roomId": "pdf-sala",
+      "w": 0.8285,
+      "d": 0.91,
+      "h": 1.8,
+      "x": 3.670117,
+      "z": 2.869922,
+      "rotation": 0,
+      "goesInTruck": true,
+      "weightKg": 110,
+      "color": "#474749"
+    },
+    {
+      "id": "pdf-cozinha:fogao",
+      "name": "Fogão provisório",
+      "kind": "appliance",
+      "roomId": "pdf-cozinha",
+      "w": 0.6,
+      "d": 0.51,
+      "h": 0.91,
+      "x": -1,
+      "z": 3.7,
+      "rotation": 90,
+      "goesInTruck": true,
+      "weightKg": 30,
+      "color": "#cbd3d1"
+    },
+    {
+      "id": "pdf-sacada:Máquina de lavar · posição proposta",
+      "name": "Máquina de lavar LG",
+      "kind": "appliance",
+      "roomId": "pdf-sacada",
+      "w": 0.6,
+      "d": 0.66,
+      "h": 0.85,
+      "x": 0.813281,
+      "z": 1.343594,
+      "rotation": 90,
+      "goesInTruck": true,
+      "weightKg": 70,
+      "color": "#58595a"
+    },
+    {
+      "id": "pdf-quarto-02:Cabeceira 30 × 20 cm · terceira",
+      "name": "Mesinha 3",
+      "kind": "furniture",
+      "roomId": "pdf-quarto-01",
+      "w": 0.3,
+      "d": 0.2,
+      "h": 0.4,
+      "x": 6.085898,
+      "z": 2.348164,
+      "rotation": 90,
+      "goesInTruck": true,
+      "color": "#bba386"
+    },
+    {
+      "id": "pdf-sacada:caixa-ventilador-1",
+      "name": "Caixa de ventilador 1",
+      "kind": "other",
+      "roomId": "pdf-sacada",
+      "w": 0.53,
+      "d": 0.2,
+      "h": 0.66,
+      "x": 5.885,
+      "z": 0.97,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#9fd3ec"
+    },
+    {
+      "id": "pdf-sacada:caixa-ventilador-2",
+      "name": "Caixa de ventilador 2",
+      "kind": "other",
+      "roomId": "pdf-sacada",
+      "w": 0.53,
+      "d": 0.2,
+      "h": 0.66,
+      "x": 6.435,
+      "z": 0.97,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#9fd3ec"
+    },
+    {
+      "id": "pdf-sala:esteira",
+      "name": "Esteira dobrável",
+      "kind": "furniture",
+      "roomId": "pdf-sala",
+      "w": 1.5,
+      "d": 0.53,
+      "h": 1.085,
+      "x": 3.735,
+      "z": 5.19,
+      "rotation": 0,
+      "goesInTruck": true,
+      "weightKg": 30,
+      "color": "#2a2e30"
+    },
+    {
+      "id": "pdf-sacada:banqueta-1",
+      "name": "Banqueta 1",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 0.34,
+      "d": 0.34,
+      "h": 0.47,
+      "x": 2.97,
+      "z": 0.43,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#2d3133"
+    },
+    {
+      "id": "pdf-sacada:banqueta-2",
+      "name": "Banqueta 2",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 0.34,
+      "d": 0.34,
+      "h": 0.47,
+      "x": 3.33,
+      "z": 0.43,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#2d3133"
+    },
+    {
+      "id": "pdf-sacada:banqueta-3",
+      "name": "Banqueta 3",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 0.34,
+      "d": 0.34,
+      "h": 0.47,
+      "x": 3.69,
+      "z": 0.43,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#2d3133"
+    },
+    {
+      "id": "pdf-sacada:banqueta-4",
+      "name": "Banqueta 4",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 0.34,
+      "d": 0.34,
+      "h": 0.47,
+      "x": 4.05,
+      "z": 0.43,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#2d3133"
+    },
+    {
+      "id": "pdf-sacada:nicho-1",
+      "name": "Nicho 1",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 0.83,
+      "d": 0.305,
+      "h": 0.35,
+      "x": 9.359,
+      "z": 0.8355,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#f2f1ec"
+    },
+    {
+      "id": "pdf-sacada:nicho-2",
+      "name": "Nicho 2",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 0.83,
+      "d": 0.305,
+      "h": 0.35,
+      "x": 9.359,
+      "z": 0.8355,
+      "rotation": 0,
+      "goesInTruck": true,
+      "elevation": 0.35,
+      "color": "#f2f1ec"
+    },
+    {
+      "id": "pdf-sacada:nicho-3",
+      "name": "Nicho 3",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 0.83,
+      "d": 0.305,
+      "h": 0.35,
+      "x": 9.359,
+      "z": 0.8355,
+      "rotation": 0,
+      "goesInTruck": true,
+      "elevation": 0.7,
+      "color": "#f2f1ec"
+    },
+    {
+      "id": "pdf-sacada:prateleira-1.25",
+      "name": "Prateleira 1",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 1.65,
+      "d": 0.04,
+      "h": 0.305,
+      "x": 7.275,
+      "z": 0.27,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#bba386"
+    },
+    {
+      "id": "pdf-sacada:prateleira-1.65",
+      "name": "Prateleira 2",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 1.65,
+      "d": 0.04,
+      "h": 0.305,
+      "x": 7.275,
+      "z": 0.315,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#bba386"
+    },
+    {
+      "id": "pdf-sacada:prateleira-2.05",
+      "name": "Prateleira 3",
+      "kind": "furniture",
+      "roomId": "pdf-sacada",
+      "w": 1.65,
+      "d": 0.04,
+      "h": 0.305,
+      "x": 7.275,
+      "z": 0.36,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#bba386"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-01",
+      "name": "Caixa 01",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 4.59,
+      "z": 1.61,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#242429"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-02",
+      "name": "Caixa 02",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 4.59,
+      "z": 1.61,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.303,
+      "color": "#b98c5c"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-03",
+      "name": "Caixa 03",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.28,
+      "d": 0.5,
+      "h": 0.38,
+      "x": 4.59,
+      "z": 1.61,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.606,
+      "color": "#dfbd89"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-04",
+      "name": "Caixa 04",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.28,
+      "d": 0.5,
+      "h": 0.38,
+      "x": 4.59,
+      "z": 1.61,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.989,
+      "color": "#dfbd89"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-05",
+      "name": "Caixa 05",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 4.59,
+      "z": 2.19,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#242429"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-06",
+      "name": "Caixa 06",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 4.59,
+      "z": 2.19,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.303,
+      "color": "#b98c5c"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-07",
+      "name": "Caixa 07",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.28,
+      "d": 0.5,
+      "h": 0.38,
+      "x": 4.59,
+      "z": 2.19,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.606,
+      "color": "#dfbd89"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-08",
+      "name": "Caixa 08",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.28,
+      "d": 0.5,
+      "h": 0.38,
+      "x": 4.59,
+      "z": 2.19,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.989,
+      "color": "#dfbd89"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-09",
+      "name": "Caixa 09",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 4.59,
+      "z": 2.77,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#954a80"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-10",
+      "name": "Caixa 10",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 4.59,
+      "z": 2.77,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.303,
+      "color": "#b98c5c"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-11",
+      "name": "Caixa 11",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.28,
+      "d": 0.5,
+      "h": 0.38,
+      "x": 4.59,
+      "z": 2.77,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.606,
+      "color": "#dfbd89"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-12",
+      "name": "Caixa 12",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.28,
+      "d": 0.5,
+      "h": 0.38,
+      "x": 4.59,
+      "z": 2.77,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.989,
+      "color": "#dfbd89"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-13",
+      "name": "Caixa 13",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 5.01,
+      "z": 1.61,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#c49a68"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-14",
+      "name": "Caixa 14",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.28,
+      "d": 0.5,
+      "h": 0.38,
+      "x": 5.01,
+      "z": 1.61,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 0.303,
+      "color": "#dfbd89"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-15",
+      "name": "Caixa 15",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 6.155,
+      "z": 1.831,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 2.4,
+      "color": "#c49a68"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-16",
+      "name": "Caixa 16",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 6.155,
+      "z": 2.406,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 2.4,
+      "color": "#b98c5c"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-17",
+      "name": "Caixa 17",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.55,
+      "h": 0.3,
+      "x": 6.155,
+      "z": 2.981,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 2.4,
+      "color": "#c49a68"
+    },
+    {
+      "id": "pdf-quarto-01:caixa-18",
+      "name": "Caixa 18",
+      "kind": "box",
+      "roomId": "pdf-quarto-01",
+      "w": 0.4,
+      "d": 0.37,
+      "h": 0.41,
+      "x": 6.155,
+      "z": 3.466,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 2.4,
+      "color": "#9fb3b0"
+    },
+    {
+      "id": "pdf-quarto-01:mala-grande",
+      "name": "Mala grande verde-petróleo",
+      "kind": "other",
+      "roomId": "pdf-quarto-01",
+      "w": 0.552,
+      "d": 0.334,
+      "h": 0.84,
+      "x": 5.516,
+      "z": 1.497,
+      "rotation": 0,
+      "goesInTruck": true,
+      "color": "#104e46"
+    },
+    {
+      "id": "pdf-quarto-01:mala-pequena",
+      "name": "Mala menor preta",
+      "kind": "other",
+      "roomId": "pdf-quarto-01",
+      "w": 0.462,
+      "d": 0.274,
+      "h": 0.7,
+      "x": 5.516,
+      "z": 1.837,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#1d1e20"
+    },
+    {
+      "id": "pdf-quarto-01:mala-cabine",
+      "name": "Mala de cabine laranja",
+      "kind": "other",
+      "roomId": "pdf-quarto-01",
+      "w": 0.362,
+      "d": 0.254,
+      "h": 0.55,
+      "x": 5.516,
+      "z": 2.132,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#ff5300"
+    },
+    {
+      "id": "pdf-quarto-01:porta-quarto-01",
+      "name": "Porta do Quarto 01",
+      "kind": "fixture",
+      "roomId": "pdf-quarto-01",
+      "w": 0.334962,
+      "d": 0.649207,
+      "h": 2.1,
+      "x": 4.65162,
+      "z": 3.387792,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#ece7db"
+    },
+    {
+      "id": "pdf-sacada:condensadora-tri",
+      "name": "Condensadora tri-split ≈ 24 mil BTU",
+      "kind": "appliance",
+      "roomId": "pdf-sacada",
+      "w": 0.87,
+      "d": 0.39,
+      "h": 0.75,
+      "x": 5.115,
+      "z": 0.865,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#eef0ec"
+    },
+    {
+      "id": "pdf-sala:ar-sala",
+      "name": "Ar-condicionado sala",
+      "kind": "appliance",
+      "roomId": "pdf-sala",
+      "w": 0.192,
+      "d": 0.837,
+      "h": 0.308,
+      "x": 4.039,
+      "z": 2.87,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 2.15,
+      "color": "#f4f5f1"
+    },
+    {
+      "id": "pdf-quarto-02:ar-quarto-02",
+      "name": "Ar-condicionado Quarto 02",
+      "kind": "appliance",
+      "roomId": "pdf-quarto-02",
+      "w": 0.192,
+      "d": 0.837,
+      "h": 0.308,
+      "x": 6.771,
+      "z": 2.6,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 2.15,
+      "color": "#f4f5f1"
+    },
+    {
+      "id": "pdf-quarto-03:ar-quarto-03",
+      "name": "Ar-condicionado Quarto 03 (suíte)",
+      "kind": "appliance",
+      "roomId": "pdf-quarto-03",
+      "w": 0.192,
+      "d": 0.837,
+      "h": 0.308,
+      "x": 7.661,
+      "z": 6.4,
+      "rotation": 0,
+      "goesInTruck": false,
+      "elevation": 2.15,
+      "color": "#f4f5f1"
+    },
+    {
+      "id": "pdf-cozinha:Micro-ondas · envelope da embalagem",
+      "name": "Micro-ondas Electrolux",
+      "kind": "appliance",
+      "roomId": "pdf-cozinha",
+      "w": 0.34,
+      "d": 0.565,
+      "h": 0.38,
+      "x": 0.6,
+      "z": 4.6525,
+      "rotation": 0,
+      "goesInTruck": true,
+      "weightKg": 12,
+      "elevation": 0.85,
+      "color": "#535354"
+    },
+    {
+      "id": "pdf-sala:tv-55",
+      "name": "TV 32″",
+      "kind": "electronics",
+      "roomId": "pdf-sala",
+      "w": 0.708,
+      "d": 0.18,
+      "h": 0.493,
+      "x": 3.771133,
+      "z": 6.855195,
+      "rotation": 180,
+      "goesInTruck": false,
+      "elevation": 0.645,
+      "color": "#15171a"
+    },
+    {
+      "id": "pdf-quarto-01:cadeira-1",
+      "name": "Cadeira de rodinha 1",
+      "kind": "furniture",
+      "roomId": "pdf-quarto-03",
+      "w": 0.582592,
+      "d": 0.556525,
+      "h": 0.99,
+      "x": 9.2996,
+      "z": 4.4847,
+      "rotation": 159.03125,
+      "goesInTruck": true,
+      "color": "#4b5557"
+    },
+    {
+      "id": "pdf-quarto-01:cadeira-2",
+      "name": "Cadeira de rodinha 2",
+      "kind": "furniture",
+      "roomId": "pdf-quarto-02",
+      "w": 0.582592,
+      "d": 0.556525,
+      "h": 0.99,
+      "x": 7.4241,
+      "z": 2.0229,
+      "rotation": 160.078125,
+      "goesInTruck": true,
+      "color": "#4b5557"
+    },
+    {
+      "id": "pdf-cozinha:mudanca-cozinha-1",
+      "name": "Pilha de caixas (cozinha) 1",
+      "kind": "box",
+      "roomId": "pdf-cozinha",
+      "w": 0.5,
+      "d": 0.28,
+      "h": 1.146,
+      "x": 1.3,
+      "z": 4.8,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#2fa64a"
+    },
+    {
+      "id": "pdf-cozinha:mudanca-cozinha-2",
+      "name": "Pilha de caixas (cozinha) 2",
+      "kind": "box",
+      "roomId": "pdf-cozinha",
+      "w": 0.5,
+      "d": 0.28,
+      "h": 1.146,
+      "x": 1.24,
+      "z": 4.38,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#2fa64a"
+    },
+    {
+      "id": "pdf-sala:mudanca-eletro-1",
+      "name": "Pilha de caixas (eletroportáteis) 1",
+      "kind": "box",
+      "roomId": "pdf-sala",
+      "w": 0.5,
+      "d": 0.28,
+      "h": 0.763,
+      "x": 4.54,
+      "z": 5.905,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#2864d7"
+    },
+    {
+      "id": "pdf-sala:mudanca-eletro-2",
+      "name": "Pilha de caixas (eletroportáteis) 2",
+      "kind": "box",
+      "roomId": "pdf-sala",
+      "w": 0.5,
+      "d": 0.28,
+      "h": 0.763,
+      "x": 4.54,
+      "z": 6.33,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#2864d7"
+    },
+    {
+      "id": "pdf-quarto-02:mudanca-cacareco-1",
+      "name": "Pilha de caixas (cacarecos) 1",
+      "kind": "box",
+      "roomId": "pdf-quarto-02",
+      "w": 0.5,
+      "d": 0.28,
+      "h": 1.146,
+      "x": 7.695,
+      "z": 1.52,
+      "rotation": 0,
+      "goesInTruck": false,
+      "color": "#f4771e"
+    }
+  ],
+  "source": "template-high",
+  "measurementNote": "Planta original do PDF: APTO FINAL 04 E 05, V03_R16. Três quartos e dois banheiros, com acessos seguindo o desenho técnico. Orientação aprovada da referência colorida: sacada em cima, cozinha à esquerda, entrada inferior esquerda. Medidas e três quartos do PDF preservados. Cotas externas 7,39 × 10,20 m. As cotas legíveis são usadas diretamente; pequenos recortes, posições de portas e limites sem cota foram reconstruídos visualmente e devem ser conferidos. As áreas publicadas do PDF são exibidas separadamente das áreas geométricas; os cálculos usam a geometria, não a área privativa de 71,57 m².",
+  "material": {
+    "name": "Carvalho natural",
+    "type": "Laminado",
+    "length": 120,
+    "width": 18,
+    "thickness": 7,
+    "price": 49.90525318454574,
+    "tone": "natural",
+    "underlay": 2,
+    "gap": 10,
+    "packSize": 12,
+    "reserve": 0,
+    "baseboardPrice": 15.375,
+    "baseboardLength": 2.4,
+    "underlayPrice": 6.9,
+    "profileBarPrice": 80.21,
+    "sawKerf": 5
+  }
+}

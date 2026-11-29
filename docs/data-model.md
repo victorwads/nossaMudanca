@@ -40,6 +40,9 @@ moves/{moveId}/plans/apartment
   rooms: Room[]                 # metros; formato do appinterface (id, name, kind, x, y, width, depth, outline?, walls?...)
   furniture: Furniture[]        # { id, name, kind, roomId?, w, d, h (m), x, z, rotation (graus), goesInTruck: boolean, weightKg? }
   source?: 'appinterface-json' | 'template-high' | 'manual'
+  material?, materials?          # piso do appinterface (guardado mesmo sem uso no app)
+  # Furniture opcionais: elevation (m, base acima do piso), color, notes. kind: furniture | appliance |
+  # bed | box | electronics | fixture | decor | other. Exemplo pronto: docs/samples/apartamento-high.json
 
 moves/{moveId}/plans/truck
   version: 1, updatedAt, updatedBy,

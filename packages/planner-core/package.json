@@ -1,0 +1,34 @@
+{
+  "name": "@nossa-mudanca/planner-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lógica pura do planejamento: planta do apartamento, móveis e carga do caminhão (portada do appinterface).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "extract": "../../../appinterface/node_modules/.bin/esbuild scripts/extract-appinterface.ts --bundle --platform=node --format=esm --outfile=scripts/.extract.mjs --log-level=warning && node scripts/.extract.mjs; rm -f scripts/.extract.mjs && prettier --write src/data",
+    "sample": "pnpm run build && node scripts/write-sample.mjs"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.11",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
