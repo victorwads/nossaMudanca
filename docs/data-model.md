@@ -85,3 +85,12 @@ Fotos (de caixa e de item) têm dois campos independentes preenchidos pela IA ou
 - `extractedText` (+ extractedBy, extractedAt): texto lido na imagem (OCR); string vazia = verificado, sem texto.
 Áudios têm `transcript` (+ transcribedBy, transcribedAt).
 Pendente = campo ausente ou null.
+
+## Revisão de itens pela IA
+
+Campos na caixa (moves/{moveId}/boxes/{boxCode}):
+- `aiReview`: { status: 'pending' | 'validated', validatedAt?, validatedBy? ('ai'), contentChangedAt }
+- Qualquer upload/remoção de foto (caixa ou item) ou áudio, no app ou no MCP, grava `aiReview.status = 'pending'` e `contentChangedAt = now`.
+- A IA (tarefa recorrente via MCP) lê transcrições e descrições/textos das fotos, atualiza os itens da caixa e chama `mark_box_ai_validated`, que grava status 'validated' e validatedAt.
+- Caixas sem `aiReview` e com fotos/áudios contam como 'pending'.
+- App: ícone de check verde ao lado do nome (lista e detalhe) quando status = 'validated'.
