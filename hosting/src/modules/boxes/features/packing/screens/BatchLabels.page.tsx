@@ -21,6 +21,15 @@ export function BatchLabelsPage() {
           </Stack>
         </Banner>
       )}
+      {vm.status === 'ready' && vm.onlyFragile.available && (
+        <Button
+          variant={vm.onlyFragile.active ? 'primary' : 'secondary'}
+          block
+          onClick={vm.onlyFragile.toggle}
+        >
+          {vm.onlyFragile.label}
+        </Button>
+      )}
       {vm.status === 'ready' && <LabelPrintPanel sources={vm.labelSources} previewLimit={0} />}
     </Screen>
   );

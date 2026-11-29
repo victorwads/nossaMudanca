@@ -18,6 +18,7 @@ const en: PrintingTranslation = {
         : `Handle with care — ${lowerFirst(note)}`,
   fragileQrTitle: (code) => `FRAGILE label for box ${code}`,
   fragileCopiesLabel: 'FRAGILE labels:',
+  onlyFragileHint: (total) => `FRAGILE only: ${total} in total`,
   fragileCopiesDecrease: 'One FRAGILE label less',
   fragileCopiesIncrease: 'One FRAGILE label more',
   fragileCopiesHint: (boxes) =>

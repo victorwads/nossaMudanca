@@ -52,6 +52,10 @@ const pt: PackingTranslation = {
     back: 'Caixas',
     loading: 'Carregando caixas…',
     loadError: 'Não foi possível carregar as caixas.',
+    onlyFragile: (count) => `🍷 Só etiquetas FRÁGIL das caixas frágeis (${count})`,
+    onlyFragileSubtitle: (count) =>
+      `Só FRÁGIL · ${plural(count, 'caixa frágil', 'caixas frágeis')}`,
+    allBoxes: 'Voltar a todas as caixas e etiquetas',
   },
   detail: {
     back: 'Caixas',

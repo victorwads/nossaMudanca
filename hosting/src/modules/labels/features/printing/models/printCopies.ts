@@ -1,5 +1,8 @@
-/** Cópias da etiqueta por caixa: padrão 3 (uma em cima e uma em cada lateral). */
-export const MIN_PRINT_COPIES = 1;
+/**
+ * Cópias da etiqueta por caixa: padrão 3 (uma em cima e uma em cada lateral). 0 só vale com
+ * etiquetas FRÁGIL (imprimir só as FRÁGIL depois das normais); ver `effectiveCounts`.
+ */
+export const MIN_PRINT_COPIES = 0;
 export const MAX_PRINT_COPIES = 20;
 export const DEFAULT_PRINT_COPIES = 3;
 
@@ -27,6 +30,30 @@ export function printSequence<T>(
     ...expandCopies([label], copies),
     ...(fragile ? Array.from({ length: fragileCount }, () => fragile) : []),
   ]);
+}
+
+export interface PrintCounts {
+  copies: number;
+  fragileCopies: number;
+}
+
+/**
+ * Quantidades válidas para as caixas em impressão: nunca as duas em 0; sem caixa frágil, ao
+ * menos 1 cópia (senão nada sairia). Assim "cópias 0" só imprime as etiquetas FRÁGIL.
+ */
+export function effectiveCounts(counts: PrintCounts, hasFragile: boolean): PrintCounts {
+  const copies = clampPrintCopies(counts.copies);
+  const fragileCopies = clampFragileCopies(counts.fragileCopies);
+  if (copies > 0) return { copies, fragileCopies };
+  return hasFragile && fragileCopies > 0 ? { copies, fragileCopies } : { copies: 1, fragileCopies };
+}
+
+/** Se a combinação pode ser escolhida (sem cair nas duas em 0). */
+export function isValidCounts(counts: PrintCounts, hasFragile: boolean): boolean {
+  const { copies, fragileCopies } = counts;
+  if (copies < MIN_PRINT_COPIES || copies > MAX_PRINT_COPIES) return false;
+  if (fragileCopies < MIN_FRAGILE_COPIES || fragileCopies > MAX_FRAGILE_COPIES) return false;
+  return copies > 0 || (hasFragile && fragileCopies > 0);
 }
 
 export function clampPrintCopies(value: number): number {

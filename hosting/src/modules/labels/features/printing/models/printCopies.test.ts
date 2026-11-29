@@ -6,14 +6,16 @@ import {
   clampPrintCopies,
   DEFAULT_FRAGILE_COPIES,
   DEFAULT_PRINT_COPIES,
+  effectiveCounts,
   expandCopies,
+  isValidCounts,
   printSequence,
 } from './printCopies';
 
 describe('cópias por caixa', () => {
-  it('padrão 3 e limite de 1 a 20', () => {
+  it('padrão 3 e limite de 0 a 20', () => {
     expect(DEFAULT_PRINT_COPIES).toBe(3);
-    expect(clampPrintCopies(0)).toBe(1);
+    expect(clampPrintCopies(-1)).toBe(0);
     expect(clampPrintCopies(25)).toBe(20);
     expect(clampPrintCopies(Number.NaN)).toBe(3);
   });
@@ -28,6 +30,31 @@ describe('cópias por caixa', () => {
     ];
     expect(printSequence(boxes, 2, 2)).toEqual(['A', 'A', 'A!', 'A!', 'B', 'B']);
     expect(printSequence(boxes, 1, 0)).toEqual(['A', 'B']);
+  });
+
+  it('cópias 0 só com etiquetas FRÁGIL: nunca as duas em 0', () => {
+    expect(isValidCounts({ copies: 0, fragileCopies: 2 }, true)).toBe(true);
+    expect(isValidCounts({ copies: 0, fragileCopies: 0 }, true)).toBe(false);
+    expect(isValidCounts({ copies: 0, fragileCopies: 2 }, false)).toBe(false);
+    expect(isValidCounts({ copies: 1, fragileCopies: 0 }, false)).toBe(true);
+    expect(effectiveCounts({ copies: 0, fragileCopies: 2 }, true)).toEqual({
+      copies: 0,
+      fragileCopies: 2,
+    });
+    // Sem caixa frágil (ou FRÁGIL em 0), cópias 0 viram 1 para não imprimir nada.
+    expect(effectiveCounts({ copies: 0, fragileCopies: 2 }, false)).toEqual({
+      copies: 1,
+      fragileCopies: 2,
+    });
+    expect(effectiveCounts({ copies: 0, fragileCopies: 0 }, true)).toEqual({
+      copies: 1,
+      fragileCopies: 0,
+    });
+    const boxes = [
+      { label: 'A', fragile: 'A!' },
+      { label: 'B', fragile: null },
+    ];
+    expect(printSequence(boxes, 0, 2)).toEqual(['A!', 'A!']);
   });
 
   it('repete cada caixa mantendo as cópias juntas', () => {

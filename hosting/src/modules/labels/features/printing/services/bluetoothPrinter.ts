@@ -110,6 +110,16 @@ function createBluetoothPrinter() {
     }
   }
 
+  /** Grava as duas quantidades juntas; as duas em 0 nunca são aceitas. */
+  function setCounts(counts: { copies: number; fragileCopies: number }) {
+    const copies = clampPrintCopies(counts.copies);
+    const fragileCopies = clampFragileCopies(counts.fragileCopies);
+    if (copies === 0 && fragileCopies === 0) return;
+    printSettingsStorage.copies.set(copies);
+    printSettingsStorage.fragileCopies.set(fragileCopies);
+    update({ copies, fragileCopies });
+  }
+
   return {
     subscribe: (listener: () => void) => {
       listeners.add(listener);
@@ -123,16 +133,15 @@ function createBluetoothPrinter() {
       printSettingsStorage.energy.set(energy);
       update({ energy });
     },
+    /** Cópias por caixa; recusa zerar quando as etiquetas FRÁGIL também estão em 0. */
     setCopies: (value: number) => {
-      const copies = clampPrintCopies(value);
-      printSettingsStorage.copies.set(copies);
-      update({ copies });
+      setCounts({ copies: value, fragileCopies: state.fragileCopies });
     },
+    /** Etiquetas FRÁGIL; recusa zerar quando as cópias também estão em 0. */
     setFragileCopies: (value: number) => {
-      const fragileCopies = clampFragileCopies(value);
-      printSettingsStorage.fragileCopies.set(fragileCopies);
-      update({ fragileCopies });
+      setCounts({ copies: state.copies, fragileCopies: value });
     },
+    setCounts,
     setOrientation: (orientation: PrintOrientation) => {
       printSettingsStorage.orientation.set(orientation);
       update({ orientation });

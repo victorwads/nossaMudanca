@@ -10,6 +10,8 @@ export default interface PrintingTranslation extends Translation {
   fragileCaution: (note: string) => string;
   fragileQrTitle: (code: string) => string;
   fragileCopiesLabel: string;
+  /** Cópias em 0: só as etiquetas FRÁGIL saem. */
+  onlyFragileHint: (total: number) => string;
   fragileCopiesDecrease: string;
   fragileCopiesIncrease: string;
   fragileCopiesHint: (boxes: number) => string;

@@ -218,6 +218,10 @@ export interface QuantityStepperProps {
   onIncrease: () => void;
   decreaseLabel: string;
   increaseLabel: string;
+  /** Desabilita "−" (ex.: já no mínimo permitido). */
+  decreaseDisabled?: boolean;
+  /** Desabilita "+" (ex.: já no máximo). */
+  increaseDisabled?: boolean;
 }
 
 export function QuantityStepper(props: QuantityStepperProps) {
@@ -227,6 +231,7 @@ export function QuantityStepper(props: QuantityStepperProps) {
         variant="ghost"
         size="icon"
         onClick={props.onDecrease}
+        disabled={props.decreaseDisabled ?? false}
         accessibleLabel={props.decreaseLabel}
       >
         −
@@ -238,6 +243,7 @@ export function QuantityStepper(props: QuantityStepperProps) {
         variant="ghost"
         size="icon"
         onClick={props.onIncrease}
+        disabled={props.increaseDisabled ?? false}
         accessibleLabel={props.increaseLabel}
       >
         +

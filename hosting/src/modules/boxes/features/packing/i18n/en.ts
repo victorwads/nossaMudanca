@@ -52,6 +52,10 @@ const en: PackingTranslation = {
     back: 'Boxes',
     loading: 'Loading boxes…',
     loadError: 'Could not load the boxes.',
+    onlyFragile: (count) => `🍷 Only FRAGILE labels for fragile boxes (${count})`,
+    onlyFragileSubtitle: (count) =>
+      `FRAGILE only · ${plural(count, 'fragile box', 'fragile boxes')}`,
+    allBoxes: 'Back to all boxes and labels',
   },
   detail: {
     back: 'Boxes',

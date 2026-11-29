@@ -18,6 +18,7 @@ const pt: PrintingTranslation = {
         : `Cuidado — ${lowerFirst(note)}`,
   fragileQrTitle: (code) => `Etiqueta FRÁGIL da caixa ${code}`,
   fragileCopiesLabel: 'Etiquetas FRÁGIL:',
+  onlyFragileHint: (total) => `só FRÁGIL: ${total} no total`,
   fragileCopiesDecrease: 'Uma etiqueta FRÁGIL a menos',
   fragileCopiesIncrease: 'Uma etiqueta FRÁGIL a mais',
   fragileCopiesHint: (boxes) =>

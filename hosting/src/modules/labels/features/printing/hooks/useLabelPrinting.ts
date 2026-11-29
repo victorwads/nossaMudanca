@@ -9,11 +9,12 @@ import {
   type LabelSource,
 } from '../models/label';
 import {
+  effectiveCounts,
+  isValidCounts,
   MAX_FRAGILE_COPIES,
   MAX_PRINT_COPIES,
-  MIN_FRAGILE_COPIES,
-  MIN_PRINT_COPIES,
   printSequence,
+  type PrintCounts,
 } from '../models/printCopies';
 import {
   formatPrintEnergy,
@@ -85,10 +86,19 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
     [sources, t],
   );
   const fragileBoxes = boxes.filter((box) => box.fragile).length;
+  const hasFragile = fragileBoxes > 0;
+  /** Cópias 0 só valem com etiquetas FRÁGIL (imprimir só as FRÁGIL). */
+  const counts = effectiveCounts(
+    { copies: bluetooth.copies, fragileCopies: bluetooth.fragileCopies },
+    hasFragile,
+  );
+  const change = (next: PrintCounts) => {
+    if (isValidCounts(next, hasFragile)) bluetoothPrinter.setCounts(next);
+  };
   /** Tudo o que sai no mesmo trabalho (cópias e etiquetas FRÁGIL incluídas). */
   const sequence = useMemo<RenderedLabel[]>(
-    () => printSequence<RenderedLabel>(boxes, bluetooth.copies, bluetooth.fragileCopies),
-    [boxes, bluetooth.copies, bluetooth.fragileCopies],
+    () => printSequence<RenderedLabel>(boxes, counts.copies, counts.fragileCopies),
+    [boxes, counts.copies, counts.fragileCopies],
   );
 
   const feedbackText = (feedback: BluetoothFeedback | null): string | null => {
@@ -116,23 +126,25 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
     /** Folhas do window.print, na mesma sequência do Bluetooth. */
     sheet: sequence.map((label, index) => ({ ...label, key: `${label.key}-${index}` })),
     /** Etiquetas FRÁGIL por caixa frágil (só aparece quando há caixa frágil). */
-    fragileCopies:
-      fragileBoxes > 0
-        ? {
-            value: bluetooth.fragileCopies,
-            boxes: fragileBoxes,
-            decrease: () => bluetoothPrinter.setFragileCopies(bluetooth.fragileCopies - 1),
-            increase: () => bluetoothPrinter.setFragileCopies(bluetooth.fragileCopies + 1),
-            canDecrease: bluetooth.fragileCopies > MIN_FRAGILE_COPIES,
-            canIncrease: bluetooth.fragileCopies < MAX_FRAGILE_COPIES,
-          }
-        : null,
+    fragileCopies: hasFragile
+      ? {
+          value: counts.fragileCopies,
+          boxes: fragileBoxes,
+          decrease: () => change({ ...counts, fragileCopies: counts.fragileCopies - 1 }),
+          increase: () => change({ ...counts, fragileCopies: counts.fragileCopies + 1 }),
+          canDecrease: isValidCounts(
+            { ...counts, fragileCopies: counts.fragileCopies - 1 },
+            hasFragile,
+          ),
+          canIncrease: counts.fragileCopies < MAX_FRAGILE_COPIES,
+        }
+      : null,
     copies: {
-      value: bluetooth.copies,
-      canDecrease: bluetooth.copies > MIN_PRINT_COPIES,
-      canIncrease: bluetooth.copies < MAX_PRINT_COPIES,
-      decrease: () => bluetoothPrinter.setCopies(bluetooth.copies - 1),
-      increase: () => bluetoothPrinter.setCopies(bluetooth.copies + 1),
+      value: counts.copies,
+      canDecrease: isValidCounts({ ...counts, copies: counts.copies - 1 }, hasFragile),
+      canIncrease: counts.copies < MAX_PRINT_COPIES,
+      decrease: () => change({ ...counts, copies: counts.copies - 1 }),
+      increase: () => change({ ...counts, copies: counts.copies + 1 }),
     },
     printWithBrowser: () => printWithBrowser(bluetooth.orientation),
     orientations: PRINT_ORIENTATIONS.map((value) => ({

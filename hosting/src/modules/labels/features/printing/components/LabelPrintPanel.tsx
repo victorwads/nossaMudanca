@@ -78,8 +78,14 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
           onIncrease={vm.copies.increase}
           decreaseLabel={vm.t.copiesDecrease}
           increaseLabel={vm.t.copiesIncrease}
+          decreaseDisabled={!vm.copies.canDecrease}
+          increaseDisabled={!vm.copies.canIncrease}
         />
-        <Text variant="small">{vm.t.copiesHint(vm.count, vm.total)}</Text>
+        <Text variant="small">
+          {vm.copies.value === 0
+            ? vm.t.onlyFragileHint(vm.total)
+            : vm.t.copiesHint(vm.count, vm.total)}
+        </Text>
       </Row>
       {vm.fragileCopies && (
         <Row gap={2}>
@@ -90,6 +96,8 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
             onIncrease={vm.fragileCopies.increase}
             decreaseLabel={vm.t.fragileCopiesDecrease}
             increaseLabel={vm.t.fragileCopiesIncrease}
+            decreaseDisabled={!vm.fragileCopies.canDecrease}
+            increaseDisabled={!vm.fragileCopies.canIncrease}
           />
           <Text variant="small">{vm.t.fragileCopiesHint(vm.fragileCopies.boxes)}</Text>
         </Row>

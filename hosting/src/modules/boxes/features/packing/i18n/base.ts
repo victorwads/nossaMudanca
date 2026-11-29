@@ -49,6 +49,10 @@ export default interface PackingTranslation extends Translation {
     back: string;
     loading: string;
     loadError: string;
+    /** Atalho: só as etiquetas FRÁGIL das caixas frágeis (cópias 0, FRÁGIL 2). */
+    onlyFragile: (count: number) => string;
+    onlyFragileSubtitle: (count: number) => string;
+    allBoxes: string;
   };
   detail: {
     back: string;
