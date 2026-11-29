@@ -23,7 +23,18 @@ export function AudioSection(props: AudioSectionOptions) {
         onStop={vm.stop}
       />
       {vm.uploading && <Loading label={vm.t.uploading} />}
-      {vm.feedback && <Banner tone={vm.feedback.tone}>{vm.feedback.text}</Banner>}
+      {vm.feedback && (
+        <Banner tone={vm.feedback.tone}>
+          <Stack gap={2}>
+            {vm.feedback.text}
+            {vm.feedback.retry && (
+              <Button variant="secondary" size="small" onClick={vm.retry}>
+                {vm.t.retry}
+              </Button>
+            )}
+          </Stack>
+        </Banner>
+      )}
       {vm.status === 'loading' && <Loading label={vm.t.loading} />}
       {vm.status === 'error' && <Banner tone="error">{vm.t.loadError}</Banner>}
       {vm.status === 'ready' && vm.count === 0 && !vm.uploading && (

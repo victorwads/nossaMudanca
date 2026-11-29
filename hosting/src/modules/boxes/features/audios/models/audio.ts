@@ -24,7 +24,7 @@ export interface AudioRecording {
 /** Gravações mais curtas que isso são toques acidentais e são descartadas. */
 export const MIN_RECORDING_MS = 500;
 /** Limite do Storage para áudios (storage.rules). */
-export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 
 /** Formatos preferidos, em ordem: Opus em WebM (Chrome/Firefox/Android), MP4/AAC (iOS Safari). */
 export const RECORDING_MIME_TYPES = [

@@ -13,11 +13,16 @@ const pt: AudiosTranslation = {
   uploading: 'Enviando áudio…',
   uploaded: 'Áudio enviado.',
   uploadError: 'Não foi possível enviar o áudio.',
-  tooLarge: 'Áudio grande demais (máximo de 20 MB). Grave trechos menores.',
+  tooLarge: 'Áudio grande demais (máximo de 100 MB). Grave trechos menores.',
   permissionDenied:
     'Sem permissão para usar o microfone. Libere o microfone para este site nas configurações do navegador e tente de novo.',
   unsupported: 'Este navegador não consegue gravar áudio.',
-  noMicrophone: 'Nenhum microfone disponível.',
+  noMicrophone: 'Nenhum microfone encontrado. Conecte um microfone e tente de novo.',
+  micBusy: 'O microfone está em uso por outro app ou aba. Feche-o e tente de novo.',
+  micTimeout:
+    'O microfone não respondeu em 8 segundos. Veja se o navegador está pedindo permissão (ícone na barra de endereço) e tente de novo.',
+  micReady: 'Microfone pronto. Segure o botão enquanto fala.',
+  retry: 'Tentar de novo',
   loading: 'Carregando áudios…',
   loadError: 'Não foi possível carregar os áudios.',
   empty: 'Nenhum áudio ainda.',

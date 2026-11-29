@@ -12,11 +12,16 @@ const en: AudiosTranslation = {
   uploading: 'Uploading audio…',
   uploaded: 'Audio uploaded.',
   uploadError: 'Could not upload the audio.',
-  tooLarge: 'Audio too large (20 MB max). Record shorter clips.',
+  tooLarge: 'Audio too large (100 MB max). Record shorter clips.',
   permissionDenied:
     'No permission to use the microphone. Allow the microphone for this site in the browser settings and try again.',
   unsupported: 'This browser cannot record audio.',
-  noMicrophone: 'No microphone available.',
+  noMicrophone: 'No microphone found. Connect a microphone and try again.',
+  micBusy: 'The microphone is in use by another app or tab. Close it and try again.',
+  micTimeout:
+    'The microphone did not respond within 8 seconds. Check whether the browser is asking for permission (icon in the address bar) and try again.',
+  micReady: 'Microphone ready. Hold the button while you speak.',
+  retry: 'Try again',
   loading: 'Loading audios…',
   loadError: 'Could not load the audios.',
   empty: 'No audios yet.',

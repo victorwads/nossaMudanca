@@ -6,13 +6,14 @@ import { formatDuration, isLongEnough, type BoxAudio } from '../models/audio';
 import { AudioUploadFailure } from '../services/audioRepository';
 import {
   RecorderStartFailure,
-  startRecording,
+  createAudioRecorder,
   type ActiveRecording,
 } from '../services/audioRecorder';
 
 type Load = { status: 'loading' } | { status: 'ready'; audios: BoxAudio[] } | { status: 'error' };
 type Phase = 'idle' | 'starting' | 'recording';
-type Feedback = { tone: 'error' | 'info'; text: string } | null;
+/** `retry`: mostra o botão "Tentar de novo" (abrir o microfone). */
+type Feedback = { tone: 'error' | 'info'; text: string; retry?: boolean } | null;
 
 export interface AudioSectionOptions {
   boxCode: string;
@@ -37,6 +38,8 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
   /** Pressão atual do botão; `released` marca que soltou antes do microfone abrir. */
   const press = useRef<{ released: boolean } | null>(null);
   const countChanged = useRef(onCountChange);
+  /** Mantém o microfone aberto alguns segundos entre gravações. */
+  const [recorder] = useState(createAudioRecorder);
 
   useEffect(() => {
     countChanged.current = onCountChange;
@@ -82,15 +85,21 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
       active.current?.cancel();
       active.current = null;
       if (press.current) press.current.released = true;
+      recorder.release();
     },
-    [],
+    [recorder],
   );
 
-  const startError = (error: unknown) => {
+  const startError = (error: unknown): Feedback => {
     const reason = error instanceof RecorderStartFailure ? error.reason : 'unavailable';
-    if (reason === 'denied') return t.permissionDenied;
-    if (reason === 'unsupported') return t.unsupported;
-    return t.noMicrophone;
+    const text = {
+      denied: t.permissionDenied,
+      unsupported: t.unsupported,
+      unavailable: t.noMicrophone,
+      busy: t.micBusy,
+      timeout: t.micTimeout,
+    }[reason];
+    return { tone: 'error', text, retry: reason !== 'unsupported' };
   };
 
   async function start() {
@@ -102,19 +111,20 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     setPhase('starting');
     let recording: ActiveRecording;
     try {
-      recording = await startRecording();
+      recording = await recorder.start();
     } catch (error) {
-      press.current = null;
+      if (press.current === current) press.current = null;
       setPhase('idle');
-      setFeedback({ tone: 'error', text: startError(error) });
+      setFeedback(startError(error));
       return;
     }
     if (current.released) {
-      // Soltou antes do microfone abrir (ex.: no pedido de permissão): nada gravado.
+      // Soltou antes do microfone abrir (ex.: no pedido de permissão): nada gravado,
+      // mas o microfone fica aberto e a próxima gravação começa na hora.
       recording.cancel();
-      press.current = null;
+      if (press.current === current) press.current = null;
       setPhase('idle');
-      setFeedback({ tone: 'info', text: t.tooShort });
+      setFeedback({ tone: 'info', text: t.micReady });
       return;
     }
     active.current = recording;
@@ -149,12 +159,30 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     if (!current) return;
     current.released = true;
     const recording = active.current;
-    if (!recording) return; // ainda abrindo o microfone: start() descarta
+    if (!recording) {
+      // Ainda abrindo o microfone: libera o botão já; start() descarta o que vier.
+      press.current = null;
+      setPhase('idle');
+      return;
+    }
     active.current = null;
     press.current = null;
     setPhase('idle');
     setMeter({ elapsedMs: 0, level: 0 });
     void upload(recording);
+  }
+
+  async function retry() {
+    setFeedback(null);
+    setPhase('starting');
+    try {
+      await recorder.prepare();
+      setFeedback({ tone: 'info', text: t.micReady });
+    } catch (error) {
+      setFeedback(startError(error));
+    } finally {
+      setPhase((current) => (current === 'starting' ? 'idle' : current));
+    }
   }
 
   async function remove(audio: BoxAudio) {
@@ -191,6 +219,7 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     feedback,
     start: () => void start(),
     stop,
+    retry: () => void retry(),
     clips: audios.map((audio) => {
       const date = new Date(audio.createdAt);
       return {

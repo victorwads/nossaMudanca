@@ -15,6 +15,10 @@ export default interface AudiosTranslation extends Translation {
   permissionDenied: string;
   unsupported: string;
   noMicrophone: string;
+  micBusy: string;
+  micTimeout: string;
+  micReady: string;
+  retry: string;
   loading: string;
   loadError: string;
   empty: string;
