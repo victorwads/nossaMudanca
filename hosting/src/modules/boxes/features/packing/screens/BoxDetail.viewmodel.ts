@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
-import { boxDisplayName, type Box } from '../models/box';
+import type { Box } from '../models/box';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { findItem, type BoxSession } from '../context/boxSession';
 import type { BoxRepository } from '../services/boxRepository';
@@ -91,9 +91,8 @@ export function useBoxDetailViewModel() {
     status: state.status,
     code,
     session,
-    title: box ? boxDisplayName(box) : code,
-    /** Com nome, o código aparece como subtítulo. */
-    codeSubtitle: box?.name ? box.code : null,
+    /** Título "{código} - {nome}"; sem nome, só o código. */
+    name: box?.name ?? '',
     backTo: packingPaths.list,
     retry,
     saveError,

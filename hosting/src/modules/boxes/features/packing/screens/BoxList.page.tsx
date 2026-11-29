@@ -3,7 +3,7 @@ import { Screen, Section, Stack } from '@design/containers';
 import { Banner, EmptyState, Loading } from '@design/feedback';
 import { TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
-import { Code, Text } from '@design/typography';
+import { CodeTitle, Text } from '@design/typography';
 import { LabelPrintPanel } from '@/modules/labels';
 import { useTranslation } from '@/shared/i18n';
 import { useBoxListViewModel } from './BoxList.viewmodel';
@@ -59,15 +59,7 @@ export function BoxListPage() {
                 <ListItem
                   key={row.code}
                   to={row.to}
-                  title={
-                    row.name ? (
-                      <>
-                        {row.name} <Code>{row.code}</Code>
-                      </>
-                    ) : (
-                      <Code>{row.code}</Code>
-                    )
-                  }
+                  title={<CodeTitle code={row.code} name={row.name} />}
                   subtitle={row.subtitle}
                   chevron
                 />

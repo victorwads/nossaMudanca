@@ -20,6 +20,16 @@ export function Text({
   return <p className={`ds-text${modifier}`}>{children}</p>;
 }
 
+/** Título de algo identificado por código: o código em destaque e o nome (se houver) mais claro. */
+export function CodeTitle({ code, name }: { code: string; name?: string | null }) {
+  return (
+    <span className="ds-code-title">
+      <Code>{code}</Code>
+      {name ? <span className="ds-code-title__name"> - {name}</span> : null}
+    </span>
+  );
+}
+
 /** Identificadores técnicos, como o código de uma caixa. */
 export function Code({ children, wrap = false }: { children: ReactNode; wrap?: boolean }) {
   return <span className={wrap ? 'ds-code ds-code--wrap' : 'ds-code'}>{children}</span>;

@@ -719,6 +719,10 @@ select.ds-input {
   word-break: break-all;
   font-size: 0.85rem;
 }
+.ds-code-title__name {
+  color: var(--ds-color-muted);
+  font-weight: 500;
+}
 .ds-visually-hidden {
   position: absolute;
   width: 1px;
