@@ -2,7 +2,7 @@ import { createTranslationRuntime } from '@wads.dev/i18n-react';
 import type { AvailableLangs } from '@wads.dev/i18n-ts';
 import type AppTranslation from './base';
 
-export type AppLanguage = 'pt';
+export type AppLanguage = 'pt' | 'en';
 
 export const Langs = {
   pt: {
@@ -10,6 +10,12 @@ export const Langs = {
     short: 'PT',
     locale: 'pt-BR',
     lang: () => import('./pt'),
+  },
+  en: {
+    name: 'English',
+    short: 'EN',
+    locale: 'en-US',
+    lang: () => import('./en'),
   },
 } satisfies AvailableLangs<AppLanguage, AppTranslation>;
 
