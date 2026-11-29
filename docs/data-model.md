@@ -9,7 +9,8 @@ moves/{moveId}
   origin?: { address?, scheduledAt? }, destination?: { address?, scheduledAt? }
 
 moves/{moveId}/boxes/{boxCode}            # boxCode = "CX-001"
-  code, category?, dimensions?: { widthCm, heightCm, depthCm },
+  code, name?,                            # nome livre ("Panelas"); o código CX-NNN não muda
+  category?, dimensions?: { widthCm, heightCm, depthCm },
   itemCount, photoCount, createdAt, updatedAt, updatedBy
 
 moves/{moveId}/boxes/{boxCode}/items/{itemId}
@@ -28,3 +29,23 @@ Storage: `moves/{moveId}/boxes/{boxCode}/photos/{photoId}.{ext}` e
 
 Fotos de caixa e de item são coleções diferentes: não misturar.
 Itens não ficam mais em array no documento da caixa (migrar o que existir).
+
+## Planejamento (apartamento e caminhão)
+
+Lógica pura (sem React/Firebase) fica em `packages/planner-core` (portada do appinterface: geometria de cômodos, móveis, carga do caminhão). Front e MCP usam o mesmo pacote.
+
+```text
+moves/{moveId}/plans/apartment
+  version: 1, name, updatedAt, updatedBy,
+  rooms: Room[]                 # metros; formato do appinterface (id, name, kind, x, y, width, depth, outline?, walls?...)
+  furniture: Furniture[]        # { id, name, kind, roomId?, w, d, h (m), x, z, rotation (graus), goesInTruck: boolean, weightKg? }
+  source?: 'appinterface-json' | 'template-high' | 'manual'
+
+moves/{moveId}/plans/truck
+  version: 1, updatedAt, updatedBy,
+  truck: { length, width, height }  # metros
+  defaultBoxCm: { width, height, depth }   # medida usada para caixas sem medidas
+  placements?: Placement[]          # resultado salvo do empacotamento (opcional; pode ser recalculado)
+```
+
+Ordem das fases: Encaixotar → Apartamento novo (planta + móveis) → Caminhão (caixas com medidas + móveis com goesInTruck) → Desencaixotar.
