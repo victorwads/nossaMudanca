@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "npm run lint:eslint && npm run lint:format && npm run lint:rules",
+    "lint": "pnpm run lint:eslint && pnpm run lint:format && pnpm run lint:rules",
     "lint:eslint": "eslint . --max-warnings 0",
     "lint:format": "prettier --check .",
     "lint:rules": "node --test eslint-rules/*.test.js",
