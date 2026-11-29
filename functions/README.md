@@ -11,10 +11,19 @@ Aqui ficam só a implementação da porta com o Admin SDK (`src/data`) e o trans
 
 ## Ferramentas
 
-`list_moves`, `list_boxes`, `get_box`, `create_box`, `update_box`, `add_item`, `update_item`,
-`remove_item`, `list_photos` (com URL temporária de 15 min), `get_photo_image` (bloco de imagem),
-`set_photo_description` (`describedBy: 'ai'`) e `upload_photo` (base64, até 10 MB).
-Os dados seguem [docs/data-model.md](../docs/data-model.md).
+| Domínio | Ferramentas |
+| --- | --- |
+| Mudanças | `list_moves`, `create_move` (o criador entra em `members` e `memberProfiles`), `update_move` (nome, origem/destino `{address, scheduledAt}`, `notes`). Não há exclusão de mudança. |
+| Caixas | `list_boxes`, `get_box` (itens + fotos), `create_box` (CX-NNN), `update_box` (nome, categoria, dimensões), `remove_box` |
+| Itens | `add_item`, `update_item` (nome, quantidade, descrição), `remove_item` |
+| Fotos | `list_photos` (com URL temporária de 15 min), `get_photo_image` (bloco de imagem), `set_photo_description` (`describedBy: 'ai'`), `upload_photo` (base64, até 10 MB), `remove_photo` |
+| Áudios | `list_audios` (com URL temporária), `get_audio` (URL e, se pedido, base64), `set_audio_transcript` (`transcribedBy: 'ai'`), `remove_audio` |
+| Apartamento | `get_apartment_plan`, `add_room`, `update_room`, `add_furniture`, `update_furniture` (inclui `goesInTruck`), `remove_furniture` |
+| Caminhão | `get_truck_plan` (configuração e último resultado), `update_truck_config` (preset ou medidas do baú, `defaultBoxCm`) |
+
+Os dados seguem [docs/data-model.md](../docs/data-model.md). Todo `remove_*` é exclusão lógica
+(`deletedAt`/`deletedBy`), e o app e o MCP ignoram o que foi removido. Edições da planta são
+validadas com `parseApartmentPlan` (`@nossa-mudanca/planner-core`) antes de gravar.
 
 **Autorização.** O Admin SDK ignora as rules, então toda ferramenta lê `moves/{id}` e exige
 `uid ∈ members` antes de ler ou escrever. Mudança inexistente e mudança sem acesso dão o mesmo

@@ -18,6 +18,8 @@ export class FirebaseIdentityService implements IdentityService {
     return {
       uid: user.uid,
       email: user.email ?? '',
+      ...(user.displayName ? { name: user.displayName } : {}),
+      ...(user.photoURL ? { photoURL: user.photoURL } : {}),
       emailVerified: user.emailVerified,
       provider: user.providerData.some((p) => p.providerId === 'google.com') ? 'google.com' : '',
       disabled: user.disabled,

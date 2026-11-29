@@ -215,7 +215,12 @@ export class AppOAuthProvider implements OAuthServerProvider {
         scopes: value.scopes,
         expiresAt: value.expires,
         resource: new URL(value.resource),
-        extra: { uid: identity.uid, email: identity.email },
+        extra: {
+          uid: identity.uid,
+          email: identity.email,
+          ...(identity.name ? { name: identity.name } : {}),
+          ...(identity.photoURL ? { photoURL: identity.photoURL } : {}),
+        },
       };
     } catch {
       throw new InvalidTokenError('Usuário sem acesso.');

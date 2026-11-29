@@ -107,6 +107,25 @@ try {
   assert((await asBob('set_photo_description', { path: photo.path, description: 'x' })).isError, 'Bob não descreve');
   await asAlice('remove_item', { moveId: moveRef.id, boxCode: box.code, itemId: item.id });
   assert((await fetch(pending[0].url)).status === 404, 'link some após remover a foto');
+  const created = (await asAlice('create_move', { name: 'E2E criada', notes: 'teste', origin: { address: 'Rua A' } })).json;
+  try {
+    assert(created.members[0] === alice.uid, 'create_move inclui o criador');
+    const updated = (await asAlice('update_move', { moveId: created.id, destination: { address: 'Rua B' } })).json;
+    assert(updated.destination.address === 'Rua B' && updated.origin.address === 'Rua A', 'update_move parcial');
+    assert((await asBob('update_move', { moveId: created.id, name: 'x' })).isError, 'Bob não edita');
+  } finally {
+    await db.recursiveDelete(db.doc('moves/' + created.id));
+  }
+  await asAlice('remove_box', { moveId: moveRef.id, boxCode: box2.code });
+  const codes = (await asAlice('list_boxes', { moveId: moveRef.id })).json.boxes.map((b) => b.code);
+  assert(codes.includes(box.code) && !codes.includes(box2.code), 'remove_box some da lista');
+  const room = (await asAlice('add_room', { moveId: moveRef.id, name: 'Quarto', kind: 'bedroom', x: 0, y: 0, width: 3, depth: 3 })).json;
+  const bed = (await asAlice('add_furniture', { moveId: moveRef.id, name: 'Cama', kind: 'bed', w: 1.4, d: 1.9, h: 0.5, roomId: room.id })).json;
+  await asAlice('update_furniture', { moveId: moveRef.id, furnitureId: bed.id, goesInTruck: false });
+  const plan = (await asAlice('get_apartment_plan', { moveId: moveRef.id })).json;
+  assert(plan.furniture[0].goesInTruck === false, 'goesInTruck alterado');
+  const truck = (await asAlice('update_truck_config', { moveId: moveRef.id, preset: 'large', defaultBoxCm: { width: 50, height: 40, depth: 40 } })).json;
+  assert(truck.config.preset === 'large', 'preset do caminhão');
   console.log('E2E OK: move', moveRef.id);
 } finally {
   await db.recursiveDelete(moveRef);

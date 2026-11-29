@@ -18,7 +18,10 @@ const options = {
   target: 'node24',
   sourcemap: true,
   external,
-  alias: { '@nossa-mudanca/app-tools': '../packages/app-tools/src/index.ts' },
+  alias: {
+    '@nossa-mudanca/app-tools': '../packages/app-tools/src/index.ts',
+    '@nossa-mudanca/planner-core': '../packages/planner-core/src/index.ts',
+  },
   logLevel: 'info',
 };
 

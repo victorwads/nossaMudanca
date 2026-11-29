@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import { AppToolError, type Photo, type ToolContext } from '@nossa-mudanca/app-tools';
+import { AppToolError, type ToolContext } from '@nossa-mudanca/app-tools';
 import { FirestoreAppTools, type PhotoFiles } from './firestore-app-tools.js';
 
 const emulator = !!process.env.FIRESTORE_EMULATOR_HOST;
@@ -36,7 +36,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     app = initializeApp({ projectId: process.env.GCLOUD_PROJECT ?? 'nossamudanca' }, 'test-' + randomUUID());
     db = getFirestore(app);
     files = new MemoryFiles();
-    const links = { issue: async (_ctx: ToolContext, photo: Photo) => ({ url: 'https://x/' + photo.id, expiresAt: '2100-01-01T00:00:00.000Z' }) };
+    const links = { issue: async (_ctx: ToolContext, media: { path: string }) => ({ url: 'https://x/' + media.path, expiresAt: '2100-01-01T00:00:00.000Z' }) };
     port = new FirestoreAppTools(db, files, links);
     await db.doc(`moves/${moveId}`).set({ name: 'Casa nova', members: [alice.uid], createdBy: alice.uid });
     await db.doc(`moves/${otherMove}`).set({ name: 'Do Bob', members: [bob.uid], createdBy: bob.uid, lastBoxSequence: 7 });
@@ -144,7 +144,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
 
     const pending = await port.listPhotos(alice, { ...box, onlyWithoutDescription: true });
     expect(pending.photos.map((p) => p.id)).toEqual([boxPhoto.id]);
-    expect(pending.photos[0].url).toContain(boxPhoto.id);
+    expect(pending.photos[0].url).toContain(boxPhoto.path);
     const ofItem = await port.listPhotos(alice, { ...box, itemId: item.id, onlyWithoutDescription: false });
     expect(ofItem.photos.map((p) => p.id)).toEqual([itemPhoto.id]);
 
@@ -154,7 +154,105 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     const image = await port.getPhotoImage(alice, { path: itemPhoto.path });
     expect(image).toMatchObject({ base64: png, mimeType: 'image/png' });
 
+    await port.removePhoto(alice, { path: boxPhoto.path });
+    const afterPhoto = await port.getBox(alice, box);
+    expect(afterPhoto.photos).toEqual([]);
+    expect(afterPhoto.photoCount).toBe(0);
+    await expectNotFound(port.getPhotoImage(alice, { path: boxPhoto.path }));
+
+    // Soft delete: nada é apagado fisicamente, só some das listagens.
     await port.removeItem(alice, { ...box, itemId: item.id });
-    expect(files.files.has(itemPhoto.storagePath)).toBe(false);
+    expect(files.files.has(itemPhoto.storagePath)).toBe(true);
+    expect((await db.doc(itemPhoto.path).get()).exists).toBe(true);
+    expect((await db.doc(`moves/${moveId}/boxes/${code}/items/${item.id}`).get()).data()).toMatchObject({ deletedBy: alice.uid });
+    expect((await port.getBox(alice, box)).items).toEqual([]);
+    expect((await port.listPhotos(alice, { ...box, onlyWithoutDescription: false })).photos).toEqual([]);
+    await expectNotFound(port.getPhotoImage(alice, { path: itemPhoto.path }));
+  });
+
+  it('remove_box é lógico: some da lista, mantém o doc e não reutiliza o código', async () => {
+    const created = await port.createBox(alice, { moveId, name: 'Panelas' });
+    expect(created.name).toBe('Panelas');
+    await port.addItem(alice, { moveId, boxCode: created.code, name: 'Wok', quantity: 1 });
+    await port.removeBox(alice, { moveId, boxCode: created.code });
+    expect((await port.listBoxes(alice, { moveId })).boxes.map((b) => b.code)).not.toContain(created.code);
+    await expectNotFound(port.getBox(alice, { moveId, boxCode: created.code }));
+    await expectNotFound(port.addItem(alice, { moveId, boxCode: created.code, name: 'x', quantity: 1 }));
+    expect((await db.doc(`moves/${moveId}/boxes/${created.code}`).get()).data()?.deletedAt).toBeTypeOf('string');
+    const next = await port.createBox(alice, { moveId });
+    expect(next.sequence).toBe(created.sequence + 1);
+  });
+
+  it('cria mudança com o criador em members e edita sem tocar em members', async () => {
+    const move = await port.createMove({ ...alice, name: 'Alice' }, {
+      name: 'Apê novo',
+      origin: { address: 'Rua A, 1' },
+      notes: 'Mudança de SP para Campinas',
+    });
+    try {
+      expect(move).toMatchObject({ members: [alice.uid], createdBy: alice.uid, memberProfiles: { [alice.uid]: { name: 'Alice' } } });
+      expect(move.origin).toEqual({ address: 'Rua A, 1', scheduledAt: '' });
+      const updated = await port.updateMove(alice, {
+        moveId: move.id,
+        origin: { scheduledAt: '2026-03-01T09:00' },
+        destination: { address: 'Rua B, 2' },
+        notes: 'Notas novas',
+      });
+      expect(updated.origin).toEqual({ address: 'Rua A, 1', scheduledAt: '2026-03-01T09:00' });
+      expect(updated).toMatchObject({ destination: { address: 'Rua B, 2', scheduledAt: '' }, notes: 'Notas novas', members: [alice.uid] });
+      await expectNotFound(port.updateMove(bob, { moveId: move.id, name: 'hack' }));
+    } finally {
+      await db.recursiveDelete(db.doc(`moves/${move.id}`));
+    }
+  });
+
+  it('planta: cômodos e móveis com goesInTruck e remoção lógica', async () => {
+    await expectNotFound(port.addRoom(bob, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 }));
+    await expect(port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, goesInTruck: true }))
+      .rejects.toSatisfy((e) => e instanceof AppToolError && e.code === 'invalid_argument');
+    const room = await port.addRoom(alice, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 });
+    const sofa = await port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, goesInTruck: true, roomId: room.id });
+    expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id, goesInTruck: true });
+    await port.updateFurniture(alice, { moveId, furnitureId: sofa.id, goesInTruck: false, roomId: null });
+    await port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });
+    await expect(port.updateFurniture(alice, { moveId, furnitureId: sofa.id, roomId: 'nope' })).rejects.toBeInstanceOf(AppToolError);
+    let plan = await port.getApartmentPlan(alice, { moveId });
+    expect(plan.rooms[0].name).toBe('Sala de estar');
+    expect(plan.furniture[0]).toMatchObject({ id: sofa.id, goesInTruck: false });
+    expect(plan.furniture[0].roomId).toBeUndefined();
+    await port.removeFurniture(alice, { moveId, furnitureId: sofa.id });
+    plan = await port.getApartmentPlan(alice, { moveId });
+    expect(plan.furniture).toEqual([]);
+    const stored = (await db.doc(`moves/${moveId}/plans/apartment`).get()).data();
+    expect(stored?.furniture[0]).toMatchObject({ id: sofa.id, deletedBy: alice.uid });
+  });
+
+  it('caminhão: lê padrão, aplica preset e medida de caixa sem perder o resultado salvo', async () => {
+    expect((await port.getTruckPlan(alice, { moveId })).config.preset).toBe('medium');
+    await db.doc(`moves/${moveId}/plans/truck`).set({ version: 1, placements: [{ id: 'CX-001' }], unplaced: [], computedAt: 't', signature: 's' });
+    const small = await port.updateTruckConfig(alice, { moveId, preset: 'small' });
+    expect(small.config).toMatchObject({ preset: 'small', truck: { length: 3, width: 1.8, height: 1.9 } });
+    const custom = await port.updateTruckConfig(alice, { moveId, truck: { length: 5, width: 2, height: 2 }, defaultBoxCm: { width: 50, height: 40, depth: 40 } });
+    expect(custom.config).toMatchObject({ preset: 'custom', defaultBoxCm: { width: 50, height: 40, depth: 40 } });
+    expect(custom.load?.placements).toEqual([{ id: 'CX-001' }]);
+    await expectNotFound(port.getTruckPlan(bob, { moveId }));
+  });
+
+  it('áudios: lista pendentes, transcreve e remove logicamente', async () => {
+    const { code } = await port.createBox(alice, { moveId });
+    const audioPath = `moves/${moveId}/boxes/${code}/audios/a1`;
+    files.files.set(audioPath + '.webm', Buffer.from('audio'));
+    await db.doc(audioPath).set({ storagePath: audioPath + '.webm', contentType: 'audio/webm', durationMs: 1200, sizeBytes: 5, transcript: null, uploadedBy: alice.uid, createdAt: 'x' });
+    await db.doc(`moves/${moveId}/boxes/${code}`).update({ audioCount: 1 });
+    const pending = await port.listAudios(alice, { moveId, onlyWithoutTranscript: true });
+    expect(pending.audios.map((a) => a.path)).toContain(audioPath);
+    const content = await port.getAudio(alice, { path: audioPath, includeContent: true });
+    expect(content.base64).toBe(Buffer.from('audio').toString('base64'));
+    await expectNotFound(port.getAudio(bob, { path: audioPath, includeContent: false }));
+    expect(await port.setAudioTranscript(alice, { path: audioPath, transcript: 'Caixa da cozinha' })).toMatchObject({ transcript: 'Caixa da cozinha', transcribedBy: 'ai' });
+    expect((await port.listAudios(alice, { moveId, boxCode: code, onlyWithoutTranscript: true })).audios).toEqual([]);
+    await port.removeAudio(alice, { path: audioPath });
+    expect((await port.listAudios(alice, { moveId, boxCode: code, onlyWithoutTranscript: false })).audios).toEqual([]);
+    expect((await port.getBox(alice, { moveId, boxCode: code })).audioCount).toBe(0);
   });
 });

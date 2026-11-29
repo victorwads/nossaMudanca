@@ -163,7 +163,13 @@ export function createApp(deps: AppDependencies) {
         return;
       }
       const server = new McpServer({ name: 'nossa-mudanca', version: '0.1.0' });
-      registerAppTools(server, deps.tools, { uid }, {
+      const extra = req.auth?.extra ?? {};
+      const ctx = {
+        uid,
+        name: typeof extra.name === 'string' ? extra.name : typeof extra.email === 'string' ? extra.email.split('@')[0] : undefined,
+        photoURL: typeof extra.photoURL === 'string' ? extra.photoURL : undefined,
+      };
+      registerAppTools(server, deps.tools, ctx, {
         onUnexpectedError: (tool, error) =>
           console.error('Tool failed', tool, error instanceof Error ? error.message : error),
       });

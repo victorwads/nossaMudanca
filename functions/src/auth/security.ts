@@ -11,6 +11,8 @@ export const now = () => Math.floor(Date.now() / 1000);
 export interface Identity {
   uid: string;
   email: string;
+  name?: string;
+  photoURL?: string;
   emailVerified: boolean;
   provider: string;
   disabled: boolean;
