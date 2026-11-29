@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 import { ElapsedTime } from '../feedback/ElapsedTime';
+import { FRAGILE_GLASS_PATHS } from './fragileGlass';
+
+export { FRAGILE_GLASS_PATHS } from './fragileGlass';
 
 export function Title({ level = 2, children }: { level?: 1 | 2 | 3; children: ReactNode }) {
   const className = `ds-title ds-title--${level}`;
@@ -27,11 +30,34 @@ const CLOCK_HANDS = 'M12 7.5V12l3 2';
 const EMPTY_BOX_BODY = 'M4 10h16v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V10z';
 const EMPTY_BOX_FLAPS = 'M4 10L2 6.5h7.5L12 10M20 10l2-3.5h-7.5L12 10';
 
-export type StatusMarkTone = 'success' | 'pending' | 'empty';
+export type StatusMarkTone = 'fragile' | 'success' | 'pending' | 'empty';
+
+/** Taça de frágil em SVG; a trinca usa `crackColor` (cor do fundo). */
+export function FragileGlassIcon({
+  size = 18,
+  crackColor = '#fff',
+}: {
+  size?: number | string;
+  crackColor?: string;
+}) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path d={FRAGILE_GLASS_PATHS.glass} fill="currentColor" />
+      <path
+        d={FRAGILE_GLASS_PATHS.crack}
+        fill="none"
+        style={{ stroke: crackColor }}
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 /**
- * Ícone de status com texto acessível: check verde (success), relógio discreto (pending)
- * ou caixa aberta vazia em cinza (empty).
+ * Ícone de status com texto acessível: taça em tom de alerta (fragile), check verde (success),
+ * relógio discreto (pending) ou caixa aberta vazia em cinza (empty).
  */
 export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: string }) {
   return (
@@ -41,43 +67,47 @@ export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: strin
       aria-label={label}
       title={label}
     >
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
-        {tone === 'success' ? (
-          <>
-            <circle cx="12" cy="12" r="10" fill="currentColor" />
-            <path
-              d={CHECK_PATH}
-              fill="none"
-              stroke="#fff"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </>
-        ) : tone === 'empty' ? (
-          <g
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d={EMPTY_BOX_BODY} />
-            <path d={EMPTY_BOX_FLAPS} />
-          </g>
-        ) : (
-          <>
-            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path
-              d={CLOCK_HANDS}
+      {tone === 'fragile' ? (
+        <FragileGlassIcon crackColor="var(--ds-color-surface)" />
+      ) : (
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          {tone === 'success' ? (
+            <>
+              <circle cx="12" cy="12" r="10" fill="currentColor" />
+              <path
+                d={CHECK_PATH}
+                fill="none"
+                stroke="#fff"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </>
+          ) : tone === 'empty' ? (
+            <g
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinecap="round"
-            />
-          </>
-        )}
-      </svg>
+              strokeLinejoin="round"
+            >
+              <path d={EMPTY_BOX_BODY} />
+              <path d={EMPTY_BOX_FLAPS} />
+            </g>
+          ) : (
+            <>
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path
+                d={CLOCK_HANDS}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </>
+          )}
+        </svg>
+      )}
     </span>
   );
 }

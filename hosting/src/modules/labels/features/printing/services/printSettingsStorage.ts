@@ -1,4 +1,9 @@
-import { clampPrintCopies, DEFAULT_PRINT_COPIES } from '../models/printCopies';
+import {
+  clampFragileCopies,
+  clampPrintCopies,
+  DEFAULT_FRAGILE_COPIES,
+  DEFAULT_PRINT_COPIES,
+} from '../models/printCopies';
 import { clampPrintEnergy, DEFAULT_PRINT_ENERGY } from '../models/printEnergy';
 import {
   DEFAULT_PRINT_ORIENTATION,
@@ -32,6 +37,7 @@ const LEGACY_DENSITY_KEY = 'nossaMudanca.labels.printDensity';
 const ENERGY_KEY = 'nossaMudanca.labels.printEnergy';
 const COPIES_KEY = 'nossaMudanca.labels.printCopies';
 const PRINTER_KEY = 'nossaMudanca.labels.printer';
+const FRAGILE_COPIES_KEY = 'nossaMudanca.labels.fragileCopies';
 
 export interface RememberedPrinter {
   id: string | null;
@@ -85,6 +91,20 @@ export const printSettingsStorage = {
     },
     set: (copies: number) => {
       write(COPIES_KEY, String(clampPrintCopies(copies)));
+    },
+  },
+  /** Etiquetas FRÁGIL por caixa frágil (0–20, padrão 2). */
+  fragileCopies: {
+    get: (): number => {
+      try {
+        const stored = window.localStorage.getItem(FRAGILE_COPIES_KEY);
+        return stored === null ? DEFAULT_FRAGILE_COPIES : clampFragileCopies(Number(stored));
+      } catch {
+        return DEFAULT_FRAGILE_COPIES;
+      }
+    },
+    set: (copies: number) => {
+      write(FRAGILE_COPIES_KEY, String(clampFragileCopies(copies)));
     },
   },
   orientation: {

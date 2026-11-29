@@ -8,6 +8,7 @@ const pt: PackingTranslation = {
     aiPending: 'Revisão da IA pendente',
     empty: 'Caixa vazia — sem itens',
     emptyCaption: 'caixa vazia',
+    fragile: (note) => (note ? `Caixa frágil — ${note}` : 'Caixa frágil'),
   },
   nesting: {
     inside: (code) => `dentro de ${code}`,
@@ -111,6 +112,14 @@ const pt: PackingTranslation = {
     contributorsTitle: 'Quem contribuiu',
     noContributors: 'Ninguém registrado ainda.',
     unknownMember: 'Membro',
+    fragile: {
+      toggle: 'Frágil',
+      description: 'Mostra a taça na lista e imprime o selo e as etiquetas FRÁGIL.',
+      noteLabel: 'Observação (opcional)',
+      notePlaceholder: 'Ex.: contém vidro',
+      suggestionsLabel: 'Sugestões rápidas',
+      suggestions: { glass: 'Contém vidro', dishes: 'Louça', electronics: 'Eletrônico' },
+    },
   },
   item: {
     back: 'Itens',

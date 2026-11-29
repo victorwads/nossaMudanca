@@ -2,6 +2,17 @@ import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface PrintingTranslation extends Translation {
   noItems: string;
+  /** Selo da etiqueta da caixa frágil. */
+  fragileBadge: string;
+  /** Título grande da etiqueta FRÁGIL separada. */
+  fragileTitle: string;
+  /** Aviso da etiqueta FRÁGIL: a nota da caixa ou o texto padrão. */
+  fragileCaution: (note: string) => string;
+  fragileQrTitle: (code: string) => string;
+  fragileCopiesLabel: string;
+  fragileCopiesDecrease: string;
+  fragileCopiesIncrease: string;
+  fragileCopiesHint: (boxes: number) => string;
   itemLine: (quantity: number, name: string) => string;
   moreItems: (count: number) => string;
   qrTitle: (code: string) => string;

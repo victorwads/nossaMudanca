@@ -37,6 +37,10 @@ export interface Box {
   closed: BoxClosed | null;
   /** uids de quem escreveu na caixa ou no conteúdo dela (docs/data-model.md, "Contribuidores"). */
   contributors: string[];
+  /** Caixa frágil (docs/data-model.md, "Caixa frágil"): selo e etiqueta FRÁGIL. */
+  fragile: boolean;
+  /** Observação curta da caixa frágil (ex.: "Contém vidro"); vazio = sem observação. */
+  fragileNote: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -88,6 +92,8 @@ export function createBox(
     aiReviewChangedAt: null,
     closed: null,
     contributors: [],
+    fragile: false,
+    fragileNote: '',
     createdAt: now,
     updatedAt: now,
   };
@@ -265,6 +271,24 @@ export function setClosed(box: Box, closed: boolean, now: string): Box {
   return { ...box, closed: closed ? { at: now, by: null } : null, updatedAt: now };
 }
 
+/** Sugestões rápidas para a observação da caixa frágil (chaves de tradução). */
+export const FRAGILE_NOTE_SUGGESTIONS = ['glass', 'dishes', 'electronics'] as const;
+export type FragileNoteSuggestion = (typeof FRAGILE_NOTE_SUGGESTIONS)[number];
+
+export const MAX_FRAGILE_NOTE_CHARS = 80;
+
+/** Marca ou desmarca a caixa como frágil (a observação é mantida para quando voltar a marcar). */
+export function setFragile(box: Box, fragile: boolean, now: string): Box {
+  return fragile === box.fragile ? box : { ...box, fragile, updatedAt: now };
+}
+
+/** Observação da caixa frágil; preencher a observação também marca a caixa como frágil. */
+export function setFragileNote(box: Box, note: string, now: string): Box {
+  const value = Array.from(normalize(note)).slice(0, MAX_FRAGILE_NOTE_CHARS).join('');
+  if (value === box.fragileNote && (box.fragile || !value)) return box;
+  return { ...box, fragileNote: value, fragile: box.fragile || !!value, updatedAt: now };
+}
+
 export function setCategory(box: Box, category: string, now: string): Box {
   const value = normalize(category);
   return value === box.category ? box : { ...box, category: value, updatedAt: now };
@@ -390,7 +414,13 @@ export function toLabelSource(box: Box): {
   code: string;
   category: string;
   items: readonly { name: string; quantity: number }[];
+  fragile: { note: string } | null;
 } {
   const category = [box.name, box.category].filter(Boolean).join(' · ');
-  return { code: box.code, category, items: box.items };
+  return {
+    code: box.code,
+    category,
+    items: box.items,
+    fragile: box.fragile ? { note: box.fragileNote } : null,
+  };
 }

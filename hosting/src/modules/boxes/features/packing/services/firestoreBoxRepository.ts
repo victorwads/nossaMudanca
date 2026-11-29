@@ -35,6 +35,9 @@ interface BoxDocument {
   closed?: { at?: unknown; by?: string } | null;
   /** uids de quem escreveu na caixa (arrayUnion); caixas antigas derivam de createdBy/updatedBy. */
   contributors?: string[];
+  /** Caixa frágil (docs/data-model.md, "Caixa frágil"); ausente = não frágil. */
+  fragile?: boolean;
+  fragileNote?: string | null;
   createdBy?: string;
   createdAt: string;
   updatedAt: string;
@@ -144,6 +147,8 @@ export function createFirestoreBoxRepository(
         ? { at: toIso(data.closed.at, data.updatedAt), by: data.closed.by ?? null }
         : null,
       contributors: contributorsOf({ ...data }),
+      fragile: data.fragile === true,
+      fragileNote: typeof data.fragileNote === 'string' ? data.fragileNote : '',
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
@@ -212,6 +217,8 @@ export function createFirestoreBoxRepository(
       batch.update(boxRef(box.code), {
         ...boxFields(box),
         closed: box.closed ? { at: box.closed.at, by: box.closed.by ?? userId } : deleteField(),
+        fragile: box.fragile ? true : deleteField(),
+        fragileNote: box.fragileNote ? box.fragileNote : deleteField(),
       });
       await batch.commit();
     },

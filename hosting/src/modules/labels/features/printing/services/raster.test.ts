@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { MOVING_BOX_LAYOUT } from '../models/label';
 import { portraitPrintCss } from './browserPrint';
-import { labelScale, packRaster, qrPlacement, rotateClockwise } from './raster';
+import { labelScale, packRaster, qrPlacement, rotateClockwise, wrapLines } from './raster';
 
 const px = (value: number) => [value, value, value, 255];
+
+describe('quebra de linhas da etiqueta FRÁGIL', () => {
+  const measure = (text: string) => text.length;
+  it('quebra por palavras e junta o resto na última linha', () => {
+    expect(wrapLines(measure, 'Cuidado — contém vidro', 10, 2)).toEqual([
+      'Cuidado —',
+      'contém vidro',
+    ]);
+    expect(wrapLines(measure, 'um dois tres quatro cinco', 8, 2)).toEqual([
+      'um dois',
+      'tres quatro cinco',
+    ]);
+    expect(wrapLines(measure, 'curto', 10, 2)).toEqual(['curto']);
+  });
+});
 
 describe('rotação da etiqueta', () => {
   it('gira 90° no sentido horário invertendo largura e altura', () => {

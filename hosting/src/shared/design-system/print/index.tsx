@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { FragileGlassIcon } from '../typography';
 
 /** Matriz de módulos de um QR code: `true` representa um módulo escuro. */
 export type QrMatrix = readonly (readonly boolean[])[];
@@ -34,11 +35,21 @@ export interface LabelCardProps {
   lines: readonly string[];
   qr: QrMatrix;
   qrTitle: string;
+  /** Selo de caixa frágil (faixa preta com taça), com o tamanho do texto em mm. */
+  fragile?: { text: string; sizeMm: number } | null;
   preview?: boolean;
 }
 
 /** Etiqueta física de 58 × 34 mm (modelo "Caixa de mudança"). */
-export function LabelCard({ code, category, lines, qr, qrTitle, preview = false }: LabelCardProps) {
+export function LabelCard({
+  code,
+  category,
+  lines,
+  qr,
+  qrTitle,
+  fragile,
+  preview = false,
+}: LabelCardProps) {
   return (
     <div className={preview ? 'ds-label ds-label--preview' : 'ds-label'}>
       <div className="ds-label__code">{code}</div>
@@ -50,9 +61,58 @@ export function LabelCard({ code, category, lines, qr, qrTitle, preview = false 
           </li>
         ))}
       </ul>
+      {fragile ? (
+        <div className="ds-label__fragile">
+          <FragileGlassIcon crackColor="#000" />
+          <span style={{ fontSize: `${fragile.sizeMm}mm` }}>{fragile.text}</span>
+        </div>
+      ) : null}
       <div className="ds-label__qr">
         <QrCode matrix={qr} title={qrTitle} />
       </div>
+    </div>
+  );
+}
+
+export interface FragileLabelCardProps {
+  /** "FRÁGIL", no maior tamanho que cabe (mm). */
+  title: string;
+  titleSizeMm: number;
+  /** Aviso (ex.: "Cuidado — contém vidro"). */
+  note: string;
+  /** Código da caixa, pequeno. */
+  code: string;
+  /** Nome acessível da etiqueta. */
+  label: string;
+  preview?: boolean;
+}
+
+/** Etiqueta FRÁGIL separada, mesmo papel de 58 × 34 mm da etiqueta da caixa. */
+export function FragileLabelCard({
+  title,
+  titleSizeMm,
+  note,
+  code,
+  label,
+  preview = false,
+}: FragileLabelCardProps) {
+  return (
+    <div
+      className={
+        preview ? 'ds-label ds-fragile-label ds-label--preview' : 'ds-label ds-fragile-label'
+      }
+      role="img"
+      aria-label={label}
+    >
+      <div className="ds-fragile-label__frame" />
+      <div className="ds-fragile-label__title" style={{ fontSize: `${titleSizeMm}mm` }}>
+        {title}
+      </div>
+      <div className="ds-fragile-label__icon">
+        <FragileGlassIcon size="100%" />
+      </div>
+      <div className="ds-fragile-label__note">{note}</div>
+      <div className="ds-fragile-label__code">{code}</div>
     </div>
   );
 }

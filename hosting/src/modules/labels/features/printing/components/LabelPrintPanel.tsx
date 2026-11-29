@@ -3,10 +3,35 @@ import { Row, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
 import { QuantityStepper, RangeField } from '@design/forms';
 import { Sheet } from '@design/overlays';
-import { LabelCard, LabelGallery, PrintSheet } from '@design/print';
+import { FragileLabelCard, LabelCard, LabelGallery, PrintSheet } from '@design/print';
 import { Text } from '@design/typography';
 import type { LabelSource } from '../models/label';
-import { useLabelPrinting } from '../hooks/useLabelPrinting';
+import { useLabelPrinting, type RenderedLabel } from '../hooks/useLabelPrinting';
+
+/** Etiqueta da caixa ou etiqueta FRÁGIL, na prévia ou na folha de impressão. */
+function PrintedLabel({ label, preview = false }: { label: RenderedLabel; preview?: boolean }) {
+  if (label.kind === 'fragile') {
+    return (
+      <FragileLabelCard
+        preview={preview}
+        title={label.text.title}
+        titleSizeMm={label.titleSizeMm}
+        note={label.text.note}
+        code={label.text.code}
+        label={label.label}
+      />
+    );
+  }
+  return (
+    <LabelCard
+      preview={preview}
+      {...label.text}
+      qr={label.qr}
+      qrTitle={label.qrTitle}
+      fragile={label.fragileBadge}
+    />
+  );
+}
 
 export interface LabelPrintPanelProps {
   sources: readonly LabelSource[];
@@ -18,21 +43,15 @@ export interface LabelPrintPanelProps {
 export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelProps) {
   const vm = useLabelPrinting(sources);
   if (vm.count === 0) return <Text variant="muted">{vm.t.empty}</Text>;
-  const preview = vm.labels.slice(0, previewLimit);
-  const hidden = vm.count - preview.length;
+  const preview = vm.preview(previewLimit);
+  const hidden = vm.count - Math.min(previewLimit, vm.count);
   const { bluetooth } = vm;
 
   return (
     <Stack gap={3}>
       <LabelGallery>
         {preview.map((label) => (
-          <LabelCard
-            key={label.key}
-            preview
-            {...label.text}
-            qr={label.qr}
-            qrTitle={label.qrTitle}
-          />
+          <PrintedLabel key={label.key} label={label} preview />
         ))}
       </LabelGallery>
       {preview.length > 0 && hidden > 0 && (
@@ -62,6 +81,19 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
         />
         <Text variant="small">{vm.t.copiesHint(vm.count, vm.total)}</Text>
       </Row>
+      {vm.fragileCopies && (
+        <Row gap={2}>
+          <Text variant="small">{vm.t.fragileCopiesLabel}</Text>
+          <QuantityStepper
+            value={vm.fragileCopies.value}
+            onDecrease={vm.fragileCopies.decrease}
+            onIncrease={vm.fragileCopies.increase}
+            decreaseLabel={vm.t.fragileCopiesDecrease}
+            increaseLabel={vm.t.fragileCopiesIncrease}
+          />
+          <Text variant="small">{vm.t.fragileCopiesHint(vm.fragileCopies.boxes)}</Text>
+        </Row>
+      )}
       <Row gap={2}>
         <Text variant="small">{vm.t.orientationLabel}</Text>
         {vm.orientations.map((option) => (
@@ -122,7 +154,7 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
       )}
       <PrintSheet>
         {vm.sheet.map((label) => (
-          <LabelCard key={label.key} {...label.text} qr={label.qr} qrTitle={label.qrTitle} />
+          <PrintedLabel key={label.key} label={label} />
         ))}
       </PrintSheet>
     </Stack>

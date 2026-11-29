@@ -195,6 +195,8 @@ export function toBox(data: DocData = {}): Box {
     audioCount: num(data.audioCount),
     aiReview: toAiReview(data.aiReview),
     contributors: contributorsOf(data),
+    fragile: data.fragile === true,
+    fragileNote: typeof data.fragileNote === 'string' && data.fragileNote.trim() ? data.fragileNote : null,
     createdAt: str(data.createdAt),
     updatedAt: str(data.updatedAt),
     ...(typeof data.updatedBy === 'string' ? { updatedBy: data.updatedBy } : {}),
@@ -215,11 +217,14 @@ export function newBox(sequence: number, code: string, input: ToolInput<'create_
     audioCount: 0,
     aiReview: null,
     contributors: [uid],
+    fragile: false,
+    fragileNote: null,
     createdAt: now,
     updatedAt: now,
     updatedBy: uid,
   };
-  const { aiReview: _aiReview, ...fields } = box;
+  // aiReview e frágil só são gravados quando mudam (ausente = sem revisão / não frágil).
+  const { aiReview: _aiReview, fragile: _fragile, fragileNote: _fragileNote, ...fields } = box;
   return { box, document: { ...fields, createdBy: uid } };
 }
 
@@ -229,6 +234,8 @@ export function boxUpdatePatch(input: ToolInput<'update_box'>, touch: DocData): 
   if (input.name !== undefined) patch.name = normalizeName(input.name);
   if (input.category !== undefined) patch.category = normalizeName(input.category);
   if (input.dimensions !== undefined) patch.dimensions = input.dimensions;
+  if (input.fragile !== undefined) patch.fragile = input.fragile;
+  if (input.fragileNote !== undefined) patch.fragileNote = input.fragileNote?.trim() || null;
   return patch;
 }
 
@@ -456,6 +463,8 @@ export function buildMoveOverview(
       category: box.category,
       dimensions: box.dimensions,
       parentBoxCode: box.parentBoxCode,
+      fragile: box.fragile,
+      fragileNote: box.fragileNote,
       contributors: scannedContributors(box, items.map(({ item }) => item), [...allPhotos, ...audios]),
       updatedAt: box.updatedAt,
       items: items.map(itemSummary),

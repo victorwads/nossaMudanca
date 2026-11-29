@@ -2,7 +2,7 @@ import type PackingTranslation from '../i18n/base';
 import { aiReviewOf, type Box } from '../models/box';
 
 export interface BoxMark {
-  tone: 'success' | 'pending' | 'empty';
+  tone: 'fragile' | 'success' | 'pending' | 'empty';
   label: string;
   /** Início do tempo decorrido mostrado ao lado do ícone. */
   elapsedSince?: string | null;
@@ -11,14 +11,17 @@ export interface BoxMark {
 }
 
 /**
- * Ícones ao lado do nome: check verde = caixa fechada (decisão do usuário);
+ * Ícones ao lado do nome: taça = caixa frágil; check verde = caixa fechada (decisão do usuário);
  * relógio = revisão da IA pendente, independente de fechada. Validada e aberta: nada.
  */
 export function boxMarks(
-  box: Parameters<typeof aiReviewOf>[0] & Pick<Box, 'closed' | 'aiReviewChangedAt'>,
+  box: Parameters<typeof aiReviewOf>[0] &
+    Pick<Box, 'closed' | 'aiReviewChangedAt' | 'fragile' | 'fragileNote'>,
   t: PackingTranslation['marks'],
 ): BoxMark[] {
   return [
+    // Taça em tom de alerta: caixa frágil (docs/data-model.md, "Caixa frágil").
+    ...(box.fragile ? [{ tone: 'fragile' as const, label: t.fragile(box.fragileNote) }] : []),
     ...(box.closed ? [{ tone: 'success' as const, label: t.closed }] : []),
     ...(aiReviewOf(box) === 'pending'
       ? [

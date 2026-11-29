@@ -26,4 +26,17 @@ describe('marcas da caixa', () => {
     expect(boxMarks(box, pt.marks).map((mark) => mark.tone)).toEqual(['success', 'pending']);
     expect(boxMarks({ ...box, aiReviewStatus: 'validated', closed: null }, pt.marks)).toEqual([]);
   });
+
+  it('frágil: taça antes das outras marcas, com a observação no rótulo', () => {
+    const box = {
+      ...createBox(1, NOW),
+      fragile: true,
+      fragileNote: 'Contém vidro',
+      closed: { at: NOW, by: 'u1' },
+    };
+    const marks = boxMarks(box, pt.marks);
+    expect(marks.map((mark) => mark.tone)).toEqual(['fragile', 'success']);
+    expect(marks[0]?.label).toBe('Caixa frágil — Contém vidro');
+    expect(boxMarks({ ...box, fragileNote: '' }, pt.marks)[0]?.label).toBe('Caixa frágil');
+  });
 });

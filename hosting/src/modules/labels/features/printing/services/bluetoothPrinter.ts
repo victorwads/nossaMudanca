@@ -1,11 +1,11 @@
 import type { QrMatrix } from '@design/print';
-import type { LabelText } from '../models/label';
-import { chunk, clampPrintCopies, expandCopies } from '../models/printCopies';
+import type { FragileLabelText, LabelText } from '../models/label';
+import { chunk, clampFragileCopies, clampPrintCopies } from '../models/printCopies';
 import { clampPrintEnergy } from '../models/printEnergy';
 import { Pd01Error, Pd01Printer, PD01_MAX_LABELS } from './pd01';
 import type { PrintOrientation } from '../models/printOrientation';
 import { printSettingsStorage } from './printSettingsStorage';
-import { renderLabelRaster } from './raster';
+import { renderFragileRaster, renderLabelRaster } from './raster';
 import { keepScreenAwake } from './wakeLock';
 
 export type BluetoothFeedback =
@@ -31,12 +31,18 @@ export interface BluetoothPrinterState {
   orientation: PrintOrientation;
   /** Cópias por caixa (1–20); persistidas em localStorage. */
   copies: number;
+  /** Etiquetas FRÁGIL por caixa frágil (0–20); persistidas em localStorage. */
+  fragileCopies: number;
 }
 
-export interface PrintableLabel {
-  text: LabelText;
-  qr: QrMatrix;
-}
+/** Etiqueta da caixa (QR) ou etiqueta FRÁGIL separada; mesmo papel e mesma rotação. */
+export type PrintableLabel =
+  { kind: 'box'; text: LabelText; qr: QrMatrix } | { kind: 'fragile'; text: FragileLabelText };
+
+const renderPrintable = (label: PrintableLabel, orientation: PrintOrientation) =>
+  label.kind === 'fragile'
+    ? renderFragileRaster(label.text, orientation)
+    : renderLabelRaster(label.text, label.qr, orientation);
 
 /** Pausa entre trabalhos (entre etiquetas a pausa já ocorre dentro do trabalho PD01). */
 const BETWEEN_JOBS_MS = 2000;
@@ -63,6 +69,7 @@ function createBluetoothPrinter() {
     energy: printSettingsStorage.energy.get(),
     orientation: printSettingsStorage.orientation.get(),
     copies: printSettingsStorage.copies.get(),
+    fragileCopies: printSettingsStorage.fragileCopies.get(),
   };
 
   function update(patch: Partial<BluetoothPrinterState>) {
@@ -121,6 +128,11 @@ function createBluetoothPrinter() {
       printSettingsStorage.copies.set(copies);
       update({ copies });
     },
+    setFragileCopies: (value: number) => {
+      const fragileCopies = clampFragileCopies(value);
+      printSettingsStorage.fragileCopies.set(fragileCopies);
+      update({ fragileCopies });
+    },
     setOrientation: (orientation: PrintOrientation) => {
       printSettingsStorage.orientation.set(orientation);
       update({ orientation });
@@ -136,14 +148,14 @@ function createBluetoothPrinter() {
       printer.cancel();
     },
     /**
-     * Conecta só agora, imprime cada caixa `copies` vezes (trabalhos de até 20 etiquetas),
-     * mantém a tela acesa e desconecta ao terminar, cancelar ou falhar: a impressora é
-     * compartilhada por mais de uma pessoa.
+     * Conecta só agora, imprime a sequência já com as cópias (etiquetas da caixa e FRÁGIL, ver
+     * printSequence) em trabalhos de até 20 etiquetas, mantém a tela acesa e desconecta ao
+     * terminar, cancelar ou falhar: a impressora é compartilhada por mais de uma pessoa.
      */
     print: async (labels: readonly PrintableLabel[]) => {
       if (state.phase !== 'idle') return;
-      const { energy, orientation, copies } = state;
-      const total = labels.length * copies;
+      const { energy, orientation } = state;
+      const total = labels.length;
       control.cancelled = false;
       update({ progress: 0, current: 0, total, feedback: null });
       const release = await keepScreenAwake();
@@ -151,10 +163,17 @@ function createBluetoothPrinter() {
         if (!printer.connected) await connect();
         if (isCancelled()) throw new Pd01Error('cancelled');
         update({ phase: 'printing' });
-        const rendered = await Promise.all(
-          labels.map((label) => renderLabelRaster(label.text, label.qr, orientation)),
+        // Cópias repetem o mesmo objeto: cada etiqueta distinta é desenhada uma vez só.
+        const unique = [...new Set(labels)];
+        const rasters = new Map(
+          await Promise.all(
+            unique.map(
+              async (label) => [label, await renderPrintable(label, orientation)] as const,
+            ),
+          ),
         );
-        const jobs = chunk(expandCopies(rendered, copies), PD01_MAX_LABELS);
+        const rendered = labels.map((label) => rasters.get(label) ?? []);
+        const jobs = chunk(rendered, PD01_MAX_LABELS);
         let done = 0;
         for (const [index, job] of jobs.entries()) {
           if (index > 0) await wait(BETWEEN_JOBS_MS);

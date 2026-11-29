@@ -1,7 +1,20 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { buildLabelContent, labelText, type LabelSource } from '../models/label';
-import { expandCopies, MAX_PRINT_COPIES, MIN_PRINT_COPIES } from '../models/printCopies';
+import {
+  buildLabelContent,
+  fragileBadgeSize,
+  fragileLabelText,
+  fragileTitleSize,
+  labelText,
+  type LabelSource,
+} from '../models/label';
+import {
+  MAX_FRAGILE_COPIES,
+  MAX_PRINT_COPIES,
+  MIN_FRAGILE_COPIES,
+  MIN_PRINT_COPIES,
+  printSequence,
+} from '../models/printCopies';
 import {
   formatPrintEnergy,
   MAX_PRINT_ENERGY,
@@ -17,28 +30,65 @@ import {
 } from '../services/bluetoothPrinter';
 import { qrMatrix } from '@/shared/qr';
 
-export interface RenderedLabel extends PrintableLabel {
+type BoxPrintable = Extract<PrintableLabel, { kind: 'box' }>;
+type FragilePrintable = Extract<PrintableLabel, { kind: 'fragile' }>;
+
+/** Etiqueta da caixa pronta para a prévia/folha (com o selo FRÁGIL, se for o caso). */
+export type RenderedBoxLabel = BoxPrintable & {
   key: string;
   qrTitle: string;
-}
+  fragileBadge: { text: string; sizeMm: number } | null;
+};
+
+/** Etiqueta FRÁGIL separada pronta para a prévia/folha. */
+export type RenderedFragileLabel = FragilePrintable & {
+  key: string;
+  label: string;
+  titleSizeMm: number;
+};
+
+export type RenderedLabel = RenderedBoxLabel | RenderedFragileLabel;
 
 /** Comportamento de impressão de etiquetas: navegador (window.print) e Bluetooth (PD01). */
 export function useLabelPrinting(sources: readonly LabelSource[]) {
   const { scoped: t } = useTranslation((translation) => translation.labels.printing);
   const bluetooth = useSyncExternalStore(bluetoothPrinter.subscribe, bluetoothPrinter.getState);
 
-  const labels = useMemo<RenderedLabel[]>(
+  /** Por caixa: a etiqueta (com selo, se frágil) e a etiqueta FRÁGIL separada (ou null). */
+  const boxes = useMemo(
     () =>
       sources.map((source) => {
         const content = buildLabelContent(source);
-        return {
+        const text = labelText(content, t);
+        const label: RenderedBoxLabel = {
+          kind: 'box',
           key: content.code,
-          text: labelText(content, t),
+          text,
           qr: qrMatrix(content.qrValue),
           qrTitle: t.qrTitle(content.code),
+          fragileBadge: text.fragile
+            ? { text: text.fragile, sizeMm: fragileBadgeSize(text.fragile) }
+            : null,
         };
+        const fragileText = fragileLabelText(source, t);
+        const fragile: RenderedFragileLabel | null = fragileText
+          ? {
+              kind: 'fragile',
+              key: `${content.code}-fragile`,
+              text: fragileText,
+              label: t.fragileQrTitle(content.code),
+              titleSizeMm: fragileTitleSize(fragileText.title),
+            }
+          : null;
+        return { label, fragile };
       }),
     [sources, t],
+  );
+  const fragileBoxes = boxes.filter((box) => box.fragile).length;
+  /** Tudo o que sai no mesmo trabalho (cópias e etiquetas FRÁGIL incluídas). */
+  const sequence = useMemo<RenderedLabel[]>(
+    () => printSequence<RenderedLabel>(boxes, bluetooth.copies, bluetooth.fragileCopies),
+    [boxes, bluetooth.copies, bluetooth.fragileCopies],
   );
 
   const feedbackText = (feedback: BluetoothFeedback | null): string | null => {
@@ -57,15 +107,26 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
 
   return {
     t,
-    labels,
-    count: labels.length,
-    /** Total de etiquetas impressas (caixas × cópias). */
-    total: labels.length * bluetooth.copies,
-    /** Folhas do window.print: cada caixa repetida pelas cópias. */
-    sheet: expandCopies(labels, bluetooth.copies).map((label, index) => ({
-      ...label,
-      key: `${label.key}-${index}`,
-    })),
+    count: boxes.length,
+    /** Prévia das primeiras caixas: a etiqueta e, se frágil, a etiqueta FRÁGIL. */
+    preview: (limit: number): RenderedLabel[] =>
+      boxes.slice(0, limit).flatMap(({ label, fragile }) => (fragile ? [label, fragile] : [label])),
+    /** Total de etiquetas impressas (caixas × cópias + etiquetas FRÁGIL). */
+    total: sequence.length,
+    /** Folhas do window.print, na mesma sequência do Bluetooth. */
+    sheet: sequence.map((label, index) => ({ ...label, key: `${label.key}-${index}` })),
+    /** Etiquetas FRÁGIL por caixa frágil (só aparece quando há caixa frágil). */
+    fragileCopies:
+      fragileBoxes > 0
+        ? {
+            value: bluetooth.fragileCopies,
+            boxes: fragileBoxes,
+            decrease: () => bluetoothPrinter.setFragileCopies(bluetooth.fragileCopies - 1),
+            increase: () => bluetoothPrinter.setFragileCopies(bluetooth.fragileCopies + 1),
+            canDecrease: bluetooth.fragileCopies > MIN_FRAGILE_COPIES,
+            canIncrease: bluetooth.fragileCopies < MAX_FRAGILE_COPIES,
+          }
+        : null,
     copies: {
       value: bluetooth.copies,
       canDecrease: bluetooth.copies > MIN_PRINT_COPIES,
@@ -91,7 +152,7 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
       setEnergy: (energy: number) => bluetoothPrinter.setEnergy(energy),
       disconnect: () => bluetoothPrinter.disconnect(),
       cancel: () => bluetoothPrinter.cancel(),
-      print: () => void bluetoothPrinter.print(labels),
+      print: () => void bluetoothPrinter.print(sequence),
     },
   };
 }

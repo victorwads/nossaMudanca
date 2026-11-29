@@ -1,6 +1,6 @@
 import { Button } from '@design/buttons';
 import { Card, Row, Section, Stack } from '@design/containers';
-import { Form, SelectField, TextField } from '@design/forms';
+import { CheckboxField, Form, SelectField, TextField } from '@design/forms';
 import { PersonList } from '@design/media';
 import { StatusNote, Text } from '@design/typography';
 import { useBoxInfoViewModel } from './BoxInfo.viewmodel';
@@ -43,6 +43,36 @@ export function BoxInfoPage() {
           onChange={vm.changeParent}
         />
         {vm.parentError && <Text variant="small">{vm.parentError}</Text>}
+        <CheckboxField
+          label={vm.t.fragile.toggle}
+          checked={vm.fragile.checked}
+          onChange={vm.fragile.setChecked}
+          description={vm.t.fragile.description}
+        />
+        {vm.fragile.checked && (
+          <>
+            <TextField
+              label={vm.t.fragile.noteLabel}
+              placeholder={vm.t.fragile.notePlaceholder}
+              value={vm.fragile.note}
+              onChange={vm.fragile.setNote}
+              onBlur={vm.fragile.commitNote}
+            />
+            <Row gap={2}>
+              <Text variant="small">{vm.t.fragile.suggestionsLabel}</Text>
+              {vm.fragile.suggestions.map((suggestion) => (
+                <Button
+                  key={suggestion.key}
+                  size="small"
+                  variant={suggestion.selected ? 'primary' : 'secondary'}
+                  onClick={suggestion.apply}
+                >
+                  {suggestion.label}
+                </Button>
+              ))}
+            </Row>
+          </>
+        )}
         <Card>
           {vm.summary.map((line) => (
             <Text key={line} variant="small">

@@ -47,6 +47,10 @@ export interface Box {
   aiReview: AiReview | null;
   /** Quem escreveu na caixa ou no conteúdo dela (uids; docs/data-model.md, 'Contribuidores'). */
   contributors: string[];
+  /** Caixa frágil (docs/data-model.md, "Caixa frágil"); ausente no documento = false. */
+  fragile: boolean;
+  /** Observação curta da caixa frágil (ex.: "Contém vidro"); null = sem observação. */
+  fragileNote: string | null;
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
@@ -214,7 +218,7 @@ export interface MoveOverview {
     pending: PendingCounts;
     boxesNeedingReview: number;
   };
-  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions' | 'parentBoxCode' | 'contributors' | 'updatedAt'> & {
+  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions' | 'parentBoxCode' | 'contributors' | 'fragile' | 'fragileNote' | 'updatedAt'> & {
     items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
     /** Revisão efetiva: sem aiReview e com fotos/áudios conta como pendente. */
     aiReview: AiReview | null;

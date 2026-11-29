@@ -1,7 +1,13 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface PackingTranslation extends Translation {
-  marks: { closed: string; aiPending: string; empty: string; emptyCaption: string };
+  marks: {
+    closed: string;
+    aiPending: string;
+    empty: string;
+    emptyCaption: string;
+    fragile: (note: string) => string;
+  };
   /** Caixa dentro de caixa. */
   nesting: {
     inside: (code: string) => string;
@@ -95,6 +101,15 @@ export default interface PackingTranslation extends Translation {
     contributorsTitle: string;
     noContributors: string;
     unknownMember: string;
+    /** Caixa frágil (docs/data-model.md, "Caixa frágil"). */
+    fragile: {
+      toggle: string;
+      description: string;
+      noteLabel: string;
+      notePlaceholder: string;
+      suggestionsLabel: string;
+      suggestions: Record<'glass' | 'dishes' | 'electronics', string>;
+    };
   };
   item: {
     back: string;

@@ -3,6 +3,32 @@ export const MIN_PRINT_COPIES = 1;
 export const MAX_PRINT_COPIES = 20;
 export const DEFAULT_PRINT_COPIES = 3;
 
+/** Etiquetas FRÁGIL separadas por caixa frágil: padrão 2 (0 = só o selo na etiqueta da caixa). */
+export const MIN_FRAGILE_COPIES = 0;
+export const MAX_FRAGILE_COPIES = 20;
+export const DEFAULT_FRAGILE_COPIES = 2;
+
+export function clampFragileCopies(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_FRAGILE_COPIES;
+  return Math.min(MAX_FRAGILE_COPIES, Math.max(MIN_FRAGILE_COPIES, Math.round(value)));
+}
+
+/**
+ * Sequência impressa (Bluetooth e navegador, no mesmo trabalho): por caixa, as cópias da
+ * etiqueta e, se frágil, as etiquetas FRÁGIL logo depois, para colar tudo junto.
+ */
+export function printSequence<T>(
+  boxes: readonly { label: T; fragile: T | null }[],
+  copies: number,
+  fragileCopies: number,
+): T[] {
+  const fragileCount = clampFragileCopies(fragileCopies);
+  return boxes.flatMap(({ label, fragile }) => [
+    ...expandCopies([label], copies),
+    ...(fragile ? Array.from({ length: fragileCount }, () => fragile) : []),
+  ]);
+}
+
 export function clampPrintCopies(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_PRINT_COPIES;
   return Math.min(MAX_PRINT_COPIES, Math.max(MIN_PRINT_COPIES, Math.round(value)));

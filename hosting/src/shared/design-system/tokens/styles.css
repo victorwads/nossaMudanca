@@ -16,6 +16,8 @@
   --ds-color-danger-soft: #fbe9e7;
   --ds-color-warning-soft: #fff4d6;
   --ds-color-warning-text: #6b4e00;
+  /* Ícones de alerta (ex.: taça de caixa frágil). */
+  --ds-color-alert: #c25e00;
   --ds-color-neutral-soft: #eef1ef;
   --ds-color-backdrop: rgb(0 0 0 / 40%);
   --ds-radius-sm: 8px;
@@ -50,6 +52,7 @@
   --ds-color-danger-soft: #3b1f1d;
   --ds-color-warning-soft: #3a3115;
   --ds-color-warning-text: #f2d27f;
+  --ds-color-alert: #ffb05c;
   --ds-color-neutral-soft: #26312d;
   --ds-color-backdrop: rgb(0 0 0 / 60%);
   --ds-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 30%);
@@ -806,6 +809,84 @@ select.ds-input {
   width: 100%;
   height: 100%;
 }
+/* Selo da caixa frágil: faixa preta embaixo dos itens (sync com MOVING_BOX_LAYOUT.fragileBadge). */
+.ds-label__fragile {
+  position: absolute;
+  left: 1mm;
+  top: 26.5mm;
+  width: 23mm;
+  height: 6.5mm;
+  box-sizing: border-box;
+  padding-left: 0.8mm;
+  display: flex;
+  align-items: center;
+  gap: 0.8mm;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.ds-label__fragile svg {
+  width: 4.6mm;
+  height: 4.6mm;
+  flex: none;
+}
+/* Etiqueta FRÁGIL separada (sync com FRAGILE_LABEL_LAYOUT). */
+.ds-fragile-label__frame {
+  position: absolute;
+  inset: 0.6mm;
+  border: 0.7mm solid #000;
+}
+.ds-fragile-label__title {
+  position: absolute;
+  left: 2mm;
+  top: 2.2mm;
+  width: 54mm;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ds-fragile-label__icon {
+  position: absolute;
+  left: 2mm;
+  top: 18mm;
+  width: 14mm;
+  height: 14mm;
+}
+.ds-fragile-label__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ds-fragile-label__note {
+  position: absolute;
+  left: 17.5mm;
+  top: 19mm;
+  width: 38.5mm;
+  font-size: 3.6mm;
+  line-height: 1.2;
+  font-weight: 700;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ds-fragile-label__code {
+  position: absolute;
+  left: 17.5mm;
+  top: 28.9mm;
+  width: 38.5mm;
+  font-size: 2.6mm;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ds-label-gallery {
   display: flex;
   flex-wrap: wrap;
@@ -964,6 +1045,10 @@ select.ds-input {
 .ds-status-mark--pending {
   color: var(--ds-color-muted);
   opacity: 0.7;
+}
+/* Caixa frágil: taça em tom de alerta (âmbar), legível no claro e no escuro. */
+.ds-status-mark--fragile {
+  color: var(--ds-color-alert);
 }
 .ds-visually-hidden {
   position: absolute;

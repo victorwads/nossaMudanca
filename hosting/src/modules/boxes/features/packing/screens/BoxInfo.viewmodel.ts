@@ -7,6 +7,9 @@ import {
   setCategory,
   setClosed,
   setDimensions,
+  setFragile,
+  setFragileNote,
+  FRAGILE_NOTE_SUGGESTIONS,
   parentCandidates,
   setName,
   setParentBox,
@@ -31,6 +34,7 @@ export function useBoxInfoViewModel() {
   const [dimensionsError, setDimensionsError] = useState<string | null>(null);
   const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
   const [parentError, setParentError] = useState<string | null>(null);
+  const [fragileNote, setFragileNoteDraft] = useState(box.fragileNote);
 
   const candidates = parentCandidates(box, session.boxes);
   const parentOptions = [
@@ -72,6 +76,12 @@ export function useBoxInfoViewModel() {
   function commitCategory() {
     const next = setCategory(box, category, now());
     setCategoryDraft(next.category);
+    if (next !== box) session.commitBox(next);
+  }
+
+  function commitFragileNote(value = fragileNote) {
+    const next = setFragileNote(box, value, now());
+    setFragileNoteDraft(next.fragileNote);
     if (next !== box) session.commitBox(next);
   }
 
@@ -145,6 +155,28 @@ export function useBoxInfoViewModel() {
       };
     }),
     deleteBox: session.deleteBox,
+    fragile: {
+      checked: box.fragile,
+      setChecked: (checked: boolean) => {
+        session.commitBox(setFragile(box, checked, now()));
+      },
+      note: fragileNote,
+      setNote: setFragileNoteDraft,
+      commitNote: () => {
+        commitFragileNote();
+      },
+      suggestions: FRAGILE_NOTE_SUGGESTIONS.map((key) => {
+        const label = t.fragile.suggestions[key];
+        return {
+          key,
+          label,
+          selected: label === fragileNote,
+          apply: () => {
+            commitFragileNote(label);
+          },
+        };
+      }),
+    },
     closed: !!box.closed,
     toggleClosed: () => {
       session.commitBox(setClosed(box, !box.closed, now()));

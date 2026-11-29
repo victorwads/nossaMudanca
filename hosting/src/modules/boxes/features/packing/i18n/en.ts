@@ -8,6 +8,7 @@ const en: PackingTranslation = {
     aiPending: 'AI review pending',
     empty: 'Empty box — no items',
     emptyCaption: 'empty box',
+    fragile: (note) => (note ? `Fragile box — ${note}` : 'Fragile box'),
   },
   nesting: {
     inside: (code) => `inside ${code}`,
@@ -110,6 +111,14 @@ const en: PackingTranslation = {
     contributorsTitle: 'Contributors',
     noContributors: 'Nobody recorded yet.',
     unknownMember: 'Member',
+    fragile: {
+      toggle: 'Fragile',
+      description: 'Shows the glass in the list and prints the FRAGILE badge and labels.',
+      noteLabel: 'Note (optional)',
+      notePlaceholder: 'E.g.: contains glass',
+      suggestionsLabel: 'Quick suggestions',
+      suggestions: { glass: 'Contains glass', dishes: 'Dishes', electronics: 'Electronics' },
+    },
   },
   item: {
     back: 'Items',
