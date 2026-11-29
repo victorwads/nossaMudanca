@@ -1,5 +1,5 @@
 import type { QrMatrix } from '@design/print';
-import { MOVING_BOX_LAYOUT as layout, type LabelText } from '../models/label';
+import { MOVING_BOX_LAYOUT as layout, QR_QUIET_MODULES, type LabelText } from '../models/label';
 import {
   DEFAULT_PRINT_DENSITY,
   DENSITY_THRESHOLD,
@@ -24,6 +24,22 @@ export interface RgbaImage {
   data: ArrayLike<number>;
   width: number;
   height: number;
+}
+
+/**
+ * Posição do QR em pixels inteiros: módulos do mesmo tamanho (sem antialias), com a zona de
+ * silêncio incluída, centralizados no quadrado do layout.
+ */
+export function qrPlacement(size: number, scale: number): { x: number; y: number; cell: number } {
+  const modules = size + QR_QUIET_MODULES * 2;
+  const box = layout.qr.width * scale;
+  const cell = Math.max(1, Math.floor(box / modules));
+  const margin = Math.floor((box - cell * modules) / 2) + QR_QUIET_MODULES * cell;
+  return {
+    x: Math.round(layout.qr.x * scale) + margin,
+    y: Math.round(layout.qr.y * scale) + margin,
+    cell,
+  };
 }
 
 /** Gira uma imagem RGBA 90° no sentido horário (largura e altura se invertem). */
@@ -122,16 +138,15 @@ export async function renderLabelRaster(
     });
   }
 
-  const modules = qr.length + 2;
-  const cell = (layout.qr.width * scale) / modules;
+  const placement = qrPlacement(qr.length, scale);
   qr.forEach((row, y) =>
     row.forEach((dark, x) => {
       if (!dark) return;
       context.fillRect(
-        Math.floor(layout.qr.x * scale + (x + 1) * cell),
-        Math.floor(layout.qr.y * scale + (y + 1) * cell),
-        Math.ceil(cell),
-        Math.ceil(cell),
+        placement.x + x * placement.cell,
+        placement.y + y * placement.cell,
+        placement.cell,
+        placement.cell,
       );
     }),
   );

@@ -584,9 +584,9 @@ select.ds-input {
 }
 .ds-label__code {
   position: absolute;
-  left: 13.2mm;
+  left: 1.5mm;
   top: 2.5mm;
-  width: 25.5mm;
+  width: 22.5mm;
   font-size: 3.5mm;
   line-height: 1.2;
   font-weight: 700;
@@ -596,9 +596,9 @@ select.ds-input {
 }
 .ds-label__category {
   position: absolute;
-  left: 5.7mm;
+  left: 1.5mm;
   top: 9.25mm;
-  width: 33.5mm;
+  width: 22.5mm;
   font-size: 2.2mm;
   line-height: 1.2;
   font-weight: 700;
@@ -608,9 +608,9 @@ select.ds-input {
 }
 .ds-label__lines {
   position: absolute;
-  left: 5.7mm;
+  left: 1.5mm;
   top: 14.5mm;
-  width: 33.5mm;
+  width: 22.5mm;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -622,12 +622,18 @@ select.ds-input {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* QR na altura inteira: 1 mm de margem em cima, embaixo e à direita (sync com MOVING_BOX_LAYOUT). */
 .ds-label__qr {
   position: absolute;
-  left: 39.6mm;
-  top: 0.2mm;
-  width: 18mm;
-  height: 18mm;
+  left: 25mm;
+  top: 1mm;
+  width: 32mm;
+  height: 32mm;
+}
+.ds-label__qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .ds-label-gallery {
   display: flex;

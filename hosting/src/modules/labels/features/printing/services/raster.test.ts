@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MOVING_BOX_LAYOUT } from '../models/label';
 import { portraitPrintCss } from './browserPrint';
-import { labelScale, packRaster, rotateClockwise } from './raster';
+import { labelScale, packRaster, qrPlacement, rotateClockwise } from './raster';
 
 const px = (value: number) => [value, value, value, 255];
 
@@ -34,6 +34,23 @@ describe('rotação da etiqueta', () => {
     const offset = (384 - height) / 2;
     expect(rows[0]?.[offset >> 3]).toBe(1 << (offset % 8));
     expect(rows.slice(1).every((row) => row.every((byte) => byte === 0))).toBe(true);
+  });
+
+  it('QR ocupa a altura toda (margem 1 mm) com módulos inteiros e zona de silêncio de 2', () => {
+    const { qr, height, width } = MOVING_BOX_LAYOUT;
+    expect(qr.y).toBe(1);
+    expect(qr.y + qr.width).toBe(height - 1);
+    expect(qr.x + qr.width).toBe(width - 1);
+    for (const orientation of ['portrait', 'landscape'] as const) {
+      const scale = labelScale(orientation);
+      const size = 21;
+      const { x, y, cell } = qrPlacement(size, scale);
+      expect(Number.isInteger(cell) && cell >= 1).toBe(true);
+      const box = qr.width * scale;
+      expect(x - Math.round(qr.x * scale)).toBeGreaterThanOrEqual(2 * cell);
+      expect(y + (size + 2) * cell).toBeLessThanOrEqual(Math.round(qr.y * scale) + box + 1);
+      expect((size + 4) * cell).toBeGreaterThan(box - (size + 4));
+    }
   });
 
   it('CSS em pé usa página 34 × 58 mm e gira o conteúdo', () => {

@@ -6,7 +6,8 @@ export type QrMatrix = readonly (readonly boolean[])[];
 
 export function QrCode({ matrix, title }: { matrix: QrMatrix; title: string }) {
   const size = matrix.length;
-  const quiet = 1;
+  /** Zona de silêncio mínima aceitável para leitura (2 módulos). */
+  const quiet = 2;
   const total = size + quiet * 2;
   return (
     <svg
