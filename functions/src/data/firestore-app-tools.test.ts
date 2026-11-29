@@ -267,11 +267,56 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       expect(await port.setPhotoExtractedText(alice, { path: itemPhoto.path, text: '' })).toMatchObject({ extractedText: '', extractedBy: 'ai' });
       await port.setPhotoExtractedText(alice, { path: boxPhoto.path, text: 'FRÁGIL' });
       const overview = await port.getMoveOverview(alice, { moveId: other });
-      expect(overview.totals).toEqual({ boxes: 1, items: 1, photos: 2, audios: 1, pending: { photo_description: 1, photo_text: 0, audio_transcript: 1 } });
+      expect(overview.totals).toEqual({ boxes: 1, items: 1, photos: 2, audios: 1, pending: { photo_description: 1, photo_text: 0, audio_transcript: 1 }, boxesNeedingReview: 1 });
       expect(overview.boxes[0]).toMatchObject({ code: box.code, name: 'Cozinha', items: [{ name: 'Panela', quantity: 1 }], photos: 2, audios: 1 });
       expect(overview.apartment.exists).toBe(false);
       await expectNotFound(port.getMoveOverview(bob, { moveId: other }));
       await expectNotFound(port.listPendingMedia(bob, { moveId: other }));
+    } finally {
+      await db.recursiveDelete(db.doc(`moves/${other}`));
+    }
+  });
+
+  it('revisão de itens: mídia marca pendente, IA valida com proteção de corrida', async () => {
+    const other = 'test-' + randomUUID();
+    await db.doc(`moves/${other}`).set({ name: 'Revisão', members: [alice.uid], createdBy: alice.uid });
+    try {
+      const empty = await port.createBox(alice, { moveId: other, name: 'Vazia' });
+      const box = await port.createBox(alice, { moveId: other, name: 'Livros' });
+      const legacy = await port.createBox(alice, { moveId: other, name: 'Antiga' });
+      const ref = { moveId: other, boxCode: box.code };
+      await port.addItem(alice, { ...ref, name: 'Livro', quantity: 3 });
+      const png = Buffer.from('89504e470d0a1a0a', 'hex').toString('base64');
+      const photo = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png', description: 'Pilha de livros' });
+      // Caixa antiga com áudio e sem aiReview conta como pendente.
+      const audioPath = `moves/${other}/boxes/${legacy.code}/audios/a1`;
+      await db.doc(audioPath).set({ storagePath: audioPath + '.webm', contentType: 'audio/webm', durationMs: 1, sizeBytes: 1, transcript: 'dois pratos', uploadedBy: alice.uid, createdAt: 'z' });
+
+      const first = (await port.listBoxesNeedingReview(alice, { moveId: other })).boxes;
+      expect(first.map((b) => b.code).sort()).toEqual([box.code, legacy.code].sort());
+      expect(first.map((b) => b.code)).not.toContain(empty.code);
+      const review = first.find((b) => b.code === box.code)!;
+      expect(review).toMatchObject({ name: 'Livros', items: [{ name: 'Livro', quantity: 3 }], photos: [{ path: photo.path, description: 'Pilha de livros' }] });
+      expect(review.aiReview.status).toBe('pending');
+      expect(review.aiReview.contentChangedAt).toBeTypeOf('string');
+      expect(first.find((b) => b.code === legacy.code)?.audios).toEqual([{ path: audioPath, transcript: 'dois pratos', createdAt: 'z' }]);
+
+      // Mídia nova depois da leitura: validar com o contentChangedAt antigo é recusado.
+      const stale = review.aiReview.contentChangedAt!;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      const second = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png' });
+      await expect(port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: stale }))
+        .rejects.toSatisfy((e) => e instanceof AppToolError && e.code === 'conflict');
+      const fresh = (await port.listBoxesNeedingReview(alice, { moveId: other })).boxes.find((b) => b.code === box.code)!;
+      const validated = await port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: fresh.aiReview.contentChangedAt });
+      expect(validated.aiReview).toMatchObject({ status: 'validated', validatedBy: 'ai' });
+      expect((await port.listBoxes(alice, { moveId: other })).boxes.find((b) => b.code === box.code)?.aiReview?.status).toBe('validated');
+      expect((await port.getMoveOverview(alice, { moveId: other })).totals.boxesNeedingReview).toBe(1);
+
+      // Remover mídia volta a pendente.
+      await port.removePhoto(alice, { path: second.path });
+      expect((await port.getBox(alice, ref)).aiReview?.status).toBe('pending');
+      await expectNotFound(port.markBoxAiValidated(bob, ref));
     } finally {
       await db.recursiveDelete(db.doc(`moves/${other}`));
     }

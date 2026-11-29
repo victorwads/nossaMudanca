@@ -103,6 +103,10 @@ try {
   assert(pendingMedia.length === 1 && pendingMedia[0].missing.includes('photo_text'), 'list_pending_media');
   const overview = (await asAlice('get_move_overview', { moveId: moveRef.id })).json;
   assert(overview.totals.photos === 1 && overview.totals.pending.photo_text === 1, 'get_move_overview');
+  const toReview = (await asAlice('list_boxes_needing_review', { moveId: moveRef.id })).json.boxes;
+  assert(toReview.length === 1 && toReview[0].code === box.code, 'list_boxes_needing_review');
+  const validated = await asAlice('mark_box_ai_validated', { moveId: moveRef.id, boxCode: box.code, expectedContentChangedAt: toReview[0].aiReview.contentChangedAt });
+  assert(validated.json?.aiReview.status === 'validated', 'mark_box_ai_validated');
   const pending = (await asAlice('list_photos', { moveId: moveRef.id, onlyWithoutDescription: true })).json.photos;
   assert(pending.length === 1 && pending[0].id === photo.id, 'foto pendente de descrição');
   const image = await fetch(pending[0].url);

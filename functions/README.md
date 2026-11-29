@@ -20,6 +20,7 @@ Aqui ficam só a implementação da porta com o Admin SDK (`src/data`) e o trans
 | Áudios | `list_audios` (com URL temporária), `get_audio` (URL e, se pedido, base64), `set_audio_transcript` (`transcribedBy: 'ai'`), `remove_audio` |
 | Apartamento | `get_apartment_plan`, `add_room`, `update_room`, `add_furniture`, `update_furniture` (inclui `goesInTruck`), `remove_furniture` |
 | Visão geral | `get_move_overview` (mudança, caixas com itens, contagens, pendências, planta e caminhão), `list_pending_media` (varre a mudança inteira; pendências de descrição, texto e transcrição com URL temporária) |
+| Revisão de itens | `list_boxes_needing_review` (caixas com `aiReview` pendente: itens, transcrições, descrições/textos das fotos), `mark_box_ai_validated` (com `expectedContentChangedAt` contra corrida). Upload/remoção de foto ou áudio marca a caixa como pendente. |
 | Caminhão | `get_truck_plan` (configuração e último resultado), `update_truck_config` (preset ou medidas do baú, `defaultBoxCm`) |
 
 Prompt MCP (`prompts/list`): `processar_midias_pendentes(moveId)` instrui a IA a chamar

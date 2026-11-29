@@ -19,6 +19,9 @@ import {
   TRUCK_PRESETS,
   truckPresetOf,
   type AppToolsPort,
+  conflict,
+  type AiReview,
+  type BoxForReview,
   type ApartmentPlanView,
   type Audio,
   type AudioContent,
@@ -112,11 +115,32 @@ function toBox(data: Data): Box {
     itemCount: legacyItems ?? num(data.itemCount),
     photoCount: num(data.photoCount),
     audioCount: num(data.audioCount),
+    aiReview: toAiReview(data.aiReview),
     createdAt: str(data.createdAt),
     updatedAt: str(data.updatedAt),
     ...(typeof data.updatedBy === 'string' ? { updatedBy: data.updatedBy } : {}),
   };
 }
+
+function toAiReview(value: unknown): AiReview | null {
+  if (!value || typeof value !== 'object') return null;
+  const data = value as Data;
+  if (data.status !== 'pending' && data.status !== 'validated') return null;
+  return {
+    status: data.status,
+    ...(typeof data.validatedAt === 'string' ? { validatedAt: data.validatedAt } : {}),
+    ...(data.validatedBy === 'ai' ? { validatedBy: 'ai' as const } : {}),
+    ...(typeof data.contentChangedAt === 'string' ? { contentChangedAt: data.contentChangedAt } : {}),
+  };
+}
+
+/** Sem aiReview gravado e com fotos/áudios, a caixa conta como pendente (docs/data-model.md). */
+function effectiveReview(stored: AiReview | null, hasMedia: boolean): AiReview | null {
+  return stored ?? (hasMedia ? { status: 'pending' } : null);
+}
+
+/** Campos gravados na caixa quando uma foto/áudio entra ou sai. */
+const contentChanged = (now: string) => ({ 'aiReview.status': 'pending', 'aiReview.contentChangedAt': now });
 
 function toItem(id: string, data: Data, fallbackDate = ''): Item {
   return {
@@ -418,12 +442,15 @@ export class FirestoreAppTools implements AppToolsPort {
         itemCount: 0,
         photoCount: 0,
         audioCount: 0,
+        aiReview: null,
         createdAt: now,
         updatedAt: now,
         updatedBy: ctx.uid,
       };
       transaction.update(move, { lastBoxSequence: sequence });
-      transaction.create(this.boxRef(input.moveId, box.code), { ...box });
+      // aiReview só é gravado quando entra mídia (ou a IA valida).
+      const { aiReview: _aiReview, ...document } = box;
+      transaction.create(this.boxRef(input.moveId, box.code), document);
       return box;
     });
   }
@@ -579,7 +606,7 @@ export class FirestoreAppTools implements AppToolsPort {
     const batch = this.db.batch();
     batch.update(ref, { deletedAt: removal.deletedAt, deletedBy: removal.deletedBy });
     batch.update(owner, { photoCount: FieldValue.increment(-1), ...this.touch(ctx) });
-    if (owner.path !== box.path) batch.update(box, this.touch(ctx));
+    batch.update(box, { ...this.touch(ctx), ...contentChanged(removal.deletedAt) });
     await batch.commit();
     return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
   }
@@ -613,7 +640,7 @@ export class FirestoreAppTools implements AppToolsPort {
       const batch = this.db.batch();
       batch.create(ref, document);
       batch.update(owner, { photoCount: FieldValue.increment(1), updatedAt: now, updatedBy: ctx.uid });
-      if (owner !== box) batch.update(box, { updatedAt: now, updatedBy: ctx.uid });
+      batch.update(box, { updatedAt: now, updatedBy: ctx.uid, ...contentChanged(now) });
       await batch.commit();
     } catch (error) {
       await this.files.remove(storagePath).catch(() => undefined);
@@ -674,7 +701,7 @@ export class FirestoreAppTools implements AppToolsPort {
     const removal = this.removal(ctx);
     const batch = this.db.batch();
     batch.update(ref, { deletedAt: removal.deletedAt, deletedBy: removal.deletedBy });
-    batch.update(box, { audioCount: FieldValue.increment(-1), ...this.touch(ctx) });
+    batch.update(box, { audioCount: FieldValue.increment(-1), ...this.touch(ctx), ...contentChanged(removal.deletedAt) });
     await batch.commit();
     return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
   }
@@ -734,7 +761,7 @@ export class FirestoreAppTools implements AppToolsPort {
       this.truckRef(input.moveId).get(),
     ]);
     const zero = (): PendingCounts => ({ photo_description: 0, photo_text: 0, audio_transcript: 0 });
-    const totals = { boxes: scan.length, items: 0, photos: 0, audios: 0, pending: zero() };
+    const totals = { boxes: scan.length, items: 0, photos: 0, audios: 0, pending: zero(), boxesNeedingReview: 0 };
     const boxes = scan.map(({ box, items, photos, audios }) => {
       const pending = zero();
       const allPhotos = [...photos, ...items.flatMap((entry) => entry.photos)];
@@ -744,8 +771,11 @@ export class FirestoreAppTools implements AppToolsPort {
       totals.photos += allPhotos.length;
       totals.audios += audios.length;
       for (const kind of PENDING_KINDS) totals.pending[kind] += pending[kind];
+      const aiReview = effectiveReview(box.aiReview, allPhotos.length + audios.length > 0);
+      if (aiReview?.status === 'pending') totals.boxesNeedingReview += 1;
       return {
         code: box.code,
+        aiReview,
         name: box.name,
         category: box.category,
         dimensions: box.dimensions,
@@ -774,6 +804,56 @@ export class FirestoreAppTools implements AppToolsPort {
         ...(truckPlan.load ? { loadComputedAt: truckPlan.load.computedAt } : {}),
       },
     };
+  }
+
+  async listBoxesNeedingReview(ctx: ToolContext, input: ToolInput<'list_boxes_needing_review'>) {
+    await this.requireMember(ctx, input.moveId);
+    const boxes: BoxForReview[] = [];
+    for (const { box, items, photos, audios } of await this.scanMove(input.moveId)) {
+      const itemPhotos = items.flatMap(({ item, photos: list }) => list.map((photo) => ({ photo, item })));
+      const aiReview = effectiveReview(box.aiReview, photos.length + itemPhotos.length + audios.length > 0);
+      if (aiReview?.status !== 'pending') continue;
+      const photoView = (photo: Photo, item?: Item) => ({
+        path: photo.path,
+        ...(item ? { itemId: item.id, itemName: item.name } : {}),
+        description: photo.description,
+        extractedText: photo.extractedText,
+        createdAt: photo.createdAt,
+      });
+      boxes.push({
+        code: box.code,
+        name: box.name,
+        category: box.category,
+        aiReview,
+        items: items.map(({ item }) => ({ id: item.id, name: item.name, quantity: item.quantity, description: item.description })),
+        audios: audios.map((audio) => ({ path: audio.path, transcript: audio.transcript, createdAt: audio.createdAt })),
+        photos: [...photos.map((photo) => photoView(photo)), ...itemPhotos.map(({ photo, item }) => photoView(photo, item))],
+      });
+    }
+    return { boxes };
+  }
+
+  markBoxAiValidated(ctx: ToolContext, input: ToolInput<'mark_box_ai_validated'>) {
+    const ref = this.boxRef(input.moveId, input.boxCode);
+    return this.db.runTransaction(async (transaction) => {
+      await this.requireMemberIn(transaction, ctx, input.moveId);
+      const snapshot = await transaction.get(ref);
+      if (!alive(snapshot)) throw notFound(`Caixa ${input.boxCode} não encontrada.`);
+      const current = toAiReview(snapshot.data()?.aiReview);
+      const changedAt = current?.contentChangedAt;
+      // Mídia nova depois da leitura da IA: recusa para não validar o que ela não viu.
+      if (input.expectedContentChangedAt !== undefined && changedAt && changedAt > input.expectedContentChangedAt)
+        throw conflict('A caixa recebeu mídia nova depois da sua leitura; revise de novo.');
+      const now = this.now();
+      const aiReview: AiReview = {
+        status: 'validated',
+        validatedAt: now,
+        validatedBy: 'ai',
+        ...(changedAt ? { contentChangedAt: changedAt } : {}),
+      };
+      transaction.update(ref, { aiReview });
+      return { boxCode: input.boxCode, aiReview };
+    });
   }
 
   // ---- Planta do apartamento (moves/{id}/plans/apartment) ----
