@@ -1,0 +1,119 @@
+import {
+  collection,
+  doc,
+  getDocs,
+  increment,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
+import {
+  deleteObject,
+  getDownloadURL,
+  ref,
+  uploadBytes,
+  type FirebaseStorage,
+} from 'firebase/storage';
+import {
+  photoCollectionPath,
+  photoStoragePath,
+  type Photo,
+  type PhotoTarget,
+} from '../models/photo';
+import { compressImage } from './imageCompression';
+import type { PhotoRepository } from './photoRepository';
+
+/** Documento de foto (ver docs/data-model.md). */
+interface PhotoDocument {
+  storagePath: string;
+  contentType: string;
+  width?: number;
+  height?: number;
+  description?: string | null;
+  describedBy?: 'user' | 'ai';
+  describedAt?: string;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export function createFirestorePhotoRepository(
+  db: Firestore,
+  storage: FirebaseStorage,
+  moveId: string,
+  userId: string,
+  now: () => string = () => new Date().toISOString(),
+): PhotoRepository {
+  const photos = (target: PhotoTarget) => {
+    const [first = '', ...rest] = photoCollectionPath(moveId, target);
+    return collection(db, first, ...rest);
+  };
+  /** Documento que guarda o `photoCount` (item ou caixa). */
+  const owner = (target: PhotoTarget) =>
+    target.itemId
+      ? doc(db, 'moves', moveId, 'boxes', target.boxCode, 'items', target.itemId)
+      : doc(db, 'moves', moveId, 'boxes', target.boxCode);
+
+  const toPhoto = (id: string, data: PhotoDocument, url: string | null): Photo => ({
+    id,
+    storagePath: data.storagePath,
+    contentType: data.contentType,
+    width: data.width ?? null,
+    height: data.height ?? null,
+    description: data.description ?? null,
+    describedBy: data.describedBy ?? null,
+    uploadedBy: data.uploadedBy,
+    createdAt: data.createdAt,
+    url,
+  });
+
+  return {
+    list: async (target) => {
+      const snapshot = await getDocs(photos(target));
+      const list = await Promise.all(
+        snapshot.docs.map(async (item) => {
+          const data = item.data() as PhotoDocument;
+          const url = await getDownloadURL(ref(storage, data.storagePath)).catch(() => null);
+          return toPhoto(item.id, data, url);
+        }),
+      );
+      return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    add: async (target, file) => {
+      const image = await compressImage(file);
+      const photoRef = doc(photos(target));
+      const storagePath = photoStoragePath(moveId, target, photoRef.id, 'jpg');
+      const fileRef = ref(storage, storagePath);
+      await uploadBytes(fileRef, image.blob, { contentType: image.contentType });
+      const data: PhotoDocument = {
+        storagePath,
+        contentType: image.contentType,
+        width: image.width,
+        height: image.height,
+        description: null,
+        uploadedBy: userId,
+        createdAt: now(),
+      };
+      const batch = writeBatch(db);
+      batch.set(photoRef, data);
+      batch.update(owner(target), { photoCount: increment(1) });
+      await batch.commit();
+      return toPhoto(photoRef.id, data, await getDownloadURL(fileRef));
+    },
+    describe: async (target, photoId, description) => {
+      const batch = writeBatch(db);
+      batch.update(
+        doc(photos(target), photoId),
+        description
+          ? { description, describedBy: 'user', describedAt: now() }
+          : { description: null },
+      );
+      await batch.commit();
+    },
+    remove: async (target, photo) => {
+      await deleteObject(ref(storage, photo.storagePath)).catch(() => undefined);
+      const batch = writeBatch(db);
+      batch.delete(doc(photos(target), photo.id));
+      batch.update(owner(target), { photoCount: increment(-1) });
+      await batch.commit();
+    },
+  };
+}

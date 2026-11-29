@@ -3,9 +3,11 @@ import { Card, Row, Screen, Section } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
 import { Form, QuantityStepper, TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
+import { Sheet } from '@design/overlays';
 import { Code, Text } from '@design/typography';
 import { LabelPrintPanel } from '@/modules/labels';
 import { useTranslation } from '@/shared/i18n';
+import { PhotoSection } from '../../photos/components/PhotoSection';
 import { useBoxDetailViewModel } from './BoxDetail.viewmodel';
 
 export function BoxDetailPage() {
@@ -66,6 +68,8 @@ export function BoxDetailPage() {
               <ListItem
                 key={item.id}
                 title={item.name}
+                subtitle={item.subtitle}
+                onSelect={item.open}
                 trailing={
                   <>
                     <QuantityStepper
@@ -90,6 +94,36 @@ export function BoxDetailPage() {
           </List>
         )}
       </Section>
+
+      <Sheet
+        open={vm.openItem !== null}
+        onClose={vm.closeItem}
+        title={vm.openItem?.name}
+        closeLabel={vm.t.close}
+      >
+        {vm.openItem && vm.itemPhotoTarget && (
+          <>
+            <TextField
+              label={vm.t.itemDescription}
+              placeholder={vm.t.itemDescriptionPlaceholder}
+              value={vm.openItem.description}
+              onChange={vm.setItemDescription}
+              onBlur={vm.saveItemDescription}
+            />
+            <PhotoSection
+              key={vm.openItem.id}
+              target={vm.itemPhotoTarget}
+              onCountChange={vm.setItemPhotoCount}
+            />
+          </>
+        )}
+      </Sheet>
+
+      {vm.photoTarget && (
+        <Section title={vm.photosTitle}>
+          <PhotoSection target={vm.photoTarget} onCountChange={vm.setBoxPhotoCount} />
+        </Section>
+      )}
 
       <Section title={vm.t.labelTitle}>
         <LabelPrintPanel sources={vm.labelSources} />

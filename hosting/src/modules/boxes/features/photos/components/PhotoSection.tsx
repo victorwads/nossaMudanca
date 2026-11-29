@@ -1,0 +1,60 @@
+import { Button } from '@design/buttons';
+import { Row, Stack } from '@design/containers';
+import { Banner, Loading } from '@design/feedback';
+import { TextField } from '@design/forms';
+import { FileButton, PhotoGrid, PhotoView } from '@design/media';
+import { Sheet } from '@design/overlays';
+import { Text } from '@design/typography';
+import { usePhotoSectionViewModel, type PhotoSectionOptions } from './PhotoSection.viewmodel';
+
+/** Galeria de fotos de uma caixa ou de um item, com envio e descrição. */
+export function PhotoSection(props: PhotoSectionOptions) {
+  const vm = usePhotoSectionViewModel(props);
+  if (!vm.available) return <Text variant="small">{vm.t.localUnavailable}</Text>;
+  return (
+    <Stack gap={3}>
+      {vm.status === 'loading' && <Loading label={vm.t.uploading} />}
+      {vm.status === 'error' && <Banner tone="error">{vm.t.loadError}</Banner>}
+      {vm.status === 'ready' && vm.count === 0 && !vm.uploading && (
+        <Text variant="muted">{vm.t.empty}</Text>
+      )}
+      {vm.count > 0 && <PhotoGrid photos={vm.thumbs} />}
+      {vm.uploading && <Loading label={vm.t.uploading} />}
+      <Row gap={2}>
+        <FileButton label={vm.t.add} onFiles={vm.addFiles} capture disabled={vm.uploading} />
+        <FileButton
+          label={vm.t.addFromGallery}
+          onFiles={vm.addFiles}
+          multiple
+          disabled={vm.uploading}
+        />
+      </Row>
+      {vm.error && <Banner tone="error">{vm.error}</Banner>}
+      <Sheet
+        open={vm.open !== null}
+        onClose={vm.close}
+        title={vm.t.sheetTitle}
+        closeLabel={vm.t.close}
+      >
+        {vm.open && (
+          <Stack gap={3}>
+            <PhotoView url={vm.open.url} alt={vm.open.alt} />
+            <TextField
+              label={vm.t.description}
+              placeholder={vm.t.descriptionPlaceholder}
+              value={vm.open.description}
+              onChange={vm.setDescription}
+            />
+            {vm.feedback && <Text variant="small">{vm.feedback}</Text>}
+            <Row gap={2}>
+              <Button onClick={vm.saveDescription}>{vm.t.saveDescription}</Button>
+              <Button variant="danger" onClick={vm.removeOpen}>
+                {vm.t.remove}
+              </Button>
+            </Row>
+          </Stack>
+        )}
+      </Sheet>
+    </Stack>
+  );
+}

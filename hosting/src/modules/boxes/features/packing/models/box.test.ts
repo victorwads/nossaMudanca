@@ -51,10 +51,11 @@ describe('itens da caixa', () => {
     box = addItem(box, { name: ' Cabo  HDMI ', quantity: 2 }, NOW, newId);
     box = addItem(box, { name: 'cabo hdmi', quantity: 1 }, NOW, newId);
     box = addItem(box, { name: 'Pilhas', quantity: 4 }, NOW, newId);
-    expect(box.items).toEqual([
+    expect(box.items.map(({ id, name, quantity }) => ({ id, name, quantity }))).toEqual([
       { id: 'item-1', name: 'Cabo HDMI', quantity: 3 },
       { id: 'item-2', name: 'Pilhas', quantity: 4 },
     ]);
+    expect(box.items[0]).toMatchObject({ description: '', photoCount: 0, createdAt: NOW });
     expect(totalUnits(box)).toBe(7);
   });
 

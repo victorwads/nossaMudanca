@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef, type ChangeEvent } from 'react';
 
 export interface AvatarProps {
   name: string;
@@ -127,4 +127,91 @@ export function QrScanner({ onDetected, onError, label }: QrScannerProps) {
   }, []);
 
   return <video ref={videoRef} className="ds-scanner" aria-label={label} muted playsInline />;
+}
+export interface FileButtonProps {
+  label: string;
+  onFiles: (files: File[]) => void;
+  accept?: string;
+  /** Abre a câmera traseira direto em celulares. */
+  capture?: boolean;
+  multiple?: boolean;
+  disabled?: boolean;
+  variant?: 'primary' | 'secondary';
+}
+
+/** Botão que abre o seletor de arquivos/câmera do sistema. */
+export function FileButton({
+  label,
+  onFiles,
+  accept = 'image/*',
+  capture = false,
+  multiple = false,
+  disabled = false,
+  variant = 'secondary',
+}: FileButtonProps) {
+  const id = useId();
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (files.length > 0) onFiles(files);
+  }
+  return (
+    <label
+      htmlFor={id}
+      className={`ds-button ds-button--${variant}${disabled ? ' ds-button--disabled' : ''}`}
+      aria-disabled={disabled || undefined}
+    >
+      {label}
+      <input
+        id={id}
+        className="ds-visually-hidden"
+        type="file"
+        accept={accept}
+        capture={capture ? 'environment' : undefined}
+        multiple={multiple}
+        disabled={disabled}
+        onChange={handleChange}
+      />
+    </label>
+  );
+}
+
+export interface PhotoThumb {
+  id: string;
+  url: string | null;
+  alt: string;
+  /** Marca visual (ex.: descrição pendente). */
+  pending?: boolean;
+  onOpen: () => void;
+}
+
+export function PhotoGrid({ photos }: { photos: readonly PhotoThumb[] }) {
+  return (
+    <div className="ds-photo-grid">
+      {photos.map((photo) => (
+        <button
+          key={photo.id}
+          type="button"
+          className="ds-photo-thumb"
+          onClick={photo.onOpen}
+          aria-label={photo.alt}
+        >
+          {photo.url ? (
+            <img src={photo.url} alt="" loading="lazy" />
+          ) : (
+            <span className="ds-spinner" />
+          )}
+          {photo.pending && <span className="ds-photo-thumb__dot" aria-hidden="true" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PhotoView({ url, alt }: { url: string | null; alt: string }) {
+  return (
+    <div className="ds-photo-view">
+      {url ? <img src={url} alt={alt} /> : <span className="ds-spinner" />}
+    </div>
+  );
 }

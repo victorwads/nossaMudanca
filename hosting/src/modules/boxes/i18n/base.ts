@@ -1,5 +1,6 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 import type PackingTranslation from '../features/packing/i18n/base';
+import type PhotosTranslation from '../features/photos/i18n/base';
 
 export default interface BoxesTranslation extends Translation {
   navigation: {
@@ -8,4 +9,5 @@ export default interface BoxesTranslation extends Translation {
     phaseDescription: string;
   };
   packing: PackingTranslation;
+  photos: PhotosTranslation;
 }

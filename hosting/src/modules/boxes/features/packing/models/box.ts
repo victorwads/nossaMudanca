@@ -9,6 +9,9 @@ export interface BoxItem {
   id: string;
   name: string;
   quantity: number;
+  description: string;
+  photoCount: number;
+  createdAt: string;
 }
 
 export interface Box {
@@ -18,6 +21,8 @@ export interface Box {
   category: string;
   dimensions: BoxDimensions | null;
   items: BoxItem[];
+  /** Fotos soltas da caixa (as fotos dos itens contam em cada item). */
+  photoCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -53,6 +58,7 @@ export function createBox(
     category: '',
     dimensions,
     items: [],
+    photoCount: 0,
     createdAt: now,
     updatedAt: now,
   };
@@ -73,18 +79,49 @@ export function addItem(
   now: string,
   newId: () => string,
 ): Box {
+  return upsertItem(box, input, now, newId).box;
+}
+
+/** Como `addItem`, devolvendo também o item criado ou alterado (para persistir só ele). */
+export function upsertItem(
+  box: Box,
+  input: { name: string; quantity: number },
+  now: string,
+  newId: () => string,
+): { box: Box; item: BoxItem } {
   const name = normalize(input.name);
   if (!name) throw new RangeError('O item precisa de um nome.');
   if (!Number.isInteger(input.quantity) || input.quantity < 1) {
     throw new RangeError('A quantidade deve ser um inteiro positivo.');
   }
   const existing = box.items.find((item) => sameName(item.name, name));
+  const item: BoxItem = existing
+    ? { ...existing, quantity: existing.quantity + input.quantity }
+    : {
+        id: newId(),
+        name,
+        quantity: input.quantity,
+        description: '',
+        photoCount: 0,
+        createdAt: now,
+      };
   const items = existing
-    ? box.items.map((item) =>
-        item.id === existing.id ? { ...item, quantity: item.quantity + input.quantity } : item,
-      )
-    : [...box.items, { id: newId(), name, quantity: input.quantity }];
-  return { ...box, items, updatedAt: now };
+    ? box.items.map((candidate) => (candidate.id === item.id ? item : candidate))
+    : [...box.items, item];
+  return { box: { ...box, items, updatedAt: now }, item };
+}
+
+export function updateItem(
+  box: Box,
+  itemId: string,
+  patch: Partial<Pick<BoxItem, 'description' | 'photoCount'>>,
+  now: string,
+): Box {
+  return {
+    ...box,
+    items: box.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
+    updatedAt: now,
+  };
 }
 
 /** Altera a quantidade; zero ou menos remove o item. */

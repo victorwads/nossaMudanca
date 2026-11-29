@@ -34,10 +34,13 @@ describe('createLocalBoxRepository', () => {
   it('salva e recupera itens', async () => {
     const repository = createLocalBoxRepository(memoryStorage(), now);
     const box = await repository.create();
-    await repository.save(addItem(box, { name: 'Panela', quantity: 2 }, now(), () => 'i1'));
-    expect((await repository.get('CX-001'))?.items).toEqual([
-      { id: 'i1', name: 'Panela', quantity: 2 },
-    ]);
+    const next = addItem(box, { name: 'Panela', quantity: 2 }, now(), () => 'i1');
+    const [item] = next.items;
+    if (!item) throw new Error('item');
+    await repository.saveItem(next, item);
+    expect((await repository.get('CX-001'))?.items).toEqual(next.items);
+    await repository.removeItem({ ...next, items: [] }, 'i1');
+    expect((await repository.get('CX-001'))?.items).toEqual([]);
     expect(await repository.get('CX-999')).toBeNull();
   });
 });

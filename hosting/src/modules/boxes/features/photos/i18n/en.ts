@@ -1,0 +1,26 @@
+import type PhotosTranslation from './base';
+
+const en: PhotosTranslation = {
+  boxTitle: (count) => (count === 0 ? 'Box photos' : `Box photos (${count})`),
+  itemTitle: (count) => (count === 0 ? 'Item photos' : `Item photos (${count})`),
+  add: '📷 Add photo',
+  addFromGallery: '🖼️ From gallery',
+  uploading: 'Uploading photo…',
+  uploadError: 'Could not upload the photo.',
+  loadError: 'Could not load the photos.',
+  empty: 'No photos yet.',
+  photoAlt: (index) => `Photo ${index}`,
+  pendingDescription: 'No description (pending)',
+  sheetTitle: 'Photo',
+  description: 'Description (optional)',
+  descriptionPlaceholder: 'What is in the photo?',
+  saveDescription: 'Save description',
+  saved: 'Description saved.',
+  saveError: 'Could not save.',
+  remove: 'Delete photo',
+  confirmRemove: 'Delete this photo?',
+  close: 'Close',
+  localUnavailable: 'Photos require signing in (unavailable in local mode).',
+};
+
+export default en;

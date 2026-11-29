@@ -1,75 +1,213 @@
 import {
   collection,
-  deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
   runTransaction,
-  setDoc,
+  writeBatch,
+  type DocumentReference,
   type Firestore,
 } from 'firebase/firestore';
+import { deleteObject, ref as storageRef, type FirebaseStorage } from 'firebase/storage';
 import { createBox, type Box, type BoxDimensions, type BoxItem } from '../models/box';
 import { sortBoxes, type BoxRepository } from './boxRepository';
 
-/** Projeção persistida no Firestore (privada a este serviço). */
+/** Documento `moves/{moveId}/boxes/{code}` (privado a este serviço; ver docs/data-model.md). */
 interface BoxDocument {
   code: string;
   sequence: number;
   category?: string;
   dimensions?: BoxDimensions | null;
-  items?: BoxItem[];
+  itemCount?: number;
+  photoCount?: number;
   createdAt: string;
   updatedAt: string;
+  updatedBy?: string;
+  /** Formato antigo: itens em array no documento da caixa (migrado ao ler). */
+  items?: LegacyItem[];
 }
 
-/** Campo do documento `moves/{moveId}` usado como contador de caixas. */
-interface MoveCounter {
-  lastBoxSequence?: number;
+interface LegacyItem {
+  id: string;
+  name: string;
+  quantity: number;
 }
 
-const toBox = (data: BoxDocument): Box => ({
-  code: data.code,
-  sequence: data.sequence,
-  category: data.category ?? '',
-  dimensions: data.dimensions ?? null,
-  items: data.items ?? [],
-  createdAt: data.createdAt,
-  updatedAt: data.updatedAt,
+/** Documento `.../boxes/{code}/items/{itemId}`. */
+interface ItemDocument {
+  name: string;
+  quantity: number;
+  description?: string;
+  photoCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+const toItem = (id: string, data: ItemDocument, fallbackDate: string): BoxItem => ({
+  id,
+  name: data.name,
+  quantity: data.quantity,
+  description: data.description ?? '',
+  photoCount: data.photoCount ?? 0,
+  createdAt: data.createdAt ?? fallbackDate,
 });
 
-const toDocument = (box: Box): BoxDocument => ({ ...box });
-
 /**
- * Caixas em `moves/{moveId}/boxes/{code}`. O código sequencial (CX-001 por mudança) vem do
- * campo `lastBoxSequence` do documento da mudança, incrementado em transação.
+ * Caixas em `moves/{moveId}/boxes/{code}` e itens em `.../items/{itemId}`. O código
+ * sequencial (CX-001 por mudança) vem do campo `lastBoxSequence` da mudança, em transação.
  */
 export function createFirestoreBoxRepository(
   db: Firestore,
+  storage: FirebaseStorage,
   moveId: string,
+  userId: string,
   now: () => string = () => new Date().toISOString(),
 ): BoxRepository {
   const move = doc(db, 'moves', moveId);
   const boxes = collection(move, 'boxes');
+  const boxRef = (code: string) => doc(boxes, code);
+  const itemsOf = (code: string) => collection(boxRef(code), 'items');
+
+  /** Move itens do array antigo para a subcoleção (uma única vez). */
+  async function migrateLegacyItems(ref: DocumentReference, data: BoxDocument): Promise<void> {
+    if (!data.items) return;
+    const batch = writeBatch(db);
+    for (const item of data.items) {
+      batch.set(doc(ref, 'items', item.id), {
+        name: item.name,
+        quantity: item.quantity,
+        photoCount: 0,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+        updatedBy: userId,
+      } satisfies ItemDocument);
+    }
+    batch.update(ref, { items: deleteField(), itemCount: data.items.length });
+    await batch.commit();
+  }
+
+  async function load(ref: DocumentReference, data: BoxDocument): Promise<Box> {
+    await migrateLegacyItems(ref, data);
+    const snapshot = await getDocs(collection(ref, 'items'));
+    const items = snapshot.docs
+      .map((item) => toItem(item.id, item.data() as ItemDocument, data.createdAt))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return {
+      code: data.code,
+      sequence: data.sequence,
+      category: data.category ?? '',
+      dimensions: data.dimensions ?? null,
+      items,
+      photoCount: data.photoCount ?? 0,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    };
+  }
+
+  const boxFields = (box: Box) => ({
+    category: box.category,
+    dimensions: box.dimensions,
+    itemCount: box.items.length,
+    updatedAt: box.updatedAt,
+    updatedBy: userId,
+  });
+
+  /** Apaga os arquivos das fotos (falhas não impedem apagar os documentos). */
+  async function deleteFiles(photos: { data: () => unknown }[]): Promise<void> {
+    await Promise.all(
+      photos.map((photo) => {
+        const path = (photo.data() as { storagePath?: string }).storagePath;
+        return path
+          ? deleteObject(storageRef(storage, path)).catch(() => undefined)
+          : Promise.resolve();
+      }),
+    );
+  }
 
   return {
     list: async () => {
       const snapshot = await getDocs(boxes);
-      return sortBoxes(snapshot.docs.map((item) => toBox(item.data() as BoxDocument)));
+      const loaded = await Promise.all(
+        snapshot.docs.map((item) => load(item.ref, item.data() as BoxDocument)),
+      );
+      return sortBoxes(loaded);
     },
     get: async (code) => {
-      const snapshot = await getDoc(doc(boxes, code));
-      return snapshot.exists() ? toBox(snapshot.data() as BoxDocument) : null;
+      const snapshot = await getDoc(boxRef(code));
+      return snapshot.exists() ? load(snapshot.ref, snapshot.data() as BoxDocument) : null;
     },
     create: (dimensions = null) =>
       runTransaction(db, async (transaction) => {
         const current = await transaction.get(move);
-        const lastSequence = (current.data() as MoveCounter | undefined)?.lastBoxSequence ?? 0;
+        const lastSequence =
+          (current.data() as { lastBoxSequence?: number } | undefined)?.lastBoxSequence ?? 0;
         const box = createBox(lastSequence + 1, now(), dimensions);
-        transaction.update(move, { lastBoxSequence: box.sequence } satisfies MoveCounter);
-        transaction.set(doc(boxes, box.code), toDocument(box));
+        transaction.update(move, { lastBoxSequence: box.sequence });
+        transaction.set(boxRef(box.code), {
+          code: box.code,
+          sequence: box.sequence,
+          ...boxFields(box),
+          photoCount: 0,
+          createdAt: box.createdAt,
+        } satisfies BoxDocument);
         return box;
       }),
-    save: (box) => setDoc(doc(boxes, box.code), toDocument(box)),
-    remove: (code) => deleteDoc(doc(boxes, code)),
+    saveBox: async (box) => {
+      const batch = writeBatch(db);
+      batch.update(boxRef(box.code), boxFields(box));
+      await batch.commit();
+    },
+    saveItem: async (box, item) => {
+      const batch = writeBatch(db);
+      // photoCount não é sobrescrito aqui: é mantido por incremento ao subir/remover fotos.
+      batch.set(
+        doc(itemsOf(box.code), item.id),
+        {
+          name: item.name,
+          quantity: item.quantity,
+          description: item.description,
+          createdAt: item.createdAt,
+          updatedAt: box.updatedAt,
+          updatedBy: userId,
+        } satisfies ItemDocument,
+        { merge: true },
+      );
+      batch.update(boxRef(box.code), boxFields(box));
+      await batch.commit();
+    },
+    removeItem: async (box, itemId) => {
+      const item = doc(itemsOf(box.code), itemId);
+      const photos = await getDocs(collection(item, 'photos'));
+      await deleteFiles(photos.docs);
+      const batch = writeBatch(db);
+      photos.docs.forEach((photo) => {
+        batch.delete(photo.ref);
+      });
+      batch.delete(item);
+      batch.update(boxRef(box.code), boxFields(box));
+      await batch.commit();
+    },
+    remove: async (code) => {
+      const ref = boxRef(code);
+      const [items, photos] = await Promise.all([
+        getDocs(itemsOf(code)),
+        getDocs(collection(ref, 'photos')),
+      ]);
+      const itemPhotos = await Promise.all(
+        items.docs.map((item) => getDocs(collection(item.ref, 'photos'))),
+      );
+      const allPhotos = [...itemPhotos.flatMap((snapshot) => snapshot.docs), ...photos.docs];
+      await deleteFiles(allPhotos);
+      const batch = writeBatch(db);
+      [...itemPhotos.flatMap((snapshot) => snapshot.docs), ...photos.docs, ...items.docs].forEach(
+        (entry) => {
+          batch.delete(entry.ref);
+        },
+      );
+      batch.delete(ref);
+      await batch.commit();
+    },
   };
 }

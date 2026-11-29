@@ -56,6 +56,11 @@ const pt: PackingTranslation = {
     deleteBox: 'Excluir caixa',
     confirmDelete: (code) => `Excluir a caixa ${code} e todos os itens?`,
     saveError: 'Não foi possível salvar. Tente novamente.',
+    openItem: (name) => `Detalhes e fotos de ${name}`,
+    itemPhotos: (count) => `📷 ${count}`,
+    itemDescription: 'Descrição do item (opcional)',
+    itemDescriptionPlaceholder: 'Ex.: cor, marca, estado',
+    close: 'Fechar',
   },
 };
 

@@ -17,6 +17,8 @@ export interface ListItemProps {
   /** Mostra a seta de navegação no fim do item. */
   chevron?: boolean;
   to?: string;
+  /** Torna título/subtítulo um botão (ex.: abrir detalhes) sem afetar os controles do fim. */
+  onSelect?: () => void;
 }
 
 export function ListItem({
@@ -26,14 +28,22 @@ export function ListItem({
   trailing,
   chevron = false,
   to,
+  onSelect,
 }: ListItemProps) {
   const content = (
     <>
       {leading}
-      <span className="ds-list-item__body">
-        <span className="ds-list-item__title">{title}</span>
-        {subtitle && <span className="ds-list-item__subtitle">{subtitle}</span>}
-      </span>
+      {onSelect ? (
+        <button type="button" className="ds-list-item__select" onClick={onSelect}>
+          <span className="ds-list-item__title">{title}</span>
+          {subtitle && <span className="ds-list-item__subtitle">{subtitle}</span>}
+        </button>
+      ) : (
+        <span className="ds-list-item__body">
+          <span className="ds-list-item__title">{title}</span>
+          {subtitle && <span className="ds-list-item__subtitle">{subtitle}</span>}
+        </span>
+      )}
       {(trailing !== undefined || chevron) && (
         <span className="ds-list-item__trailing">
           {trailing}

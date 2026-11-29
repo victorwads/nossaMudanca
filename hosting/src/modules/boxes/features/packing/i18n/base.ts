@@ -50,5 +50,10 @@ export default interface PackingTranslation extends Translation {
     deleteBox: string;
     confirmDelete: (code: string) => string;
     saveError: string;
+    openItem: (name: string) => string;
+    itemPhotos: (count: number) => string;
+    itemDescription: string;
+    itemDescriptionPlaceholder: string;
+    close: string;
   };
 }

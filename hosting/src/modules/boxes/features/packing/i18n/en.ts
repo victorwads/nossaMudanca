@@ -55,6 +55,11 @@ const en: PackingTranslation = {
     deleteBox: 'Delete box',
     confirmDelete: (code) => `Delete box ${code} and all its items?`,
     saveError: 'Could not save. Please try again.',
+    openItem: (name) => `Details and photos of ${name}`,
+    itemPhotos: (count) => `📷 ${count}`,
+    itemDescription: 'Item description (optional)',
+    itemDescriptionPlaceholder: 'E.g.: color, brand, condition',
+    close: 'Close',
   },
 };
 

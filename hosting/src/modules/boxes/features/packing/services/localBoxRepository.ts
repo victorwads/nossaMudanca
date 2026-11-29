@@ -5,10 +5,17 @@ export const LOCAL_BOXES_KEY = 'nossaMudanca.boxes.v1';
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** Formato salvo; campos novos podem faltar em dados antigos. */
+type StoredBox = Omit<Box, 'photoCount' | 'items'> & {
+  photoCount?: number;
+  items: (Omit<Box['items'][number], 'description' | 'photoCount' | 'createdAt'> &
+    Partial<Pick<Box['items'][number], 'description' | 'photoCount' | 'createdAt'>>)[];
+};
+
 interface StoredBoxes {
   version: 1;
   lastSequence: number;
-  boxes: Box[];
+  boxes: StoredBox[];
 }
 
 /** Repositório no navegador, usado enquanto o Firebase não está configurado. */
@@ -37,9 +44,36 @@ export function createLocalBoxRepository(
     }
   }
 
+  function save(box: Box) {
+    return run(() => {
+      const data = read();
+      const exists = data.boxes.some((candidate) => candidate.code === box.code);
+      const boxes = exists
+        ? data.boxes.map((candidate) => (candidate.code === box.code ? box : candidate))
+        : [...data.boxes, box];
+      write({ ...data, boxes, lastSequence: Math.max(data.lastSequence, box.sequence) });
+    });
+  }
+
+  /** Caixas salvas antes de itens terem descrição/fotos. */
+  const upgrade = (box: StoredBox): Box => ({
+    ...box,
+    photoCount: box.photoCount ?? 0,
+    items: box.items.map((item) => ({
+      ...item,
+      description: item.description ?? '',
+      photoCount: item.photoCount ?? 0,
+      createdAt: item.createdAt ?? box.createdAt,
+    })),
+  });
+
   return {
-    list: () => run(() => sortBoxes(read().boxes)),
-    get: (code) => run(() => read().boxes.find((box) => box.code === code) ?? null),
+    list: () => run(() => sortBoxes(read().boxes.map(upgrade))),
+    get: (code) =>
+      run(() => {
+        const box = read().boxes.find((candidate) => candidate.code === code);
+        return box ? upgrade(box) : null;
+      }),
     create: (dimensions = null) =>
       run(() => {
         const data = read();
@@ -48,15 +82,9 @@ export function createLocalBoxRepository(
         write({ ...data, lastSequence: sequence, boxes: [...data.boxes, box] });
         return box;
       }),
-    save: (box) =>
-      run(() => {
-        const data = read();
-        const exists = data.boxes.some((candidate) => candidate.code === box.code);
-        const boxes = exists
-          ? data.boxes.map((candidate) => (candidate.code === box.code ? box : candidate))
-          : [...data.boxes, box];
-        write({ ...data, boxes, lastSequence: Math.max(data.lastSequence, box.sequence) });
-      }),
+    saveBox: save,
+    saveItem: (box) => save(box),
+    removeItem: (box) => save(box),
     remove: (code) =>
       run(() => {
         const data = read();

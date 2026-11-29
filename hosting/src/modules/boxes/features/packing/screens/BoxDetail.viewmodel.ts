@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
 import {
-  addItem,
   changeItemQuantity,
   dimensionsToInput,
   parseDimensions,
@@ -11,10 +10,14 @@ import {
   setCategory,
   setDimensions,
   totalUnits,
+  updateItem,
+  upsertItem,
   type Box,
+  type BoxItem,
   type DimensionsInput,
 } from '../models/box';
 import { useBoxRepository } from '../context/boxRepositoryContext';
+import type { BoxRepository } from '../services/boxRepository';
 import { packingPaths } from '../paths';
 
 type LoadState =
@@ -28,6 +31,7 @@ const newId = () => crypto.randomUUID();
 
 export function useBoxDetailViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.detail);
+  const { scoped: photosT } = useTranslation((translation) => translation.boxes.photos);
   const repository = useBoxRepository();
   const navigate = useNavigate();
   const code = useParams().code ?? '';
@@ -40,6 +44,10 @@ export function useBoxDetailViewModel() {
   const [itemError, setItemError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [itemFocusToken, setItemFocusToken] = useState(0);
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
+  const [descriptionDraft, setDescriptionDraft] = useState<{ id: string; text: string } | null>(
+    null,
+  );
 
   const fetchBox = useCallback(
     () =>
@@ -71,13 +79,33 @@ export function useBoxDetailViewModel() {
 
   const box = state.status === 'ready' ? state.box : null;
 
-  /** Atualização otimista: mostra a mudança e persiste em seguida. */
-  function commit(next: Box) {
+  /** Atualização otimista: mostra a mudança e persiste só o que mudou. */
+  function commit(next: Box, persist: (repo: BoxRepository) => Promise<void>) {
     setState({ status: 'ready', box: next });
     setSaveError(null);
-    repository.save(next).catch(() => {
+    persist(repository).catch(() => {
       setSaveError(t.saveError);
     });
+  }
+
+  const commitBox = (next: Box) => {
+    commit(next, (repo) => repo.saveBox(next));
+  };
+  const commitItem = (next: Box, item: BoxItem | undefined) => {
+    if (item) commit(next, (repo) => repo.saveItem(next, item));
+  };
+  const commitRemoval = (next: Box, itemId: string) => {
+    commit(next, (repo) => repo.removeItem(next, itemId));
+  };
+
+  function changeQuantity(current: Box, item: BoxItem, quantity: number) {
+    const next = changeItemQuantity(current, item.id, quantity, now());
+    if (quantity < 1) commitRemoval(next, item.id);
+    else
+      commitItem(
+        next,
+        next.items.find((candidate) => candidate.id === item.id),
+      );
   }
 
   function submitItem() {
@@ -93,14 +121,17 @@ export function useBoxDetailViewModel() {
       return;
     }
     setItemError(null);
-    commit(addItem(box, { name: parsed.name, quantity }, now(), newId));
+    const result = upsertItem(box, { name: parsed.name, quantity }, now(), newId);
+    commitItem(result.box, result.item);
     setItemName('');
     setItemQuantity('1');
     setItemFocusToken((token) => token + 1);
   }
 
   function commitCategory() {
-    if (box) commit(setCategory(box, category, now()));
+    if (!box) return;
+    const next = setCategory(box, category, now());
+    if (next !== box) commitBox(next);
   }
 
   function saveDimensions() {
@@ -113,7 +144,7 @@ export function useBoxDetailViewModel() {
       return;
     }
     setDimensionsError(null);
-    commit(setDimensions(box, result.value, now()));
+    commitBox(setDimensions(box, result.value, now()));
     setDimensionsDraft(dimensionsToInput(result.value));
   }
 
@@ -121,7 +152,7 @@ export function useBoxDetailViewModel() {
     if (!box) return;
     setDimensionsError(null);
     setDimensionsDraft(dimensionsToInput(null));
-    commit(setDimensions(box, null, now()));
+    commitBox(setDimensions(box, null, now()));
   }
 
   async function deleteBox() {
@@ -133,6 +164,32 @@ export function useBoxDetailViewModel() {
       setSaveError(t.saveError);
     }
   }
+
+  const openItem = box?.items.find((item) => item.id === openItemId) ?? null;
+  const openItemDescription =
+    openItem && descriptionDraft?.id === openItem.id
+      ? descriptionDraft.text
+      : (openItem?.description ?? '');
+
+  function saveItemDescription() {
+    if (!box || !openItem || descriptionDraft?.id !== openItem.id) return;
+    const description = descriptionDraft.text.trim();
+    setDescriptionDraft(null);
+    if (description === openItem.description) return;
+    const next = updateItem(box, openItem.id, { description }, now());
+    commitItem(
+      next,
+      next.items.find((item) => item.id === openItem.id),
+    );
+  }
+
+  const itemSubtitle = (item: BoxItem) => {
+    const parts = [
+      item.description,
+      item.photoCount > 0 ? t.itemPhotos(item.photoCount) : '',
+    ].filter(Boolean);
+    return parts.length > 0 ? parts.join(' · ') : null;
+  };
 
   const setDimension = (key: keyof DimensionsInput) => (value: string) =>
     setDimensionsDraft((current) => ({ ...current, [key]: value }));
@@ -180,10 +237,56 @@ export function useBoxDetailViewModel() {
       decreaseLabel: t.decrease(item.name),
       increaseLabel: t.increase(item.name),
       removeLabel: t.removeItem(item.name),
-      decrease: () => box && commit(changeItemQuantity(box, item.id, item.quantity - 1, now())),
-      increase: () => box && commit(changeItemQuantity(box, item.id, item.quantity + 1, now())),
-      remove: () => box && commit(removeItem(box, item.id, now())),
+      subtitle: itemSubtitle(item),
+      openLabel: t.openItem(item.name),
+      open: () => {
+        setOpenItemId(item.id);
+      },
+      decrease: () => {
+        if (box) changeQuantity(box, item, item.quantity - 1);
+      },
+      increase: () => {
+        if (box) changeQuantity(box, item, item.quantity + 1);
+      },
+      remove: () => {
+        if (box) commitRemoval(removeItem(box, item.id, now()), item.id);
+      },
     })),
+    openItem: openItem && {
+      id: openItem.id,
+      name: openItem.name,
+      description: openItemDescription,
+    },
+    photoTarget: box ? { boxCode: box.code } : null,
+    itemPhotoTarget: box && openItem ? { boxCode: box.code, itemId: openItem.id } : null,
+    photosTitle: photosT.boxTitle(box?.photoCount ?? 0),
+    setBoxPhotoCount: (photoCount: number) => {
+      setState((current) =>
+        current.status === 'ready'
+          ? { status: 'ready', box: { ...current.box, photoCount } }
+          : current,
+      );
+    },
+    setItemPhotoCount: (photoCount: number) => {
+      if (openItem) {
+        setState((current) =>
+          current.status === 'ready'
+            ? {
+                status: 'ready',
+                box: updateItem(current.box, openItem.id, { photoCount }, current.box.updatedAt),
+              }
+            : current,
+        );
+      }
+    },
+    setItemDescription: (text: string) => {
+      if (openItem) setDescriptionDraft({ id: openItem.id, text });
+    },
+    saveItemDescription,
+    closeItem: () => {
+      saveItemDescription();
+      setOpenItemId(null);
+    },
     deleteBox: () => void deleteBox(),
   };
 }
