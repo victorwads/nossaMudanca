@@ -167,7 +167,8 @@ export class Pd01Printer {
   /** Envia rasters (linhas de 48 bytes = 384 px) num único trabalho. Não reenvia em caso de falha. */
   async print(
     rasters: readonly (readonly Uint8Array[])[],
-    onProgress: (percent: number) => void,
+    /** Percentual do trabalho e etiqueta (1-based) sendo enviada. */
+    onProgress: (percent: number, label: number) => void,
     energy: number = DEFAULT_PRINT_ENERGY,
   ): Promise<void> {
     if (this.busy) throw new Pd01Error('busy');
@@ -179,6 +180,7 @@ export class Pd01Printer {
       const total = labels.reduce((sum, frames) => sum + frames.length, 0);
       let sent = 0;
       for (let index = 0; index < labels.length; index++) {
+        onProgress(Math.round((sent / total) * 100), index + 1);
         for (const bytes of labels[index] ?? []) {
           for (let offset = 0; offset < bytes.length; offset += CHUNK_SIZE) {
             if (!this.tx || !this.isConnected()) throw new Pd01Error('disconnected');
@@ -186,7 +188,7 @@ export class Pd01Printer {
             await wait(20);
           }
           sent++;
-          onProgress(Math.round((sent / total) * 100));
+          onProgress(Math.round((sent / total) * 100), index + 1);
         }
         if (index < labels.length - 1) await wait(2000);
       }

@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { buildLabelContent, labelText, type LabelSource } from '../models/label';
+import { expandCopies, MAX_PRINT_COPIES, MIN_PRINT_COPIES } from '../models/printCopies';
 import {
   formatPrintEnergy,
   MAX_PRINT_ENERGY,
@@ -45,8 +46,6 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
     switch (feedback.kind) {
       case 'done':
         return t.bluetoothDone(feedback.count);
-      case 'tooMany':
-        return t.bluetoothTooMany(feedback.max);
       case 'unsupported':
         return t.bluetoothUnsupported;
       case 'error':
@@ -58,6 +57,20 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
     t,
     labels,
     count: labels.length,
+    /** Total de etiquetas impressas (caixas × cópias). */
+    total: labels.length * bluetooth.copies,
+    /** Folhas do window.print: cada caixa repetida pelas cópias. */
+    sheet: expandCopies(labels, bluetooth.copies).map((label, index) => ({
+      ...label,
+      key: `${label.key}-${index}`,
+    })),
+    copies: {
+      value: bluetooth.copies,
+      canDecrease: bluetooth.copies > MIN_PRINT_COPIES,
+      canIncrease: bluetooth.copies < MAX_PRINT_COPIES,
+      decrease: () => bluetoothPrinter.setCopies(bluetooth.copies - 1),
+      increase: () => bluetoothPrinter.setCopies(bluetooth.copies + 1),
+    },
     printWithBrowser: () => printWithBrowser(bluetooth.orientation),
     orientations: PRINT_ORIENTATIONS.map((value) => ({
       value,

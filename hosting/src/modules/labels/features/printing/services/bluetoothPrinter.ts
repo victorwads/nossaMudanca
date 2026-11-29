@@ -1,5 +1,6 @@
 import type { QrMatrix } from '@design/print';
 import type { LabelText } from '../models/label';
+import { chunk, clampPrintCopies, expandCopies } from '../models/printCopies';
 import { clampPrintEnergy } from '../models/printEnergy';
 import { Pd01Error, Pd01Printer, PD01_MAX_LABELS } from './pd01';
 import type { PrintOrientation } from '../models/printOrientation';
@@ -7,10 +8,7 @@ import { printSettingsStorage } from './printSettingsStorage';
 import { renderLabelRaster } from './raster';
 
 export type BluetoothFeedback =
-  | { kind: 'done'; count: number }
-  | { kind: 'tooMany'; max: number }
-  | { kind: 'unsupported' }
-  | { kind: 'error'; message: string };
+  { kind: 'done'; count: number } | { kind: 'unsupported' } | { kind: 'error'; message: string };
 
 export interface BluetoothPrinterState {
   supported: boolean;
@@ -18,17 +16,26 @@ export interface BluetoothPrinterState {
   deviceName: string;
   phase: 'idle' | 'connecting' | 'printing';
   progress: number;
+  /** Etiqueta sendo enviada e total do envio (cópias incluídas), ex.: 2 de 3. */
+  current: number;
+  total: number;
   feedback: BluetoothFeedback | null;
   /** Energia enviada (0xAF) antes de cada trabalho; persistida em localStorage. */
   energy: number;
   /** Em pé (girada 90°) ou deitada; vale para Bluetooth e navegador. */
   orientation: PrintOrientation;
+  /** Cópias por caixa (1–20); persistidas em localStorage. */
+  copies: number;
 }
 
 export interface PrintableLabel {
   text: LabelText;
   qr: QrMatrix;
 }
+
+/** Pausa entre trabalhos (entre etiquetas a pausa já ocorre dentro do trabalho PD01). */
+const BETWEEN_JOBS_MS = 2000;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Porta de impressão Bluetooth compartilhada pela aba (uma conexão PD01 por vez).
@@ -45,9 +52,12 @@ function createBluetoothPrinter() {
     deviceName: '',
     phase: 'idle',
     progress: 0,
+    current: 0,
+    total: 0,
     feedback: null,
     energy: printSettingsStorage.energy.get(),
     orientation: printSettingsStorage.orientation.get(),
+    copies: printSettingsStorage.copies.get(),
   };
 
   function update(patch: Partial<BluetoothPrinterState>) {
@@ -91,6 +101,11 @@ function createBluetoothPrinter() {
       printSettingsStorage.energy.set(energy);
       update({ energy });
     },
+    setCopies: (value: number) => {
+      const copies = clampPrintCopies(value);
+      printSettingsStorage.copies.set(copies);
+      update({ copies });
+    },
     setOrientation: (orientation: PrintOrientation) => {
       printSettingsStorage.orientation.set(orientation);
       update({ orientation });
@@ -99,25 +114,30 @@ function createBluetoothPrinter() {
       printer.disconnect();
       update({ connected: false, deviceName: '', feedback: null });
     },
+    /** Imprime cada caixa `copies` vezes, em trabalhos de até 20 etiquetas. */
     print: async (labels: readonly PrintableLabel[]) => {
-      if (labels.length > PD01_MAX_LABELS) {
-        update({ feedback: { kind: 'tooMany', max: PD01_MAX_LABELS } });
-        return;
-      }
-      update({ phase: 'printing', progress: 0, feedback: null });
+      const { energy, orientation, copies } = state;
+      const total = labels.length * copies;
+      update({ phase: 'printing', progress: 0, current: 0, total, feedback: null });
       try {
-        const { energy, orientation } = state;
-        const rasters = await Promise.all(
+        const rendered = await Promise.all(
           labels.map((label) => renderLabelRaster(label.text, label.qr, orientation)),
         );
-        await printer.print(
-          rasters,
-          (progress) => {
-            update({ progress });
-          },
-          energy,
-        );
-        update({ feedback: { kind: 'done', count: labels.length } });
+        const jobs = chunk(expandCopies(rendered, copies), PD01_MAX_LABELS);
+        let done = 0;
+        for (const [index, job] of jobs.entries()) {
+          if (index > 0) await wait(BETWEEN_JOBS_MS);
+          await printer.print(
+            job,
+            (_percent, label) => {
+              const current = done + label;
+              update({ current, progress: Math.round(((current - 1) / total) * 100) });
+            },
+            energy,
+          );
+          done += job.length;
+        }
+        update({ progress: 100, feedback: { kind: 'done', count: total } });
       } catch (error) {
         fail(error);
       } finally {

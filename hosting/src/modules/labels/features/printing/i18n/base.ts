@@ -9,13 +9,16 @@ export default interface PrintingTranslation extends Translation {
   bluetoothConnect: string;
   bluetoothConnecting: string;
   bluetoothPrint: (count: number) => string;
-  bluetoothPrinting: (percent: number) => string;
+  bluetoothPrinting: (current: number, total: number) => string;
   bluetoothDisconnect: string;
   bluetoothConnected: (name: string) => string;
   bluetoothUnsupported: string;
   bluetoothDone: (count: number) => string;
-  bluetoothTooMany: (max: number) => string;
   bluetoothError: (message: string) => string;
+  copiesLabel: string;
+  copiesDecrease: string;
+  copiesIncrease: string;
+  copiesHint: (boxes: number, total: number) => string;
   orientationLabel: string;
   orientation: Record<'portrait' | 'landscape', string>;
   orientationOption: (label: string, selected: boolean) => string;

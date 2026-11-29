@@ -1,3 +1,4 @@
+import { clampPrintCopies, DEFAULT_PRINT_COPIES } from '../models/printCopies';
 import { clampPrintEnergy, DEFAULT_PRINT_ENERGY } from '../models/printEnergy';
 import {
   DEFAULT_PRINT_ORIENTATION,
@@ -29,6 +30,7 @@ function write(key: string, value: string): void {
 /** Chave antiga (baixa/média/alta/máxima): descartada, o que migra todos para o máximo. */
 const LEGACY_DENSITY_KEY = 'nossaMudanca.labels.printDensity';
 const ENERGY_KEY = 'nossaMudanca.labels.printEnergy';
+const COPIES_KEY = 'nossaMudanca.labels.printCopies';
 const ORIENTATION_KEY = 'nossaMudanca.labels.printOrientation';
 
 /** Preferências de impressão de etiquetas persistidas no navegador. */
@@ -45,6 +47,19 @@ export const printSettingsStorage = {
     },
     set: (energy: number) => {
       write(ENERGY_KEY, String(clampPrintEnergy(energy)));
+    },
+  },
+  copies: {
+    get: (): number => {
+      try {
+        const stored = window.localStorage.getItem(COPIES_KEY);
+        return stored === null ? DEFAULT_PRINT_COPIES : clampPrintCopies(Number(stored));
+      } catch {
+        return DEFAULT_PRINT_COPIES;
+      }
+    },
+    set: (copies: number) => {
+      write(COPIES_KEY, String(clampPrintCopies(copies)));
     },
   },
   orientation: {
