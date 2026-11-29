@@ -99,3 +99,9 @@ Campos na caixa (moves/{moveId}/boxes/{boxCode}):
 
 Campo opcional na caixa: `parentBoxCode?: string | null` — código da caixa mãe (mesma mudança). Só um campo; sem mudança de estrutura.
 Não permitir a própria caixa nem ciclos (A dentro de B dentro de A). Remover a caixa mãe não altera as filhas (mostrar o vínculo como "caixa removida").
+
+## Caixa fechada (manual)
+
+Campo na caixa: `closed?: { at, by }` (ausente = aberta). Marcado/desmarcado pelo usuário na aba Detalhes ("Caixa fechada").
+- Check verde ao lado do nome = caixa fechada (decisão do usuário), NÃO a revisão da IA.
+- Relógio = revisão da IA pendente (aiReview.status = 'pending'); independe de fechada.
