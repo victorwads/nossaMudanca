@@ -1,11 +1,7 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface MembershipTranslation extends Translation {
-  gate: {
-    loading: string;
-    error: string;
-    retry: string;
-  };
+  gate: { loading: string; error: string; retry: string };
   create: {
     title: string;
     description: string;
@@ -15,10 +11,31 @@ export default interface MembershipTranslation extends Translation {
     creating: string;
     nameRequired: string;
     error: string;
+    emptyIntro: string;
+    newTitle: string;
+    newIntro: string;
+    membersTitle: string;
+    removeMember: (name: string) => string;
   };
-  switcher: {
-    label: string;
-    current: (name: string) => string;
+  details: {
+    originTitle: string;
+    destinationTitle: string;
+    address: string;
+    originPlaceholder: string;
+    destinationPlaceholder: string;
+    scheduledAt: string;
+  };
+  switcher: { label: string; current: (name: string) => string };
+  shortcut: { title: (name: string) => string; description: string; action: string };
+  invite: {
+    showQr: string;
+    hideQr: string;
+    qrTitle: string;
+    help: string;
+    idLabel: string;
+    copy: string;
+    copied: string;
+    copyFailed: string;
   };
   settings: {
     subtitle: string;
@@ -28,18 +45,27 @@ export default interface MembershipTranslation extends Translation {
     createAnother: string;
     membersTitle: string;
     you: string;
-    addMemberHelp: string;
+    unknownMember: string;
+    addByPaste: string;
+    addByScan: string;
+    cancel: string;
     memberUid: string;
     memberUidPlaceholder: string;
+    memberName: string;
+    memberNamePlaceholder: string;
     addMember: string;
-    memberAdded: string;
+    memberAdded: (name: string) => string;
     memberAddError: string;
     memberErrors: { empty: string; invalid: string; duplicate: string };
-    myUidTitle: string;
-    myUidHelp: string;
-    copy: string;
-    copied: string;
-    copyFailed: string;
+    scanLabel: string;
+    scanHelp: string;
+    scanInvalid: string;
+    scanErrors: { unsupported: string; denied: string };
+    myInviteTitle: string;
+    detailsTitle: string;
+    saveDetails: string;
+    detailsSaved: string;
+    detailsError: string;
     localNotice: string;
   };
 }

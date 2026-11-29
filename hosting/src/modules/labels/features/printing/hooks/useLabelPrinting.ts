@@ -6,7 +6,7 @@ import {
   type BluetoothFeedback,
   type PrintableLabel,
 } from '../services/bluetoothPrinter';
-import { qrMatrix } from '../services/qr';
+import { qrMatrix } from '@/shared/qr';
 
 export interface RenderedLabel extends PrintableLabel {
   key: string;

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Move } from '../models/move';
+import type { Move, MoveDetails, MoveDraft } from '../models/move';
 
 export interface MoveContextValue {
   status: 'loading' | 'error' | 'ready';
@@ -9,8 +9,9 @@ export interface MoveContextValue {
   moves: Move[];
   current: Move | null;
   select: (moveId: string) => void;
-  create: (name: string) => Promise<Move>;
-  addMember: (uid: string) => Promise<void>;
+  create: (draft: MoveDraft) => Promise<Move>;
+  updateDetails: (details: MoveDetails) => Promise<void>;
+  addMember: (uid: string, name: string | null) => Promise<void>;
   reload: () => void;
 }
 

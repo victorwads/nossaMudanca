@@ -21,6 +21,6 @@ export function Text({
 }
 
 /** Identificadores técnicos, como o código de uma caixa. */
-export function Code({ children }: { children: ReactNode }) {
-  return <span className="ds-code">{children}</span>;
+export function Code({ children, wrap = false }: { children: ReactNode; wrap?: boolean }) {
+  return <span className={wrap ? 'ds-code ds-code--wrap' : 'ds-code'}>{children}</span>;
 }

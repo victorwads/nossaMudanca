@@ -2,6 +2,7 @@ export interface SessionUser {
   uid: string;
   displayName: string | null;
   email: string | null;
+  photoURL: string | null;
 }
 
 /** `local`: sem Firebase configurado; os dados ficam no navegador. */

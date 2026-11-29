@@ -1,55 +1,70 @@
 import { useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { useMoves } from '../context/moveContext';
-import { validateMemberUid } from '../models/move';
+import { displayName, normalizeDetails, type MemberInvite, type MoveDetails } from '../models/move';
+import { membershipPaths } from '../paths';
 
 export function useMoveSettingsViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.moves.membership);
   const moves = useMoves();
-  const [memberUid, setMemberUid] = useState('');
-  const [memberError, setMemberError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [creatingAnother, setCreatingAnother] = useState(false);
   const current = moves.current;
+  const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null);
+  /** Rascunho dos dados, válido apenas para a mudança em que foi editado. */
+  const [edit, setEdit] = useState<{ moveId: string; details: MoveDetails } | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const nameOf = (name: string) => name || t.create.defaultName;
 
-  async function addMember() {
-    if (!current) return;
-    const error = validateMemberUid(current, memberUid);
-    if (error) {
-      setMemberError(t.settings.memberErrors[error]);
+  const details: MoveDetails | null = current
+    ? edit?.moveId === current.id
+      ? edit.details
+      : { name: current.name, origin: current.origin, destination: current.destination }
+    : null;
+
+  async function saveDetails() {
+    if (!details) return;
+    const normalized = normalizeDetails(details);
+    if (!normalized.name) {
+      setNameError(t.create.nameRequired);
       return;
     }
-    setMemberError(null);
+    setNameError(null);
     try {
-      await moves.addMember(memberUid.trim());
-      setMemberUid('');
-      setFeedback(t.settings.memberAdded);
+      await moves.updateDetails(normalized);
+      setEdit(null);
+      setFeedback({ text: t.settings.detailsSaved, error: false });
     } catch {
-      setMemberError(t.settings.memberAddError);
+      setFeedback({ text: t.settings.detailsError, error: true });
     }
   }
 
-  async function copyUid() {
-    if (!moves.userId) return;
-    try {
-      await navigator.clipboard.writeText(moves.userId);
-      setFeedback(t.settings.copied);
-    } catch {
-      setFeedback(t.settings.copyFailed);
-    }
+  async function addMember(invite: MemberInvite) {
+    await moves.addMember(invite.uid, invite.name);
+    setFeedback({ text: t.settings.memberAdded(invite.name ?? invite.uid), error: false });
   }
 
   return {
     t: t.settings,
     title: current ? nameOf(current.name) : '',
     local: moves.local,
-    userId: moves.userId,
     feedback,
-    members: (current?.members ?? []).map((uid) => ({
-      uid,
-      label: uid === moves.userId ? t.settings.you : null,
-    })),
+    details,
+    setDetails: (value: MoveDetails) => {
+      if (current) setEdit({ moveId: current.id, details: value });
+    },
+    nameError,
+    saveDetails: () => void saveDetails(),
+    newMoveTo: membershipPaths.newMove,
+    existingUids: current?.members ?? [],
+    addMember,
+    members: (current?.members ?? []).map((uid) => {
+      const profile = current?.memberProfiles[uid];
+      return {
+        uid,
+        name: displayName(profile?.name, t.settings.unknownMember),
+        photoURL: profile?.photoURL,
+        badge: uid === moves.userId ? t.settings.you : null,
+      };
+    }),
     moves: moves.moves.map((move) => ({
       id: move.id,
       name: nameOf(move.name),
@@ -58,17 +73,5 @@ export function useMoveSettingsViewModel() {
         moves.select(move.id);
       },
     })),
-    memberUid,
-    setMemberUid,
-    memberError,
-    addMember: () => void addMember(),
-    copyUid: () => void copyUid(),
-    creatingAnother,
-    startCreating: () => {
-      setCreatingAnother(true);
-    },
-    finishCreating: () => {
-      setCreatingAnother(false);
-    },
   };
 }

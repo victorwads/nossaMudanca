@@ -1,0 +1,44 @@
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+
+export interface SheetProps {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  closeLabel: string;
+  children: ReactNode;
+}
+
+/** Folha modal (diálogo nativo): fecha no Esc, no botão ou tocando fora. */
+export function Sheet({ open, onClose, title, closeLabel, children }: SheetProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  function handleBackdrop(event: MouseEvent<HTMLDialogElement>) {
+    if (event.target === event.currentTarget) onClose();
+  }
+
+  return (
+    <dialog ref={dialogRef} className="ds-sheet" onClose={onClose} onClick={handleBackdrop}>
+      <div className="ds-sheet__body">
+        <div className="ds-sheet__header">
+          <h2 className="ds-title ds-title--2">{title}</h2>
+          <button
+            type="button"
+            className="ds-button ds-button--ghost ds-button--icon"
+            onClick={onClose}
+            aria-label={closeLabel}
+          >
+            ×
+          </button>
+        </div>
+        {open && children}
+      </div>
+    </dialog>
+  );
+}

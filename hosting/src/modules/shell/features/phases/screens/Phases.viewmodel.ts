@@ -19,9 +19,13 @@ export function usePhasesViewModel() {
     ...contributions.flatMap((contribution) => (contribution.phase ? [contribution.phase] : [])),
     unpack,
   ].sort((a, b) => a.step - b.step);
+  const shortcuts = contributions.flatMap((contribution) =>
+    contribution.shortcut ? [contribution.shortcut] : [],
+  );
   return {
     t,
     phases,
+    shortcuts,
     localMode: session.status === 'local',
   };
 }

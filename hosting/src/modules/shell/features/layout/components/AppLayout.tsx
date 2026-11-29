@@ -4,7 +4,7 @@ import { AppFrame } from '@design/containers';
 import { BottomNav, TopBar, type NavItem } from '@design/navigation';
 import type { ModuleNavigation } from '@/shared/navigation/contribution';
 import { useTranslation } from '@/shared/i18n';
-import { SessionMenu } from '../../auth';
+import { UserMenu } from '../../auth';
 import { NavigationContext } from '../context/navigationContext';
 
 /** Shell persistente: cabeçalho, conteúdo das rotas filhas e navegação dos módulos. */
@@ -12,9 +12,11 @@ export interface AppLayoutProps {
   navigation: readonly ModuleNavigation[];
   /** Conteúdo extra no cabeçalho, composto pela aplicação (ex.: troca de mudança). */
   headerAccessory?: ReactNode;
+  /** Conteúdo extra na folha da conta (ex.: QR de convite). */
+  accountContent?: ReactNode;
 }
 
-export function AppLayout({ navigation, headerAccessory }: AppLayoutProps) {
+export function AppLayout({ navigation, headerAccessory, accountContent }: AppLayoutProps) {
   const { scoped: t } = useTranslation((translation) => translation.shell.layout);
   const items: NavItem[] = [
     { id: 'home', to: '/', label: t.home, icon: '🏠', end: true },
@@ -30,7 +32,7 @@ export function AppLayout({ navigation, headerAccessory }: AppLayoutProps) {
             trailing={
               <>
                 {headerAccessory}
-                <SessionMenu />
+                <UserMenu>{accountContent}</UserMenu>
               </>
             }
           />

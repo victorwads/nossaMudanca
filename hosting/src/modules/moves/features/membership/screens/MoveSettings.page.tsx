@@ -1,19 +1,31 @@
-import { Button } from '@design/buttons';
-import { Card, Row, Screen, Section, Stack } from '@design/containers';
+import { Button, ButtonLink } from '@design/buttons';
+import { Card, Screen, Section, Stack } from '@design/containers';
 import { Badge, Banner } from '@design/feedback';
-import { Form, TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
-import { Code, Text } from '@design/typography';
-import { CreateMoveForm } from '../components/CreateMoveForm';
+import { AddMemberPanel } from '../components/AddMemberPanel';
+import { MemberList } from '../components/MemberList';
+import { MoveDetailsFields } from '../components/MoveDetailsFields';
+import { MyInviteCard } from '../components/MyInviteCard';
 import { useMoveSettingsViewModel } from './MoveSettings.viewmodel';
 
 export function MoveSettingsPage() {
   const vm = useMoveSettingsViewModel();
   return (
     <Screen title={vm.title} subtitle={vm.t.subtitle}>
-      {vm.feedback && <Banner tone="info">{vm.feedback}</Banner>}
+      {vm.feedback && (
+        <Banner tone={vm.feedback.error ? 'error' : 'info'}>{vm.feedback.text}</Banner>
+      )}
 
-      <Section title={vm.t.movesTitle}>
+      <Section
+        title={vm.t.movesTitle}
+        actions={
+          !vm.local && (
+            <ButtonLink to={vm.newMoveTo} variant="secondary" size="small">
+              {vm.t.createAnother}
+            </ButtonLink>
+          )
+        }
+      >
         <List>
           {vm.moves.map((move) => (
             <ListItem
@@ -31,61 +43,38 @@ export function MoveSettingsPage() {
             />
           ))}
         </List>
-        {!vm.local &&
-          (vm.creatingAnother ? (
-            <Card>
-              <CreateMoveForm onCreated={vm.finishCreating} />
-            </Card>
-          ) : (
-            <Button variant="ghost" onClick={vm.startCreating}>
-              {vm.t.createAnother}
-            </Button>
-          ))}
       </Section>
+
+      {!vm.local && (
+        <Section title={vm.t.membersTitle}>
+          <MemberList members={vm.members} />
+          <AddMemberPanel existing={vm.existingUids} onAdd={vm.addMember} />
+        </Section>
+      )}
+
+      {vm.details && (
+        <Section title={vm.t.detailsTitle}>
+          <Card>
+            <Stack gap={4}>
+              <MoveDetailsFields
+                value={vm.details}
+                onChange={vm.setDetails}
+                nameError={vm.nameError}
+              />
+              <Button block onClick={vm.saveDetails}>
+                {vm.t.saveDetails}
+              </Button>
+            </Stack>
+          </Card>
+        </Section>
+      )}
 
       {vm.local ? (
         <Banner tone="warning">{vm.t.localNotice}</Banner>
       ) : (
-        <>
-          <Section title={vm.t.membersTitle}>
-            <List>
-              {vm.members.map((member) => (
-                <ListItem
-                  key={member.uid}
-                  title={<Code>{member.uid}</Code>}
-                  trailing={member.label && <Badge tone="neutral">{member.label}</Badge>}
-                />
-              ))}
-            </List>
-            <Card>
-              <Form onSubmit={vm.addMember}>
-                <Text variant="muted">{vm.t.addMemberHelp}</Text>
-                <TextField
-                  label={vm.t.memberUid}
-                  placeholder={vm.t.memberUidPlaceholder}
-                  value={vm.memberUid}
-                  onChange={vm.setMemberUid}
-                  error={vm.memberError}
-                />
-                <Button type="submit" block>
-                  {vm.t.addMember}
-                </Button>
-              </Form>
-            </Card>
-          </Section>
-
-          <Section title={vm.t.myUidTitle}>
-            <Stack gap={2}>
-              <Text variant="muted">{vm.t.myUidHelp}</Text>
-              <Row gap={2}>
-                <Code>{vm.userId}</Code>
-                <Button variant="secondary" size="small" onClick={vm.copyUid}>
-                  {vm.t.copy}
-                </Button>
-              </Row>
-            </Stack>
-          </Section>
-        </>
+        <Section title={vm.t.myInviteTitle}>
+          <MyInviteCard />
+        </Section>
       )}
     </Screen>
   );

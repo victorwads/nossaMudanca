@@ -60,6 +60,15 @@ export function LabelGallery({ children }: { children: ReactNode }) {
   return <div className="ds-label-gallery">{children}</div>;
 }
 
+/** QR grande para mostrar na tela (ex.: convite). */
+export function QrBox({ matrix, title }: { matrix: QrMatrix; title: string }) {
+  return (
+    <div className="ds-qr-box">
+      <QrCode matrix={matrix} title={title} />
+    </div>
+  );
+}
+
 /** Conteúdo exibido somente na impressão do navegador (fora da árvore visual do app). */
 export function PrintSheet({ children }: { children: ReactNode }) {
   return createPortal(<div className="ds-print-sheet">{children}</div>, document.body);

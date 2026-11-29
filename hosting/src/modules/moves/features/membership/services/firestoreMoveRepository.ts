@@ -3,6 +3,7 @@ import {
   arrayUnion,
   collection,
   doc,
+  FieldPath,
   getDocs,
   query,
   serverTimestamp,
@@ -11,15 +12,28 @@ import {
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore';
+import {
+  emptyLocation,
+  initialMembers,
+  type MemberProfile,
+  type MoveLocation,
+} from '../models/move';
 import type { MoveRepository } from './moveRepository';
 
 /** Documento `moves/{moveId}` (privado a este serviço). */
 interface MoveDocument {
   name?: string;
+  origin?: MoveLocation;
+  destination?: MoveLocation;
   members?: string[];
+  memberProfiles?: Record<string, MemberProfile>;
   createdBy?: string;
   createdAt?: Timestamp | null;
 }
+
+/** Firestore não aceita `undefined`: grava a foto só quando existe. */
+const toProfileDocument = (profile: MemberProfile): MemberProfile =>
+  profile.photoURL ? { name: profile.name, photoURL: profile.photoURL } : { name: profile.name };
 
 export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveRepository {
   const moves = collection(db, 'moves');
@@ -31,29 +45,69 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
         return {
           id: item.id,
           name: data.name ?? '',
+          origin: data.origin ?? emptyLocation(),
+          destination: data.destination ?? emptyLocation(),
           members: data.members ?? [],
+          memberProfiles: data.memberProfiles ?? {},
           createdBy: data.createdBy ?? '',
           createdAt: data.createdAt?.toDate().toISOString() ?? '',
         };
       });
     },
-    create: async (name) => {
+    create: async (draft, creator) => {
+      const { members, memberProfiles } = initialMembers(
+        uid,
+        toProfileDocument(creator),
+        draft.members,
+      );
+      const { name, origin, destination } = draft;
       const ref = await addDoc(moves, {
         name,
-        members: [uid],
+        origin,
+        destination,
+        members,
+        memberProfiles,
         createdBy: uid,
         createdAt: serverTimestamp(),
       });
       return {
         id: ref.id,
         name,
-        members: [uid],
+        origin,
+        destination,
+        members,
+        memberProfiles,
         createdBy: uid,
         createdAt: new Date().toISOString(),
       };
     },
-    addMember: async (moveId, member) => {
-      await updateDoc(doc(moves, moveId), { members: arrayUnion(member) });
+    addMember: async (moveId, member, name) => {
+      const ref = doc(moves, moveId);
+      if (name) {
+        await updateDoc(
+          ref,
+          'members',
+          arrayUnion(member),
+          new FieldPath('memberProfiles', member),
+          { name },
+        );
+      } else {
+        await updateDoc(ref, { members: arrayUnion(member) });
+      }
+    },
+    updateDetails: async (moveId, details) => {
+      await updateDoc(doc(moves, moveId), {
+        name: details.name,
+        origin: details.origin,
+        destination: details.destination,
+      });
+    },
+    saveProfile: async (moveId, member, profile) => {
+      await updateDoc(
+        doc(moves, moveId),
+        new FieldPath('memberProfiles', member),
+        toProfileDocument(profile),
+      );
     },
   };
 }

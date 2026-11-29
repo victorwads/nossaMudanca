@@ -15,7 +15,12 @@ export const authService = {
         user
           ? {
               status: 'signedIn',
-              user: { uid: user.uid, displayName: user.displayName, email: user.email },
+              user: {
+                uid: user.uid,
+                displayName: user.displayName,
+                email: user.email,
+                photoURL: user.photoURL,
+              },
             }
           : { status: 'signedOut' },
       ),
