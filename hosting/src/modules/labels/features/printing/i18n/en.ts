@@ -21,9 +21,7 @@ const en: PrintingTranslation = {
   orientationLabel: 'Paper orientation:',
   orientation: { portrait: 'Portrait (rotated)', landscape: 'Landscape' },
   orientationOption: (label, selected) => `Orientation ${label}${selected ? ' (selected)' : ''}`,
-  densityLabel: 'Print darkness:',
-  density: { low: 'Low', medium: 'Medium', high: 'High', max: 'Maximum' },
-  densityOption: (label, selected) => `Darkness ${label}${selected ? ' (selected)' : ''}`,
+  energyLabel: 'Print darkness (energy):',
   previewHidden: (count) => `+ ${count} more ${count === 1 ? 'label' : 'labels'} when printing`,
   empty: 'No labels to print.',
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crc8, energyFrames, frame, jobFrames } from './pd01';
+import { clampPrintEnergy, formatPrintEnergy, RASTER_THRESHOLD } from '../models/printEnergy';
 import { packRaster } from './raster';
 
 describe('protocolo PD01', () => {
@@ -16,7 +17,7 @@ describe('protocolo PD01', () => {
   });
 
   it('gera energia 0xAF big-endian e aplica com 0xBE=01', () => {
-    const [energy, apply] = energyFrames('high');
+    const [energy, apply] = energyFrames(0xffff);
     expect([...(energy ?? [])]).toEqual([
       0x51,
       0x78,
@@ -24,25 +25,34 @@ describe('protocolo PD01', () => {
       0,
       2,
       0,
-      0xa0,
-      0x00,
-      crc8([0xa0, 0]),
+      0xff,
+      0xff,
+      crc8([0xff, 0xff]),
       0xff,
     ]);
     expect([...(apply ?? [])]).toEqual([0x51, 0x78, 0xbe, 0, 1, 0, 1, crc8([1]), 0xff]);
-    expect([...(energyFrames('max')[0] ?? [])].slice(6, 8)).toEqual([0xff, 0xff]);
-    expect([...(energyFrames('low')[0] ?? [])].slice(6, 8)).toEqual([0x30, 0x00]);
-    expect([...(energyFrames('medium')[0] ?? [])].slice(6, 8)).toEqual([0x60, 0x00]);
+    expect([...(energyFrames(0xd234)[0] ?? [])].slice(6, 9)).toEqual([
+      0xd2,
+      0x34,
+      crc8([0xd2, 0x34]),
+    ]);
   });
 
-  it('envia a energia escolhida antes do início do raster (padrão: alta)', () => {
+  it('limita a energia à faixa útil 0xC000–0xFFFF', () => {
+    expect([...(energyFrames(0x3000)[0] ?? [])].slice(6, 8)).toEqual([0xc0, 0x00]);
+    expect([...(energyFrames(0x1ffff)[0] ?? [])].slice(6, 8)).toEqual([0xff, 0xff]);
+    expect(clampPrintEnergy(Number.NaN)).toBe(0xffff);
+    expect(formatPrintEnergy(0xffff)).toBe('65535 / 0xFFFF');
+    expect(formatPrintEnergy(0xc000)).toBe('49152 / 0xC000');
+  });
+
+  it('envia a energia escolhida antes do início do raster (padrão: máximo)', () => {
     const row = new Uint8Array(48);
-    const commands = (density?: Parameters<typeof jobFrames>[1]) =>
-      (jobFrames([[row]], density)[0] ?? []).map((bytes) => bytes[2]);
-    expect(commands()).toEqual([0xa3, 0xa4, 0xaf, 0xbe, 0xa6, 0xa2, 0xbd, 0xa1, 0xa6, 0xa3]);
-    expect([...(jobFrames([[row]])[0]?.[2] ?? [])]).toEqual([...(energyFrames('high')[0] ?? [])]);
-    expect([...(jobFrames([[row]], 'max')[0]?.[2] ?? [])]).toEqual([
-      ...(energyFrames('max')[0] ?? []),
+    const commands = (jobFrames([[row]])[0] ?? []).map((bytes) => bytes[2]);
+    expect(commands).toEqual([0xa3, 0xa4, 0xaf, 0xbe, 0xa6, 0xa2, 0xbd, 0xa1, 0xa6, 0xa3]);
+    expect([...(jobFrames([[row]])[0]?.[2] ?? [])]).toEqual([...(energyFrames(0xffff)[0] ?? [])]);
+    expect([...(jobFrames([[row]], 0xe000)[0]?.[2] ?? [])]).toEqual([
+      ...(energyFrames(0xe000)[0] ?? []),
     ]);
   });
 });
@@ -62,5 +72,6 @@ describe('packRaster', () => {
     const bitOf = (threshold: number) => packRaster({ data, width: 1, height: 1 }, threshold)[0];
     expect(bitOf(160)?.some(Boolean)).toBe(false);
     expect(bitOf(192)?.some(Boolean)).toBe(true);
+    expect(RASTER_THRESHOLD).toBe(192);
   });
 });

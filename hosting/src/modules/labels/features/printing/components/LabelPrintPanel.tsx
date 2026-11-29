@@ -1,6 +1,7 @@
 import { Button } from '@design/buttons';
 import { Row, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
+import { RangeField } from '@design/forms';
 import { LabelCard, LabelGallery, PrintSheet } from '@design/print';
 import { Text } from '@design/typography';
 import type { LabelSource } from '../models/label';
@@ -72,21 +73,16 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
         ))}
       </Row>
       {bluetooth.supported && (
-        <Row gap={2}>
-          <Text variant="small">{vm.t.densityLabel}</Text>
-          {bluetooth.densities.map((option) => (
-            <Button
-              key={option.value}
-              size="small"
-              variant={option.selected ? 'primary' : 'secondary'}
-              onClick={() => bluetooth.setDensity(option.value)}
-              disabled={bluetooth.busy}
-              accessibleLabel={vm.t.densityOption(option.label, option.selected)}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </Row>
+        <RangeField
+          label={vm.t.energyLabel}
+          value={bluetooth.energy}
+          min={bluetooth.energyRange.min}
+          max={bluetooth.energyRange.max}
+          step={bluetooth.energyRange.step}
+          valueText={bluetooth.energyText}
+          onChange={bluetooth.setEnergy}
+          disabled={bluetooth.busy}
+        />
       )}
       {bluetooth.connected && (
         <Text variant="small">{vm.t.bluetoothConnected(bluetooth.deviceName)}</Text>

@@ -19,9 +19,7 @@ export default interface PrintingTranslation extends Translation {
   orientationLabel: string;
   orientation: Record<'portrait' | 'landscape', string>;
   orientationOption: (label: string, selected: boolean) => string;
-  densityLabel: string;
-  density: Record<'low' | 'medium' | 'high' | 'max', string>;
-  densityOption: (label: string, selected: boolean) => string;
+  energyLabel: string;
   previewHidden: (count: number) => string;
   empty: string;
 }

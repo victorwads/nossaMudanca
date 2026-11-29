@@ -1,7 +1,12 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { buildLabelContent, labelText, type LabelSource } from '../models/label';
-import { PRINT_DENSITIES, type PrintDensity } from '../models/printDensity';
+import {
+  formatPrintEnergy,
+  MAX_PRINT_ENERGY,
+  MIN_PRINT_ENERGY,
+  PRINT_ENERGY_STEP,
+} from '../models/printEnergy';
 import { PRINT_ORIENTATIONS, type PrintOrientation } from '../models/printOrientation';
 import { printWithBrowser } from '../services/browserPrint';
 import {
@@ -65,12 +70,9 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
       busy: bluetooth.phase !== 'idle',
       feedbackText: feedbackText(bluetooth.feedback),
       feedbackIsError: bluetooth.feedback?.kind !== 'done',
-      densities: PRINT_DENSITIES.map((value) => ({
-        value,
-        label: t.density[value],
-        selected: value === bluetooth.density,
-      })),
-      setDensity: (density: PrintDensity) => bluetoothPrinter.setDensity(density),
+      energyRange: { min: MIN_PRINT_ENERGY, max: MAX_PRINT_ENERGY, step: PRINT_ENERGY_STEP },
+      energyText: formatPrintEnergy(bluetooth.energy),
+      setEnergy: (energy: number) => bluetoothPrinter.setEnergy(energy),
       connect: () => void bluetoothPrinter.connect(),
       disconnect: () => bluetoothPrinter.disconnect(),
       print: () => void bluetoothPrinter.print(labels),

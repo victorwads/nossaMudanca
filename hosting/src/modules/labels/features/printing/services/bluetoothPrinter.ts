@@ -1,6 +1,6 @@
 import type { QrMatrix } from '@design/print';
 import type { LabelText } from '../models/label';
-import type { PrintDensity } from '../models/printDensity';
+import { clampPrintEnergy } from '../models/printEnergy';
 import { Pd01Error, Pd01Printer, PD01_MAX_LABELS } from './pd01';
 import type { PrintOrientation } from '../models/printOrientation';
 import { printSettingsStorage } from './printSettingsStorage';
@@ -19,8 +19,8 @@ export interface BluetoothPrinterState {
   phase: 'idle' | 'connecting' | 'printing';
   progress: number;
   feedback: BluetoothFeedback | null;
-  /** Intensidade enviada (0xAF) antes de cada trabalho; persistida em localStorage. */
-  density: PrintDensity;
+  /** Energia enviada (0xAF) antes de cada trabalho; persistida em localStorage. */
+  energy: number;
   /** Em pé (girada 90°) ou deitada; vale para Bluetooth e navegador. */
   orientation: PrintOrientation;
 }
@@ -46,7 +46,7 @@ function createBluetoothPrinter() {
     phase: 'idle',
     progress: 0,
     feedback: null,
-    density: printSettingsStorage.density.get(),
+    energy: printSettingsStorage.energy.get(),
     orientation: printSettingsStorage.orientation.get(),
   };
 
@@ -86,9 +86,10 @@ function createBluetoothPrinter() {
         update({ phase: 'idle' });
       }
     },
-    setDensity: (density: PrintDensity) => {
-      printSettingsStorage.density.set(density);
-      update({ density });
+    setEnergy: (value: number) => {
+      const energy = clampPrintEnergy(value);
+      printSettingsStorage.energy.set(energy);
+      update({ energy });
     },
     setOrientation: (orientation: PrintOrientation) => {
       printSettingsStorage.orientation.set(orientation);
@@ -105,16 +106,16 @@ function createBluetoothPrinter() {
       }
       update({ phase: 'printing', progress: 0, feedback: null });
       try {
-        const { density, orientation } = state;
+        const { energy, orientation } = state;
         const rasters = await Promise.all(
-          labels.map((label) => renderLabelRaster(label.text, label.qr, density, orientation)),
+          labels.map((label) => renderLabelRaster(label.text, label.qr, orientation)),
         );
         await printer.print(
           rasters,
           (progress) => {
             update({ progress });
           },
-          density,
+          energy,
         );
         update({ feedback: { kind: 'done', count: labels.length } });
       } catch (error) {

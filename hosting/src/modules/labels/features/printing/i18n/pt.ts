@@ -21,9 +21,7 @@ const pt: PrintingTranslation = {
   orientationLabel: 'Orientação no papel:',
   orientation: { portrait: 'Em pé (girada)', landscape: 'Deitada' },
   orientationOption: (label, selected) => `Orientação ${label}${selected ? ' (selecionada)' : ''}`,
-  densityLabel: 'Intensidade da impressão:',
-  density: { low: 'Baixa', medium: 'Média', high: 'Alta', max: 'Máxima' },
-  densityOption: (label, selected) => `Intensidade ${label}${selected ? ' (selecionada)' : ''}`,
+  energyLabel: 'Intensidade da impressão (energia):',
   previewHidden: (count) => `+ ${count} ${count === 1 ? 'etiqueta' : 'etiquetas'} na impressão`,
   empty: 'Nenhuma etiqueta para imprimir.',
 };

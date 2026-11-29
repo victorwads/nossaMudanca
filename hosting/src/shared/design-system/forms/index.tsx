@@ -107,6 +107,43 @@ export function SelectField({ label, value, options, onChange }: SelectFieldProp
   );
 }
 
+export interface RangeFieldProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  /** Valor formatado exibido ao lado do rótulo (já traduzido). */
+  valueText: string;
+  onChange: (value: number) => void;
+  disabled?: boolean;
+}
+
+/** Controle deslizante numérico com o valor atual visível. */
+export function RangeField(props: RangeFieldProps) {
+  const id = useId();
+  const { label, value, min, max, step = 1, valueText, onChange, disabled } = props;
+  return (
+    <div className="ds-field">
+      <label className="ds-field__label" htmlFor={id}>
+        {label} <output htmlFor={id}>{valueText}</output>
+      </label>
+      <input
+        id={id}
+        className="ds-range"
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        aria-valuetext={valueText}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </div>
+  );
+}
+
 export interface CheckboxFieldProps {
   label: string;
   checked: boolean;

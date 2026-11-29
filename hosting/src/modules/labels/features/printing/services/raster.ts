@@ -1,10 +1,6 @@
 import type { QrMatrix } from '@design/print';
 import { MOVING_BOX_LAYOUT as layout, QR_QUIET_MODULES, type LabelText } from '../models/label';
-import {
-  DEFAULT_PRINT_DENSITY,
-  DENSITY_THRESHOLD,
-  type PrintDensity,
-} from '../models/printDensity';
+import { RASTER_THRESHOLD } from '../models/printEnergy';
 import { DEFAULT_PRINT_ORIENTATION, type PrintOrientation } from '../models/printOrientation';
 import { PD01_ROW_BYTES } from './pd01';
 
@@ -59,7 +55,7 @@ export function rotateClockwise({ data, width, height }: RgbaImage): RgbaImage {
 /** Converte uma imagem RGBA em linhas monocromáticas de 48 bytes (bit = ponto preto). */
 export function packRaster(
   { data, width, height }: RgbaImage,
-  threshold = DENSITY_THRESHOLD[DEFAULT_PRINT_DENSITY],
+  threshold = RASTER_THRESHOLD,
 ): Uint8Array[] {
   if (width < 1 || width > PRINT_WIDTH_PX || data.length !== width * height * 4) {
     throw new RangeError('Raster inválido.');
@@ -106,7 +102,6 @@ function fit(context: CanvasRenderingContext2D, text: string, maxWidthPx: number
 export async function renderLabelRaster(
   text: LabelText,
   qr: QrMatrix,
-  density: PrintDensity = DEFAULT_PRINT_DENSITY,
   orientation: PrintOrientation = DEFAULT_PRINT_ORIENTATION,
   doc: Document = document,
 ): Promise<Uint8Array[]> {
@@ -152,8 +147,5 @@ export async function renderLabelRaster(
   );
 
   const image = context.getImageData(0, 0, canvas.width, canvas.height);
-  return packRaster(
-    orientation === 'portrait' ? rotateClockwise(image) : image,
-    DENSITY_THRESHOLD[density],
-  );
+  return packRaster(orientation === 'portrait' ? rotateClockwise(image) : image, RASTER_THRESHOLD);
 }

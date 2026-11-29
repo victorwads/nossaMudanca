@@ -1,4 +1,4 @@
-import { DEFAULT_PRINT_DENSITY, isPrintDensity, type PrintDensity } from '../models/printDensity';
+import { clampPrintEnergy, DEFAULT_PRINT_ENERGY } from '../models/printEnergy';
 import {
   DEFAULT_PRINT_ORIENTATION,
   isPrintOrientation,
@@ -26,15 +26,25 @@ function write(key: string, value: string): void {
   }
 }
 
-const DENSITY_KEY = 'nossaMudanca.labels.printDensity';
+/** Chave antiga (baixa/média/alta/máxima): descartada, o que migra todos para o máximo. */
+const LEGACY_DENSITY_KEY = 'nossaMudanca.labels.printDensity';
+const ENERGY_KEY = 'nossaMudanca.labels.printEnergy';
 const ORIENTATION_KEY = 'nossaMudanca.labels.printOrientation';
 
 /** Preferências de impressão de etiquetas persistidas no navegador. */
 export const printSettingsStorage = {
-  density: {
-    get: (): PrintDensity => read(DENSITY_KEY, isPrintDensity, DEFAULT_PRINT_DENSITY),
-    set: (density: PrintDensity) => {
-      write(DENSITY_KEY, density);
+  energy: {
+    get: (): number => {
+      try {
+        window.localStorage.removeItem(LEGACY_DENSITY_KEY);
+        const stored = window.localStorage.getItem(ENERGY_KEY);
+        return stored === null ? DEFAULT_PRINT_ENERGY : clampPrintEnergy(Number(stored));
+      } catch {
+        return DEFAULT_PRINT_ENERGY;
+      }
+    },
+    set: (energy: number) => {
+      write(ENERGY_KEY, String(clampPrintEnergy(energy)));
     },
   },
   orientation: {
