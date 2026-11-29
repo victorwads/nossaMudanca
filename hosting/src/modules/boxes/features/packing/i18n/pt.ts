@@ -7,6 +7,7 @@ const pt: PackingTranslation = {
     closed: 'Caixa fechada',
     aiPending: 'Revisão da IA pendente',
     empty: 'Caixa vazia — sem itens',
+    emptyCaption: 'caixa vazia',
   },
   nesting: {
     inside: (code) => `dentro de ${code}`,

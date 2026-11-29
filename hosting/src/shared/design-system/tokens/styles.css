@@ -816,6 +816,15 @@ select.ds-input {
   font-weight: 500;
   white-space: nowrap;
 }
+.ds-status-caption {
+  margin-left: var(--ds-space-1);
+  color: var(--ds-color-muted);
+  opacity: 0.6;
+  font-family: var(--ds-font);
+  font-size: 0.72rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
 .ds-status-mark--empty {
   color: var(--ds-color-muted);
   opacity: 0.6;

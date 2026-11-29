@@ -7,6 +7,7 @@ const en: PackingTranslation = {
     closed: 'Box closed',
     aiPending: 'AI review pending',
     empty: 'Empty box — no items',
+    emptyCaption: 'empty box',
   },
   nesting: {
     inside: (code) => `inside ${code}`,

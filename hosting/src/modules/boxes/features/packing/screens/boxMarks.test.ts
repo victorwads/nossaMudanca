@@ -9,7 +9,7 @@ describe('marcas da caixa', () => {
   it('caixa sem itens ganha a marca de vazia; com item, não', () => {
     const box = createBox(1, NOW);
     expect(emptyBoxMark(box, pt.marks)).toEqual([
-      { tone: 'empty', label: 'Caixa vazia — sem itens' },
+      { tone: 'empty', label: 'Caixa vazia — sem itens', caption: 'caixa vazia' },
     ]);
     const filled = addItem(box, { name: 'Copo', quantity: 1 }, NOW, () => 'i1');
     expect(emptyBoxMark(filled, pt.marks)).toEqual([]);

@@ -87,6 +87,8 @@ export interface CodeTitleMark {
   label: string;
   /** Tempo decorrido mostrado ao lado do ícone (ex.: desde a última mudança). */
   elapsedSince?: string | null;
+  /** Texto curto visível e apagado ao lado do ícone (o rótulo acessível continua em `label`). */
+  caption?: string | null;
 }
 
 /** Título de algo identificado por código: o código em destaque e o nome (se houver) mais claro. */
@@ -107,6 +109,11 @@ export function CodeTitle({
       {marks?.map((mark) => (
         <Fragment key={mark.tone}>
           <StatusMark tone={mark.tone} label={mark.label} />
+          {mark.caption ? (
+            <span className="ds-status-caption" aria-hidden="true">
+              {mark.caption}
+            </span>
+          ) : null}
           {mark.elapsedSince ? <ElapsedTime since={mark.elapsedSince} /> : null}
         </Fragment>
       ))}
