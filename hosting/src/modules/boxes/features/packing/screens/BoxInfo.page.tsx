@@ -1,6 +1,6 @@
 import { Button } from '@design/buttons';
 import { Card, Row, Section, Stack } from '@design/containers';
-import { Form, SelectField, TextField } from '@design/forms';
+import { Form, IconToggle, SelectField, TextField } from '@design/forms';
 import { Text } from '@design/typography';
 import { useBoxInfoViewModel } from './BoxInfo.viewmodel';
 
@@ -8,6 +8,13 @@ export function BoxInfoPage() {
   const vm = useBoxInfoViewModel();
   return (
     <Stack gap={4}>
+      <IconToggle
+        checked={vm.closed}
+        onChange={vm.setClosed}
+        checkedLabel={vm.t.closedOn}
+        uncheckedLabel={vm.t.closedOff}
+        description={vm.closedSummary}
+      />
       <Section title={vm.t.generalTitle}>
         <TextField
           label={vm.t.name}
@@ -76,13 +83,6 @@ export function BoxInfoPage() {
           </Row>
         </Form>
       </Section>
-
-      <Stack gap={2}>
-        {vm.closedSummary && <Text variant="muted">{vm.closedSummary}</Text>}
-        <Button variant={vm.closed ? 'secondary' : 'primary'} onClick={vm.toggleClosed}>
-          {vm.toggleClosedLabel}
-        </Button>
-      </Stack>
 
       <Button variant="danger" onClick={vm.deleteBox}>
         {vm.t.deleteBox}

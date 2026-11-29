@@ -245,3 +245,67 @@ export function QuantityStepper(props: QuantityStepperProps) {
     </div>
   );
 }
+
+const TOGGLE_CHECK = 'M7.5 12.5l3 3 6-6.5';
+
+export interface IconToggleProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  /** Rótulo quando marcado (ex.: "Caixa fechada"). */
+  checkedLabel: string;
+  /** Rótulo quando desmarcado (ex.: "Caixa aberta"). */
+  uncheckedLabel: string;
+  /** Texto auxiliar abaixo do rótulo (ex.: data). */
+  description?: string | null;
+}
+
+/** Alternância compacta com ícone de check: contorno cinza (desmarcado) ou verde preenchido. */
+export function IconToggle({
+  checked,
+  onChange,
+  checkedLabel,
+  uncheckedLabel,
+  description,
+}: IconToggleProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className={checked ? 'ds-icon-toggle ds-icon-toggle--on' : 'ds-icon-toggle'}
+      onClick={() => {
+        onChange(!checked);
+      }}
+    >
+      <svg
+        className="ds-icon-toggle__icon"
+        viewBox="0 0 24 24"
+        width="28"
+        height="28"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle
+          cx="12"
+          cy="12"
+          r="10"
+          fill={checked ? 'currentColor' : 'none'}
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path
+          d={TOGGLE_CHECK}
+          fill="none"
+          stroke={checked ? '#fff' : 'currentColor'}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="ds-icon-toggle__body">
+        <span className="ds-icon-toggle__label">{checked ? checkedLabel : uncheckedLabel}</span>
+        {description ? <span className="ds-icon-toggle__description">{description}</span> : null}
+      </span>
+    </button>
+  );
+}

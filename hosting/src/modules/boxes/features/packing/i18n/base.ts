@@ -61,8 +61,8 @@ export default interface PackingTranslation extends Translation {
     removeItem: (name: string) => string;
     labelTitle: string;
     deleteBox: string;
-    closeBox: string;
-    reopenBox: string;
+    closedOn: string;
+    closedOff: string;
     closedSince: (date: Date) => string;
     confirmDelete: (code: string) => string;
     saveError: string;
