@@ -1,4 +1,5 @@
 import type TruckTranslation from './base';
+import planning from '../features/planning/i18n/pt';
 
 const pt: TruckTranslation = {
   navigation: {
@@ -6,12 +7,7 @@ const pt: TruckTranslation = {
     phaseTitle: 'Carregar o caminhão',
     phaseDescription: 'Planejar em 3D a posição de cada caixa no caminhão.',
   },
-  planning: {
-    title: 'Caminhão',
-    comingSoonTitle: 'Em breve',
-    comingSoonDescription:
-      'A organização 3D das caixas no caminhão será construída aqui, usando as medidas registradas.',
-  },
+  planning,
 };
 
 export default pt;

@@ -8,7 +8,7 @@ export function useTruckNavigation(): ModuleNavigation {
     item: { id: 'truck', to: planningPaths.plan, label: t.label, icon: '🚚' },
     phase: {
       id: 'truck',
-      step: 2,
+      step: 3,
       title: t.phaseTitle,
       description: t.phaseDescription,
       to: planningPaths.plan,

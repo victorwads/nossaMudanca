@@ -1,4 +1,5 @@
 import type TruckTranslation from './base';
+import planning from '../features/planning/i18n/en';
 
 const en: TruckTranslation = {
   navigation: {
@@ -6,12 +7,7 @@ const en: TruckTranslation = {
     phaseTitle: 'Load the truck',
     phaseDescription: 'Plan in 3D where each box goes in the truck.',
   },
-  planning: {
-    title: 'Truck',
-    comingSoonTitle: 'Coming soon',
-    comingSoonDescription:
-      'The 3D arrangement of boxes in the truck will be built here, using the recorded dimensions.',
-  },
+  planning,
 };
 
 export default en;
