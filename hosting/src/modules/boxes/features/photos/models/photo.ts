@@ -34,14 +34,21 @@ export function photoStoragePath(
   return `${photoCollectionPath(moveId, target).join('/')}/${photoId}.${ext}`;
 }
 
-/** Dimensões que cabem em `maxSide` mantendo a proporção (nunca amplia). */
-export function fitWithin(
-  width: number,
-  height: number,
-  maxSide: number,
-): { width: number; height: number } {
-  const scale = Math.min(1, maxSide / Math.max(width, height));
-  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+  'image/avif': 'avif',
+};
+
+/** Extensão do arquivo original: pelo nome; senão pelo tipo; senão "bin". */
+export function photoExtension(fileName: string, contentType: string): string {
+  const fromName = /\.([a-z0-9]{1,5})$/i.exec(fileName)?.[1]?.toLowerCase();
+  if (fromName) return fromName === 'jpeg' ? 'jpg' : fromName;
+  return EXTENSIONS[contentType] ?? 'bin';
 }
 
 export function normalizeDescription(text: string): string | null {

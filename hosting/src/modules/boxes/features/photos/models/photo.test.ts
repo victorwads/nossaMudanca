@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitWithin, normalizeDescription, photoStoragePath } from './photo';
+import { normalizeDescription, photoExtension, photoStoragePath } from './photo';
 
 describe('fotos', () => {
   it('monta o caminho do Storage conforme o contrato', () => {
@@ -11,10 +11,11 @@ describe('fotos', () => {
     );
   });
 
-  it('reduz o lado maior sem ampliar', () => {
-    expect(fitWithin(4000, 3000, 1600)).toEqual({ width: 1600, height: 1200 });
-    expect(fitWithin(1080, 1920, 1600)).toEqual({ width: 900, height: 1600 });
-    expect(fitWithin(800, 600, 1600)).toEqual({ width: 800, height: 600 });
+  it('mantém a extensão do arquivo original', () => {
+    expect(photoExtension('IMG_1.HEIC', 'image/heic')).toBe('heic');
+    expect(photoExtension('foto.jpeg', 'image/jpeg')).toBe('jpg');
+    expect(photoExtension('', 'image/png')).toBe('png');
+    expect(photoExtension('blob', '')).toBe('bin');
   });
 
   it('descrição vazia fica pendente (null)', () => {

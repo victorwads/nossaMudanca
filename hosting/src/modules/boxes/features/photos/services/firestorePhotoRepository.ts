@@ -15,11 +15,12 @@ import {
 } from 'firebase/storage';
 import {
   photoCollectionPath,
+  photoExtension,
   photoStoragePath,
   type Photo,
   type PhotoTarget,
 } from '../models/photo';
-import { compressImage } from './imageCompression';
+import { readImageSize } from './imageSize';
 import type { PhotoRepository } from './photoRepository';
 
 /** Documento de foto (ver docs/data-model.md). */
@@ -83,16 +84,23 @@ export function createFirestorePhotoRepository(
       return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
     add: async (target, file) => {
-      const image = await compressImage(file);
+      // Arquivo original, sem redimensionar nem recomprimir.
+      const contentType = file.type || 'application/octet-stream';
+      const name = file instanceof File ? file.name : '';
+      const size = await readImageSize(file);
       const photoRef = doc(photos(target));
-      const storagePath = photoStoragePath(moveId, target, photoRef.id, 'jpg');
+      const storagePath = photoStoragePath(
+        moveId,
+        target,
+        photoRef.id,
+        photoExtension(name, contentType),
+      );
       const fileRef = ref(storage, storagePath);
-      await uploadBytes(fileRef, image.blob, { contentType: image.contentType });
+      await uploadBytes(fileRef, file, { contentType });
       const data: PhotoDocument = {
         storagePath,
-        contentType: image.contentType,
-        width: image.width,
-        height: image.height,
+        contentType,
+        ...(size ?? {}),
         description: null,
         uploadedBy: userId,
         createdAt: now(),
