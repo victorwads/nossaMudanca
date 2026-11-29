@@ -94,3 +94,8 @@ Campos na caixa (moves/{moveId}/boxes/{boxCode}):
 - A IA (tarefa recorrente via MCP) lê transcrições e descrições/textos das fotos, atualiza os itens da caixa e chama `mark_box_ai_validated`, que grava status 'validated' e validatedAt.
 - Caixas sem `aiReview` e com fotos/áudios contam como 'pending'.
 - App: ícone de check verde ao lado do nome (lista e detalhe) quando status = 'validated'.
+
+## Caixa dentro de caixa
+
+Campo opcional na caixa: `parentBoxCode?: string | null` — código da caixa mãe (mesma mudança). Só um campo; sem mudança de estrutura.
+Não permitir a própria caixa nem ciclos (A dentro de B dentro de A). Remover a caixa mãe não altera as filhas (mostrar o vínculo como "caixa removida").
