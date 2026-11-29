@@ -1,20 +1,19 @@
 import { Button } from '@design/buttons';
 import { Card, Row, Section, Stack } from '@design/containers';
-import { Form, IconToggle, SelectField, TextField } from '@design/forms';
-import { Text } from '@design/typography';
+import { Form, SelectField, TextField } from '@design/forms';
+import { StatusNote, Text } from '@design/typography';
 import { useBoxInfoViewModel } from './BoxInfo.viewmodel';
 
 export function BoxInfoPage() {
   const vm = useBoxInfoViewModel();
   return (
     <Stack gap={4}>
-      <IconToggle
-        checked={vm.closed}
-        onChange={vm.setClosed}
-        checkedLabel={vm.t.closedOn}
-        uncheckedLabel={vm.t.closedOff}
-        description={vm.closedSummary}
-      />
+      <Row gap={2} justify="end">
+        {vm.closed && <StatusNote tone="success" label={vm.t.closedOn} text={vm.t.closedShort} />}
+        <Button variant="subtle" size="small" onClick={vm.toggleClosed}>
+          {vm.closed ? vm.t.reopenAction : vm.t.closeAction}
+        </Button>
+      </Row>
       <Section title={vm.t.generalTitle}>
         <TextField
           label={vm.t.name}

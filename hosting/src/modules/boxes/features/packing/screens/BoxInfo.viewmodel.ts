@@ -133,9 +133,8 @@ export function useBoxInfoViewModel() {
     ],
     deleteBox: session.deleteBox,
     closed: !!box.closed,
-    closedSummary: box.closed ? t.closedSince(new Date(box.closed.at)) : null,
-    setClosed: (closed: boolean) => {
-      session.commitBox(setClosed(box, closed, now()));
+    toggleClosed: () => {
+      session.commitBox(setClosed(box, !box.closed, now()));
     },
   };
 }

@@ -266,6 +266,28 @@ body {
 .ds-button--ghost:hover:not(:disabled) {
   background: var(--ds-color-primary-soft);
 }
+.ds-button--subtle {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ds-color-muted);
+  font-weight: 500;
+  min-height: 32px;
+  padding-inline: var(--ds-space-2);
+}
+.ds-button--subtle:hover:not(:disabled) {
+  color: var(--ds-color-text);
+  text-decoration: underline;
+}
+.ds-closed-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  color: var(--ds-color-muted);
+  font-size: 0.8rem;
+}
+.ds-closed-note .ds-status-mark {
+  margin-left: 0;
+}
 .ds-button--danger {
   background: var(--ds-color-surface);
   color: var(--ds-color-danger);

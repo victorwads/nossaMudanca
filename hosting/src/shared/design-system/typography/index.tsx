@@ -82,6 +82,26 @@ export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: strin
   );
 }
 
+/** Ícone de status com texto curto e discreto ao lado (ex.: ✓ Fechada). */
+export function StatusNote({
+  tone,
+  label,
+  text,
+}: {
+  tone: StatusMarkTone;
+  /** Rótulo acessível completo do ícone. */
+  label: string;
+  /** Texto curto visível (decorativo para leitores de tela). */
+  text: string;
+}) {
+  return (
+    <span className="ds-closed-note">
+      <StatusMark tone={tone} label={label} />
+      <span aria-hidden="true">{text}</span>
+    </span>
+  );
+}
+
 export interface CodeTitleMark {
   tone: StatusMarkTone;
   label: string;

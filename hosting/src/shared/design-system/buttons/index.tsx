@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/** `subtle`: só texto, sem fundo nem borda, em cor apagada (ações discretas). */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'subtle' | 'danger';
 export type ButtonSize = 'small' | 'medium' | 'large' | 'icon';
 
 interface CommonProps {
