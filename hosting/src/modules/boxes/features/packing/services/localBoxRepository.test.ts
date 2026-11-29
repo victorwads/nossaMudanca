@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addItem } from '../models/box';
+import { addItem, boxKind, suggestedPrefix } from '../models/box';
 import { createLocalBoxRepository, LOCAL_BOXES_KEY } from './localBoxRepository';
 
 function memoryStorage() {
@@ -58,5 +58,26 @@ describe('createLocalBoxRepository', () => {
     await repository.removeItem({ ...next, items: [] }, 'i1');
     expect((await repository.get('CX-001'))?.items).toEqual([]);
     expect(await repository.get('CX-999')).toBeNull();
+  });
+});
+
+describe('prefixos CX/CR/CI e troca de código (local)', () => {
+  it('sequências por prefixo, troca com redirecionamento e filhas atualizadas', async () => {
+    const repository = createLocalBoxRepository(memoryStorage(), now);
+    const mother = await repository.create();
+    const car = await repository.create(null, 'CR');
+    expect([mother.code, car.code, car.transport]).toEqual(['CX-001', 'CR-001', 'car']);
+    const child = await repository.create();
+    await repository.saveBox({ ...child, parentBoxCode: mother.code });
+    expect(suggestedPrefix({ ...child, parentBoxCode: mother.code })).toBe('CI');
+    expect(await repository.previewCode('CI')).toBe('CI-001');
+    const inner = await repository.changeCode({ ...child, parentBoxCode: mother.code }, 'CI');
+    expect(inner.code).toBe('CI-001');
+    expect(boxKind(inner)).toBe('internal');
+    expect((await repository.get(child.code))?.code).toBe('CI-001');
+    const moved = await repository.changeCode(mother, 'CR');
+    expect(moved).toMatchObject({ code: 'CR-002', transport: 'car' });
+    expect((await repository.get('CI-001'))?.parentBoxCode).toBe('CR-002');
+    expect((await repository.create()).code).toBe('CX-003');
   });
 });

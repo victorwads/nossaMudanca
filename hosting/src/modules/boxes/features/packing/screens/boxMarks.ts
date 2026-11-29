@@ -1,8 +1,8 @@
 import type PackingTranslation from '../i18n/base';
-import { aiReviewOf, type Box } from '../models/box';
+import { aiReviewOf, boxKind, type Box } from '../models/box';
 
 export interface BoxMark {
-  tone: 'fragile' | 'success' | 'pending' | 'empty';
+  tone: 'fragile' | 'success' | 'pending' | 'empty' | 'car' | 'internal';
   label: string;
   /** Início do tempo decorrido mostrado ao lado do ícone. */
   elapsedSince?: string | null;
@@ -11,15 +11,24 @@ export interface BoxMark {
 }
 
 /**
- * Ícones ao lado do nome: taça = caixa frágil; check verde = caixa fechada (decisão do usuário);
+ * Ícones ao lado do nome: carro = vai no carro (CR); caixa dentro de caixa = interna (CI); taça = caixa frágil; check verde = caixa fechada (decisão do usuário);
  * relógio = revisão da IA pendente, independente de fechada. Validada e aberta: nada.
  */
 export function boxMarks(
   box: Parameters<typeof aiReviewOf>[0] &
-    Pick<Box, 'closed' | 'aiReviewChangedAt' | 'fragile' | 'fragileNote'>,
+    Pick<Box, 'closed' | 'aiReviewChangedAt' | 'fragile' | 'fragileNote'> &
+    Partial<Pick<Box, 'code' | 'transport' | 'parentBoxCode'>>,
   t: PackingTranslation['marks'],
 ): BoxMark[] {
+  const kind = boxKind({
+    code: box.code ?? '',
+    transport: box.transport ?? 'truck',
+    parentBoxCode: box.parentBoxCode ?? null,
+  });
   return [
+    // Carro (CR) ou caixa interna (CI/dentro de outra): não vão soltas no caminhão.
+    ...(kind === 'car' ? [{ tone: 'car' as const, label: t.car }] : []),
+    ...(kind === 'internal' ? [{ tone: 'internal' as const, label: t.internal }] : []),
     // Taça em tom de alerta: caixa frágil (docs/data-model.md, "Caixa frágil").
     ...(box.fragile ? [{ tone: 'fragile' as const, label: t.fragile(box.fragileNote) }] : []),
     ...(box.closed ? [{ tone: 'success' as const, label: t.closed }] : []),

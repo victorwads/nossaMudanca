@@ -1,8 +1,13 @@
 import {
   apartmentPlanView,
   AppToolError,
+  boxSequencePatch,
+  boxSequencesOf,
   boxTouch,
   boxUpdatePatch,
+  changeBoxCode,
+  DEFAULT_BOX_PREFIX,
+  missingBoxError,
   contributorSeed,
   buildBoxesForReview,
   buildMoveOverview,
@@ -72,6 +77,7 @@ import {
   type Firestore,
   type Transaction,
 } from 'firebase/firestore';
+import { createWebBoxCodeStore } from '@/shared/config/webBoxCodeStore';
 import { base64ToBytes, bytesToBase64 } from '../models/base64';
 import type { WebMediaFiles } from './webMediaFiles';
 
@@ -178,7 +184,7 @@ export function createWebAppTools({
     await requireMember(ctx, moveId);
     const ref = boxRef(moveId, boxCode);
     const snapshot = await getDoc(ref);
-    if (!alive(snapshot)) throw toolErrors.boxNotFound(boxCode);
+    if (!alive(snapshot)) throw missingBoxError(boxCode, snapshot.data());
     const seed = contributorSeed(snapshot.data());
     if (seed.length) contributorSeeds.set(ref.path, seed);
     await migrateLegacyItems(ctx, ref, snapshot.data() ?? {});
@@ -366,13 +372,16 @@ export function createWebAppTools({
     createBox(ctx, input) {
       return runTransaction(db, async (transaction) => {
         const snapshot = await requireMemberIn(transaction, ctx, input.moveId);
-        let sequence = readNumber(snapshot.data().lastBoxSequence) + 1;
-        // Contador defasado (dados antigos) ou caixas removidas: pula códigos já usados.
-        while ((await transaction.get(boxRef(input.moveId, formatBoxCode(sequence)))).exists())
+        const prefix = input.prefix ?? DEFAULT_BOX_PREFIX;
+        let sequence = boxSequencesOf(snapshot.data())[prefix] + 1;
+        // Contador defasado (dados antigos), caixas removidas ou lápides: pula códigos já usados.
+        while (
+          (await transaction.get(boxRef(input.moveId, formatBoxCode(sequence, prefix)))).exists()
+        )
           sequence += 1;
-        const code = formatBoxCode(sequence);
+        const code = formatBoxCode(sequence, prefix);
         const { box, document } = newBox(sequence, code, input, now(), ctx.uid);
-        transaction.update(moveRef(input.moveId), { lastBoxSequence: sequence });
+        transaction.update(moveRef(input.moveId), boxSequencePatch(prefix, sequence));
         transaction.set(boxRef(input.moveId, code), document);
         return box;
       });
@@ -399,6 +408,10 @@ export function createWebAppTools({
         transaction.update(ref, { ...patch, parentBoxCode });
         return toTouchedBox(current.data() ?? {}, { ...patch, parentBoxCode }, ctx.uid);
       });
+    },
+
+    changeBoxCode(ctx, input) {
+      return changeBoxCode(createWebBoxCodeStore(db), { ...input, uid: ctx.uid, now });
     },
 
     async removeBox(ctx, input) {
@@ -624,7 +637,7 @@ export function createWebAppTools({
       return runTransaction(db, async (transaction) => {
         await requireMemberIn(transaction, ctx, input.moveId);
         const snapshot = await transaction.get(ref);
-        if (!alive(snapshot)) throw toolErrors.boxNotFound(input.boxCode);
+        if (!alive(snapshot)) throw missingBoxError(input.boxCode, snapshot.data());
         // Mídia nova depois da leitura da IA: recusa para não validar o que ela não viu.
         const aiReview = validatedReview(
           snapshot.data()?.aiReview,

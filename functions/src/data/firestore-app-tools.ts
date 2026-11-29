@@ -8,8 +8,13 @@ import {
 } from 'firebase-admin/firestore';
 import {
   apartmentPlanView,
+  boxSequencePatch,
+  boxSequencesOf,
   boxTouch,
   boxUpdatePatch,
+  changeBoxCode,
+  DEFAULT_BOX_PREFIX,
+  missingBoxError,
   contributorSeed,
   buildBoxesForReview,
   buildMoveOverview,
@@ -68,6 +73,7 @@ import {
   type ToolContext,
   type ToolInput,
 } from '@nossa-mudanca/app-tools';
+import { adminBoxCodeStore } from './box-code-store.js';
 
 export { isDeleted, isMember, MAX_PHOTO_BYTES };
 
@@ -153,7 +159,7 @@ export class FirestoreAppTools implements AppToolsPort {
     await this.requireMember(ctx, moveId);
     const ref = this.boxRef(moveId, boxCode);
     const snapshot = await ref.get();
-    if (!alive(snapshot)) throw toolErrors.boxNotFound(boxCode);
+    if (!alive(snapshot)) throw missingBoxError(boxCode, snapshot.data());
     const seed = contributorSeed(snapshot.data());
     if (seed.length) this.contributorSeeds.set(ref.path, seed);
     await this.migrateLegacyItems(ctx, ref, snapshot.data() ?? {});
@@ -246,11 +252,12 @@ export class FirestoreAppTools implements AppToolsPort {
     const move = this.moveRef(input.moveId);
     return this.db.runTransaction(async (transaction) => {
       const snapshot = await this.requireMemberIn(transaction, ctx, input.moveId);
-      let sequence = num(snapshot.data()?.lastBoxSequence) + 1;
-      // Contador defasado (dados antigos) ou caixas removidas: pula códigos já usados.
-      while ((await transaction.get(this.boxRef(input.moveId, formatBoxCode(sequence)))).exists) sequence += 1;
-      const { box, document } = newBox(sequence, formatBoxCode(sequence), input, this.now(), ctx.uid);
-      transaction.update(move, { lastBoxSequence: sequence });
+      const prefix = input.prefix ?? DEFAULT_BOX_PREFIX;
+      let sequence = boxSequencesOf(snapshot.data())[prefix] + 1;
+      // Contador defasado (dados antigos), caixas removidas ou lápides: pula códigos já usados.
+      while ((await transaction.get(this.boxRef(input.moveId, formatBoxCode(sequence, prefix)))).exists) sequence += 1;
+      const { box, document } = newBox(sequence, formatBoxCode(sequence, prefix), input, this.now(), ctx.uid);
+      transaction.update(move, boxSequencePatch(prefix, sequence));
       transaction.create(this.boxRef(input.moveId, box.code), document);
       return box;
     });
@@ -279,6 +286,10 @@ export class FirestoreAppTools implements AppToolsPort {
       transaction.update(ref, { ...patch, parentBoxCode });
       return toTouchedBox(current, { ...patch, parentBoxCode }, ctx.uid);
     });
+  }
+
+  changeBoxCode(ctx: ToolContext, input: ToolInput<'change_box_code'>): Promise<Box> {
+    return changeBoxCode(adminBoxCodeStore(this.db), { ...input, uid: ctx.uid, now: this.now });
   }
 
   async removeBox(ctx: ToolContext, input: ToolInput<'remove_box'>) {
@@ -546,7 +557,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return this.db.runTransaction(async (transaction) => {
       await this.requireMemberIn(transaction, ctx, input.moveId);
       const snapshot = await transaction.get(ref);
-      if (!alive(snapshot)) throw toolErrors.boxNotFound(input.boxCode);
+      if (!alive(snapshot)) throw missingBoxError(input.boxCode, snapshot.data());
       // Mídia nova depois da leitura da IA: recusa para não validar o que ela não viu.
       const aiReview = validatedReview(snapshot.data()?.aiReview, input.expectedContentChangedAt, this.now());
       transaction.update(ref, { aiReview });

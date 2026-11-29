@@ -129,3 +129,9 @@ O ID do documento continua sendo o código (moves/{moveId}/boxes/{code}).
 - **Trocar código** (`change_box_code(moveId, boxCode, prefix)`): gera o próximo código do prefixo; copia o doc da caixa e TODAS as subcoleções (items, items/*/photos, photos, audios) para o novo ID (sem mover arquivos do Storage — storagePath continua válido); atualiza referências (parentBoxCode das filhas, planos do caminhão); o doc antigo vira lápide: `deletedAt`, `renamedTo: novoCódigo` (subcoleções antigas apagadas). Links antigos (/caixas/CX-012) redirecionam para o novo código. Operação em lotes/transação com verificação de conflito.
 - Sugestão automática: ao marcar "dentro da caixa…", oferecer trocar para CI; ao marcar transporte carro, oferecer CR.
 - Caixas internas e de carro normalmente não são etiquetadas (identificação por foto/descrição).
+- Implementação única em `packages/app-tools/src/boxCodes.ts` (MCP, WebMCP e app). Estado da troca: no antigo,
+  `codeChange: { to, startedAt, by }` enquanto copia; no novo, `renamedFrom` e `codeMigration: { from, state:
+  'copying' | 'cleaning' | 'done', startedAt, by, finishedAt? }`. Enquanto `copying`, o novo fica oculto (`deletedAt`);
+  a troca final (transação) só acontece se o `updatedAt` do antigo não mudou durante a cópia (senão copia de novo).
+  Repetir `change_box_code` com o mesmo prefixo retoma/conclui; leituras do código antigo apontam o novo (`renamedTo`).
+- Caminhão: só entram caixas de primeiro nível (sem `parentBoxCode`), com prefixo CX e `transport` caminhão.

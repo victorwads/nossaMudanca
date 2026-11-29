@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useSession } from '@/modules/shell';
 import { useTranslation } from '@/shared/i18n';
-import { childBoxesOf, withContributor, type Box } from '../models/box';
+import { childBoxesOf, withContributor, type Box, type BoxPrefix } from '../models/box';
 import { boxMarks } from './boxMarks';
 import { parentBadge } from './nesting';
 import { useBoxRepository } from '../context/boxRepositoryContext';
@@ -28,6 +28,7 @@ export function useBoxDetailViewModel() {
   const userSession = useSession();
   const uid = userSession.status === 'signedIn' ? userSession.user.uid : null;
   const code = useParams().code ?? '';
+  const { pathname } = useLocation();
   // O código acompanha o estado: ao navegar para outra caixa, a anterior não aparece.
   const [loaded, setLoaded] = useState<{ code: string; state: LoadState } | null>(null);
   const [boxes, setBoxes] = useState<{ code: string; list: Box[] } | null>(null);
@@ -82,6 +83,30 @@ export function useBoxDetailViewModel() {
   const box = state.status === 'ready' ? state.box : null;
   const allBoxes = boxes?.code === code ? boxes.list : null;
 
+  // Link antigo (/caixas/CX-012/...) de caixa com código trocado: o repositório segue renamedTo
+  // e a URL passa para o código novo, na mesma aba.
+  const redirectTo =
+    box && box.code !== code
+      ? packingPaths.detail(box.code) + pathname.slice(packingPaths.detail(code).length)
+      : null;
+  useEffect(() => {
+    if (redirectTo) void navigate(redirectTo, { replace: true });
+  }, [redirectTo, navigate]);
+
+  async function changeCode(current: Box, prefix: BoxPrefix): Promise<boolean> {
+    setSaveError(null);
+    try {
+      const changed = await repository.changeCode(current, prefix);
+      // Já com a caixa nova carregada: a navegação abaixo não pisca "carregando".
+      setLoaded({ code: changed.code, state: { status: 'ready', box: changed } });
+      void navigate(packingPaths.tab(changed.code, 'detalhes'), { replace: true });
+      return true;
+    } catch {
+      setSaveError(t.code.changeError);
+      return false;
+    }
+  }
+
   function commit(changed: Box, persist: (repo: BoxRepository) => Promise<void>) {
     // O repositório grava o uid em contributors (arrayUnion); a tela reflete na hora.
     const next = withContributor(changed, uid);
@@ -128,6 +153,8 @@ export function useBoxDetailViewModel() {
       commit(next, (repo) => repo.removeItem(next, itemId));
     },
     deleteBox: () => void deleteBox(box),
+    previewCode: (prefix) => repository.previewCode(prefix),
+    changeCode: (prefix) => changeCode(box, prefix),
   };
 
   return {

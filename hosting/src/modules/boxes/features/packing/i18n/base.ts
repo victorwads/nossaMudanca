@@ -7,6 +7,10 @@ export default interface PackingTranslation extends Translation {
     empty: string;
     emptyCaption: string;
     fragile: (note: string) => string;
+    /** Caixa que vai no carro (CR). */
+    car: string;
+    /** Caixa interna (CI ou dentro de outra). */
+    internal: string;
   };
   /** Caixa dentro de caixa. */
   nesting: {
@@ -41,6 +45,11 @@ export default interface PackingTranslation extends Translation {
     printBatch: string;
     loadError: string;
     createError: string;
+    /** Opção secundária para criar caixa de carro/interna. */
+    newBoxOther: string;
+    newBoxCar: string;
+    newBoxInternal: string;
+    cancelOther: string;
   };
   /** Tela de impressão de etiquetas em lote (/caixas/etiquetas). */
   batchLabels: {
@@ -113,6 +122,26 @@ export default interface PackingTranslation extends Translation {
       notePlaceholder: string;
       suggestionsLabel: string;
       suggestions: Record<'glass' | 'dishes' | 'electronics', string>;
+    };
+    /** Transporte e troca de código (docs/data-model.md, "Prefixos e troca de código"). */
+    code: {
+      title: string;
+      transport: string;
+      transportTruck: string;
+      transportCar: string;
+      change: string;
+      prefixLabel: string;
+      prefixes: Record<'CX' | 'CR' | 'CI', string>;
+      preview: (code: string) => string;
+      previewLoading: string;
+      confirm: (code: string) => string;
+      cancel: string;
+      changing: string;
+      changed: (from: string, to: string) => string;
+      changeError: string;
+      suggestInternal: string;
+      suggestCar: string;
+      suggestAction: (prefix: string) => string;
     };
   };
   item: {

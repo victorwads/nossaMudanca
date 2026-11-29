@@ -289,4 +289,37 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     expect(overview.truck.preset).toBe('large');
     expect(overview.totals.boxes).toBe(overview.boxes.length);
   });
+
+  it('change_box_code com as rules: copia subcoleções, referências, lápide e é idempotente', async () => {
+    const other = (await a.port.createMove(alice, { name: 'Códigos' })).id;
+    const box = await a.port.createBox(alice, { moveId: other, name: 'Panelas' });
+    const ref = { moveId: other, boxCode: box.code };
+    const item = await a.port.addItem(alice, { ...ref, name: 'Panela', quantity: 2 });
+    await a.port.uploadPhoto(alice, {
+      ...ref,
+      itemId: item.id,
+      base64: PNG,
+      contentType: 'image/png',
+    });
+    await a.port.uploadPhoto(alice, { ...ref, base64: PNG, contentType: 'image/png' });
+    const child = await a.port.createBox(alice, { moveId: other });
+    await a.port.updateBox(alice, { moveId: other, boxCode: child.code, parentBoxCode: box.code });
+    expect((await a.port.createBox(alice, { moveId: other, prefix: 'CR' })).code).toBe('CR-001');
+
+    await rejectsWith(b.port.changeBoxCode(bob, { ...ref, prefix: 'CR' }), 'not_found');
+    const changed = await a.port.changeBoxCode(alice, { ...ref, prefix: 'CR' });
+    expect(changed).toMatchObject({ code: 'CR-002', transport: 'car', renamedFrom: box.code });
+    const details = await a.port.getBox(alice, { moveId: other, boxCode: 'CR-002' });
+    expect(details.items[0]).toMatchObject({ name: 'Panela', quantity: 2 });
+    expect(details.items[0]?.photos).toHaveLength(1);
+    expect(details.photos).toHaveLength(1);
+    expect(details.childBoxes.map((c) => c.code)).toEqual([child.code]);
+    expect((await getDoc(doc(a.db, 'moves', other, 'boxes', box.code))).data()).toMatchObject({
+      renamedTo: 'CR-002',
+    });
+    await rejectsWith(a.port.getBox(alice, ref), 'not_found');
+    expect((await a.port.changeBoxCode(alice, { ...ref, prefix: 'CR' })).code).toBe('CR-002');
+    // Lápide não reaparece: CX continua a sequência.
+    expect((await a.port.createBox(alice, { moveId: other })).code).toBe('CX-003');
+  });
 });

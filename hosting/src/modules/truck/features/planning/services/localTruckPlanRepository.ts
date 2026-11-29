@@ -1,4 +1,5 @@
 import type { Furniture, TruckBoxInput } from '@nossa-mudanca/planner-core';
+import { goesInTruck } from '@nossa-mudanca/app-tools';
 import type { TruckPlan } from '../models/truckPlan';
 import {
   fromPlanDocument,
@@ -21,6 +22,8 @@ interface StoredBox {
   name?: string;
   category?: string;
   dimensions?: TruckBoxInput['dimensions'];
+  parentBoxCode?: string | null;
+  transport?: 'truck' | 'car';
 }
 
 const parse = (raw: string | null): unknown => {
@@ -42,12 +45,15 @@ export function createLocalTruckPlanRepository(
       const apartment = parse(storage.getItem(LOCAL_KEYS.apartment)) as {
         furniture?: Furniture[];
       } | null;
-      const boxes = (stored?.boxes ?? []).map((b): TruckBoxInput => {
-        const box: TruckBoxInput = { code: b.code, dimensions: b.dimensions ?? null };
-        if (b.name) box.name = b.name + ' (' + b.code + ')';
-        if (b.category) box.category = b.category;
-        return box;
-      });
+      // Só caixas de primeiro nível que vão no caminhão (sem carro e internas).
+      const boxes = (stored?.boxes ?? [])
+        .filter((b) => goesInTruck({ ...b }))
+        .map((b): TruckBoxInput => {
+          const box: TruckBoxInput = { code: b.code, dimensions: b.dimensions ?? null };
+          if (b.name) box.name = b.name + ' (' + b.code + ')';
+          if (b.category) box.category = b.category;
+          return box;
+        });
       return Promise.resolve({
         boxes,
         furniture: apartment ? (apartment.furniture ?? []) : null,

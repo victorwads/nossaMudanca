@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession } from '@/modules/shell';
 import { useTranslation } from '@/shared/i18n';
-import { inBoxScope, matchesBoxQuery, totalUnits, type Box, type BoxScope } from '../models/box';
+import {
+  inBoxScope,
+  matchesBoxQuery,
+  totalUnits,
+  type Box,
+  type BoxPrefix,
+  type BoxScope,
+} from '../models/box';
 import { boxScopeStorage } from '../services/boxScopeStorage';
 import { boxMarks, emptyBoxMark } from './boxMarks';
 import { parentBadge } from './nesting';
@@ -29,6 +36,8 @@ export function useBoxListViewModel() {
     boxScopeStorage.set(next);
   };
   const [creating, setCreating] = useState(false);
+  /** Opção secundária aberta: criar caixa do carro (CR) ou interna (CI). */
+  const [otherOpen, setOtherOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchBoxes = useCallback(
@@ -60,11 +69,11 @@ export function useBoxListViewModel() {
     [boxes, activeScope, uid, query],
   );
 
-  async function createBox() {
+  async function createBox(prefix: BoxPrefix = 'CX') {
     setCreating(true);
     setError(null);
     try {
-      const box = await repository.create();
+      const box = await repository.create(null, prefix);
       void navigate(packingPaths.tab(box.code, 'detalhes'));
     } catch {
       setError(t.createError);
@@ -95,6 +104,17 @@ export function useBoxListViewModel() {
     error,
     retry,
     createBox: () => void createBox(),
+    otherTypes: {
+      open: otherOpen,
+      toggleLabel: otherOpen ? t.cancelOther : t.newBoxOther,
+      toggle: () => {
+        setOtherOpen((open) => !open);
+      },
+      options: [
+        { prefix: 'CR', label: t.newBoxCar, create: () => void createBox('CR') },
+        { prefix: 'CI', label: t.newBoxInternal, create: () => void createBox('CI') },
+      ],
+    },
     rows: visible.map((box) => ({
       code: box.code,
       parent: parentBadge(box, boxes, nestingT),

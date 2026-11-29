@@ -5,7 +5,7 @@
  */
 import { DEFAULT_BOX_CM, DEFAULT_TRUCK, parseApartmentPlan } from '@nossa-mudanca/planner-core';
 import { conflict, invalid, notFound } from './errors.js';
-import { parseAudioPath, parsePhotoPath } from './paths.js';
+import { BOX_PREFIXES, boxCodePrefix, parseAudioPath, parsePhotoPath, type BoxPrefix } from './paths.js';
 import { normalizeName } from './text.js';
 import type { RoomSummary } from './types.js';
 import type { ToolInput } from './tools.js';
@@ -15,6 +15,7 @@ import {
   type AiReview,
   type Audio,
   type Box,
+  type BoxTransport,
   type BoxForReview,
   type Furniture,
   type Item,
@@ -37,6 +38,12 @@ export const toolErrors = {
   moveNotFound: () => notFound('Mudança não encontrada.'),
   boxNotFound: (code: string) => notFound(`Caixa ${code} não encontrada.`),
   parentBoxNotFound: (code: string) => notFound(`Caixa mãe ${code} não encontrada.`),
+  boxRenamed: (code: string, renamedTo: string) =>
+    notFound(`A caixa ${code} agora é ${renamedTo} (código trocado); use ${renamedTo}.`),
+  samePrefix: (code: string) => invalid(`A caixa ${code} já usa esse prefixo.`),
+  codeChangeInProgress: (code: string, to: string) =>
+    conflict(`A troca de código de ${code} para ${to} está em andamento; repita com o prefixo de ${to} para concluir.`),
+  codeChangeConflict: (code: string) => conflict(`A caixa ${code} mudou várias vezes durante a troca de código; tente de novo.`),
   boxInsideItself: () => invalid('Uma caixa não pode estar dentro dela mesma.'),
   boxCycle: (parent: string, code: string) => invalid(`${parent} já está dentro de ${code}; isso criaria um ciclo.`),
   itemNotFound: () => notFound('Item não encontrado.'),
@@ -56,6 +63,12 @@ export const toolErrors = {
 const str = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback);
 const num = (value: unknown, fallback = 0) => (typeof value === 'number' ? value : fallback);
 export { str as readString, num as readNumber };
+
+/** Erro de caixa ausente ou removida; a lápide de troca de código aponta o código novo. */
+export function missingBoxError(code: string, data: DocData | undefined) {
+  const renamedTo = typeof data?.renamedTo === 'string' && data.renamedTo ? data.renamedTo : null;
+  return renamedTo ? toolErrors.boxRenamed(code, renamedTo) : toolErrors.boxNotFound(code);
+}
 
 /** Somente membros acessam. */
 export function isMember(data: DocData | undefined, uid: string): boolean {
@@ -82,6 +95,7 @@ export function toMove(id: string, data: DocData = {}): Move {
     memberProfiles: (data.memberProfiles as Move['memberProfiles'] | undefined) ?? {},
     createdBy: str(data.createdBy),
     lastBoxSequence: num(data.lastBoxSequence),
+    boxSequences: boxSequencesOf(data),
     ...(origin ? { origin } : {}),
     ...(destination ? { destination } : {}),
   };
@@ -111,6 +125,7 @@ export function newMoveDocument(
     memberProfiles: { [ctx.uid]: profile },
     createdBy: ctx.uid,
     lastBoxSequence: 0,
+    boxSequences: { CX: 0, CR: 0, CI: 0 },
   };
 }
 
@@ -197,10 +212,47 @@ export function toBox(data: DocData = {}): Box {
     contributors: contributorsOf(data),
     fragile: data.fragile === true,
     fragileNote: typeof data.fragileNote === 'string' && data.fragileNote.trim() ? data.fragileNote : null,
+    transport: transportOf(data),
+    renamedFrom: typeof data.renamedFrom === 'string' && data.renamedFrom ? data.renamedFrom : null,
+    renamedTo: typeof data.renamedTo === 'string' && data.renamedTo ? data.renamedTo : null,
     createdAt: str(data.createdAt),
     updatedAt: str(data.updatedAt),
     ...(typeof data.updatedBy === 'string' ? { updatedBy: data.updatedBy } : {}),
   };
+}
+
+// ---- Prefixos, sequências e transporte (docs/data-model.md, "Prefixos e troca de código") ----
+
+/** Sequências por prefixo; `lastBoxSequence` (legado) conta como CX até ser migrado. */
+export function boxSequencesOf(data: DocData = {}): Record<BoxPrefix, number> {
+  const stored = data.boxSequences && typeof data.boxSequences === 'object' ? (data.boxSequences as DocData) : {};
+  const sequences = Object.fromEntries(BOX_PREFIXES.map((prefix) => [prefix, num(stored[prefix])])) as Record<BoxPrefix, number>;
+  sequences.CX = Math.max(sequences.CX, num(data.lastBoxSequence));
+  return sequences;
+}
+
+/** Patch da mudança ao usar `sequence` em `prefix` (CX também mantém lastBoxSequence p/ clientes antigos). */
+export function boxSequencePatch(prefix: BoxPrefix, sequence: number): DocData {
+  return { [`boxSequences.${prefix}`]: sequence, ...(prefix === 'CX' ? { lastBoxSequence: sequence } : {}) };
+}
+
+/** Transporte padrão do prefixo: CR vai no carro; CX e CI, no caminhão (CI vai dentro da mãe). */
+export const transportForPrefix = (prefix: BoxPrefix): BoxTransport => (prefix === 'CR' ? 'car' : 'truck');
+
+/** Transporte gravado; sem o campo, deriva do prefixo do código. */
+export function transportOf(data: DocData = {}): BoxTransport {
+  if (data.transport === 'car' || data.transport === 'truck') return data.transport;
+  return transportForPrefix(boxCodePrefix(str(data.code)));
+}
+
+/**
+ * Entra na carga do caminhão: só caixas de primeiro nível (sem caixa mãe), com transporte
+ * caminhão e que não são de carro (CR) nem internas (CI).
+ */
+export function goesInTruck(data: DocData = {}): boolean {
+  const prefix = boxCodePrefix(str(data.code));
+  const hasParent = typeof data.parentBoxCode === 'string' && data.parentBoxCode !== '';
+  return !isDeleted(data) && !hasParent && prefix === 'CX' && transportOf(data) === 'truck';
 }
 
 /** Documento de uma nova caixa (aiReview só é gravado quando entra mídia ou a IA valida). */
@@ -219,12 +271,22 @@ export function newBox(sequence: number, code: string, input: ToolInput<'create_
     contributors: [uid],
     fragile: false,
     fragileNote: null,
+    transport: transportForPrefix(boxCodePrefix(code)),
+    renamedFrom: null,
+    renamedTo: null,
     createdAt: now,
     updatedAt: now,
     updatedBy: uid,
   };
   // aiReview e frágil só são gravados quando mudam (ausente = sem revisão / não frágil).
-  const { aiReview: _aiReview, fragile: _fragile, fragileNote: _fragileNote, ...fields } = box;
+  const {
+    aiReview: _aiReview,
+    fragile: _fragile,
+    fragileNote: _fragileNote,
+    renamedFrom: _renamedFrom,
+    renamedTo: _renamedTo,
+    ...fields
+  } = box;
   return { box, document: { ...fields, createdBy: uid } };
 }
 
@@ -236,6 +298,7 @@ export function boxUpdatePatch(input: ToolInput<'update_box'>, touch: DocData): 
   if (input.dimensions !== undefined) patch.dimensions = input.dimensions;
   if (input.fragile !== undefined) patch.fragile = input.fragile;
   if (input.fragileNote !== undefined) patch.fragileNote = input.fragileNote?.trim() || null;
+  if (input.transport !== undefined) patch.transport = input.transport;
   return patch;
 }
 
@@ -465,6 +528,7 @@ export function buildMoveOverview(
       parentBoxCode: box.parentBoxCode,
       fragile: box.fragile,
       fragileNote: box.fragileNote,
+      transport: box.transport,
       contributors: scannedContributors(box, items.map(({ item }) => item), [...allPhotos, ...audios]),
       updatedAt: box.updatedAt,
       items: items.map(itemSummary),

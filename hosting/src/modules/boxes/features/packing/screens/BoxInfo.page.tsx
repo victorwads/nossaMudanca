@@ -82,6 +82,62 @@ export function BoxInfoPage() {
         </Card>
       </Section>
 
+      <Section title={vm.transportCode.title}>
+        <SelectField
+          label={vm.transportCode.transportLabel}
+          value={vm.transportCode.transport}
+          options={vm.transportCode.transportOptions}
+          onChange={vm.transportCode.setTransport}
+        />
+        {vm.transportCode.suggestion && (
+          <Card>
+            <Stack gap={2}>
+              <Text variant="small">{vm.transportCode.suggestion.text}</Text>
+              <Row gap={2}>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={vm.transportCode.suggestion.apply}
+                >
+                  {vm.transportCode.suggestion.action}
+                </Button>
+              </Row>
+            </Stack>
+          </Card>
+        )}
+        {vm.transportCode.open ? (
+          <Card>
+            <Stack gap={2}>
+              <SelectField
+                label={vm.transportCode.prefixLabel}
+                value={vm.transportCode.prefix}
+                options={vm.transportCode.prefixOptions}
+                onChange={vm.transportCode.selectPrefix}
+              />
+              <Text variant="small">{vm.transportCode.preview}</Text>
+              <Row gap={2}>
+                <Button onClick={vm.transportCode.confirm} disabled={!vm.transportCode.canConfirm}>
+                  {vm.transportCode.confirmLabel}
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={vm.transportCode.cancel}
+                  disabled={vm.transportCode.changing}
+                >
+                  {vm.transportCode.cancelLabel}
+                </Button>
+              </Row>
+            </Stack>
+          </Card>
+        ) : (
+          <Row gap={2}>
+            <Button variant="secondary" size="small" onClick={vm.transportCode.start}>
+              {vm.transportCode.changeLabel}
+            </Button>
+          </Row>
+        )}
+      </Section>
+
       <Section title={vm.t.dimensionsTitle}>
         {vm.dimensionsSummary && <Text variant="muted">{vm.dimensionsSummary}</Text>}
         <Form onSubmit={vm.saveDimensions}>

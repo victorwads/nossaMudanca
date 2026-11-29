@@ -45,6 +45,8 @@ export interface BoxesPort {
   createBox(ctx: ToolContext, input: ToolInput<'create_box'>): Promise<Box>;
   updateBox(ctx: ToolContext, input: ToolInput<'update_box'>): Promise<Box>;
   removeBox(ctx: ToolContext, input: ToolInput<'remove_box'>): Promise<Removed & { boxCode: string }>;
+  /** Troca o prefixo do código (docs/data-model.md); implementar com changeBoxCode (boxCodes.ts). */
+  changeBoxCode(ctx: ToolContext, input: ToolInput<'change_box_code'>): Promise<Box>;
 }
 
 export interface ItemsPort {

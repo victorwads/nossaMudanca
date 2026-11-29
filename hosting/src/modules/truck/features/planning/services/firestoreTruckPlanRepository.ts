@@ -1,5 +1,6 @@
 import { collection, doc, getDoc, getDocs, setDoc, type Firestore } from 'firebase/firestore';
 import type { Furniture, TruckBoxInput } from '@nossa-mudanca/planner-core';
+import { goesInTruck } from '@nossa-mudanca/app-tools';
 import {
   DEFAULT_TRUCK_CONFIG,
   presetOf,
@@ -17,6 +18,9 @@ interface BoxDocument {
   name?: string;
   category?: string;
   dimensions?: { widthCm: number; heightCm: number; depthCm: number } | null;
+  /** Caixa dentro de outra e caixa de carro (CR/transport car) não entram na carga. */
+  parentBoxCode?: string | null;
+  transport?: 'truck' | 'car';
 }
 
 /** Documento `moves/{moveId}/plans/truck`. */
@@ -109,7 +113,8 @@ export function createFirestoreTruckPlanRepository(
         : null;
       return {
         boxes: boxes.docs
-          .filter((d) => !(d.data() as BoxDocument).deletedAt)
+          // Só caixas de primeiro nível que vão no caminhão (sem carro, internas e removidas).
+          .filter((d) => goesInTruck({ ...(d.data() as BoxDocument), code: d.id }))
           .map((d) => toBoxInput({ ...(d.data() as BoxDocument), code: d.id }))
           .sort(bySequence),
         furniture: plan

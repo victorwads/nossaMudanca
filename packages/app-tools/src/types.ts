@@ -1,4 +1,5 @@
 /** Tipos compartilhados entre front e back. Espelham docs/data-model.md. */
+import type { BoxPrefix } from './paths.js';
 
 export interface MoveLocation {
   address?: string;
@@ -18,7 +19,10 @@ export interface Move {
   members: string[];
   memberProfiles: Record<string, MemberProfile>;
   createdBy: string;
+  /** Legado: espelha boxSequences.CX (clientes antigos ainda leem). */
   lastBoxSequence: number;
+  /** Última sequência usada por prefixo (docs/data-model.md, "Prefixos e troca de código da caixa"). */
+  boxSequences: Record<BoxPrefix, number>;
   origin?: MoveLocation;
   destination?: MoveLocation;
 }
@@ -51,10 +55,19 @@ export interface Box {
   fragile: boolean;
   /** Observação curta da caixa frágil (ex.: "Contém vidro"); null = sem observação. */
   fragileNote: string | null;
+  /** Como a caixa vai: caminhão (padrão) ou carro (código CR). */
+  transport: BoxTransport;
+  /** Código anterior, quando o código foi trocado (change_box_code); null = código original. */
+  renamedFrom: string | null;
+  /** Só em lápides: o código novo desta caixa (o antigo some das listas). */
+  renamedTo: string | null;
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
 }
+
+export const BOX_TRANSPORTS = ['truck', 'car'] as const;
+export type BoxTransport = (typeof BOX_TRANSPORTS)[number];
 
 export interface Item {
   id: string;
@@ -218,7 +231,7 @@ export interface MoveOverview {
     pending: PendingCounts;
     boxesNeedingReview: number;
   };
-  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions' | 'parentBoxCode' | 'contributors' | 'fragile' | 'fragileNote' | 'updatedAt'> & {
+  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions' | 'parentBoxCode' | 'contributors' | 'fragile' | 'fragileNote' | 'transport' | 'updatedAt'> & {
     items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
     /** Revisão efetiva: sem aiReview e com fotos/áudios conta como pendente. */
     aiReview: AiReview | null;

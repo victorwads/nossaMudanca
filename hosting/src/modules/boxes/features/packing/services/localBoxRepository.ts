@@ -1,4 +1,11 @@
-import { createBox, nextBoxSequence, type Box } from '../models/box';
+import {
+  createBox,
+  formatBoxCode,
+  nextBoxSequence,
+  prefixOf,
+  type Box,
+  type BoxPrefix,
+} from '../models/box';
 import { sortBoxes, type BoxRepository } from './boxRepository';
 
 export const LOCAL_BOXES_KEY = 'nossaMudanca.boxes.v1';
@@ -19,7 +26,9 @@ type StoredBox = Omit<
   | 'contributors'
   | 'fragile'
   | 'fragileNote'
+  | 'transport'
 > & {
+  transport?: Box['transport'];
   contributors?: string[];
   fragile?: boolean;
   fragileNote?: string;
@@ -36,7 +45,12 @@ type StoredBox = Omit<
 
 interface StoredBoxes {
   version: 1;
+  /** Última sequência CX (formato antigo, antes dos prefixos). */
   lastSequence: number;
+  /** Última sequência de CR e CI. */
+  sequences?: Partial<Record<BoxPrefix, number>>;
+  /** Códigos trocados: antigo -> novo (links antigos abrem a caixa nova). */
+  renamed?: Record<string, string>;
   boxes: StoredBox[];
 }
 
@@ -50,7 +64,33 @@ export function createLocalBoxRepository(
     const raw = storage.getItem(key);
     if (!raw) return { version: 1, lastSequence: 0, boxes: [] };
     const parsed = JSON.parse(raw) as Partial<StoredBoxes>;
-    return { version: 1, lastSequence: parsed.lastSequence ?? 0, boxes: parsed.boxes ?? [] };
+    return {
+      version: 1,
+      lastSequence: parsed.lastSequence ?? 0,
+      sequences: parsed.sequences ?? {},
+      renamed: parsed.renamed ?? {},
+      boxes: parsed.boxes ?? [],
+    };
+  }
+
+  const lastOf = (data: StoredBoxes, prefix: BoxPrefix) =>
+    prefix === 'CX' ? data.lastSequence : (data.sequences?.[prefix] ?? 0);
+
+  /** Próxima sequência livre do prefixo (contador ou maior código salvo, o que for maior). */
+  function nextSequence(data: StoredBoxes, prefix: BoxPrefix) {
+    const used = new Set([
+      ...data.boxes.map((box) => box.code),
+      ...Object.keys(data.renamed ?? {}),
+    ]);
+    let sequence = Math.max(lastOf(data, prefix), nextBoxSequence(data.boxes, prefix) - 1) + 1;
+    while (used.has(formatBoxCode(sequence, prefix))) sequence += 1;
+    return sequence;
+  }
+
+  function withSequence(data: StoredBoxes, prefix: BoxPrefix, sequence: number): StoredBoxes {
+    return prefix === 'CX'
+      ? { ...data, lastSequence: sequence }
+      : { ...data, sequences: { ...data.sequences, [prefix]: sequence } };
   }
 
   function write(data: StoredBoxes) {
@@ -73,7 +113,8 @@ export function createLocalBoxRepository(
       const boxes = exists
         ? data.boxes.map((candidate) => (candidate.code === box.code ? box : candidate))
         : [...data.boxes, box];
-      write({ ...data, boxes, lastSequence: Math.max(data.lastSequence, box.sequence) });
+      const prefix = prefixOf(box);
+      write(withSequence({ ...data, boxes }, prefix, Math.max(lastOf(data, prefix), box.sequence)));
     });
   }
 
@@ -89,6 +130,7 @@ export function createLocalBoxRepository(
     contributors: box.contributors ?? [],
     fragile: box.fragile ?? false,
     fragileNote: box.fragileNote ?? '',
+    transport: box.transport ?? (prefixOf(box) === 'CR' ? 'car' : 'truck'),
     aiReviewChangedAt: box.aiReviewChangedAt ?? null,
     items: box.items.map((item) => ({
       ...item,
@@ -102,16 +144,39 @@ export function createLocalBoxRepository(
     list: () => run(() => sortBoxes(read().boxes.map(upgrade))),
     get: (code) =>
       run(() => {
-        const box = read().boxes.find((candidate) => candidate.code === code);
+        const data = read();
+        let current = code;
+        for (let hops = 0; hops < 5 && data.renamed?.[current]; hops += 1)
+          current = data.renamed[current] ?? current;
+        const box = data.boxes.find((candidate) => candidate.code === current);
         return box ? upgrade(box) : null;
       }),
-    create: (dimensions = null) =>
+    create: (dimensions = null, prefix = 'CX') =>
       run(() => {
         const data = read();
-        const sequence = Math.max(data.lastSequence, nextBoxSequence(data.boxes) - 1) + 1;
-        const box = createBox(sequence, now(), dimensions);
-        write({ ...data, lastSequence: sequence, boxes: [...data.boxes, box] });
+        const sequence = nextSequence(data, prefix);
+        const box = createBox(sequence, now(), dimensions, prefix);
+        write(withSequence({ ...data, boxes: [...data.boxes, box] }, prefix, sequence));
         return box;
+      }),
+    previewCode: (prefix) => run(() => formatBoxCode(nextSequence(read(), prefix), prefix)),
+    changeCode: (box, prefix) =>
+      run(() => {
+        const data = read();
+        const sequence = nextSequence(data, prefix);
+        const code = formatBoxCode(sequence, prefix);
+        const transport = prefix === 'CI' ? box.transport : prefix === 'CR' ? 'car' : 'truck';
+        const renamed: Box = { ...box, code, sequence, transport, updatedAt: now() };
+        const boxes = data.boxes.map((candidate) =>
+          candidate.code === box.code
+            ? renamed
+            : candidate.parentBoxCode === box.code
+              ? { ...candidate, parentBoxCode: code }
+              : candidate,
+        );
+        const next = withSequence({ ...data, boxes }, prefix, sequence);
+        write({ ...next, renamed: { ...data.renamed, [box.code]: code } });
+        return renamed;
       }),
     saveBox: save,
     saveItem: (box) => save(box),

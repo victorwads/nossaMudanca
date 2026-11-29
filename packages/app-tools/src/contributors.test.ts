@@ -22,7 +22,7 @@ describe('contribuidores da caixa', () => {
   });
 
   it('visão geral devolve contributors (inclui itens, fotos e áudios) e updatedAt', () => {
-    const move = { id: 'm', name: 'M', members: [], memberProfiles: {}, createdBy: 'a', lastBoxSequence: 1 } as Move;
+    const move = { id: 'm', name: 'M', members: [], memberProfiles: {}, createdBy: 'a', lastBoxSequence: 1, boxSequences: { CX: 1, CR: 0, CI: 0 } } as Move;
     const box = toBox({ code: 'CX-001', createdBy: 'a', updatedAt: 't1' });
     const audio = { uploadedBy: 'c', transcript: 'x' } as never;
     const overview = buildMoveOverview(move, [{ box, items: [{ item: { id: 'i', name: 'n', quantity: 1, description: '', photoCount: 0, createdAt: '', updatedAt: '', updatedBy: 'b' }, photos: [] }], photos: [], audios: [audio] }], { exists: false, data: undefined }, undefined);

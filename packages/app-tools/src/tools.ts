@@ -1,13 +1,20 @@
 import { z } from 'zod';
 import { FURNITURE_KINDS, ROOM_KINDS } from '@nossa-mudanca/planner-core';
-import { BOX_CODE_PATTERN, PHOTO_CONTENT_TYPES, parseAudioPath, parsePhotoPath } from './paths.js';
+import { BOX_CODE_PATTERN, BOX_PREFIXES, PHOTO_CONTENT_TYPES, parseAudioPath, parsePhotoPath } from './paths.js';
 import type { AppToolsPort, ToolContext } from './port.js';
 import { TRUCK_PRESET_IDS } from './truck.js';
-import { PENDING_KINDS } from './types.js';
+import { BOX_TRANSPORTS, PENDING_KINDS } from './types.js';
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/, 'Identificador inválido.');
 const moveId = id.describe('ID da mudança (de list_moves).');
-const boxCode = z.string().regex(BOX_CODE_PATTERN, 'Código de caixa no formato CX-001.').describe('Código da caixa, ex.: CX-001.');
+const boxCode = z
+  .string()
+  .regex(BOX_CODE_PATTERN, 'Código de caixa no formato CX-001 (prefixos CX, CR ou CI).')
+  .describe('Código da caixa, ex.: CX-001 (CR-001 = carro, CI-001 = interna).');
+const boxPrefix = z
+  .enum(BOX_PREFIXES)
+  .describe('Prefixo do código: CX = vai no caminhão (padrão), CR = vai no carro, CI = caixa interna (dentro de outra).');
+const transport = z.enum(BOX_TRANSPORTS).describe('Como a caixa vai: truck (caminhão) ou car (carro).');
 const itemId = id.describe('ID do item (de get_box).');
 const roomId = id.describe('ID do cômodo (de get_apartment_plan).');
 const furnitureId = id.describe('ID do móvel (de get_apartment_plan).');
@@ -26,7 +33,7 @@ export const dimensionsSchema = z
   .object({ widthCm: centimeters, heightCm: centimeters, depthCm: centimeters })
   .describe('Dimensões externas em centímetros.');
 const category = z.string().trim().max(80).describe('Categoria/cômodo, ex.: Cozinha.');
-const boxName = z.string().trim().max(80).describe('Nome livre da caixa, ex.: Panelas (o código CX-NNN não muda).');
+const boxName = z.string().trim().max(80).describe('Nome livre da caixa, ex.: Panelas (não altera o código; para trocar o prefixo use change_box_code).');
 const itemName = z.string().trim().min(1).max(120);
 const quantity = z.number().int().min(1).max(9999);
 const description = z.string().trim().max(2000);
@@ -89,6 +96,7 @@ export const schemas = {
     name: boxName.optional(),
     category: category.optional(),
     dimensions: dimensionsSchema.optional(),
+    prefix: boxPrefix.optional().describe('Prefixo do código (padrão CX). CR já nasce com transport car.'),
   }),
   update_box: z.object({
     moveId,
@@ -108,6 +116,14 @@ export const schemas = {
       .nullable()
       .optional()
       .describe('Observação curta da caixa frágil (ex.: "Contém vidro"); null ou vazio remove.'),
+    transport: transport
+      .optional()
+      .describe('Como a caixa vai: truck (caminhão) ou car (carro). Não muda o código; para CR use change_box_code.'),
+  }),
+  change_box_code: z.object({
+    moveId,
+    boxCode,
+    prefix: boxPrefix.describe('Novo prefixo (diferente do atual): CX caminhão, CR carro, CI interna.'),
   }),
   remove_box: z.object({ moveId, boxCode }),
   add_item: z.object({
@@ -286,11 +302,16 @@ export const appTools = [
     description: 'Detalha uma caixa com seus itens, as fotos (da caixa e de cada item), a caixa mãe (parentBoxCode), as caixas dentro dela (childBoxes) e contributors (uids de quem escreveu na caixa ou no conteúdo; nomes em memberProfiles).',
     run: (port, ctx, input) => port.getBox(ctx, input) }),
   define({ name: 'create_box', title: 'Criar caixa', annotations: {}, result: 'json', input: schemas.create_box,
-    description: 'Cria a próxima caixa da mudança (código sequencial CX-NNN gerado pelo servidor).',
+    description:
+      'Cria a próxima caixa da mudança. O código é sequencial por prefixo, gerado pelo servidor: CX-NNN (caminhão, padrão), CR-NNN (carro) ou CI-NNN (caixa interna).',
     run: (port, ctx, input) => port.createBox(ctx, input) }),
   define({ name: 'update_box', title: 'Editar caixa', annotations: edit, result: 'json', input: schemas.update_box,
-    description: 'Altera nome, categoria, dimensões, a caixa mãe (parentBoxCode: caixa dentro de caixa) e/ou se é frágil (fragile, fragileNote) de uma caixa.',
+    description: 'Altera nome, categoria, dimensões, a caixa mãe (parentBoxCode: caixa dentro de caixa), se é frágil (fragile, fragileNote) e/ou o transporte (transport: truck/car) de uma caixa. Caixa no carro deve usar CR e caixa dentro de outra, CI: troque com change_box_code.',
     run: (port, ctx, input) => port.updateBox(ctx, input) }),
+  define({ name: 'change_box_code', title: 'Trocar código da caixa', annotations: { idempotentHint: true }, result: 'json', input: schemas.change_box_code,
+    description:
+      'Troca o prefixo do código da caixa (CX caminhão, CR carro, CI interna): gera o próximo código do prefixo, copia a caixa com itens, fotos e áudios para o novo código, atualiza as caixas filhas e o plano do caminhão, e deixa o código antigo como lápide (renamedTo). Retomável: repetir a chamada conclui uma troca interrompida. Devolve a caixa com o novo código (renamedFrom = código antigo).',
+    run: (port, ctx, input) => port.changeBoxCode(ctx, input) }),
   define({ name: 'remove_box', title: 'Remover caixa', annotations: softDelete, result: 'json', input: schemas.remove_box,
     description: 'Remove a caixa (exclusão lógica: some do app e do MCP com seus itens e fotos; o código não é reutilizado).',
     run: (port, ctx, input) => port.removeBox(ctx, input) }),

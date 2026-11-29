@@ -11,8 +11,22 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { deleteObject, ref as storageRef, type FirebaseStorage } from 'firebase/storage';
-import { contributorsOf } from '@nossa-mudanca/app-tools';
-import { createBox, type Box, type BoxDimensions, type BoxItem } from '../models/box';
+import {
+  boxSequencePatch,
+  boxSequencesOf,
+  changeBoxCode,
+  contributorsOf,
+  transportOf,
+} from '@nossa-mudanca/app-tools';
+import { createWebBoxCodeStore } from '@/shared/config/webBoxCodeStore';
+import {
+  createBox,
+  formatBoxCode,
+  type Box,
+  type BoxDimensions,
+  type BoxItem,
+  type BoxTransport,
+} from '../models/box';
 import { aiReviewPendingFields } from './aiReviewFields';
 import { contributionFields } from './contributionFields';
 import { sortBoxes, type BoxRepository } from './boxRepository';
@@ -38,6 +52,10 @@ interface BoxDocument {
   /** Caixa frágil (docs/data-model.md, "Caixa frágil"); ausente = não frágil. */
   fragile?: boolean;
   fragileNote?: string | null;
+  /** Caminhão ou carro; ausente = derivado do prefixo (CR = carro). */
+  transport?: BoxTransport;
+  /** Lápide de troca de código: o código novo desta caixa. */
+  renamedTo?: string;
   createdBy?: string;
   createdAt: string;
   updatedAt: string;
@@ -89,7 +107,8 @@ const toIso = (value: unknown, fallback: string): string => toIsoOrNull(value) ?
 
 /**
  * Caixas em `moves/{moveId}/boxes/{code}` e itens em `.../items/{itemId}`. O código
- * sequencial (CX-001 por mudança) vem do campo `lastBoxSequence` da mudança, em transação.
+ * sequencial por prefixo (CX-001, CR-001, CI-001) vem de `boxSequences` da mudança (legado:
+ * `lastBoxSequence` = CX), em transação, pulando códigos já usados.
  */
 export function createFirestoreBoxRepository(
   db: Firestore,
@@ -149,6 +168,7 @@ export function createFirestoreBoxRepository(
       contributors: contributorsOf({ ...data }),
       fragile: data.fragile === true,
       fragileNote: typeof data.fragileNote === 'string' ? data.fragileNote : '',
+      transport: transportOf({ ...data }),
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
@@ -159,6 +179,7 @@ export function createFirestoreBoxRepository(
     category: box.category,
     dimensions: box.dimensions,
     parentBoxCode: box.parentBoxCode,
+    transport: box.transport,
     itemCount: box.items.length,
     // box.contributors já inclui os derivados de caixas antigas: gravá-los juntos os preserva.
     ...contributionFields(userId, box.updatedAt, box.contributors),
@@ -188,18 +209,30 @@ export function createFirestoreBoxRepository(
       return sortBoxes(loaded);
     },
     get: async (code) => {
-      const snapshot = await getDoc(boxRef(code));
-      if (!snapshot.exists()) return null;
-      const data = snapshot.data() as BoxDocument;
-      return data.deletedAt ? null : load(snapshot.ref, data);
+      // Código trocado: segue renamedTo (links antigos /caixas/CX-012 abrem a caixa nova).
+      let current = code;
+      for (let hops = 0; hops < 5; hops += 1) {
+        const snapshot = await getDoc(boxRef(current));
+        if (!snapshot.exists()) return null;
+        const data = snapshot.data() as BoxDocument;
+        if (!data.deletedAt) return load(snapshot.ref, data);
+        if (!data.renamedTo) return null;
+        current = data.renamedTo;
+      }
+      return null;
     },
-    create: (dimensions = null) =>
+    create: (dimensions = null, prefix = 'CX') =>
       runTransaction(db, async (transaction) => {
         const current = await transaction.get(move);
-        const lastSequence =
-          (current.data() as { lastBoxSequence?: number } | undefined)?.lastBoxSequence ?? 0;
-        const box = { ...createBox(lastSequence + 1, now(), dimensions), contributors: [userId] };
-        transaction.update(move, { lastBoxSequence: box.sequence });
+        let sequence = boxSequencesOf(current.data())[prefix] + 1;
+        // Contador defasado, caixas removidas ou lápides de troca de código: pula códigos usados.
+        while ((await transaction.get(boxRef(formatBoxCode(sequence, prefix)))).exists())
+          sequence += 1;
+        const box = {
+          ...createBox(sequence, now(), dimensions, prefix),
+          contributors: [userId],
+        };
+        transaction.update(move, boxSequencePatch(prefix, sequence));
         transaction.set(boxRef(box.code), {
           code: box.code,
           sequence: box.sequence,
@@ -212,6 +245,22 @@ export function createFirestoreBoxRepository(
         } satisfies BoxDocument);
         return box;
       }),
+    previewCode: async (prefix) => {
+      let sequence = boxSequencesOf((await getDoc(move)).data())[prefix] + 1;
+      while ((await getDoc(boxRef(formatBoxCode(sequence, prefix)))).exists()) sequence += 1;
+      return formatBoxCode(sequence, prefix);
+    },
+    changeCode: async (box, prefix) => {
+      const changed = await changeBoxCode(createWebBoxCodeStore(db), {
+        moveId,
+        boxCode: box.code,
+        prefix,
+        uid: userId,
+        now,
+      });
+      const snapshot = await getDoc(boxRef(changed.code));
+      return load(snapshot.ref, snapshot.data() as BoxDocument);
+    },
     saveBox: async (box) => {
       const batch = writeBatch(db);
       batch.update(boxRef(box.code), {

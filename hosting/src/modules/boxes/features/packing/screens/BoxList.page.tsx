@@ -17,6 +17,26 @@ export function BoxListPage() {
       {vm.creating ? vm.t.creating : vm.t.newBox}
     </Button>
   );
+  // Secundário: caixa do carro (CR) ou interna (CI); o "+ Nova caixa" continua 1 clique (CX).
+  const otherTypes = (
+    <Row gap={2} justify="end">
+      {vm.otherTypes.open &&
+        vm.otherTypes.options.map((option) => (
+          <Button
+            key={option.prefix}
+            variant="secondary"
+            size="small"
+            onClick={option.create}
+            disabled={vm.creating}
+          >
+            {option.label}
+          </Button>
+        ))}
+      <Button variant="subtle" size="small" onClick={vm.otherTypes.toggle}>
+        {vm.otherTypes.toggleLabel}
+      </Button>
+    </Row>
+  );
 
   return (
     <Screen
@@ -44,6 +64,7 @@ export function BoxListPage() {
           action={newBoxButton}
         />
       )}
+      {vm.status === 'ready' && otherTypes}
       {vm.status === 'ready' && vm.total > 0 && (
         <>
           {vm.scope && <SegmentedControl {...vm.scope} />}

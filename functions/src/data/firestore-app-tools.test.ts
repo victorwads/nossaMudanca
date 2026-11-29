@@ -394,4 +394,50 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       await db.recursiveDelete(db.doc(`moves/${shared}`));
     }
   });
+
+  it('prefixos CX/CR/CI e change_box_code: copia subcoleções, referências, lápide e idempotência', async () => {
+    const move = 'test-' + randomUUID();
+    await db.doc(`moves/${move}`).set({ name: 'Códigos', members: [alice.uid], createdBy: alice.uid, lastBoxSequence: 3 });
+    try {
+      const mother = await port.createBox(alice, { moveId: move, name: 'Mãe' });
+      expect(mother.code).toBe('CX-004');
+      const car = await port.createBox(alice, { moveId: move, prefix: 'CR' });
+      expect(car).toMatchObject({ code: 'CR-001', transport: 'car' });
+      expect((await db.doc(`moves/${move}`).get()).data()).toMatchObject({ lastBoxSequence: 4, boxSequences: { CX: 4, CR: 1 } });
+
+      const box = await port.createBox(alice, { moveId: move, name: 'Panelas' });
+      const ref = { moveId: move, boxCode: box.code };
+      const item = await port.addItem(alice, { ...ref, name: 'Panela', quantity: 2 });
+      await port.uploadPhoto(alice, { ...ref, itemId: item.id, base64: 'AAAA', contentType: 'image/png' });
+      await port.uploadPhoto(alice, { ...ref, base64: 'AAAA', contentType: 'image/png' });
+      await db.doc(`moves/${move}/boxes/${box.code}/audios/a1`).set({ storagePath: 's', contentType: 'audio/webm', uploadedBy: alice.uid, createdAt: 'a' });
+      const child = await port.createBox(alice, { moveId: move });
+      await port.updateBox(alice, { moveId: move, boxCode: child.code, parentBoxCode: box.code });
+      await db.doc(`moves/${move}/plans/truck`).set({ placements: [{ id: 'box:' + box.code }] });
+
+      const changed = await port.changeBoxCode(alice, { ...ref, prefix: 'CI' });
+      expect(changed).toMatchObject({ code: 'CI-001', renamedFrom: box.code, name: 'Panelas', itemCount: 1 });
+      const details = await port.getBox(alice, { moveId: move, boxCode: 'CI-001' });
+      expect(details.items).toEqual([expect.objectContaining({ name: 'Panela', quantity: 2 })]);
+      expect(details.items[0]?.photos).toHaveLength(1);
+      expect(details.photos).toHaveLength(1);
+      expect(details.photos[0]?.path).toContain('/boxes/CI-001/photos/');
+      expect(details.childBoxes).toEqual([{ code: child.code, name: '' }]);
+      expect((await port.listAudios(alice, { moveId: move, boxCode: 'CI-001', onlyWithoutTranscript: false })).audios).toHaveLength(1);
+      expect((await db.doc(`moves/${move}/plans/truck`).get()).data()?.placements).toEqual([{ id: 'box:CI-001' }]);
+      const tombstone = (await db.doc(`moves/${move}/boxes/${box.code}`).get()).data();
+      expect(tombstone).toMatchObject({ renamedTo: 'CI-001', deletedBy: alice.uid });
+      expect((await db.collection(`moves/${move}/boxes/${box.code}/items`).get()).empty).toBe(true);
+      await expect(port.getBox(alice, ref)).rejects.toThrow(/agora é CI-001/);
+      const listed = (await port.listBoxes(alice, { moveId: move })).boxes.map((b) => b.code);
+      expect(listed.sort()).toEqual(['CI-001', 'CR-001', 'CX-004', 'CX-006']);
+      // Idempotente: repetir devolve a mesma caixa.
+      expect((await port.changeBoxCode(alice, { ...ref, prefix: 'CI' })).code).toBe('CI-001');
+      await expectNotFound(port.changeBoxCode(bob, { moveId: move, boxCode: 'CI-001', prefix: 'CX' }));
+      // A sequência CX continua após a troca.
+      expect((await port.createBox(alice, { moveId: move })).code).toBe('CX-007');
+    } finally {
+      await db.recursiveDelete(db.doc(`moves/${move}`));
+    }
+  });
 });

@@ -1046,6 +1046,11 @@ select.ds-input {
   color: var(--ds-color-muted);
   opacity: 0.7;
 }
+/* Caixa de carro (CR) e interna (CI): ícones informativos na cor primária. */
+.ds-status-mark--car,
+.ds-status-mark--internal {
+  color: var(--ds-color-primary);
+}
 /* Caixa frágil: taça em tom de alerta (âmbar), legível no claro e no escuro. */
 .ds-status-mark--fragile {
   color: var(--ds-color-alert);

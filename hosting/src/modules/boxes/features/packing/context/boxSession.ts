@@ -1,5 +1,5 @@
 import { useOutletContext } from 'react-router';
-import type { Box, BoxItem } from '../models/box';
+import type { Box, BoxItem, BoxPrefix } from '../models/box';
 
 /** Caixa carregada pela tela de abas e compartilhada com cada aba (via Outlet). */
 export interface BoxSession {
@@ -13,6 +13,10 @@ export interface BoxSession {
   commitItem: (next: Box, itemId: string) => void;
   commitRemoval: (next: Box, itemId: string) => void;
   deleteBox: () => void;
+  /** Próximo código livre do prefixo (prévia antes de confirmar a troca). */
+  previewCode: (prefix: BoxPrefix) => Promise<string>;
+  /** Troca o código (copia a caixa para o novo código) e navega para ele; false = falhou. */
+  changeCode: (prefix: BoxPrefix) => Promise<boolean>;
 }
 
 export function useBoxSession(): BoxSession {

@@ -11,7 +11,13 @@ import {
   setFragileNote,
   FRAGILE_NOTE_SUGGESTIONS,
   parentCandidates,
+  prefixOf,
   setName,
+  setTransport,
+  suggestedPrefix,
+  BOX_PREFIXES,
+  type BoxPrefix,
+  type BoxTransport,
   setParentBox,
   totalUnits,
   type DimensionsInput,
@@ -35,6 +41,35 @@ export function useBoxInfoViewModel() {
   const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
   const [parentError, setParentError] = useState<string | null>(null);
   const [fragileNote, setFragileNoteDraft] = useState(box.fragileNote);
+  /** Troca de código aberta: prefixo escolhido, prévia do novo código e se está trocando. */
+  const [codeChange, setCodeChange] = useState<{
+    prefix: BoxPrefix;
+    preview: string | null;
+    changing: boolean;
+  } | null>(null);
+  const currentPrefix = prefixOf(box);
+  const suggestion = suggestedPrefix(box);
+
+  function selectPrefix(prefix: BoxPrefix) {
+    setCodeChange({ prefix, preview: null, changing: false });
+    void session
+      .previewCode(prefix)
+      .then((preview) => {
+        // Só aplica se o usuário não trocou de prefixo nesse meio-tempo.
+        setCodeChange((current) =>
+          current?.prefix === prefix && !current.changing ? { ...current, preview } : current,
+        );
+      })
+      .catch(() => undefined);
+  }
+
+  async function confirmCodeChange() {
+    if (!codeChange?.preview || codeChange.changing) return;
+    setCodeChange({ ...codeChange, changing: true });
+    const ok = await session.changeCode(codeChange.prefix);
+    // Sucesso: a tela navega para o código novo; falha: reabre para tentar de novo.
+    if (!ok) setCodeChange({ ...codeChange, changing: false });
+  }
 
   const candidates = parentCandidates(box, session.boxes);
   const parentOptions = [
@@ -176,6 +211,56 @@ export function useBoxInfoViewModel() {
           },
         };
       }),
+    },
+    transportCode: {
+      title: t.code.title,
+      transportLabel: t.code.transport,
+      transport: box.transport,
+      transportOptions: [
+        { value: 'truck', label: t.code.transportTruck },
+        { value: 'car', label: t.code.transportCar },
+      ],
+      setTransport: (value: string) => {
+        session.commitBox(setTransport(box, value as BoxTransport, now()));
+      },
+      /** Sugestão de prefixo (dentro de outra → CI; carro → CR) com ação que abre a troca. */
+      suggestion:
+        suggestion && !codeChange
+          ? {
+              text: suggestion === 'CI' ? t.code.suggestInternal : t.code.suggestCar,
+              action: t.code.suggestAction(suggestion),
+              apply: () => {
+                selectPrefix(suggestion);
+              },
+            }
+          : null,
+      changeLabel: t.code.change,
+      open: !!codeChange,
+      start: () => {
+        selectPrefix(suggestion ?? BOX_PREFIXES.find((prefix) => prefix !== currentPrefix) ?? 'CX');
+      },
+      prefixLabel: t.code.prefixLabel,
+      prefix: codeChange?.prefix ?? '',
+      prefixOptions: BOX_PREFIXES.filter((prefix) => prefix !== currentPrefix).map((prefix) => ({
+        value: prefix,
+        label: t.code.prefixes[prefix],
+      })),
+      selectPrefix: (value: string) => {
+        selectPrefix(value as BoxPrefix);
+      },
+      preview: codeChange?.preview ? t.code.preview(codeChange.preview) : t.code.previewLoading,
+      changing: !!codeChange?.changing,
+      confirmLabel: codeChange?.changing
+        ? t.code.changing
+        : codeChange?.preview
+          ? t.code.confirm(codeChange.preview)
+          : t.code.previewLoading,
+      canConfirm: !!codeChange?.preview && !codeChange.changing,
+      confirm: () => void confirmCodeChange(),
+      cancelLabel: t.code.cancel,
+      cancel: () => {
+        setCodeChange(null);
+      },
     },
     closed: !!box.closed,
     toggleClosed: () => {

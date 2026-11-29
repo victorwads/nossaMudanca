@@ -14,7 +14,7 @@ Aqui ficam só a implementação da porta com o Admin SDK (`src/data`) e o trans
 | Domínio | Ferramentas |
 | --- | --- |
 | Mudanças | `list_moves`, `create_move` (o criador entra em `members` e `memberProfiles`), `update_move` (nome, origem/destino `{address, scheduledAt}`, `notes`). Não há exclusão de mudança. |
-| Caixas | `list_boxes`, `get_box` (itens + fotos), `create_box` (CX-NNN), `update_box` (nome, categoria, dimensões), `remove_box` |
+| Caixas | `list_boxes`, `get_box` (itens + fotos), `create_box` (CX/CR/CI-NNN, `prefix`), `update_box` (nome, categoria, dimensões, mãe, frágil, `transport`), `change_box_code` (troca o prefixo, retomável), `remove_box` |
 | Itens | `add_item`, `update_item` (nome, quantidade, descrição), `remove_item` |
 | Fotos | `list_photos` (com URL temporária de 15 min), `get_photo_image` (bloco de imagem), `set_photo_description` (`describedBy: 'ai'`), `set_photo_extracted_text` (OCR, `extractedBy: 'ai'`; `''` = sem texto), `upload_photo` (base64, até 10 MB), `remove_photo` |
 | Áudios | `list_audios` (com URL temporária), `get_audio` (URL e, se pedido, base64), `set_audio_transcript` (`transcribedBy: 'ai'`), `remove_audio` |

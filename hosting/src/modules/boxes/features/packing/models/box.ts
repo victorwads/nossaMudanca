@@ -1,3 +1,15 @@
+import {
+  BOX_PREFIXES,
+  boxCodePrefix,
+  formatBoxCode as formatPrefixedCode,
+  parseBoxCode,
+  transportForPrefix,
+  type BoxPrefix,
+  type BoxTransport,
+} from '@nossa-mudanca/app-tools';
+
+export { BOX_PREFIXES, type BoxPrefix, type BoxTransport };
+
 /** Medidas externas da caixa, em centímetros. */
 export interface BoxDimensions {
   widthCm: number;
@@ -41,6 +53,8 @@ export interface Box {
   fragile: boolean;
   /** Observação curta da caixa frágil (ex.: "Contém vidro"); vazio = sem observação. */
   fragileNote: string;
+  /** Como a caixa vai (docs/data-model.md, "Prefixos e troca de código"): caminhão ou carro. */
+  transport: BoxTransport;
   createdAt: string;
   updatedAt: string;
 }
@@ -53,33 +67,44 @@ export interface BoxClosed {
   by: string | null;
 }
 
-export const BOX_CODE_PREFIX = 'CX';
+/** Prefixo padrão: CX (vai no caminhão). CR = carro, CI = caixa interna. */
+export const BOX_CODE_PREFIX: BoxPrefix = 'CX';
 
-export function formatBoxCode(sequence: number): string {
+export function formatBoxCode(sequence: number, prefix: BoxPrefix = BOX_CODE_PREFIX): string {
   if (!Number.isInteger(sequence) || sequence < 1) {
     throw new RangeError('A sequência da caixa deve ser um inteiro positivo.');
   }
-  return `${BOX_CODE_PREFIX}-${String(sequence).padStart(3, '0')}`;
+  return formatPrefixedCode(sequence, prefix);
 }
 
 export function parseBoxSequence(code: string): number | null {
-  const match = /^CX-(\d+)$/i.exec(code.trim());
-  if (!match?.[1]) return null;
-  const sequence = Number(match[1]);
-  return sequence > 0 ? sequence : null;
+  return parseBoxCode(code)?.sequence ?? null;
 }
 
-export function nextBoxSequence(boxes: readonly Pick<Box, 'sequence'>[]): number {
-  return boxes.reduce((max, box) => Math.max(max, box.sequence), 0) + 1;
+/** Prefixo do código da caixa (CX para códigos fora do formato). */
+export const prefixOf = (box: Pick<Box, 'code'>): BoxPrefix => boxCodePrefix(box.code);
+
+/** Próxima sequência do prefixo (cada prefixo tem a sua). */
+export function nextBoxSequence(
+  boxes: readonly (Pick<Box, 'sequence'> & Partial<Pick<Box, 'code'>>)[],
+  prefix: BoxPrefix = BOX_CODE_PREFIX,
+): number {
+  return (
+    boxes
+      .filter((box) => boxCodePrefix(box.code ?? '') === prefix)
+      .reduce((max, box) => Math.max(max, box.sequence), 0) + 1
+  );
 }
 
 export function createBox(
   sequence: number,
   now: string,
   dimensions: BoxDimensions | null = null,
+  prefix: BoxPrefix = BOX_CODE_PREFIX,
 ): Box {
   return {
-    code: formatBoxCode(sequence),
+    transport: transportForPrefix(prefix),
+    code: formatBoxCode(sequence, prefix),
     name: '',
     sequence,
     category: '',
@@ -97,6 +122,33 @@ export function createBox(
     createdAt: now,
     updatedAt: now,
   };
+}
+
+export function setTransport(box: Box, transport: BoxTransport, now: string): Box {
+  return transport === box.transport ? box : { ...box, transport, updatedAt: now };
+}
+
+/** Indicador na lista: caixa interna (CI ou dentro de outra), de carro (CR ou carro) ou normal. */
+export type BoxKind = 'truck' | 'car' | 'internal';
+
+export function boxKind(box: Pick<Box, 'code' | 'transport' | 'parentBoxCode'>): BoxKind {
+  const prefix = boxCodePrefix(box.code);
+  if (prefix === 'CI' || box.parentBoxCode) return 'internal';
+  if (prefix === 'CR' || box.transport === 'car') return 'car';
+  return 'truck';
+}
+
+/**
+ * Prefixo sugerido pelos dados da caixa: dentro de outra deve ser CI; no carro, CR; null quando
+ * o código já combina.
+ */
+export function suggestedPrefix(
+  box: Pick<Box, 'code' | 'transport' | 'parentBoxCode'>,
+): BoxPrefix | null {
+  const prefix = boxCodePrefix(box.code);
+  if (box.parentBoxCode) return prefix === 'CI' ? null : 'CI';
+  if (box.transport === 'car') return prefix === 'CR' ? null : 'CR';
+  return null;
 }
 
 /** Inclui o usuário nos contribuidores (reflexo local do arrayUnion gravado pelo repositório). */
