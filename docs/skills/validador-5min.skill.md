@@ -31,7 +31,8 @@ Uma caixa precisa de revisão quando `aiReview.status` é `pending` (qualquer fo
    - Ajuste nome/quantidade/descrição quando a evidência for clara (`update_item`).
    - Itens que o usuário disse que saíram da caixa: `remove_item` (lógico). Na dúvida, NÃO remova.
    - Não invente itens a partir de suposições; prefira descrições genéricas ("miudezas: chaveiros, tazos") a itens incertos.
-   - Se a caixa não tiver nome/categoria e o conteúdo for claro, sugira via `update_box`.
+   - **Dados da caixa ditos no áudio**: quando um áudio disser EXPLICITAMENTE o nome, a categoria ou as medidas da caixa (ex.: "essa é a caixa do ventilador, tem 60 por 40 por 50"), atualize com `update_box` (medidas em cm; largura × altura × profundidade na ordem falada). Só altere esses dados quando estiverem ditos claramente; não deduza medidas de fotos.
+   - Sem instrução explícita: se a caixa não tiver nome nem categoria e o conteúdo for claro, preencha só o nome com algo descritivo curto. Nunca sobrescreva nome/medidas que o usuário já definiu sem um áudio mais recente pedindo.
 4. Ao terminar a caixa, `mark_box_ai_validated` com o `contentChangedAt` lido no passo 1. Se recusar (mídia nova durante a revisão), deixe para a próxima rodada.
 
 ## 3. Resposta
