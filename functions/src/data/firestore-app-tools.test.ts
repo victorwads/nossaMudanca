@@ -238,6 +238,45 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     await expectNotFound(port.getTruckPlan(bob, { moveId }));
   });
 
+  it('pendências de mídia na mudança inteira, texto da foto e resumo', async () => {
+    const other = 'test-' + randomUUID();
+    await db.doc(`moves/${other}`).set({ name: 'Pendências', members: [alice.uid], createdBy: alice.uid });
+    try {
+      const box = await port.createBox(alice, { moveId: other, name: 'Cozinha' });
+      const ref = { moveId: other, boxCode: box.code };
+      const item = await port.addItem(alice, { ...ref, name: 'Panela', quantity: 1 });
+      const png = Buffer.from('89504e470d0a1a0a', 'hex').toString('base64');
+      const boxPhoto = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png' });
+      const itemPhoto = await port.uploadPhoto(alice, { ...ref, itemId: item.id, base64: png, contentType: 'image/png', description: 'Panela inox' });
+      const audioPath = `moves/${other}/boxes/${box.code}/audios/a1`;
+      await db.doc(audioPath).set({ storagePath: audioPath + '.webm', contentType: 'audio/webm', durationMs: 1, sizeBytes: 1, transcript: null, uploadedBy: alice.uid, createdAt: 'z' });
+      const deleted = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png' });
+      await port.removePhoto(alice, { path: deleted.path });
+
+      const { pending } = await port.listPendingMedia(alice, { moveId: other });
+      const byPath = Object.fromEntries(pending.map((p) => [p.path, p]));
+      expect(Object.keys(byPath).sort()).toEqual([audioPath, boxPhoto.path, itemPhoto.path].sort());
+      expect(byPath[boxPhoto.path]).toMatchObject({ kind: 'photo', boxName: 'Cozinha', missing: ['photo_description', 'photo_text'] });
+      expect(byPath[itemPhoto.path]).toMatchObject({ itemId: item.id, itemName: 'Panela', missing: ['photo_text'] });
+      expect(byPath[audioPath]).toMatchObject({ kind: 'audio', missing: ['audio_transcript'] });
+      expect(byPath[audioPath].url).toContain(audioPath);
+      const onlyText = await port.listPendingMedia(alice, { moveId: other, kinds: ['photo_text'] });
+      expect(onlyText.pending.map((p) => p.missing)).toEqual([['photo_text'], ['photo_text']]);
+
+      // '' = verificado, sem texto: deixa de ser pendente.
+      expect(await port.setPhotoExtractedText(alice, { path: itemPhoto.path, text: '' })).toMatchObject({ extractedText: '', extractedBy: 'ai' });
+      await port.setPhotoExtractedText(alice, { path: boxPhoto.path, text: 'FRÁGIL' });
+      const overview = await port.getMoveOverview(alice, { moveId: other });
+      expect(overview.totals).toEqual({ boxes: 1, items: 1, photos: 2, audios: 1, pending: { photo_description: 1, photo_text: 0, audio_transcript: 1 } });
+      expect(overview.boxes[0]).toMatchObject({ code: box.code, name: 'Cozinha', items: [{ name: 'Panela', quantity: 1 }], photos: 2, audios: 1 });
+      expect(overview.apartment.exists).toBe(false);
+      await expectNotFound(port.getMoveOverview(bob, { moveId: other }));
+      await expectNotFound(port.listPendingMedia(bob, { moveId: other }));
+    } finally {
+      await db.recursiveDelete(db.doc(`moves/${other}`));
+    }
+  });
+
   it('áudios: lista pendentes, transcreve e remove logicamente', async () => {
     const { code } = await port.createBox(alice, { moveId });
     const audioPath = `moves/${moveId}/boxes/${code}/audios/a1`;

@@ -95,6 +95,14 @@ try {
   await asAlice('update_item', { moveId: moveRef.id, boxCode: box.code, itemId: item.id, description: 'Porcelana' });
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
   const photo = (await asAlice('upload_photo', { moveId: moveRef.id, boxCode: box.code, itemId: item.id, base64: png, contentType: 'image/png' })).json;
+  const prompts = await rpc('prompts/list');
+  assert(prompts.prompts.some((p) => p.name === 'processar_midias_pendentes'), 'prompt listado');
+  const prompt = await rpc('prompts/get', { name: 'processar_midias_pendentes', arguments: { moveId: moveRef.id } });
+  assert(prompt.messages[0].content.text.includes(moveRef.id), 'prompt com moveId');
+  const pendingMedia = (await asAlice('list_pending_media', { moveId: moveRef.id })).json.pending;
+  assert(pendingMedia.length === 1 && pendingMedia[0].missing.includes('photo_text'), 'list_pending_media');
+  const overview = (await asAlice('get_move_overview', { moveId: moveRef.id })).json;
+  assert(overview.totals.photos === 1 && overview.totals.pending.photo_text === 1, 'get_move_overview');
   const pending = (await asAlice('list_photos', { moveId: moveRef.id, onlyWithoutDescription: true })).json.photos;
   assert(pending.length === 1 && pending[0].id === photo.id, 'foto pendente de descrição');
   const image = await fetch(pending[0].url);

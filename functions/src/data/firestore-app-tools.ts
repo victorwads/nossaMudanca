@@ -29,6 +29,11 @@ import {
   type Item,
   type Move,
   type MoveLocation,
+  type MoveOverview,
+  type PendingCounts,
+  type PendingKind,
+  type PendingMedia,
+  PENDING_KINDS,
   type Photo,
   type PhotoLocation,
   type PhotoWithUrl,
@@ -144,6 +149,9 @@ function toPhoto(snapshot: DocumentSnapshot): Photo {
     description,
     ...(data.describedBy === 'user' || data.describedBy === 'ai' ? { describedBy: data.describedBy } : {}),
     ...(typeof data.describedAt === 'string' ? { describedAt: data.describedAt } : {}),
+    extractedText: typeof data.extractedText === 'string' ? data.extractedText : null,
+    ...(data.extractedBy === 'user' || data.extractedBy === 'ai' ? { extractedBy: data.extractedBy } : {}),
+    ...(typeof data.extractedAt === 'string' ? { extractedAt: data.extractedAt } : {}),
     uploadedBy: str(data.uploadedBy),
     createdAt: str(data.createdAt),
   };
@@ -168,6 +176,14 @@ function toAudio(snapshot: DocumentSnapshot): Audio {
     uploadedBy: str(data.uploadedBy),
     createdAt: str(data.createdAt),
   };
+}
+
+/** Pendências de IA de uma foto: sem descrição, ou texto (OCR) nunca verificado (null). */
+function photoMissing(photo: Photo): PendingKind[] {
+  const missing: PendingKind[] = [];
+  if (!photo.description) missing.push('photo_description');
+  if (photo.extractedText === null) missing.push('photo_text');
+  return missing;
 }
 
 const byCreation = (a: { createdAt: string }, b: { createdAt: string }) => a.createdAt.localeCompare(b.createdAt);
@@ -551,6 +567,12 @@ export class FirestoreAppTools implements AppToolsPort {
     return toPhoto(await ref.get());
   }
 
+  async setPhotoExtractedText(ctx: ToolContext, input: ToolInput<'set_photo_extracted_text'>) {
+    const { ref } = await this.requirePhoto(ctx, input.path);
+    await ref.update({ extractedText: input.text, extractedBy: 'ai', extractedAt: this.now() });
+    return toPhoto(await ref.get());
+  }
+
   async removePhoto(ctx: ToolContext, input: ToolInput<'remove_photo'>) {
     const { ref, box, owner } = await this.requirePhoto(ctx, input.path);
     const removal = this.removal(ctx);
@@ -655,6 +677,103 @@ export class FirestoreAppTools implements AppToolsPort {
     batch.update(box, { audioCount: FieldValue.increment(-1), ...this.touch(ctx) });
     await batch.commit();
     return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
+  }
+
+  // ---- Visão geral e pendências de IA ----
+
+  /** Tudo o que está vivo na mudança: caixas, itens, fotos (caixa e item) e áudios. */
+  private async scanMove(moveId: string) {
+    const boxes = (await this.moveRef(moveId).collection('boxes').get()).docs.filter((doc) => !isDeleted(doc.data()));
+    const scanned = await Promise.all(
+      boxes.map(async (doc) => {
+        const [items, photos, audios] = await Promise.all([this.itemsOf(doc.ref), this.photosOf(doc.ref), this.audiosOf(doc.ref)]);
+        const withPhotos = await Promise.all(
+          items.map(async (item) => ({ item: toItem(item.id, item.data()), photos: await this.photosOf(item.ref) })),
+        );
+        return { box: toBox(doc.data()), items: withPhotos.sort((a, b) => byCreation(a.item, b.item)), photos, audios };
+      }),
+    );
+    return scanned.sort((a, b) => a.box.sequence - b.box.sequence);
+  }
+
+  async listPendingMedia(ctx: ToolContext, input: ToolInput<'list_pending_media'>) {
+    await this.requireMember(ctx, input.moveId);
+    const kinds = new Set<PendingKind>(input.kinds ?? PENDING_KINDS);
+    const found: Omit<PendingMedia, 'url' | 'urlExpiresAt'>[] = [];
+    const media: (Photo | Audio)[] = [];
+    for (const { box, items, photos, audios } of await this.scanMove(input.moveId)) {
+      const boxInfo = { boxCode: box.code, boxName: box.name };
+      const addPhoto = (photo: Photo, item?: Item) => {
+        const missing = photoMissing(photo).filter((kind) => kinds.has(kind));
+        if (!missing.length) return;
+        media.push(photo);
+        found.push({ kind: 'photo', path: photo.path, ...boxInfo, ...(item ? { itemId: item.id, itemName: item.name } : {}), missing, contentType: photo.contentType, createdAt: photo.createdAt });
+      };
+      photos.forEach((photo) => addPhoto(photo));
+      items.forEach(({ item, photos: itemPhotos }) => itemPhotos.forEach((photo) => addPhoto(photo, item)));
+      if (kinds.has('audio_transcript'))
+        for (const audio of audios.filter((a) => !a.transcript)) {
+          media.push(audio);
+          found.push({ kind: 'audio', path: audio.path, ...boxInfo, missing: ['audio_transcript'], contentType: audio.contentType, createdAt: audio.createdAt });
+        }
+    }
+    const pending = await Promise.all(
+      found.map(async (entry, index) => {
+        const link = await this.links.issue(ctx, media[index]);
+        return { ...entry, url: link.url, urlExpiresAt: link.expiresAt };
+      }),
+    );
+    return { pending };
+  }
+
+  async getMoveOverview(ctx: ToolContext, input: ToolInput<'get_move_overview'>): Promise<MoveOverview> {
+    const move = toMove(await this.requireMember(ctx, input.moveId));
+    const [scan, apartment, truck] = await Promise.all([
+      this.scanMove(input.moveId),
+      this.apartmentRef(input.moveId).get(),
+      this.truckRef(input.moveId).get(),
+    ]);
+    const zero = (): PendingCounts => ({ photo_description: 0, photo_text: 0, audio_transcript: 0 });
+    const totals = { boxes: scan.length, items: 0, photos: 0, audios: 0, pending: zero() };
+    const boxes = scan.map(({ box, items, photos, audios }) => {
+      const pending = zero();
+      const allPhotos = [...photos, ...items.flatMap((entry) => entry.photos)];
+      allPhotos.forEach((photo) => photoMissing(photo).forEach((kind) => (pending[kind] += 1)));
+      pending.audio_transcript = audios.filter((audio) => !audio.transcript).length;
+      totals.items += items.length;
+      totals.photos += allPhotos.length;
+      totals.audios += audios.length;
+      for (const kind of PENDING_KINDS) totals.pending[kind] += pending[kind];
+      return {
+        code: box.code,
+        name: box.name,
+        category: box.category,
+        dimensions: box.dimensions,
+        items: items.map(({ item }) => ({ id: item.id, name: item.name, quantity: item.quantity, description: item.description })),
+        photos: allPhotos.length,
+        audios: audios.length,
+        pending,
+      };
+    });
+    const plan = apartment.data();
+    const furniture = (Array.isArray(plan?.furniture) ? (plan.furniture as Data[]) : []).filter((f) => !isDeleted(f));
+    const truckPlan = truckView(truck.data());
+    return {
+      move,
+      totals,
+      boxes,
+      apartment: {
+        exists: apartment.exists,
+        rooms: Array.isArray(plan?.rooms) ? plan.rooms.length : 0,
+        furniture: furniture.length,
+        furnitureInTruck: furniture.filter((f) => f.goesInTruck === true).length,
+      },
+      truck: {
+        preset: truckPlan.config.preset,
+        hasLoad: truckPlan.load !== null,
+        ...(truckPlan.load ? { loadComputedAt: truckPlan.load.computedAt } : {}),
+      },
+    };
   }
 
   // ---- Planta do apartamento (moves/{id}/plans/apartment) ----

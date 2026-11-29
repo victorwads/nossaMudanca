@@ -16,10 +16,15 @@ Aqui ficam só a implementação da porta com o Admin SDK (`src/data`) e o trans
 | Mudanças | `list_moves`, `create_move` (o criador entra em `members` e `memberProfiles`), `update_move` (nome, origem/destino `{address, scheduledAt}`, `notes`). Não há exclusão de mudança. |
 | Caixas | `list_boxes`, `get_box` (itens + fotos), `create_box` (CX-NNN), `update_box` (nome, categoria, dimensões), `remove_box` |
 | Itens | `add_item`, `update_item` (nome, quantidade, descrição), `remove_item` |
-| Fotos | `list_photos` (com URL temporária de 15 min), `get_photo_image` (bloco de imagem), `set_photo_description` (`describedBy: 'ai'`), `upload_photo` (base64, até 10 MB), `remove_photo` |
+| Fotos | `list_photos` (com URL temporária de 15 min), `get_photo_image` (bloco de imagem), `set_photo_description` (`describedBy: 'ai'`), `set_photo_extracted_text` (OCR, `extractedBy: 'ai'`; `''` = sem texto), `upload_photo` (base64, até 10 MB), `remove_photo` |
 | Áudios | `list_audios` (com URL temporária), `get_audio` (URL e, se pedido, base64), `set_audio_transcript` (`transcribedBy: 'ai'`), `remove_audio` |
 | Apartamento | `get_apartment_plan`, `add_room`, `update_room`, `add_furniture`, `update_furniture` (inclui `goesInTruck`), `remove_furniture` |
+| Visão geral | `get_move_overview` (mudança, caixas com itens, contagens, pendências, planta e caminhão), `list_pending_media` (varre a mudança inteira; pendências de descrição, texto e transcrição com URL temporária) |
 | Caminhão | `get_truck_plan` (configuração e último resultado), `update_truck_config` (preset ou medidas do baú, `defaultBoxCm`) |
+
+Prompt MCP (`prompts/list`): `processar_midias_pendentes(moveId)` instrui a IA a chamar
+`list_pending_media`, baixar cada mídia, descrever a foto, extrair o texto visível e transcrever os
+áudios, gravando tudo com as ferramentas (marcado como `ai`).
 
 Os dados seguem [docs/data-model.md](../docs/data-model.md). Todo `remove_*` é exclusão lógica
 (`deletedAt`/`deletedBy`), e o app e o MCP ignoram o que foi removido. Edições da planta são

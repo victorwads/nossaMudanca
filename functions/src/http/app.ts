@@ -9,7 +9,7 @@ import { revocationHandler } from '@modelcontextprotocol/sdk/server/auth/handler
 import { metadataHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/metadata.js';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import type { OAuthMetadata, OAuthProtectedResourceMetadata } from '@modelcontextprotocol/sdk/shared/auth.js';
-import { registerAppTools, type AppToolsPort } from '@nossa-mudanca/app-tools';
+import { registerAppPrompts, registerAppTools, type AppToolsPort } from '@nossa-mudanca/app-tools';
 import { SCOPE, type AppOAuthProvider } from '../auth/provider.js';
 import { loginPage } from './login-page.js';
 
@@ -201,6 +201,7 @@ export function createApp(deps: AppDependencies) {
         onUnexpectedError: (tool, error) =>
           console.error('Tool failed', tool, error instanceof Error ? error.message : error),
       });
+      registerAppPrompts(server);
       // Sem sessão: cada POST é independente (escala horizontal sem estado).
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
