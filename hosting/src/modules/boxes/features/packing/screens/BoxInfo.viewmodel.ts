@@ -5,7 +5,9 @@ import {
   parseDimensions,
   setCategory,
   setDimensions,
+  parentCandidates,
   setName,
+  setParentBox,
   totalUnits,
   type DimensionsInput,
 } from '../models/box';
@@ -24,6 +26,39 @@ export function useBoxInfoViewModel() {
     dimensionsToInput(box.dimensions),
   );
   const [dimensionsError, setDimensionsError] = useState<string | null>(null);
+  const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
+  const [parentError, setParentError] = useState<string | null>(null);
+
+  const candidates = parentCandidates(box, session.boxes);
+  const parentOptions = [
+    { value: '', label: nestingT.none },
+    ...candidates.map((candidate) => ({
+      value: candidate.code,
+      label: nestingT.option(candidate.code, candidate.name),
+    })),
+    // Mãe removida (ou ainda carregando): mantém o valor atual visível no seletor.
+    ...(box.parentBoxCode && !candidates.some((candidate) => candidate.code === box.parentBoxCode)
+      ? [
+          {
+            value: box.parentBoxCode,
+            label:
+              session.boxes.length === 0
+                ? box.parentBoxCode
+                : nestingT.removedOption(box.parentBoxCode),
+          },
+        ]
+      : []),
+  ];
+
+  function changeParent(value: string) {
+    const result = setParentBox(box, value || null, session.boxes, now());
+    if (!result.ok) {
+      setParentError(result.error === 'self' ? nestingT.self : nestingT.cycle(value));
+      return;
+    }
+    setParentError(null);
+    if (result.box !== box) session.commitBox(result.box);
+  }
 
   function commitName() {
     const next = setName(box, name, now());
@@ -69,6 +104,11 @@ export function useBoxInfoViewModel() {
     category,
     setCategory: setCategoryDraft,
     commitCategory,
+    parentLabel: nestingT.field,
+    parentValue: box.parentBoxCode ?? '',
+    parentOptions,
+    changeParent,
+    parentError,
     dimensions,
     setWidth: setDimension('width'),
     setHeight: setDimension('height'),

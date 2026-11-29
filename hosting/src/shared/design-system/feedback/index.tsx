@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 
 export function Loading({ label }: { label: string }) {
   return (
@@ -52,5 +53,23 @@ export function Badge({
     <span className={tone === 'primary' ? 'ds-badge' : 'ds-badge ds-badge--neutral'}>
       {children}
     </span>
+  );
+}
+
+/** Badge clicável que navega (ex.: "dentro de CX-001" leva à caixa mãe). */
+export function BadgeLink({
+  to,
+  tone = 'primary',
+  children,
+}: {
+  to: string;
+  tone?: 'primary' | 'neutral';
+  children: ReactNode;
+}) {
+  const className = tone === 'primary' ? 'ds-badge' : 'ds-badge ds-badge--neutral';
+  return (
+    <Link className={className + ' ds-badge--link'} to={to}>
+      {children}
+    </Link>
   );
 }

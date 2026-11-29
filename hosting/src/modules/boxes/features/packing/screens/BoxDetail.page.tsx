@@ -1,11 +1,12 @@
 import { Outlet } from 'react-router';
 import { Button } from '@design/buttons';
-import { Screen } from '@design/containers';
-import { Banner, Loading } from '@design/feedback';
+import { Row, Screen } from '@design/containers';
+import { Banner, BadgeLink, Loading } from '@design/feedback';
 import { TabBar } from '@design/navigation';
-import { CodeTitle } from '@design/typography';
+import { CodeTitle, Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
 import { useBoxDetailViewModel } from './BoxDetail.viewmodel';
+import { ParentBadge } from './ParentBadge';
 
 export function BoxDetailPage() {
   const vm = useBoxDetailViewModel();
@@ -27,10 +28,24 @@ export function BoxDetailPage() {
   }
 
   return (
-    <Screen title={<CodeTitle code={vm.code} name={vm.name} status={vm.aiReview} />} back={back}>
+    <Screen
+      title={<CodeTitle code={vm.code} name={vm.name} status={vm.aiReview} />}
+      subtitle={vm.parent && <ParentBadge parent={vm.parent} />}
+      back={back}
+    >
+      {vm.children.length > 0 && (
+        <Row gap={2}>
+          <Text variant="small">{vm.nestingT.childrenTitle}</Text>
+          {vm.children.map((child) => (
+            <BadgeLink key={child.code} to={child.to} tone="neutral">
+              {child.label}
+            </BadgeLink>
+          ))}
+        </Row>
+      )}
       <TabBar items={vm.tabs} label={vm.t.tabsLabel} />
       {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
-      <Outlet context={vm.session} />
+      <Outlet key={vm.code} context={vm.session} />
     </Screen>
   );
 }

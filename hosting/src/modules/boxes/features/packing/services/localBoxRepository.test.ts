@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addItem } from '../models/box';
-import { createLocalBoxRepository } from './localBoxRepository';
+import { createLocalBoxRepository, LOCAL_BOXES_KEY } from './localBoxRepository';
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -29,6 +29,22 @@ describe('createLocalBoxRepository', () => {
     await repository.remove(second.code);
     const third = await repository.create();
     expect(third.code).toBe('CX-003');
+  });
+
+  it('salva a caixa mãe e lê dados antigos sem o campo', async () => {
+    const storage = memoryStorage();
+    const repository = createLocalBoxRepository(storage, now);
+    const mother = await repository.create();
+    const child = await repository.create();
+    expect(child.parentBoxCode).toBeNull();
+    await repository.saveBox({ ...child, parentBoxCode: mother.code });
+    expect((await repository.get(child.code))?.parentBoxCode).toBe(mother.code);
+    const raw = JSON.parse(storage.getItem(LOCAL_BOXES_KEY) ?? '{}') as {
+      boxes: Record<string, unknown>[];
+    };
+    raw.boxes.forEach((box) => delete box.parentBoxCode);
+    storage.setItem(LOCAL_BOXES_KEY, JSON.stringify(raw));
+    expect((await repository.get(child.code))?.parentBoxCode).toBeNull();
   });
 
   it('salva e recupera itens', async () => {

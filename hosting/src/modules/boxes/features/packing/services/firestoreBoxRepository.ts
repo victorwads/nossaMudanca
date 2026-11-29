@@ -21,6 +21,8 @@ interface BoxDocument {
   name?: string;
   category?: string;
   dimensions?: BoxDimensions | null;
+  /** Caixa mãe (docs/data-model.md, "Caixa dentro de caixa"). */
+  parentBoxCode?: string | null;
   itemCount?: number;
   photoCount?: number;
   audioCount?: number;
@@ -112,6 +114,7 @@ export function createFirestoreBoxRepository(
       name: data.name ?? '',
       category: data.category ?? '',
       dimensions: data.dimensions ?? null,
+      parentBoxCode: data.parentBoxCode ?? null,
       items,
       photoCount: data.photoCount ?? 0,
       audioCount: data.audioCount ?? 0,
@@ -125,6 +128,7 @@ export function createFirestoreBoxRepository(
     name: box.name,
     category: box.category,
     dimensions: box.dimensions,
+    parentBoxCode: box.parentBoxCode,
     itemCount: box.items.length,
     updatedAt: box.updatedAt,
     updatedBy: userId,

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
-import type { Box } from '../models/box';
+import { childBoxesOf, type Box } from '../models/box';
 import { aiReviewMark } from './aiReviewMark';
+import { parentBadge } from './nesting';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { findItem, type BoxSession } from '../context/boxSession';
 import type { BoxRepository } from '../services/boxRepository';
@@ -20,38 +21,73 @@ const TABS: readonly BoxTab[] = ['itens', 'fotos', 'audios', 'detalhes', 'etique
 export function useBoxDetailViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.detail);
   const { scoped: aiReviewT } = useTranslation((translation) => translation.boxes.packing.aiReview);
+  const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
   const repository = useBoxRepository();
   const navigate = useNavigate();
   const code = useParams().code ?? '';
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  // O código acompanha o estado: ao navegar para outra caixa, a anterior não aparece.
+  const [loaded, setLoaded] = useState<{ code: string; state: LoadState } | null>(null);
+  const [boxes, setBoxes] = useState<{ code: string; list: Box[] } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const state: LoadState = loaded?.code === code ? loaded.state : { status: 'loading' };
+  const setState = useCallback(
+    (update: (current: LoadState) => LoadState) => {
+      setLoaded((current) => ({
+        code,
+        state: update(current?.code === code ? current.state : { status: 'loading' }),
+      }));
+    },
+    [code],
+  );
 
   const fetchBox = useCallback(
     () =>
       repository
         .get(code)
         .then((box) => {
-          setState(box ? { status: 'ready', box } : { status: 'notFound' });
+          setState(() => (box ? { status: 'ready', box } : { status: 'notFound' }));
         })
         .catch(() => {
-          setState({ status: 'error' });
+          setState(() => ({ status: 'error' }));
+        }),
+    [repository, code, setState],
+  );
+
+  const fetchBoxes = useCallback(
+    () =>
+      repository
+        .list()
+        .then((list) => {
+          setBoxes({ code, list });
+        })
+        .catch(() => {
+          setBoxes({ code, list: [] });
         }),
     [repository, code],
   );
 
   useEffect(() => {
     void fetchBox();
-  }, [fetchBox]);
+    void fetchBoxes();
+  }, [fetchBox, fetchBoxes]);
 
   function retry() {
-    setState({ status: 'loading' });
+    setState(() => ({ status: 'loading' }));
     void fetchBox();
   }
 
   const box = state.status === 'ready' ? state.box : null;
+  const allBoxes = boxes?.code === code ? boxes.list : null;
 
   function commit(next: Box, persist: (repo: BoxRepository) => Promise<void>) {
-    setState({ status: 'ready', box: next });
+    setState(() => ({ status: 'ready', box: next }));
+    setBoxes(
+      (current) =>
+        current && {
+          ...current,
+          list: current.list.map((candidate) => (candidate.code === next.code ? next : candidate)),
+        },
+    );
     setSaveError(null);
     persist(repository).catch(() => {
       setSaveError(t.saveError);
@@ -70,6 +106,7 @@ export function useBoxDetailViewModel() {
 
   const session: BoxSession | null = box && {
     box,
+    boxes: allBoxes ?? [],
     replace: (update) => {
       setState((current) =>
         current.status === 'ready' ? { status: 'ready', box: update(current.box) } : current,
@@ -90,12 +127,21 @@ export function useBoxDetailViewModel() {
 
   return {
     t,
+    nestingT,
     status: state.status,
     code,
     session,
     /** Título "{código} - {nome}"; sem nome, só o código. */
     name: box?.name ?? '',
     aiReview: box ? aiReviewMark(box, aiReviewT) : null,
+    /** "dentro de CX-00N", com link para a caixa mãe. */
+    parent: box ? parentBadge(box, allBoxes, nestingT) : null,
+    /** Caixas que estão dentro desta. */
+    children: (allBoxes ? childBoxesOf(code, allBoxes) : []).map((child) => ({
+      code: child.code,
+      label: nestingT.option(child.code, child.name),
+      to: packingPaths.detail(child.code),
+    })),
     backTo: packingPaths.list,
     retry,
     saveError,

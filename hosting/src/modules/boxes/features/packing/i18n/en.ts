@@ -4,6 +4,17 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 const en: PackingTranslation = {
   aiReview: { validated: 'Items reviewed by AI', pending: 'AI review pending' },
+  nesting: {
+    inside: (code) => `inside ${code}`,
+    insideRemoved: (code) => `inside ${code} (removed box)`,
+    field: 'Inside box…',
+    none: 'None',
+    option: (code, name) => (name ? `${code} - ${name}` : code),
+    removedOption: (code) => `${code} - removed box`,
+    self: 'A box cannot be inside itself.',
+    cycle: (code) => `${code} is already inside this box.`,
+    childrenTitle: 'Boxes inside this one',
+  },
   list: {
     title: 'Packing',
     subtitle: (count) => (count === 0 ? 'No boxes yet' : plural(count, 'box', 'boxes')),

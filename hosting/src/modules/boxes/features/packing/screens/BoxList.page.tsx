@@ -7,6 +7,7 @@ import { CodeTitle, Text } from '@design/typography';
 import { LabelPrintPanel } from '@/modules/labels';
 import { useTranslation } from '@/shared/i18n';
 import { useBoxListViewModel } from './BoxList.viewmodel';
+import { ParentBadge } from './ParentBadge';
 
 export function BoxListPage() {
   const vm = useBoxListViewModel();
@@ -55,15 +56,27 @@ export function BoxListPage() {
           />
           {vm.hasResults ? (
             <List>
-              {vm.rows.map((row) => (
-                <ListItem
-                  key={row.code}
-                  to={row.to}
-                  title={<CodeTitle code={row.code} name={row.name} status={row.aiReview} />}
-                  subtitle={row.subtitle}
-                  chevron
-                />
-              ))}
+              {vm.rows.map((row) =>
+                // Com badge clicável, a linha vira botão (link dentro de link não é válido).
+                row.parent ? (
+                  <ListItem
+                    key={row.code}
+                    onSelect={row.open}
+                    title={<CodeTitle code={row.code} name={row.name} status={row.aiReview} />}
+                    subtitle={row.subtitle}
+                    trailing={<ParentBadge parent={row.parent} />}
+                    chevron
+                  />
+                ) : (
+                  <ListItem
+                    key={row.code}
+                    to={row.to}
+                    title={<CodeTitle code={row.code} name={row.name} status={row.aiReview} />}
+                    subtitle={row.subtitle}
+                    chevron
+                  />
+                ),
+              )}
             </List>
           ) : (
             <Text variant="muted">{vm.t.noResults}</Text>

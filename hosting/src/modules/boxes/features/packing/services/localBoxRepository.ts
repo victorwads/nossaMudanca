@@ -6,8 +6,12 @@ export const LOCAL_BOXES_KEY = 'nossaMudanca.boxes.v1';
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Formato salvo; campos novos podem faltar em dados antigos. */
-type StoredBox = Omit<Box, 'name' | 'photoCount' | 'audioCount' | 'aiReviewStatus' | 'items'> & {
+type StoredBox = Omit<
+  Box,
+  'name' | 'photoCount' | 'audioCount' | 'aiReviewStatus' | 'parentBoxCode' | 'items'
+> & {
   name?: string;
+  parentBoxCode?: string | null;
   aiReviewStatus?: Box['aiReviewStatus'];
   photoCount?: number;
   audioCount?: number;
@@ -62,6 +66,7 @@ export function createLocalBoxRepository(
   const upgrade = (box: StoredBox): Box => ({
     ...box,
     name: box.name ?? '',
+    parentBoxCode: box.parentBoxCode ?? null,
     photoCount: box.photoCount ?? 0,
     audioCount: box.audioCount ?? 0,
     aiReviewStatus: box.aiReviewStatus ?? null,

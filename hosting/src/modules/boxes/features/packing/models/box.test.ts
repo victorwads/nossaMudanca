@@ -4,6 +4,9 @@ import {
   aiReviewOf,
   setMediaCount,
   changeItemQuantity,
+  childBoxesOf,
+  parentCandidates,
+  setParentBox,
   boxDisplayName,
   createBox,
   formatBoxCode,
@@ -17,6 +20,7 @@ import {
   removeItem,
   setCategory,
   totalUnits,
+  type Box,
 } from './box';
 
 const NOW = '2025-01-01T00:00:00.000Z';
@@ -172,5 +176,36 @@ describe('revisão da IA', () => {
     expect(setMediaCount(validated, { photoCount: 2 })).toBe(validated);
     expect(setMediaCount(validated, { photoCount: 1 }).aiReviewStatus).toBe('pending');
     expect(setMediaCount(validated, { audioCount: 1 }).aiReviewStatus).toBe('pending');
+  });
+});
+
+describe('caixa dentro de caixa', () => {
+  const later = '2025-01-02T00:00:00.000Z';
+  const [a, b, c] = [1, 2, 3].map((sequence) => createBox(sequence, NOW)) as [Box, Box, Box];
+  const boxes = [a, { ...b, parentBoxCode: a.code }, { ...c, parentBoxCode: b.code }];
+
+  it('coloca e tira de dentro de outra caixa', () => {
+    const inside = setParentBox(c, a.code, boxes, later);
+    expect(inside).toEqual({ ok: true, box: { ...c, parentBoxCode: a.code, updatedAt: later } });
+    const out = setParentBox({ ...c, parentBoxCode: a.code }, '', boxes, later);
+    expect(out.ok && out.box.parentBoxCode).toBeNull();
+    expect(setParentBox(a, null, boxes, later)).toEqual({ ok: true, box: a });
+  });
+
+  it('recusa a própria caixa e ciclos', () => {
+    expect(setParentBox(a, a.code, boxes, later)).toEqual({ ok: false, error: 'self' });
+    expect(setParentBox(a, c.code, boxes, later)).toEqual({ ok: false, error: 'cycle' });
+    expect(setParentBox(a, b.code, boxes, later)).toEqual({ ok: false, error: 'cycle' });
+  });
+
+  it('lista candidatas sem a própria caixa nem as que estão dentro dela', () => {
+    expect(parentCandidates(a, boxes).map((box) => box.code)).toEqual([]);
+    expect(parentCandidates(c, boxes).map((box) => box.code)).toEqual([a.code, b.code]);
+    expect(parentCandidates(b, boxes).map((box) => box.code)).toEqual([a.code]);
+  });
+
+  it('lista as caixas filhas diretas', () => {
+    expect(childBoxesOf(a.code, boxes).map((box) => box.code)).toEqual([b.code]);
+    expect(childBoxesOf(c.code, boxes)).toEqual([]);
   });
 });

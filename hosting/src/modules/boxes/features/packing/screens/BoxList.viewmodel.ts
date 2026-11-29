@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
 import { matchesBoxQuery, toLabelSource, totalUnits, type Box } from '../models/box';
 import { aiReviewMark } from './aiReviewMark';
+import { parentBadge } from './nesting';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { packingPaths } from '../paths';
 
@@ -11,6 +12,7 @@ type LoadState = { status: 'loading' } | { status: 'ready'; boxes: Box[] } | { s
 export function useBoxListViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.list);
   const { scoped: aiReviewT } = useTranslation((translation) => translation.boxes.packing.aiReview);
+  const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
   const repository = useBoxRepository();
   const navigate = useNavigate();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
@@ -68,6 +70,8 @@ export function useBoxListViewModel() {
     createBox: () => void createBox(),
     rows: visible.map((box) => ({
       code: box.code,
+      parent: parentBadge(box, boxes, nestingT),
+      open: () => void navigate(packingPaths.tab(box.code, 'itens')),
       name: box.name || null,
       aiReview: aiReviewMark(box, aiReviewT),
       to: packingPaths.tab(box.code, 'itens'),

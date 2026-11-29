@@ -1,6 +1,6 @@
 import { Button } from '@design/buttons';
 import { Card, Row, Section, Stack } from '@design/containers';
-import { Form, TextField } from '@design/forms';
+import { Form, SelectField, TextField } from '@design/forms';
 import { Text } from '@design/typography';
 import { useBoxInfoViewModel } from './BoxInfo.viewmodel';
 
@@ -23,6 +23,13 @@ export function BoxInfoPage() {
           onChange={vm.setCategory}
           onBlur={vm.commitCategory}
         />
+        <SelectField
+          label={vm.parentLabel}
+          value={vm.parentValue}
+          options={vm.parentOptions}
+          onChange={vm.changeParent}
+        />
+        {vm.parentError && <Text variant="small">{vm.parentError}</Text>}
         <Card>
           {vm.summary.map((line) => (
             <Text key={line} variant="small">

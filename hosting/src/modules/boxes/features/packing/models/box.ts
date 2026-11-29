@@ -22,6 +22,8 @@ export interface Box {
   sequence: number;
   category: string;
   dimensions: BoxDimensions | null;
+  /** Caixa mãe (esta está dentro dela), mesma mudança; null = solta. */
+  parentBoxCode: string | null;
   items: BoxItem[];
   /** Fotos soltas da caixa (as fotos dos itens contam em cada item). */
   photoCount: number;
@@ -66,6 +68,7 @@ export function createBox(
     sequence,
     category: '',
     dimensions,
+    parentBoxCode: null,
     items: [],
     photoCount: 0,
     audioCount: 0,
@@ -216,6 +219,65 @@ export function setCategory(box: Box, category: string, now: string): Box {
 
 export function setDimensions(box: Box, dimensions: BoxDimensions | null, now: string): Box {
   return { ...box, dimensions, updatedAt: now };
+}
+
+export type ParentBoxProblem = 'self' | 'cycle';
+
+/**
+ * Caixa dentro de caixa: `code` não pode ficar dentro de si mesma nem de uma caixa que já está
+ * (direta ou indiretamente) dentro dela. `parentOf` devolve a mãe atual de cada caixa.
+ */
+export function parentBoxProblem(
+  code: string,
+  parentCode: string | null,
+  parentOf: (code: string) => string | null | undefined,
+): ParentBoxProblem | null {
+  if (!parentCode) return null;
+  if (parentCode === code) return 'self';
+  const seen = new Set<string>();
+  let current: string | null | undefined = parentCode;
+  while (current && !seen.has(current)) {
+    if (current === code) return 'cycle';
+    seen.add(current);
+    current = parentOf(current);
+  }
+  return null;
+}
+
+/** Mãe de cada caixa, com `box` (talvez recém-editada) por cima da lista carregada. */
+const parentLookup = (box: Pick<Box, 'code' | 'parentBoxCode'>, boxes: readonly Box[]) => {
+  const parents = new Map(boxes.map((candidate) => [candidate.code, candidate.parentBoxCode]));
+  parents.set(box.code, box.parentBoxCode);
+  return (code: string) => parents.get(code);
+};
+
+/** Caixas em que `box` pode ser colocada (sem ela mesma e sem as que estão dentro dela). */
+export function parentCandidates(box: Pick<Box, 'code' | 'parentBoxCode'>, boxes: readonly Box[]) {
+  const parentOf = parentLookup(box, boxes);
+  return [...boxes]
+    .sort((a, b) => a.sequence - b.sequence)
+    .filter((candidate) => parentBoxProblem(box.code, candidate.code, parentOf) === null);
+}
+
+/** Coloca a caixa dentro de outra (ou tira, com null), validando a própria caixa e ciclos. */
+export function setParentBox(
+  box: Box,
+  parentCode: string | null,
+  boxes: readonly Box[],
+  now: string,
+): { ok: true; box: Box } | { ok: false; error: ParentBoxProblem } {
+  const value = parentCode === '' ? null : parentCode;
+  if (value === box.parentBoxCode) return { ok: true, box };
+  const error = parentBoxProblem(box.code, value, parentLookup(box, boxes));
+  if (error) return { ok: false, error };
+  return { ok: true, box: { ...box, parentBoxCode: value, updatedAt: now } };
+}
+
+/** Caixas que estão diretamente dentro de `code`, em ordem de código. */
+export function childBoxesOf(code: string, boxes: readonly Box[]): Box[] {
+  return boxes
+    .filter((candidate) => candidate.parentBoxCode === code && candidate.code !== code)
+    .sort((a, b) => a.sequence - b.sequence);
 }
 
 export type DimensionsInput = Record<'width' | 'height' | 'depth', string>;
