@@ -16,7 +16,9 @@ type StoredBox = Omit<
   | 'closed'
   | 'parentBoxCode'
   | 'items'
+  | 'contributors'
 > & {
+  contributors?: string[];
   name?: string;
   parentBoxCode?: string | null;
   aiReviewStatus?: Box['aiReviewStatus'];
@@ -80,6 +82,7 @@ export function createLocalBoxRepository(
     audioCount: box.audioCount ?? 0,
     aiReviewStatus: box.aiReviewStatus ?? null,
     closed: box.closed ?? null,
+    contributors: box.contributors ?? [],
     aiReviewChangedAt: box.aiReviewChangedAt ?? null,
     items: box.items.map((item) => ({
       ...item,

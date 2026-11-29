@@ -8,7 +8,9 @@ import {
 } from 'firebase-admin/firestore';
 import {
   apartmentPlanView,
+  boxTouch,
   boxUpdatePatch,
+  contributorSeed,
   buildBoxesForReview,
   buildMoveOverview,
   byCreation,
@@ -34,6 +36,7 @@ import {
   readNumber as num,
   readString as str,
   sameName,
+  scannedContributors,
   normalizeName,
   toAudio as audioFromDocument,
   toBox,
@@ -42,6 +45,7 @@ import {
   toolErrors,
   toPhoto as photoFromDocument,
   toRawPlan,
+  toTouchedBox,
   truckConfigPatch,
   truckView,
   validatedReview,
@@ -117,6 +121,16 @@ export class FirestoreAppTools implements AppToolsPort {
     return { updatedAt: this.now(), updatedBy: ctx.uid };
   }
 
+  /** Caixas antigas lidas em requireBox: contribuidores derivados a gravar na primeira escrita. */
+  private readonly contributorSeeds = new Map<string, string[]>();
+
+  /** Escrita de usuário na caixa ou no conteúdo: updatedAt/updatedBy + uid em contributors. */
+  private boxTouch(ctx: ToolContext, box: DocumentReference, touch = this.touch(ctx)) {
+    const seed = this.contributorSeeds.get(box.path) ?? [];
+    this.contributorSeeds.delete(box.path);
+    return boxTouch(touch, (...uids) => FieldValue.arrayUnion(...uids), seed);
+  }
+
   private removal(ctx: ToolContext) {
     const deletedAt = this.now();
     return { deletedAt, deletedBy: ctx.uid, updatedAt: deletedAt, updatedBy: ctx.uid };
@@ -140,6 +154,8 @@ export class FirestoreAppTools implements AppToolsPort {
     const ref = this.boxRef(moveId, boxCode);
     const snapshot = await ref.get();
     if (!alive(snapshot)) throw toolErrors.boxNotFound(boxCode);
+    const seed = contributorSeed(snapshot.data());
+    if (seed.length) this.contributorSeeds.set(ref.path, seed);
     await this.migrateLegacyItems(ctx, ref, snapshot.data() ?? {});
     return ref;
   }
@@ -220,7 +236,10 @@ export class FirestoreAppTools implements AppToolsPort {
       .map((doc) => toBox(doc.data()))
       .sort(bySequence)
       .map(({ code, name }) => ({ code, name }));
-    return { ...toBox(box.data() ?? {}), items: detailed.sort(byCreation), photos, childBoxes };
+    const base = toBox(box.data() ?? {});
+    const media = [...photos, ...detailed.flatMap((item) => item.photos)];
+    const contributors = scannedContributors(base, detailed, media);
+    return { ...base, contributors, items: detailed.sort(byCreation), photos, childBoxes };
   }
 
   createBox(ctx: ToolContext, input: ToolInput<'create_box'>): Promise<Box> {
@@ -239,7 +258,7 @@ export class FirestoreAppTools implements AppToolsPort {
 
   async updateBox(ctx: ToolContext, input: ToolInput<'update_box'>): Promise<Box> {
     const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
-    const patch = boxUpdatePatch(input, this.touch(ctx));
+    const patch = boxUpdatePatch(input, this.boxTouch(ctx, ref));
     if (input.parentBoxCode === undefined) {
       await ref.update(patch);
       return toBox((await ref.get()).data() ?? {});
@@ -258,14 +277,14 @@ export class FirestoreAppTools implements AppToolsPort {
       }
       const current = all.docs.find((doc) => doc.id === input.boxCode)?.data() ?? {};
       transaction.update(ref, { ...patch, parentBoxCode });
-      return toBox({ ...current, ...patch, parentBoxCode });
+      return toTouchedBox(current, { ...patch, parentBoxCode }, ctx.uid);
     });
   }
 
   async removeBox(ctx: ToolContext, input: ToolInput<'remove_box'>) {
     const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
     const removal = this.removal(ctx);
-    await ref.update(removal);
+    await ref.update({ ...removal, ...this.boxTouch(ctx, ref) });
     return { removed: true as const, deletedAt: removal.deletedAt, boxCode: input.boxCode };
   }
 
@@ -282,13 +301,13 @@ export class FirestoreAppTools implements AppToolsPort {
         const current = toItem(existing.id, existing.data());
         const patch = mergedItemPatch(current, input, touch);
         transaction.update(existing.ref, patch);
-        transaction.update(box, touch);
+        transaction.update(box, this.boxTouch(ctx, box));
         return { ...current, ...patch };
       }
       const ref = box.collection('items').doc();
       const { item, document } = newItem(ref.id, input, touch);
       transaction.create(ref, document);
-      transaction.update(box, { ...touch, itemCount: FieldValue.increment(1) });
+      transaction.update(box, { ...this.boxTouch(ctx, box), itemCount: FieldValue.increment(1) });
       return item;
     });
   }
@@ -306,7 +325,7 @@ export class FirestoreAppTools implements AppToolsPort {
     const touch = this.touch(ctx);
     const batch = this.db.batch();
     batch.update(ref, itemUpdatePatch(input, touch));
-    batch.update(box, touch);
+    batch.update(box, this.boxTouch(ctx, box));
     await batch.commit();
     return toItem(ref.id, (await ref.get()).data() ?? {});
   }
@@ -316,7 +335,7 @@ export class FirestoreAppTools implements AppToolsPort {
     const removal = this.removal(ctx);
     const batch = this.db.batch();
     batch.update(ref, removal);
-    batch.update(box, { itemCount: FieldValue.increment(-1), ...this.touch(ctx) });
+    batch.update(box, { itemCount: FieldValue.increment(-1), ...this.boxTouch(ctx, box) });
     await batch.commit();
     return { removed: true as const, deletedAt: removal.deletedAt, itemId: input.itemId };
   }
@@ -386,7 +405,7 @@ export class FirestoreAppTools implements AppToolsPort {
     const batch = this.db.batch();
     batch.update(ref, { deletedAt: removal.deletedAt, deletedBy: removal.deletedBy });
     batch.update(owner, { photoCount: FieldValue.increment(-1), ...this.touch(ctx) });
-    batch.update(box, { ...this.touch(ctx), ...contentChanged(removal.deletedAt) });
+    batch.update(box, { ...this.boxTouch(ctx, box), ...contentChanged(removal.deletedAt) });
     await batch.commit();
     return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
   }
@@ -412,7 +431,7 @@ export class FirestoreAppTools implements AppToolsPort {
       const batch = this.db.batch();
       batch.create(ref, newPhotoDocument(input, storagePath, data.length, ctx.uid, now));
       batch.update(owner, { photoCount: FieldValue.increment(1), updatedAt: now, updatedBy: ctx.uid });
-      batch.update(box, { updatedAt: now, updatedBy: ctx.uid, ...contentChanged(now) });
+      batch.update(box, { ...this.boxTouch(ctx, box, { updatedAt: now, updatedBy: ctx.uid }), ...contentChanged(now) });
       await batch.commit();
     } catch (error) {
       await this.files.remove(storagePath).catch(() => undefined);
@@ -473,7 +492,7 @@ export class FirestoreAppTools implements AppToolsPort {
     const removal = this.removal(ctx);
     const batch = this.db.batch();
     batch.update(ref, { deletedAt: removal.deletedAt, deletedBy: removal.deletedBy });
-    batch.update(box, { audioCount: FieldValue.increment(-1), ...this.touch(ctx), ...contentChanged(removal.deletedAt) });
+    batch.update(box, { audioCount: FieldValue.increment(-1), ...this.boxTouch(ctx, box), ...contentChanged(removal.deletedAt) });
     await batch.commit();
     return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
   }

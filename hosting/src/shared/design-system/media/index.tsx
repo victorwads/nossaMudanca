@@ -198,3 +198,29 @@ export function PhotoCardList({
     </ul>
   );
 }
+
+export interface PersonListEntry {
+  id: string;
+  name: string;
+  photoURL?: string | null;
+}
+
+/** Pessoas com avatar (foto ou inicial) e nome, lado a lado. */
+export function PersonList({
+  people,
+  label,
+}: {
+  people: readonly PersonListEntry[];
+  label: string;
+}) {
+  return (
+    <ul className="ds-person-list" aria-label={label}>
+      {people.map((person) => (
+        <li key={person.id} className="ds-person">
+          <Avatar name={person.name} photoURL={person.photoURL ?? null} />
+          <span className="ds-text">{person.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

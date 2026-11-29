@@ -11,8 +11,10 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { deleteObject, ref as storageRef, type FirebaseStorage } from 'firebase/storage';
+import { contributorsOf } from '@nossa-mudanca/app-tools';
 import { createBox, type Box, type BoxDimensions, type BoxItem } from '../models/box';
 import { aiReviewPendingFields } from './aiReviewFields';
+import { contributionFields } from './contributionFields';
 import { sortBoxes, type BoxRepository } from './boxRepository';
 
 /** Documento `moves/{moveId}/boxes/{code}` (privado a este serviço; ver docs/data-model.md). */
@@ -31,6 +33,9 @@ interface BoxDocument {
   aiReview?: { status?: 'pending' | 'validated'; contentChangedAt?: unknown };
   /** Caixa fechada manualmente; ausente = aberta. */
   closed?: { at?: unknown; by?: string } | null;
+  /** uids de quem escreveu na caixa (arrayUnion); caixas antigas derivam de createdBy/updatedBy. */
+  contributors?: string[];
+  createdBy?: string;
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
@@ -138,6 +143,7 @@ export function createFirestoreBoxRepository(
       closed: data.closed
         ? { at: toIso(data.closed.at, data.updatedAt), by: data.closed.by ?? null }
         : null,
+      contributors: contributorsOf({ ...data }),
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
@@ -149,8 +155,8 @@ export function createFirestoreBoxRepository(
     dimensions: box.dimensions,
     parentBoxCode: box.parentBoxCode,
     itemCount: box.items.length,
-    updatedAt: box.updatedAt,
-    updatedBy: userId,
+    // box.contributors já inclui os derivados de caixas antigas: gravá-los juntos os preserva.
+    ...contributionFields(userId, box.updatedAt, box.contributors),
   });
 
   /** Apaga os arquivos das fotos e áudios (falhas não impedem apagar os documentos). */
@@ -187,12 +193,14 @@ export function createFirestoreBoxRepository(
         const current = await transaction.get(move);
         const lastSequence =
           (current.data() as { lastBoxSequence?: number } | undefined)?.lastBoxSequence ?? 0;
-        const box = createBox(lastSequence + 1, now(), dimensions);
+        const box = { ...createBox(lastSequence + 1, now(), dimensions), contributors: [userId] };
         transaction.update(move, { lastBoxSequence: box.sequence });
         transaction.set(boxRef(box.code), {
           code: box.code,
           sequence: box.sequence,
           ...boxFields(box),
+          contributors: [userId],
+          createdBy: userId,
           photoCount: 0,
           audioCount: 0,
           createdAt: box.createdAt,

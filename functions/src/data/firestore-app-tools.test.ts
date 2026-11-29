@@ -368,4 +368,30 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect((await port.listAudios(alice, { moveId, boxCode: code, onlyWithoutTranscript: false })).audios).toEqual([]);
     expect((await port.getBox(alice, { moveId, boxCode: code })).audioCount).toBe(0);
   });
+  it('contribuidores: arrayUnion do uid em cada escrita; caixas antigas derivam de createdBy/updatedBy', async () => {
+    const shared = 'test-' + randomUUID();
+    await db.doc(`moves/${shared}`).set({ name: 'Juntos', members: [alice.uid, bob.uid], createdBy: alice.uid });
+    try {
+      const box = await port.createBox(alice, { moveId: shared, name: 'Panelas' });
+      expect(box.contributors).toEqual([alice.uid]);
+      const ref = { moveId: shared, boxCode: box.code };
+      await port.addItem(bob, { ...ref, name: 'Frigideira', quantity: 1 });
+      const stored = (await db.doc(`moves/${shared}/boxes/${box.code}`).get()).data();
+      expect(stored?.contributors).toEqual([alice.uid, bob.uid]);
+      expect(stored?.updatedBy).toBe(bob.uid);
+      expect((await port.getBox(alice, ref)).contributors).toEqual([alice.uid, bob.uid]);
+      expect((await port.listBoxes(alice, { moveId: shared })).boxes[0]?.contributors).toEqual([alice.uid, bob.uid]);
+      expect((await port.getMoveOverview(alice, { moveId: shared })).boxes[0]).toMatchObject({ contributors: [alice.uid, bob.uid] });
+
+      // Caixa antiga, sem o campo: deriva e, ao ser regravada, mantém quem já tinha contribuído.
+      await db.doc(`moves/${shared}/boxes/CX-900`).set({ code: 'CX-900', sequence: 900, createdBy: 'legacy', updatedBy: 'legacy2', createdAt: 'a', updatedAt: 'a' });
+      expect((await port.getBox(alice, { moveId: shared, boxCode: 'CX-900' })).contributors).toEqual(['legacy', 'legacy2']);
+      const updated = await port.updateBox(bob, { moveId: shared, boxCode: 'CX-900', parentBoxCode: box.code });
+      expect(updated.contributors).toEqual(['legacy', 'legacy2', bob.uid]);
+      expect((await port.getBox(alice, { moveId: shared, boxCode: 'CX-900' })).contributors).toEqual(['legacy', 'legacy2', bob.uid]);
+      expect((await db.doc(`moves/${shared}/boxes/CX-900`).get()).data()?.contributors).toEqual(['legacy', 'legacy2', bob.uid]);
+    } finally {
+      await db.recursiveDelete(db.doc(`moves/${shared}`));
+    }
+  });
 });

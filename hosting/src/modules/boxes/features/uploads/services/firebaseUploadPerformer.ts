@@ -2,6 +2,7 @@ import { doc, increment, runTransaction, type Firestore } from 'firebase/firesto
 import { ref, uploadBytesResumable, type FirebaseStorage } from 'firebase/storage';
 import { audioCollectionPath } from '../../audios/models/audio';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
+import { contributionFields } from '../../packing/services/contributionFields';
 import { photoCollectionPath } from '../../photos/models/photo';
 import { readImageSize } from '../../photos/services/imageSize';
 import { UploadFailure, type StoredUpload } from '../models/upload';
@@ -78,6 +79,7 @@ async function mediaDocument(upload: StoredUpload): Promise<Record<string, unkno
 export function createFirebaseUploadPerformer(
   db: Firestore,
   storage: FirebaseStorage,
+  now: () => string = () => new Date().toISOString(),
 ): UploadPerformer {
   return async (upload, onProgress, signal) => {
     try {
@@ -102,11 +104,16 @@ export function createFirebaseUploadPerformer(
         if (!box.exists() || (item && !item.exists())) throw new UploadFailure('gone');
         tx.set(mediaRef, data);
         const counter = upload.kind === 'audio' ? 'audioCount' : 'photoCount';
+        // Quem enviou entra nos contribuidores da caixa (mesma transação do documento).
+        const touched = {
+          ...contributionFields(upload.uploadedBy, now()),
+          ...aiReviewPendingFields(),
+        };
         if (itemRef) {
           tx.update(itemRef, { photoCount: increment(1) });
-          tx.update(boxRef, aiReviewPendingFields());
+          tx.update(boxRef, touched);
         } else {
-          tx.update(boxRef, { [counter]: increment(1), ...aiReviewPendingFields() });
+          tx.update(boxRef, { [counter]: increment(1), ...touched });
         }
       });
     } catch (error) {

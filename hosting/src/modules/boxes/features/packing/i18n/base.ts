@@ -28,9 +28,21 @@ export default interface PackingTranslation extends Translation {
     itemsSummary: (units: number, kinds: number) => string;
     noCategory: string;
     rowSubtitle: (category: string, summary: string) => string;
-    labelsTitle: string;
+    scopeLabel: string;
+    scopeAll: string;
+    scopeMine: string;
+    noMine: string;
+    printBatch: string;
     loadError: string;
     createError: string;
+  };
+  /** Tela de impressão de etiquetas em lote (/caixas/etiquetas). */
+  batchLabels: {
+    title: string;
+    subtitle: (count: number) => string;
+    back: string;
+    loading: string;
+    loadError: string;
   };
   detail: {
     back: string;
@@ -80,6 +92,9 @@ export default interface PackingTranslation extends Translation {
     summaryCode: (code: string) => string;
     summaryContents: (units: number, kinds: number, photos: number) => string;
     summaryUpdated: (date: Date) => string;
+    contributorsTitle: string;
+    noContributors: string;
+    unknownMember: string;
   };
   item: {
     back: string;

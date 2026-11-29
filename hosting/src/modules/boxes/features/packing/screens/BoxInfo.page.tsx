@@ -1,6 +1,7 @@
 import { Button } from '@design/buttons';
 import { Card, Row, Section, Stack } from '@design/containers';
 import { Form, SelectField, TextField } from '@design/forms';
+import { PersonList } from '@design/media';
 import { StatusNote, Text } from '@design/typography';
 import { useBoxInfoViewModel } from './BoxInfo.viewmodel';
 
@@ -87,6 +88,14 @@ export function BoxInfoPage() {
             </Button>
           </Row>
         </Form>
+      </Section>
+
+      <Section title={vm.contributorsTitle}>
+        {vm.contributors.length > 0 ? (
+          <PersonList people={vm.contributors} label={vm.contributorsTitle} />
+        ) : (
+          <Text variant="muted">{vm.noContributors}</Text>
+        )}
       </Section>
 
       <Button variant="danger" onClick={vm.deleteBox}>

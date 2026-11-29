@@ -1,7 +1,9 @@
 import {
   apartmentPlanView,
   AppToolError,
+  boxTouch,
   boxUpdatePatch,
+  contributorSeed,
   buildBoxesForReview,
   buildMoveOverview,
   byCreation,
@@ -28,6 +30,7 @@ import {
   readNumber,
   readString,
   sameName,
+  scannedContributors,
   toAudio,
   toBox,
   toItem,
@@ -35,6 +38,7 @@ import {
   toolErrors,
   toPhoto,
   toRawPlan,
+  toTouchedBox,
   truckConfigPatch,
   truckView,
   validatedReview,
@@ -49,6 +53,7 @@ import {
   type ToolContext,
 } from '@nossa-mudanca/app-tools';
 import {
+  arrayUnion,
   collection,
   deleteField,
   doc,
@@ -124,6 +129,14 @@ export function createWebAppTools({
   const apartmentRef = (moveId: string) => doc(moveRef(moveId), 'plans', 'apartment');
   const truckRef = (moveId: string) => doc(moveRef(moveId), 'plans', 'truck');
   const touch = (ctx: ToolContext) => ({ updatedAt: now(), updatedBy: ctx.uid });
+  /** Escrita de usuário na caixa ou no conteúdo: updatedAt/updatedBy + uid em contributors. */
+  /** Caixas antigas lidas em requireBox: contribuidores derivados a gravar na primeira escrita. */
+  const contributorSeeds = new Map<string, string[]>();
+  const boxFields = (ctx: ToolContext, box: DocumentReference, at = now()) => {
+    const seed = contributorSeeds.get(box.path) ?? [];
+    contributorSeeds.delete(box.path);
+    return boxTouch({ updatedAt: at, updatedBy: ctx.uid }, (...uids) => arrayUnion(...uids), seed);
+  };
   const removal = (ctx: ToolContext) => {
     const deletedAt = now();
     return { deletedAt, deletedBy: ctx.uid, updatedAt: deletedAt, updatedBy: ctx.uid };
@@ -166,6 +179,8 @@ export function createWebAppTools({
     const ref = boxRef(moveId, boxCode);
     const snapshot = await getDoc(ref);
     if (!alive(snapshot)) throw toolErrors.boxNotFound(boxCode);
+    const seed = contributorSeed(snapshot.data());
+    if (seed.length) contributorSeeds.set(ref.path, seed);
     await migrateLegacyItems(ctx, ref, snapshot.data() ?? {});
     return ref;
   }
@@ -342,7 +357,10 @@ export function createWebAppTools({
         .map((item) => toBox(item.data()))
         .sort(bySequence)
         .map(({ code, name }) => ({ code, name }));
-      return { ...toBox(box.data()), items: detailed.sort(byCreation), photos, childBoxes };
+      const base = toBox(box.data());
+      const media = [...photos, ...detailed.flatMap((item) => item.photos)];
+      const contributors = scannedContributors(base, detailed, media);
+      return { ...base, contributors, items: detailed.sort(byCreation), photos, childBoxes };
     },
 
     createBox(ctx, input) {
@@ -362,7 +380,7 @@ export function createWebAppTools({
 
     async updateBox(ctx, input) {
       const ref = await requireBox(ctx, input.moveId, input.boxCode);
-      const patch = boxUpdatePatch(input, touch(ctx));
+      const patch = boxUpdatePatch(input, boxFields(ctx, ref));
       const parentBoxCode = input.parentBoxCode;
       if (parentBoxCode === undefined) {
         await updateDoc(ref, patch);
@@ -379,14 +397,14 @@ export function createWebAppTools({
           if (problem === 'cycle') throw toolErrors.boxCycle(parentBoxCode, input.boxCode);
         }
         transaction.update(ref, { ...patch, parentBoxCode });
-        return toBox({ ...current.data(), ...patch, parentBoxCode });
+        return toTouchedBox(current.data() ?? {}, { ...patch, parentBoxCode }, ctx.uid);
       });
     },
 
     async removeBox(ctx, input) {
       const ref = await requireBox(ctx, input.moveId, input.boxCode);
       const fields = removal(ctx);
-      await updateDoc(ref, fields);
+      await updateDoc(ref, { ...fields, ...boxFields(ctx, ref, fields.deletedAt) });
       return { removed: true as const, deletedAt: fields.deletedAt, boxCode: input.boxCode };
     },
 
@@ -406,14 +424,17 @@ export function createWebAppTools({
             const current = toItem(snapshot.id, snapshot.data());
             const patch = mergedItemPatch(current, input, fields);
             transaction.update(existing.ref, patch);
-            transaction.update(box, fields);
+            transaction.update(box, boxFields(ctx, box, fields.updatedAt));
             return { ...current, ...patch };
           }
         }
         const ref = doc(collection(box, 'items'));
         const { item, document } = newItem(ref.id, input, fields);
         transaction.set(ref, document);
-        transaction.update(box, { ...fields, itemCount: increment(1) });
+        transaction.update(box, {
+          ...boxFields(ctx, box, fields.updatedAt),
+          itemCount: increment(1),
+        });
         return item;
       });
     },
@@ -423,7 +444,7 @@ export function createWebAppTools({
       const fields = touch(ctx);
       const batch = writeBatch(db);
       batch.update(ref, itemUpdatePatch(input, fields));
-      batch.update(box, fields);
+      batch.update(box, boxFields(ctx, box, fields.updatedAt));
       await batch.commit();
       return toItem(ref.id, (await getDoc(ref)).data());
     },
@@ -433,7 +454,7 @@ export function createWebAppTools({
       const fields = removal(ctx);
       const batch = writeBatch(db);
       batch.update(ref, fields);
-      batch.update(box, { itemCount: increment(-1), ...touch(ctx) });
+      batch.update(box, { itemCount: increment(-1), ...boxFields(ctx, box) });
       await batch.commit();
       return { removed: true as const, deletedAt: fields.deletedAt, itemId: input.itemId };
     },
@@ -503,7 +524,7 @@ export function createWebAppTools({
         const batch = writeBatch(db);
         batch.set(ref, newPhotoDocument(input, storagePath, data.length, ctx.uid, at));
         batch.update(owner, { photoCount: increment(1), updatedAt: at, updatedBy: ctx.uid });
-        batch.update(box, { updatedAt: at, updatedBy: ctx.uid, ...contentChanged(at) });
+        batch.update(box, { ...boxFields(ctx, box, at), ...contentChanged(at) });
         await batch.commit();
       } catch (error) {
         await files.remove(storagePath).catch(() => undefined);
@@ -518,7 +539,7 @@ export function createWebAppTools({
       const batch = writeBatch(db);
       batch.update(ref, { deletedAt: fields.deletedAt, deletedBy: fields.deletedBy });
       batch.update(owner, { photoCount: increment(-1), ...touch(ctx) });
-      batch.update(box, { ...touch(ctx), ...contentChanged(fields.deletedAt) });
+      batch.update(box, { ...boxFields(ctx, box), ...contentChanged(fields.deletedAt) });
       await batch.commit();
       return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
     },
@@ -558,7 +579,7 @@ export function createWebAppTools({
       batch.update(ref, { deletedAt: fields.deletedAt, deletedBy: fields.deletedBy });
       batch.update(box, {
         audioCount: increment(-1),
-        ...touch(ctx),
+        ...boxFields(ctx, box),
         ...contentChanged(fields.deletedAt),
       });
       await batch.commit();

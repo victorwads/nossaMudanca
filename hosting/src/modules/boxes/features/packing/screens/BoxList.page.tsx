@@ -1,10 +1,10 @@
 import { Button } from '@design/buttons';
-import { Screen, Section, Stack } from '@design/containers';
+import { Row, Screen, Stack } from '@design/containers';
 import { Banner, EmptyState, Loading } from '@design/feedback';
-import { TextField } from '@design/forms';
+import { ButtonLink } from '@design/buttons';
+import { SegmentedControl, TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
 import { CodeTitle, Text } from '@design/typography';
-import { LabelPrintPanel } from '@/modules/labels';
 import { useTranslation } from '@/shared/i18n';
 import { useBoxListViewModel } from './BoxList.viewmodel';
 import { ParentBadge } from './ParentBadge';
@@ -46,6 +46,7 @@ export function BoxListPage() {
       )}
       {vm.status === 'ready' && vm.total > 0 && (
         <>
+          {vm.scope && <SegmentedControl {...vm.scope} />}
           <TextField
             type="search"
             inputMode="search"
@@ -79,11 +80,13 @@ export function BoxListPage() {
               )}
             </List>
           ) : (
-            <Text variant="muted">{vm.t.noResults}</Text>
+            <Text variant="muted">{vm.noResultsText}</Text>
           )}
-          <Section title={vm.t.labelsTitle}>
-            <LabelPrintPanel sources={vm.labelSources} previewLimit={0} />
-          </Section>
+          <Row justify="end">
+            <ButtonLink variant="subtle" size="small" to={vm.printBatchTo}>
+              {vm.t.printBatch}
+            </ButtonLink>
+          </Row>
         </>
       )}
     </Screen>

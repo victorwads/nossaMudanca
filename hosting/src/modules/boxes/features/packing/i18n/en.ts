@@ -37,9 +37,20 @@ const en: PackingTranslation = {
         : `${plural(units, 'unit', 'units')} · ${plural(kinds, 'item', 'items')}`,
     noCategory: 'No category',
     rowSubtitle: (category, summary) => `${category} · ${summary}`,
-    labelsTitle: 'Labels',
+    scopeLabel: 'Show',
+    scopeAll: 'All',
+    scopeMine: 'My boxes',
+    noMine: 'You have not worked on any box yet.',
+    printBatch: '🖨️ Print labels in batch',
     loadError: 'Could not load the boxes.',
     createError: 'Could not create the box.',
+  },
+  batchLabels: {
+    title: 'Batch labels',
+    subtitle: (count) => plural(count, 'box', 'boxes'),
+    back: 'Boxes',
+    loading: 'Loading boxes…',
+    loadError: 'Could not load the boxes.',
   },
   detail: {
     back: 'Boxes',
@@ -96,6 +107,9 @@ const en: PackingTranslation = {
     summaryContents: (units, kinds, photos) =>
       `${units} ${units === 1 ? 'unit' : 'units'} in ${kinds} ${kinds === 1 ? 'item' : 'items'} · ${photos} box ${photos === 1 ? 'photo' : 'photos'}`,
     summaryUpdated: (date) => `Updated ${date.toLocaleString('en')}`,
+    contributorsTitle: 'Contributors',
+    noContributors: 'Nobody recorded yet.',
+    unknownMember: 'Member',
   },
   item: {
     back: 'Items',

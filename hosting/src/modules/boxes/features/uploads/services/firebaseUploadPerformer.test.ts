@@ -10,6 +10,7 @@ const uploads: { path: string; metadata: unknown }[] = [];
 vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, ...segments: string[]) => ({ path: segments.join('/') }),
   increment: (n: number) => ({ increment: n }),
+  arrayUnion: (...values: string[]) => ({ arrayUnion: values }),
   serverTimestamp: () => 'SERVER_TS',
   runTransaction: async (_db: unknown, run: (tx: unknown) => Promise<void>) => {
     const writes: (() => void)[] = [];
@@ -55,6 +56,7 @@ const { createFirebaseUploadPerformer } = await import('./firebaseUploadPerforme
 const perform = createFirebaseUploadPerformer(
   null as unknown as Firestore,
   null as unknown as FirebaseStorage,
+  () => '2025-01-02T00:00:00.000Z',
 );
 
 function job(overrides: Partial<StoredUpload> = {}): StoredUpload {
@@ -106,6 +108,9 @@ describe('createFirebaseUploadPerformer', () => {
     expect(docs.get('moves/m1/boxes/CX-001')).toEqual({
       audioCount: 1,
       photoCount: 0,
+      updatedAt: '2025-01-02T00:00:00.000Z',
+      updatedBy: 'u1',
+      contributors: { arrayUnion: ['u1'] },
       'aiReview.status': 'pending',
       'aiReview.contentChangedAt': 'SERVER_TS',
     });

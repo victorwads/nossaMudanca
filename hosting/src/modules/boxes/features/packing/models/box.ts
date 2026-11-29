@@ -35,6 +35,8 @@ export interface Box {
   aiReviewChangedAt: string | null;
   /** Caixa fechada pelo usuário (docs/data-model.md, "Caixa fechada"); null = aberta. */
   closed: BoxClosed | null;
+  /** uids de quem escreveu na caixa ou no conteúdo dela (docs/data-model.md, "Contribuidores"). */
+  contributors: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -85,9 +87,40 @@ export function createBox(
     aiReviewStatus: null,
     aiReviewChangedAt: null,
     closed: null,
+    contributors: [],
     createdAt: now,
     updatedAt: now,
   };
+}
+
+/** Inclui o usuário nos contribuidores (reflexo local do arrayUnion gravado pelo repositório). */
+export function withContributor(box: Box, uid: string | null): Box {
+  if (!uid || box.contributors.includes(uid)) return box;
+  return { ...box, contributors: [...box.contributors, uid] };
+}
+
+/** Grupo na lista: 0 = aberta com itens, 1 = vazia (sem itens), 2 = fechada. */
+const listGroup = (box: Pick<Box, 'closed' | 'items'>) =>
+  box.closed ? 2 : box.items.length > 0 ? 0 : 1;
+
+/**
+ * Ordem da lista (docs/data-model.md): abertas com itens, vazias e fechadas; em cada grupo,
+ * a mais recentemente alterada primeiro (empate: código mais novo primeiro).
+ */
+export function compareBoxes(
+  a: Pick<Box, 'closed' | 'items' | 'updatedAt' | 'sequence'>,
+  b: Pick<Box, 'closed' | 'items' | 'updatedAt' | 'sequence'>,
+): number {
+  return (
+    listGroup(a) - listGroup(b) || b.updatedAt.localeCompare(a.updatedAt) || b.sequence - a.sequence
+  );
+}
+
+export type BoxScope = 'all' | 'mine';
+
+/** Filtro "Minhas caixas": caixas em que o usuário contribuiu. */
+export function inBoxScope(box: Pick<Box, 'contributors'>, scope: BoxScope, uid: string | null) {
+  return scope === 'all' || (!!uid && box.contributors.includes(uid));
 }
 
 export function totalUnits(box: Pick<Box, 'items'>): number {

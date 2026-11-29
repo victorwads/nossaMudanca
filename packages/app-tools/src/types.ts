@@ -45,6 +45,8 @@ export interface Box {
   audioCount: number;
   /** Revisão dos itens pela IA, como gravada (null = nunca marcada). */
   aiReview: AiReview | null;
+  /** Quem escreveu na caixa ou no conteúdo dela (uids; docs/data-model.md, 'Contribuidores'). */
+  contributors: string[];
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
@@ -212,7 +214,7 @@ export interface MoveOverview {
     pending: PendingCounts;
     boxesNeedingReview: number;
   };
-  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions' | 'parentBoxCode'> & {
+  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions' | 'parentBoxCode' | 'contributors' | 'updatedAt'> & {
     items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
     /** Revisão efetiva: sem aiReview e com fotos/áudios conta como pendente. */
     aiReview: AiReview | null;

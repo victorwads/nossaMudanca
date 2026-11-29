@@ -309,3 +309,46 @@ export function IconToggle({
     </button>
   );
 }
+
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+export interface SegmentedControlProps<T extends string> {
+  /** Nome acessível do grupo (ex.: "Mostrar"). */
+  label: string;
+  value: T;
+  options: readonly SegmentedOption<T>[];
+  onChange: (value: T) => void;
+}
+
+/** Escolha exclusiva entre poucas opções, em botões lado a lado (ex.: Todas | Minhas). */
+export function SegmentedControl<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: SegmentedControlProps<T>) {
+  return (
+    <div className="ds-segmented" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          className={
+            option.value === value
+              ? 'ds-segmented__option ds-segmented__option--on'
+              : 'ds-segmented__option'
+          }
+          onClick={() => {
+            if (option.value !== value) onChange(option.value);
+          }}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}

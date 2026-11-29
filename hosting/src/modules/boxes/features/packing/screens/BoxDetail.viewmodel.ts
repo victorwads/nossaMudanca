@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { useSession } from '@/modules/shell';
 import { useTranslation } from '@/shared/i18n';
-import { childBoxesOf, type Box } from '../models/box';
+import { childBoxesOf, withContributor, type Box } from '../models/box';
 import { boxMarks } from './boxMarks';
 import { parentBadge } from './nesting';
 import { useBoxRepository } from '../context/boxRepositoryContext';
@@ -24,6 +25,8 @@ export function useBoxDetailViewModel() {
   const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
   const repository = useBoxRepository();
   const navigate = useNavigate();
+  const userSession = useSession();
+  const uid = userSession.status === 'signedIn' ? userSession.user.uid : null;
   const code = useParams().code ?? '';
   // O código acompanha o estado: ao navegar para outra caixa, a anterior não aparece.
   const [loaded, setLoaded] = useState<{ code: string; state: LoadState } | null>(null);
@@ -79,7 +82,9 @@ export function useBoxDetailViewModel() {
   const box = state.status === 'ready' ? state.box : null;
   const allBoxes = boxes?.code === code ? boxes.list : null;
 
-  function commit(next: Box, persist: (repo: BoxRepository) => Promise<void>) {
+  function commit(changed: Box, persist: (repo: BoxRepository) => Promise<void>) {
+    // O repositório grava o uid em contributors (arrayUnion); a tela reflete na hora.
+    const next = withContributor(changed, uid);
     setState(() => ({ status: 'ready', box: next }));
     setBoxes(
       (current) =>

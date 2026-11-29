@@ -10,6 +10,7 @@ import {
 import { deleteObject, getDownloadURL, ref, type FirebaseStorage } from 'firebase/storage';
 import { photoCollectionPath, type Photo, type PhotoTarget } from '../models/photo';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
+import { contributionFields } from '../../packing/services/contributionFields';
 import type { PhotoRepository } from './photoRepository';
 
 /** Documento de foto (ver docs/data-model.md). */
@@ -37,6 +38,7 @@ export function createFirestorePhotoRepository(
   db: Firestore,
   storage: FirebaseStorage,
   moveId: string,
+  userId: string,
   now: () => string = () => new Date().toISOString(),
 ): PhotoRepository {
   const photos = (target: PhotoTarget) => {
@@ -52,11 +54,12 @@ export function createFirestorePhotoRepository(
   /** Contador da foto e, no documento da caixa, a revisão da IA volta a pendente. */
   const updateCounters = (batch: WriteBatch, target: PhotoTarget, delta: 1 | -1) => {
     const count = { photoCount: increment(delta) };
+    const touched = { ...contributionFields(userId, now()), ...aiReviewPendingFields() };
     if (target.itemId) {
       batch.update(owner(target), count);
-      batch.update(box(target), aiReviewPendingFields());
+      batch.update(box(target), touched);
     } else {
-      batch.update(box(target), { ...count, ...aiReviewPendingFields() });
+      batch.update(box(target), { ...count, ...touched });
     }
   };
 
@@ -97,6 +100,7 @@ export function createFirestorePhotoRepository(
           ? { description, describedBy: 'user', describedAt: now() }
           : { description: null },
       );
+      batch.update(box(target), contributionFields(userId, now()));
       await batch.commit();
     },
     remove: async (target, photo) => {

@@ -37,9 +37,20 @@ const pt: PackingTranslation = {
         : `${plural(units, 'unidade', 'unidades')} · ${plural(kinds, 'item', 'itens')}`,
     noCategory: 'Sem categoria',
     rowSubtitle: (category, summary) => `${category} · ${summary}`,
-    labelsTitle: 'Etiquetas',
+    scopeLabel: 'Mostrar',
+    scopeAll: 'Todas',
+    scopeMine: 'Minhas caixas',
+    noMine: 'Você ainda não mexeu em nenhuma caixa.',
+    printBatch: '🖨️ Imprimir etiquetas em lote',
     loadError: 'Não foi possível carregar as caixas.',
     createError: 'Não foi possível criar a caixa.',
+  },
+  batchLabels: {
+    title: 'Etiquetas em lote',
+    subtitle: (count) => plural(count, 'caixa', 'caixas'),
+    back: 'Caixas',
+    loading: 'Carregando caixas…',
+    loadError: 'Não foi possível carregar as caixas.',
   },
   detail: {
     back: 'Caixas',
@@ -97,6 +108,9 @@ const pt: PackingTranslation = {
     summaryContents: (units, kinds, photos) =>
       `${plural(units, 'unidade', 'unidades')} em ${plural(kinds, 'item', 'itens')} · ${plural(photos, 'foto', 'fotos')} da caixa`,
     summaryUpdated: (date) => `Atualizada em ${date.toLocaleString('pt-BR')}`,
+    contributorsTitle: 'Quem contribuiu',
+    noContributors: 'Ninguém registrado ainda.',
+    unknownMember: 'Membro',
   },
   item: {
     back: 'Itens',

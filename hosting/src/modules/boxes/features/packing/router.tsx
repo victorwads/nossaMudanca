@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { BoxRepositoryProvider } from './context/BoxRepositoryProvider';
+import { BatchLabelsPage } from './screens/BatchLabels.page';
 import { BoxAudiosPage } from './screens/BoxAudios.page';
 import { BoxDetailPage } from './screens/BoxDetail.page';
 import { BoxInfoPage } from './screens/BoxInfo.page';
@@ -15,6 +16,8 @@ export const packingRoutes: RouteObject[] = [
     element: <BoxRepositoryProvider />,
     children: [
       { index: true, element: <BoxListPage /> },
+      // Rota estática: tem precedência sobre :code (códigos são CX-NNN).
+      { path: 'etiquetas', element: <BatchLabelsPage /> },
       {
         // Abas da caixa: a URL indica a aba ativa (/caixas/CX-001/itens).
         path: ':code',

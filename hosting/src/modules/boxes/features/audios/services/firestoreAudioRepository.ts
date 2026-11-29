@@ -9,6 +9,7 @@ import {
 import { getDownloadURL, ref, type FirebaseStorage } from 'firebase/storage';
 import { audioCollectionPath, type BoxAudio } from '../models/audio';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
+import { contributionFields } from '../../packing/services/contributionFields';
 import type { AudioRepository } from './audioRepository';
 
 /** Documento de áudio (ver docs/data-model.md, "Áudios da caixa"). */
@@ -69,7 +70,11 @@ export function createFirestoreAudioRepository(
     remove: async (boxCode, audio) => {
       const batch = writeBatch(db);
       batch.update(doc(audios(boxCode), audio.id), { deletedAt: now(), deletedBy: userId });
-      batch.update(box(boxCode), { audioCount: increment(-1), ...aiReviewPendingFields() });
+      batch.update(box(boxCode), {
+        audioCount: increment(-1),
+        ...contributionFields(userId, now()),
+        ...aiReviewPendingFields(),
+      });
       await batch.commit();
     },
   };

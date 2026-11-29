@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCurrentMove } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
 import {
   dimensionsToInput,
@@ -21,6 +22,7 @@ export function useBoxInfoViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.detail);
   const session = useBoxSession();
   const { box } = session;
+  const { memberProfiles } = useCurrentMove();
   const [name, setNameDraft] = useState(box.name);
   const [category, setCategoryDraft] = useState(box.category);
   const [dimensions, setDimensionsDraft] = useState<DimensionsInput>(
@@ -131,6 +133,17 @@ export function useBoxInfoViewModel() {
       t.summaryContents(totalUnits(box), box.items.length, box.photoCount),
       t.summaryUpdated(new Date(box.updatedAt)),
     ],
+    contributorsTitle: t.contributorsTitle,
+    noContributors: t.noContributors,
+    /** Quem contribuiu: nome e foto de memberProfiles da mudança. */
+    contributors: box.contributors.map((uid) => {
+      const profile = memberProfiles[uid];
+      return {
+        id: uid,
+        name: profile?.name.trim() ? profile.name : t.unknownMember,
+        photoURL: profile?.photoURL ?? null,
+      };
+    }),
     deleteBox: session.deleteBox,
     closed: !!box.closed,
     toggleClosed: () => {

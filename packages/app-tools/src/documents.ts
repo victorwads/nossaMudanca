@@ -136,6 +136,51 @@ export function toAiReview(value: unknown): AiReview | null {
   };
 }
 
+/** uids únicos, na ordem, ignorando vazios e não-strings. */
+function uniqueUids(values: readonly unknown[]): string[] {
+  return [...new Set(values.filter((value): value is string => typeof value === 'string' && value !== ''))];
+}
+
+/**
+ * Contribuidores da caixa: o campo `contributors` somado a createdBy/updatedBy/closed.by (caixas
+ * antigas, gravadas antes do campo, derivam deles) e a uids extras (itens, fotos, áudios).
+ */
+export function contributorsOf(data: DocData = {}, extra: readonly unknown[] = []): string[] {
+  const stored = Array.isArray(data.contributors) ? data.contributors : [];
+  const closedBy = data.closed && typeof data.closed === 'object' ? (data.closed as DocData).by : undefined;
+  return uniqueUids([data.createdBy, ...stored, data.updatedBy, closedBy, ...extra]);
+}
+
+/**
+ * Caixa antiga (sem `contributors` gravado): os uids derivados, para irem no mesmo arrayUnion da
+ * primeira regravação e não se perderem (updatedBy é sobrescrito). Caixa nova: nada.
+ */
+export function contributorSeed(data: DocData = {}): string[] {
+  return Array.isArray(data.contributors) ? [] : contributorsOf(data);
+}
+
+/** Contribuidores de uma caixa varrida (inclui quem editou itens e enviou fotos/áudios). */
+export function scannedContributors(box: Box, items: readonly Pick<Item, 'updatedBy'>[], media: readonly { uploadedBy: string }[]) {
+  return uniqueUids([...box.contributors, ...items.map((item) => item.updatedBy), ...media.map((m) => m.uploadedBy)]);
+}
+
+/**
+ * Campos gravados na caixa em toda escrita de usuário nela ou no conteúdo dela: updatedAt/updatedBy
+ * e o uid em `contributors` (arrayUnion do SDK de cada lado), no mesmo batch da escrita.
+ */
+export function boxTouch(
+  touch: { updatedAt: string; updatedBy: string },
+  arrayUnion: (...uids: string[]) => unknown,
+  seed: readonly string[] = [],
+): DocData {
+  return { ...touch, contributors: arrayUnion(...uniqueUids([...seed, touch.updatedBy])) };
+}
+
+/** Caixa como fica depois de um patch com boxTouch (sem o sentinel do arrayUnion). */
+export function toTouchedBox(current: DocData, patch: DocData, uid: string): Box {
+  return toBox({ ...current, ...patch, contributors: contributorsOf(current, [uid]) });
+}
+
 export function toBox(data: DocData = {}): Box {
   const legacyItems = Array.isArray(data.items) ? data.items.length : undefined;
   return {
@@ -149,6 +194,7 @@ export function toBox(data: DocData = {}): Box {
     photoCount: num(data.photoCount),
     audioCount: num(data.audioCount),
     aiReview: toAiReview(data.aiReview),
+    contributors: contributorsOf(data),
     createdAt: str(data.createdAt),
     updatedAt: str(data.updatedAt),
     ...(typeof data.updatedBy === 'string' ? { updatedBy: data.updatedBy } : {}),
@@ -168,12 +214,13 @@ export function newBox(sequence: number, code: string, input: ToolInput<'create_
     photoCount: 0,
     audioCount: 0,
     aiReview: null,
+    contributors: [uid],
     createdAt: now,
     updatedAt: now,
     updatedBy: uid,
   };
-  const { aiReview: _aiReview, ...document } = box;
-  return { box, document };
+  const { aiReview: _aiReview, ...fields } = box;
+  return { box, document: { ...fields, createdBy: uid } };
 }
 
 /** Patch de update_box sem parentBoxCode (tratado à parte, com validação de ciclos). */
@@ -409,6 +456,8 @@ export function buildMoveOverview(
       category: box.category,
       dimensions: box.dimensions,
       parentBoxCode: box.parentBoxCode,
+      contributors: scannedContributors(box, items.map(({ item }) => item), [...allPhotos, ...audios]),
+      updatedAt: box.updatedAt,
       items: items.map(itemSummary),
       photos: allPhotos.length,
       audios: audios.length,

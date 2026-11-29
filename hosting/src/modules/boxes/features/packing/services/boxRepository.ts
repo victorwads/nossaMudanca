@@ -1,4 +1,4 @@
-import type { Box, BoxDimensions, BoxItem } from '../models/box';
+import { compareBoxes, type Box, type BoxDimensions, type BoxItem } from '../models/box';
 
 /** Persistência das caixas da mudança atual. Implementações: localStorage e Firestore. */
 export interface BoxRepository {
@@ -16,5 +16,5 @@ export interface BoxRepository {
   remove(code: string): Promise<void>;
 }
 
-export const sortBoxes = (boxes: Box[]): Box[] =>
-  [...boxes].sort((a, b) => b.sequence - a.sequence);
+/** Ordem da lista: abertas com itens, vazias, fechadas; cada grupo por updatedAt desc. */
+export const sortBoxes = (boxes: Box[]): Box[] => [...boxes].sort(compareBoxes);

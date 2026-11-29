@@ -1211,3 +1211,49 @@ select.ds-input {
     page-break-after: auto;
   }
 }
+
+/* SegmentedControl: escolha exclusiva (ex.: Todas | Minhas caixas). */
+.ds-segmented {
+  display: flex;
+  width: 100%;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--ds-color-border);
+  border-radius: 999px;
+  background: var(--ds-color-surface);
+}
+.ds-segmented__option {
+  flex: 1 1 0;
+  min-height: 40px;
+  padding: var(--ds-space-1) var(--ds-space-3);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ds-color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ds-segmented__option--on {
+  background: var(--ds-color-primary);
+  color: var(--ds-color-on-primary);
+}
+.ds-segmented__option:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* Pessoa (avatar + nome) em listas compactas, ex.: "Quem contribuiu". */
+.ds-person-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
