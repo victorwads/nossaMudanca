@@ -11,7 +11,7 @@ export function useBoxAudiosViewModel() {
     hint: t.boxHint,
     boxCode: session.box.code,
     setCount: (audioCount: number) => {
-      session.replace((box) => setMediaCount(box, { audioCount }));
+      session.replace((box) => setMediaCount(box, { audioCount }, new Date().toISOString()));
     },
   };
 }

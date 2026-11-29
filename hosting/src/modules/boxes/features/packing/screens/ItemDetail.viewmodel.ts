@@ -69,7 +69,7 @@ export function useItemDetailViewModel() {
     photoTarget: { boxCode: box.code, itemId },
     setPhotoCount: (photoCount: number) => {
       session.replace((current) =>
-        setMediaCount(current, { itemPhotos: { itemId, count: photoCount } }),
+        setMediaCount(current, { itemPhotos: { itemId, count: photoCount } }, now()),
       );
     },
     name,

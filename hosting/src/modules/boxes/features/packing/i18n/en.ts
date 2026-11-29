@@ -3,7 +3,10 @@ import type PackingTranslation from './base';
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const en: PackingTranslation = {
-  marks: { closed: 'Box closed', aiPending: 'AI review pending' },
+  marks: {
+    closed: 'Box closed',
+    aiPending: 'AI review pending',
+  },
   nesting: {
     inside: (code) => `inside ${code}`,
     insideRemoved: (code) => `inside ${code} (removed box)`,

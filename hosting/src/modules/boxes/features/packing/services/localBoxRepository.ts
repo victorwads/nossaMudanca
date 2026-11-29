@@ -8,12 +8,20 @@ type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 /** Formato salvo; campos novos podem faltar em dados antigos. */
 type StoredBox = Omit<
   Box,
-  'name' | 'photoCount' | 'audioCount' | 'aiReviewStatus' | 'closed' | 'parentBoxCode' | 'items'
+  | 'name'
+  | 'photoCount'
+  | 'audioCount'
+  | 'aiReviewStatus'
+  | 'aiReviewChangedAt'
+  | 'closed'
+  | 'parentBoxCode'
+  | 'items'
 > & {
   name?: string;
   parentBoxCode?: string | null;
   aiReviewStatus?: Box['aiReviewStatus'];
   closed?: Box['closed'];
+  aiReviewChangedAt?: Box['aiReviewChangedAt'];
   photoCount?: number;
   audioCount?: number;
   items: (Omit<Box['items'][number], 'description' | 'photoCount' | 'createdAt'> &
@@ -72,6 +80,7 @@ export function createLocalBoxRepository(
     audioCount: box.audioCount ?? 0,
     aiReviewStatus: box.aiReviewStatus ?? null,
     closed: box.closed ?? null,
+    aiReviewChangedAt: box.aiReviewChangedAt ?? null,
     items: box.items.map((item) => ({
       ...item,
       description: item.description ?? '',

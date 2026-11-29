@@ -11,7 +11,7 @@ export function useBoxPhotosViewModel() {
     hint: t.boxHint,
     target: { boxCode: session.box.code },
     setCount: (photoCount: number) => {
-      session.replace((box) => setMediaCount(box, { photoCount }));
+      session.replace((box) => setMediaCount(box, { photoCount }, new Date().toISOString()));
     },
   };
 }

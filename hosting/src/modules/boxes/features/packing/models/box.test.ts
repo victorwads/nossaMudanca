@@ -166,17 +166,19 @@ describe('revisão da IA', () => {
     expect(aiReviewOf(box)).toBeNull();
     expect(aiReviewOf({ ...box, audioCount: 1 })).toBe('pending');
     const withItem = addItem(box, { name: 'Copo', quantity: 1 }, NOW, () => 'i1');
-    expect(aiReviewOf(setMediaCount(withItem, { itemPhotos: { itemId: 'i1', count: 1 } }))).toBe(
-      'pending',
-    );
+    expect(
+      aiReviewOf(setMediaCount(withItem, { itemPhotos: { itemId: 'i1', count: 1 } }, NOW)),
+    ).toBe('pending');
   });
 
   it('usa o status gravado e volta a pendente quando a mídia muda', () => {
     const validated = { ...createBox(1, NOW), photoCount: 2, aiReviewStatus: 'validated' as const };
     expect(aiReviewOf(validated)).toBe('validated');
-    expect(setMediaCount(validated, { photoCount: 2 })).toBe(validated);
-    expect(setMediaCount(validated, { photoCount: 1 }).aiReviewStatus).toBe('pending');
-    expect(setMediaCount(validated, { audioCount: 1 }).aiReviewStatus).toBe('pending');
+    expect(setMediaCount(validated, { photoCount: 2 }, NOW)).toBe(validated);
+    const changed = setMediaCount(validated, { photoCount: 1 }, '2025-03-01T00:00:00.000Z');
+    expect(changed.aiReviewStatus).toBe('pending');
+    expect(changed.aiReviewChangedAt).toBe('2025-03-01T00:00:00.000Z');
+    expect(setMediaCount(validated, { audioCount: 1 }, NOW).aiReviewStatus).toBe('pending');
   });
 });
 

@@ -31,6 +31,8 @@ export interface Box {
   audioCount: number;
   /** Status gravado da revisão dos itens pela IA; null = nunca revisada. */
   aiReviewStatus: AiReviewStatus | null;
+  /** Última mudança de mídia que pede revisão da IA (aiReview.contentChangedAt); null = desconhecida. */
+  aiReviewChangedAt: string | null;
   /** Caixa fechada pelo usuário (docs/data-model.md, "Caixa fechada"); null = aberta. */
   closed: BoxClosed | null;
   createdAt: string;
@@ -81,6 +83,7 @@ export function createBox(
     photoCount: 0,
     audioCount: 0,
     aiReviewStatus: null,
+    aiReviewChangedAt: null,
     closed: null,
     createdAt: now,
     updatedAt: now,
@@ -200,6 +203,7 @@ export function setMediaCount(
     audioCount?: number;
     itemPhotos?: { itemId: string; count: number };
   },
+  now: string,
 ): Box {
   const { photoCount = box.photoCount, audioCount = box.audioCount, itemPhotos } = counts;
   const items = box.items.map((item) =>
@@ -218,6 +222,7 @@ export function setMediaCount(
     audioCount,
     items,
     aiReviewStatus: 'pending',
+    aiReviewChangedAt: now,
   };
 }
 

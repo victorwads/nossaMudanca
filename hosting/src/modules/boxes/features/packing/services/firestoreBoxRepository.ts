@@ -28,7 +28,7 @@ interface BoxDocument {
   photoCount?: number;
   audioCount?: number;
   /** Revisão dos itens pela IA (docs/data-model.md, "Revisão de itens pela IA"). */
-  aiReview?: { status?: 'pending' | 'validated' };
+  aiReview?: { status?: 'pending' | 'validated'; contentChangedAt?: unknown };
   /** Caixa fechada manualmente; ausente = aberta. */
   closed?: { at?: unknown; by?: string } | null;
   createdAt: string;
@@ -70,11 +70,14 @@ const toItem = (id: string, data: ItemDocument, fallbackDate: string): BoxItem =
 });
 
 /** `closed.at` pode vir como ISO (app) ou Timestamp (MCP). */
-const toIso = (value: unknown, fallback: string): string => {
+const toIsoOrNull = (value: unknown): string | null => {
   if (typeof value === 'string') return value;
   if (value instanceof Timestamp) return value.toDate().toISOString();
-  return fallback;
+  // Timestamp de outra instância do SDK (ex.: cache do bundler): usa toDate se existir.
+  const toDate = (value as { toDate?: () => Date } | null)?.toDate;
+  return typeof toDate === 'function' ? toDate.call(value).toISOString() : null;
 };
+const toIso = (value: unknown, fallback: string): string => toIsoOrNull(value) ?? fallback;
 
 /**
  * Caixas em `moves/{moveId}/boxes/{code}` e itens em `.../items/{itemId}`. O código
@@ -129,6 +132,9 @@ export function createFirestoreBoxRepository(
       photoCount: data.photoCount ?? 0,
       audioCount: data.audioCount ?? 0,
       aiReviewStatus: data.aiReview?.status ?? null,
+      aiReviewChangedAt: data.aiReview?.contentChangedAt
+        ? toIsoOrNull(data.aiReview.contentChangedAt)
+        : null,
       closed: data.closed
         ? { at: toIso(data.closed.at, data.updatedAt), by: data.closed.by ?? null }
         : null,

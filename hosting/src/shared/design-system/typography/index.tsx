@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
+import { ElapsedTime } from '../feedback/ElapsedTime';
 
 export function Title({ level = 2, children }: { level?: 1 | 2 | 3; children: ReactNode }) {
   const className = `ds-title ds-title--${level}`;
@@ -64,6 +65,13 @@ export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: strin
   );
 }
 
+export interface CodeTitleMark {
+  tone: StatusMarkTone;
+  label: string;
+  /** Tempo decorrido mostrado ao lado do ícone (ex.: desde a última mudança). */
+  elapsedSince?: string | null;
+}
+
 /** Título de algo identificado por código: o código em destaque e o nome (se houver) mais claro. */
 export function CodeTitle({
   code,
@@ -73,14 +81,17 @@ export function CodeTitle({
   code: string;
   name?: string | null;
   /** Ícones de status ao lado do nome (ex.: caixa fechada, revisão pendente). */
-  marks?: readonly { tone: StatusMarkTone; label: string }[];
+  marks?: readonly CodeTitleMark[];
 }) {
   return (
     <span className="ds-code-title">
       <Code>{code}</Code>
       {name ? <span className="ds-code-title__name"> - {name}</span> : null}
       {marks?.map((mark) => (
-        <StatusMark key={mark.tone} tone={mark.tone} label={mark.label} />
+        <Fragment key={mark.tone}>
+          <StatusMark tone={mark.tone} label={mark.label} />
+          {mark.elapsedSince ? <ElapsedTime since={mark.elapsedSince} /> : null}
+        </Fragment>
       ))}
     </span>
   );

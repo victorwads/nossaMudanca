@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
+export { ElapsedTime, type ElapsedTimeProps } from './ElapsedTime';
+
 export function Loading({ label }: { label: string }) {
   return (
     <div className="ds-loading" role="status">

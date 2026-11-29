@@ -767,6 +767,14 @@ select.ds-input {
 .ds-status-mark--success {
   color: var(--ds-color-success);
 }
+.ds-elapsed {
+  margin-left: var(--ds-space-1);
+  color: var(--ds-color-muted);
+  font-family: var(--ds-font);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .ds-status-mark--pending {
   color: var(--ds-color-muted);
   opacity: 0.7;
