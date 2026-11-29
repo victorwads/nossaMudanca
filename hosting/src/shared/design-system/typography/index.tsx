@@ -97,7 +97,9 @@ export function StatusNote({
   return (
     <span className="ds-closed-note">
       <StatusMark tone={tone} label={label} />
-      <span aria-hidden="true">{text}</span>
+      <span className="ds-closed-note__text" aria-hidden="true">
+        {text}
+      </span>
     </span>
   );
 }

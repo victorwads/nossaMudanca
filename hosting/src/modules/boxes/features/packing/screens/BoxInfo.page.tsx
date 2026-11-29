@@ -8,13 +8,19 @@ export function BoxInfoPage() {
   const vm = useBoxInfoViewModel();
   return (
     <Stack gap={4}>
-      <Row gap={2} justify="end">
-        {vm.closed && <StatusNote tone="success" label={vm.t.closedOn} text={vm.t.closedShort} />}
-        <Button variant="subtle" size="small" onClick={vm.toggleClosed}>
-          {vm.closed ? vm.t.reopenAction : vm.t.closeAction}
-        </Button>
-      </Row>
-      <Section title={vm.t.generalTitle}>
+      <Section
+        title={vm.t.generalTitle}
+        actions={
+          <>
+            {vm.closed && (
+              <StatusNote tone="success" label={vm.t.closedOn} text={vm.t.closedShort} />
+            )}
+            <Button variant="subtle" size="small" onClick={vm.toggleClosed}>
+              {vm.closed ? vm.t.reopenAction : vm.t.closeAction}
+            </Button>
+          </>
+        }
+      >
         <TextField
           label={vm.t.name}
           placeholder={vm.t.namePlaceholder}

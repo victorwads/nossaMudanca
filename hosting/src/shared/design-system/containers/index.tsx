@@ -53,6 +53,7 @@ export function Card({ children }: { children: ReactNode }) {
   return <div className="ds-card">{children}</div>;
 }
 
+/** Seção com título; `actions` fica à direita na mesma linha, sem quebrar. */
 export function Section({
   title,
   actions,
@@ -64,9 +65,9 @@ export function Section({
 }) {
   return (
     <section className="ds-section">
-      <div className="ds-row ds-row--between ds-gap-2">
+      <div className="ds-section__header">
         <h2 className="ds-title ds-title--2">{title}</h2>
-        {actions}
+        {actions ? <div className="ds-section__actions">{actions}</div> : null}
       </div>
       {children}
     </section>
