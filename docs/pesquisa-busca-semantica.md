@@ -37,3 +37,11 @@ Buscar "onde está o item X" num índice único com itens, descrições e textos
 
 - Hoje NÃO há IA no servidor: descrição de fotos, OCR, transcrição e revisão de itens rodam nas assinaturas do Victor (DSH + Whisper local), via MCP, pela tarefa de 5 min.
 - Se virar produto: mover esse processamento para o backend (chave OpenAI em Secret Manager, fila por mudança, limites de custo por usuário) e oferecer um **assistente de chat no app** que usa as MESMAS ferramentas declaradas em `packages/app-tools` (o contrato já é compartilhado entre MCP e o app; o chat seria mais um cliente dessas tools, com o usuário logado).
+
+## Embedding de imagem + texto (pendente de decisão)
+
+- A OpenAI NÃO tem endpoint de embedding de imagem (só texto). Com OpenAI: embedar a descrição + OCR da foto (texto).
+- Imagem e texto no MESMO espaço vetorial (busca "cabo HDMI" encontra a foto direto):
+  - **Vertex AI `multimodalembedding@001`** (Google, mesmo projeto Firebase): imagem e texto, 1408 dimensões (cabe no limite de 2048 do Firestore). Pago por imagem/texto, barato.
+  - **Local**: CLIP/SigLIP ou Qwen3-VL-Embedding na máquina do Victor — grátis, mas a busca depende da máquina ligada (a consulta precisa do mesmo modelo).
+- Recomendação: Vertex multimodal para imagens + texto (tudo no Google, sem chave extra) OU OpenAI só texto (descrições) se quiser manter um fornecedor.
