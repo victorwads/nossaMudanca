@@ -36,6 +36,8 @@ export interface Box {
   name: string;
   category: string;
   dimensions: BoxDimensions | null;
+  /** Caixa mãe (esta está dentro dela), mesma mudança; null = solta. */
+  parentBoxCode: string | null;
   itemCount: number;
   /** Fotos soltas da caixa (fotos de item contam no item). */
   photoCount: number;
@@ -93,6 +95,8 @@ export interface PhotoWithUrl extends Photo {
 export interface BoxDetails extends Box {
   items: (Item & { photos: Photo[] })[];
   photos: Photo[];
+  /** Caixas (vivas) que estão dentro desta. */
+  childBoxes: Pick<Box, 'code' | 'name'>[];
 }
 
 export interface PhotoImage {
@@ -208,7 +212,7 @@ export interface MoveOverview {
     pending: PendingCounts;
     boxesNeedingReview: number;
   };
-  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions'> & {
+  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions' | 'parentBoxCode'> & {
     items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
     /** Revisão efetiva: sem aiReview e com fotos/áudios conta como pendente. */
     aiReview: AiReview | null;

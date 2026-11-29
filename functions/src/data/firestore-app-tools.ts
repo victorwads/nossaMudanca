@@ -12,6 +12,7 @@ import {
   invalid,
   normalizeName,
   notFound,
+  parentBoxProblem,
   parseAudioPath,
   parsePhotoPath,
   photoStoragePath,
@@ -112,6 +113,7 @@ function toBox(data: Data): Box {
     name: str(data.name),
     category: str(data.category),
     dimensions: (data.dimensions as Box['dimensions']) ?? null,
+    parentBoxCode: typeof data.parentBoxCode === 'string' && data.parentBoxCode ? data.parentBoxCode : null,
     itemCount: legacyItems ?? num(data.itemCount),
     photoCount: num(data.photoCount),
     audioCount: num(data.audioCount),
@@ -418,11 +420,21 @@ export class FirestoreAppTools implements AppToolsPort {
 
   async getBox(ctx: ToolContext, input: ToolInput<'get_box'>): Promise<BoxDetails> {
     const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
-    const [box, items, photos] = await Promise.all([ref.get(), this.itemsOf(ref), this.photosOf(ref)]);
+    const [box, items, photos, children] = await Promise.all([
+      ref.get(),
+      this.itemsOf(ref),
+      this.photosOf(ref),
+      this.moveRef(input.moveId).collection('boxes').where('parentBoxCode', '==', input.boxCode).get(),
+    ]);
     const detailed = await Promise.all(
       items.map(async (doc) => ({ ...toItem(doc.id, doc.data()), photos: await this.photosOf(doc.ref) })),
     );
-    return { ...toBox(box.data() ?? {}), items: detailed.sort(byCreation), photos };
+    const childBoxes = children.docs
+      .filter((doc) => !isDeleted(doc.data()))
+      .map((doc) => toBox(doc.data()))
+      .sort((a, b) => a.sequence - b.sequence)
+      .map(({ code, name }) => ({ code, name }));
+    return { ...toBox(box.data() ?? {}), items: detailed.sort(byCreation), photos, childBoxes };
   }
 
   createBox(ctx: ToolContext, input: ToolInput<'create_box'>): Promise<Box> {
@@ -439,6 +451,7 @@ export class FirestoreAppTools implements AppToolsPort {
         name: normalizeName(input.name ?? ''),
         category: normalizeName(input.category ?? ''),
         dimensions: input.dimensions ?? null,
+        parentBoxCode: null,
         itemCount: 0,
         photoCount: 0,
         audioCount: 0,
@@ -461,8 +474,27 @@ export class FirestoreAppTools implements AppToolsPort {
     if (input.name !== undefined) patch.name = normalizeName(input.name);
     if (input.category !== undefined) patch.category = normalizeName(input.category);
     if (input.dimensions !== undefined) patch.dimensions = input.dimensions;
-    await ref.update(patch);
-    return toBox((await ref.get()).data() ?? {});
+    if (input.parentBoxCode === undefined) {
+      await ref.update(patch);
+      return toBox((await ref.get()).data() ?? {});
+    }
+    const parentBoxCode = input.parentBoxCode;
+    return this.db.runTransaction(async (transaction) => {
+      // Todas as caixas (inclusive removidas) para validar a mãe e detectar ciclos.
+      const all = await transaction.get(this.moveRef(input.moveId).collection('boxes'));
+      const parents = new Map(all.docs.map((doc) => [doc.id, toBox(doc.data()).parentBoxCode]));
+      if (parentBoxCode !== null) {
+        const parent = all.docs.find((doc) => doc.id === parentBoxCode);
+        if (!parent || isDeleted(parent.data())) throw notFound(`Caixa mãe ${parentBoxCode} não encontrada.`);
+        const problem = parentBoxProblem(input.boxCode, parentBoxCode, (code) => parents.get(code));
+        if (problem === 'self') throw invalid('Uma caixa não pode estar dentro dela mesma.');
+        if (problem === 'cycle') throw invalid(`${parentBoxCode} já está dentro de ${input.boxCode}; isso criaria um ciclo.`);
+      }
+      const current = all.docs.find((doc) => doc.id === input.boxCode)?.data() ?? {};
+      const next = { ...current, ...patch, parentBoxCode };
+      transaction.update(ref, { ...patch, parentBoxCode });
+      return toBox(next);
+    });
   }
 
   async removeBox(ctx: ToolContext, input: ToolInput<'remove_box'>) {
@@ -779,6 +811,7 @@ export class FirestoreAppTools implements AppToolsPort {
         name: box.name,
         category: box.category,
         dimensions: box.dimensions,
+        parentBoxCode: box.parentBoxCode,
         items: items.map(({ item }) => ({ id: item.id, name: item.name, quantity: item.quantity, description: item.description })),
         photos: allPhotos.length,
         audios: audios.length,

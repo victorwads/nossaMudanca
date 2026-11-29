@@ -1,5 +1,6 @@
 export * from './types.js';
 export * from './paths.js';
+export * from './nesting.js';
 export * from './errors.js';
 export * from './port.js';
 export * from './tools.js';

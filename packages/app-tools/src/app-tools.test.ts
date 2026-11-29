@@ -5,6 +5,7 @@ import {
   createJsonSchemaTools,
   formatBoxCode,
   notFound,
+  parentBoxProblem,
   parseAudioPath,
   parsePhotoPath,
   photoStoragePath,
@@ -46,6 +47,19 @@ describe('códigos e caminhos', () => {
     );
   });
 
+  it('caixa dentro de caixa: recusa a própria caixa e ciclos', () => {
+    const parents: Record<string, string | null> = { 'CX-001': null, 'CX-002': 'CX-001', 'CX-003': 'CX-002', 'CX-009': 'CX-009' };
+    const parentOf = (code: string) => parents[code];
+    expect(parentBoxProblem('CX-001', null, parentOf)).toBeNull();
+    expect(parentBoxProblem('CX-001', 'CX-001', parentOf)).toBe('self');
+    expect(parentBoxProblem('CX-001', 'CX-003', parentOf)).toBe('cycle');
+    expect(parentBoxProblem('CX-001', 'CX-002', parentOf)).toBe('cycle');
+    expect(parentBoxProblem('CX-003', 'CX-001', parentOf)).toBeNull();
+    expect(parentBoxProblem('CX-004', 'CX-003', parentOf)).toBeNull();
+    // Dados já corrompidos (laço sem a caixa) não travam.
+    expect(parentBoxProblem('CX-001', 'CX-009', parentOf)).toBeNull();
+  });
+
   it('compara nomes de itens como o app (acentos/maiúsculas)', () => {
     expect(sameName('  Panela   de Pressão', 'panela de pressao')).toBe(true);
     expect(sameName('Copo', 'Copos')).toBe(false);
@@ -63,6 +77,18 @@ describe('callAppTool', () => {
     expect(listPhotos).not.toHaveBeenCalled();
     const badCode = await callAppTool(tool('get_box'), port, ctx, { moveId: 'm', boxCode: '../x' });
     expect(badCode.isError).toBe(true);
+  });
+
+  it('update_box aceita parentBoxCode string ou null e recusa código inválido', async () => {
+    const updateBox = vi.fn().mockResolvedValue({ code: 'CX-002' });
+    const port = fakePort({ updateBox });
+    expect((await callAppTool(tool('update_box'), port, ctx, { moveId: 'm', boxCode: 'CX-002', parentBoxCode: 'CX-001' })).isError).toBeFalsy();
+    expect((await callAppTool(tool('update_box'), port, ctx, { moveId: 'm', boxCode: 'CX-002', parentBoxCode: null })).isError).toBeFalsy();
+    expect(updateBox).toHaveBeenNthCalledWith(1, ctx, { moveId: 'm', boxCode: 'CX-002', parentBoxCode: 'CX-001' });
+    expect(updateBox).toHaveBeenNthCalledWith(2, ctx, { moveId: 'm', boxCode: 'CX-002', parentBoxCode: null });
+    const bad = await callAppTool(tool('update_box'), port, ctx, { moveId: 'm', boxCode: 'CX-002', parentBoxCode: 'caixa' });
+    expect(bad.isError).toBe(true);
+    expect(updateBox).toHaveBeenCalledTimes(2);
   });
 
   it('aplica defaults e repassa o contexto', async () => {

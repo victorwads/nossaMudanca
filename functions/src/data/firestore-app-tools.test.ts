@@ -183,6 +183,35 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect(next.sequence).toBe(created.sequence + 1);
   });
 
+  it('caixa dentro de caixa: parentBoxCode validado, filhas no get_box e no resumo', async () => {
+    const expectInvalid = (promise: Promise<unknown>) =>
+      expect(promise).rejects.toSatisfy((error) => error instanceof AppToolError && error.code === 'invalid_argument');
+    const a = await port.createBox(alice, { moveId, name: 'Mãe' });
+    const b = await port.createBox(alice, { moveId, name: 'Filha' });
+    const c = await port.createBox(alice, { moveId, name: 'Neta' });
+    expect(a.parentBoxCode).toBeNull();
+    expect((await port.updateBox(alice, { moveId, boxCode: b.code, parentBoxCode: a.code })).parentBoxCode).toBe(a.code);
+    await port.updateBox(alice, { moveId, boxCode: c.code, parentBoxCode: b.code, name: 'Neta 2' });
+    await expectInvalid(port.updateBox(alice, { moveId, boxCode: a.code, parentBoxCode: a.code }));
+    await expectInvalid(port.updateBox(alice, { moveId, boxCode: a.code, parentBoxCode: c.code }));
+    await expectNotFound(port.updateBox(alice, { moveId, boxCode: a.code, parentBoxCode: 'CX-999' }));
+    await expectNotFound(port.updateBox(bob, { moveId, boxCode: a.code, parentBoxCode: null }));
+    // Caixa de outra mudança não serve de mãe.
+    await db.doc(`moves/${otherMove}/boxes/CX-777`).set({ code: 'CX-777', sequence: 777 });
+    await expectNotFound(port.updateBox(alice, { moveId, boxCode: a.code, parentBoxCode: 'CX-777' }));
+    const listed = (await port.listBoxes(alice, { moveId })).boxes;
+    expect(listed.find((box) => box.code === c.code)).toMatchObject({ name: 'Neta 2', parentBoxCode: b.code });
+    const mother = await port.getBox(alice, { moveId, boxCode: a.code });
+    expect(mother.childBoxes).toEqual([{ code: b.code, name: 'Filha' }]);
+    const overview = await port.getMoveOverview(alice, { moveId });
+    expect(overview.boxes.find((box) => box.code === b.code)?.parentBoxCode).toBe(a.code);
+    // Remover a mãe não altera a filha; null tira de dentro.
+    await port.removeBox(alice, { moveId, boxCode: a.code });
+    expect((await port.getBox(alice, { moveId, boxCode: b.code })).parentBoxCode).toBe(a.code);
+    expect((await port.updateBox(alice, { moveId, boxCode: b.code, parentBoxCode: null })).parentBoxCode).toBeNull();
+    expect((await port.getBox(alice, { moveId, boxCode: b.code })).childBoxes).toEqual([{ code: c.code, name: 'Neta 2' }]);
+  });
+
   it('cria mudança com o criador em members e edita sem tocar em members', async () => {
     const move = await port.createMove({ ...alice, name: 'Alice' }, {
       name: 'Apê novo',

@@ -96,6 +96,10 @@ export const schemas = {
     name: boxName.optional(),
     category: category.optional(),
     dimensions: dimensionsSchema.nullable().optional().describe('null remove as dimensões.'),
+    parentBoxCode: boxCode
+      .nullable()
+      .optional()
+      .describe('Caixa mãe (esta caixa está dentro dela), mesma mudança; null tira de dentro. Não aceita a própria caixa nem ciclos.'),
   }),
   remove_box: z.object({ moveId, boxCode }),
   add_item: z.object({
@@ -271,13 +275,13 @@ export const appTools = [
     description: 'Lista as caixas de uma mudança (sem itens; use get_box para detalhes).',
     run: (port, ctx, input) => port.listBoxes(ctx, input) }),
   define({ name: 'get_box', title: 'Ver caixa', annotations: read, result: 'json', input: schemas.get_box,
-    description: 'Detalha uma caixa com seus itens e as fotos (da caixa e de cada item).',
+    description: 'Detalha uma caixa com seus itens, as fotos (da caixa e de cada item), a caixa mãe (parentBoxCode) e as caixas dentro dela (childBoxes).',
     run: (port, ctx, input) => port.getBox(ctx, input) }),
   define({ name: 'create_box', title: 'Criar caixa', annotations: {}, result: 'json', input: schemas.create_box,
     description: 'Cria a próxima caixa da mudança (código sequencial CX-NNN gerado pelo servidor).',
     run: (port, ctx, input) => port.createBox(ctx, input) }),
   define({ name: 'update_box', title: 'Editar caixa', annotations: edit, result: 'json', input: schemas.update_box,
-    description: 'Altera nome, categoria e/ou dimensões de uma caixa.',
+    description: 'Altera nome, categoria, dimensões e/ou a caixa mãe (parentBoxCode: caixa dentro de caixa) de uma caixa.',
     run: (port, ctx, input) => port.updateBox(ctx, input) }),
   define({ name: 'remove_box', title: 'Remover caixa', annotations: softDelete, result: 'json', input: schemas.remove_box,
     description: 'Remove a caixa (exclusão lógica: some do app e do MCP com seus itens e fotos; o código não é reutilizado).',
