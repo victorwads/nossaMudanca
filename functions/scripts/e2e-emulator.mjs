@@ -1,0 +1,114 @@
+// Teste ponta a ponta contra os emuladores do Docker (Auth :9099, Firestore :8080,
+// Storage :9199, Functions :5001): login Google sintético, OAuth (registro, PKCE,
+// consentimento, token) e chamadas MCP agindo como o usuário.
+// Uso: pnpm --filter ./functions test:e2e
+import { createHash, randomBytes } from 'node:crypto';
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+
+process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
+const BASE = process.env.MCP_BASE_URL ?? 'http://127.0.0.1:5001/nossamudanca/southamerica-east1/mcp';
+const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+const REDIRECT = 'http://127.0.0.1:3334/callback';
+const assert = (ok, message) => { if (!ok) throw new Error('FALHOU: ' + message); };
+
+async function googleUser(email) {
+  const claims = JSON.stringify({ sub: 'sub-' + email, email, email_verified: true, name: 'Teste' });
+  const res = await fetch(`${AUTH}/accounts:signInWithIdp?key=fake`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestUri: 'http://localhost', returnSecureToken: true, postBody: `providerId=google.com&id_token=${encodeURIComponent(claims)}` }),
+  });
+  const body = await res.json();
+  assert(res.ok, 'login no Auth Emulator: ' + JSON.stringify(body));
+  return { uid: body.localId, idToken: body.idToken };
+}
+
+async function connect(idToken) {
+  const client = await (await fetch(BASE + '/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ redirect_uris: [REDIRECT], client_name: 'e2e', token_endpoint_auth_method: 'none' }),
+  })).json();
+  assert(client.client_id, 'registro dinâmico');
+  const verifier = randomBytes(32).toString('base64url');
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const authorize = new URL(BASE + '/authorize');
+  Object.entries({ response_type: 'code', client_id: client.client_id, redirect_uri: REDIRECT, code_challenge: challenge,
+    code_challenge_method: 'S256', state: 's1', scope: 'mcp', resource: BASE + '/mcp' }).forEach(([k, v]) => authorize.searchParams.set(k, v));
+  const login = await fetch(authorize, { redirect: 'manual' });
+  const flow = new URL(login.headers.get('location')).searchParams.get('flow');
+  assert(flow, 'authorize redireciona para o login');
+  const complete = await fetch(BASE + '/mcp/complete', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: new URL(BASE).origin },
+    body: JSON.stringify({ flow, idToken, consent: true }),
+  });
+  const done = await complete.json();
+  assert(complete.ok, 'consentimento: ' + JSON.stringify(done));
+  const code = new URL(done.redirect).searchParams.get('code');
+  const token = await (await fetch(BASE + '/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: REDIRECT,
+      client_id: client.client_id, resource: BASE + '/mcp' }),
+  })).json();
+  assert(token.access_token, 'troca do código: ' + JSON.stringify(token));
+  let id = 0;
+  return async (method, params = {}) => {
+    const res = await fetch(BASE + '/mcp', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token.access_token, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
+    });
+    const body = await res.json();
+    assert(!body.error, method + ': ' + JSON.stringify(body.error));
+    return body.result;
+  };
+}
+
+const call = (rpc) => async (name, args = {}) => {
+  const result = await rpc('tools/call', { name, arguments: args });
+  return { ...result, json: result.isError ? null : JSON.parse(result.content.at(-1).text) };
+};
+
+const db = getFirestore(initializeApp({ projectId: 'nossamudanca' }));
+const alice = await googleUser('alice.e2e@example.com');
+const bob = await googleUser('bob.e2e@example.com');
+const moveRef = db.collection('moves').doc();
+await moveRef.set({ name: 'E2E', members: [alice.uid], createdBy: alice.uid, memberProfiles: {} });
+try {
+  const asAlice = call(await connect(alice.idToken));
+  const asBob = call(await connect(bob.idToken));
+  const rpc = await connect(alice.idToken);
+  await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '0' } });
+  const listed = await rpc('tools/list');
+  console.log('tools:', listed.tools.map((t) => t.name).join(', '));
+
+  const moves = (await asAlice('list_moves')).json.moves.map((m) => m.id);
+  assert(moves.includes(moveRef.id), 'Alice vê sua mudança');
+  assert(!(await asBob('list_moves')).json.moves.some((m) => m.id === moveRef.id), 'Bob não vê a mudança');
+  const denied = await asBob('list_boxes', { moveId: moveRef.id });
+  assert(denied.isError, 'Bob não lista caixas');
+
+  const box = (await asAlice('create_box', { moveId: moveRef.id, category: 'Cozinha' })).json;
+  const box2 = (await asAlice('create_box', { moveId: moveRef.id })).json;
+  assert(box.code === 'CX-001' && box2.code === 'CX-002', 'sequência CX-001, CX-002');
+  const item = (await asAlice('add_item', { moveId: moveRef.id, boxCode: box.code, name: '2 Pratos', quantity: 2 })).json;
+  await asAlice('update_item', { moveId: moveRef.id, boxCode: box.code, itemId: item.id, description: 'Porcelana' });
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const photo = (await asAlice('upload_photo', { moveId: moveRef.id, boxCode: box.code, itemId: item.id, base64: png, contentType: 'image/png' })).json;
+  const pending = (await asAlice('list_photos', { moveId: moveRef.id, onlyWithoutDescription: true })).json.photos;
+  assert(pending.length === 1 && pending[0].id === photo.id, 'foto pendente de descrição');
+  const image = await fetch(pending[0].url);
+  assert(image.ok && image.headers.get('content-type') === 'image/png', 'URL temporária serve a imagem');
+  const viewed = await asAlice('get_photo_image', { path: photo.path });
+  assert(viewed.content[0].type === 'image', 'get_photo_image devolve imagem');
+  await asAlice('set_photo_description', { path: photo.path, description: 'Pilha de pratos brancos' });
+  const details = (await asAlice('get_box', { moveId: moveRef.id, boxCode: box.code })).json;
+  assert(details.items[0].photos[0].describedBy === 'ai', 'descrição marcada como ai');
+  assert((await asBob('set_photo_description', { path: photo.path, description: 'x' })).isError, 'Bob não descreve');
+  await asAlice('remove_item', { moveId: moveRef.id, boxCode: box.code, itemId: item.id });
+  assert((await fetch(pending[0].url)).status === 404, 'link some após remover a foto');
+  console.log('E2E OK: move', moveRef.id);
+} finally {
+  await db.recursiveDelete(moveRef);
+}
+process.exit(0);

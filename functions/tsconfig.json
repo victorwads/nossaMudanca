@@ -1,19 +1,19 @@
 {
   "compilerOptions": {
-    "module": "NodeNext",
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
-    "moduleResolution": "nodenext",
     "noImplicitReturns": true,
     "noUnusedLocals": true,
-    "outDir": "lib",
-    "rootDir": "src",
-    "sourceMap": true,
     "strict": true,
-    "target": "es2017",
-    "skipLibCheck": true
+    "target": "es2023",
+    "lib": ["es2023"],
+    "types": ["node"],
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@nossa-mudanca/app-tools": ["../packages/app-tools/src/index.ts"]
+    }
   },
-  "compileOnSave": true,
-  "include": [
-    "src"
-  ]
+  "include": ["src", "build.mjs", "vitest.config.mts"]
 }
