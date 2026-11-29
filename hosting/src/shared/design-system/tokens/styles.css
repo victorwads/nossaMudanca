@@ -816,6 +816,10 @@ select.ds-input {
   font-weight: 500;
   white-space: nowrap;
 }
+.ds-status-mark--empty {
+  color: var(--ds-color-muted);
+  opacity: 0.6;
+}
 .ds-status-mark--pending {
   color: var(--ds-color-muted);
   opacity: 0.7;

@@ -6,6 +6,7 @@ const pt: PackingTranslation = {
   marks: {
     closed: 'Caixa fechada',
     aiPending: 'Revisão da IA pendente',
+    empty: 'Caixa vazia — sem itens',
   },
   nesting: {
     inside: (code) => `dentro de ${code}`,

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
 import { matchesBoxQuery, toLabelSource, totalUnits, type Box } from '../models/box';
-import { boxMarks } from './boxMarks';
+import { boxMarks, emptyBoxMark } from './boxMarks';
 import { parentBadge } from './nesting';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { packingPaths } from '../paths';
@@ -73,7 +73,7 @@ export function useBoxListViewModel() {
       parent: parentBadge(box, boxes, nestingT),
       open: () => void navigate(packingPaths.detail(box.code)),
       name: box.name || null,
-      marks: boxMarks(box, marksT),
+      marks: [...emptyBoxMark(box, marksT), ...boxMarks(box, marksT)],
       to: packingPaths.detail(box.code),
       subtitle: t.rowSubtitle(
         box.category || t.noCategory,

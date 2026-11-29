@@ -1,7 +1,7 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface PackingTranslation extends Translation {
-  marks: { closed: string; aiPending: string };
+  marks: { closed: string; aiPending: string; empty: string };
   /** Caixa dentro de caixa. */
   nesting: {
     inside: (code: string) => string;

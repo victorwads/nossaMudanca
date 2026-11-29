@@ -24,9 +24,15 @@ export function Text({
 const CHECK_PATH = 'M7.5 12.5l3 3 6-6.5';
 const CLOCK_HANDS = 'M12 7.5V12l3 2';
 
-export type StatusMarkTone = 'success' | 'pending';
+const EMPTY_BOX_BODY = 'M4 10h16v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V10z';
+const EMPTY_BOX_FLAPS = 'M4 10L2 6.5h7.5L12 10M20 10l2-3.5h-7.5L12 10';
 
-/** Ícone de status com texto acessível: check verde (success) ou relógio discreto (pending). */
+export type StatusMarkTone = 'success' | 'pending' | 'empty';
+
+/**
+ * Ícone de status com texto acessível: check verde (success), relógio discreto (pending)
+ * ou caixa aberta vazia em cinza (empty).
+ */
 export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: string }) {
   return (
     <span
@@ -48,6 +54,17 @@ export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: strin
               strokeLinejoin="round"
             />
           </>
+        ) : tone === 'empty' ? (
+          <g
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={EMPTY_BOX_BODY} />
+            <path d={EMPTY_BOX_FLAPS} />
+          </g>
         ) : (
           <>
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />

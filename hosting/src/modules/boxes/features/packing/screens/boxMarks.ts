@@ -2,7 +2,7 @@ import type PackingTranslation from '../i18n/base';
 import { aiReviewOf, type Box } from '../models/box';
 
 export interface BoxMark {
-  tone: 'success' | 'pending';
+  tone: 'success' | 'pending' | 'empty';
   label: string;
   /** Início do tempo decorrido mostrado ao lado do ícone. */
   elapsedSince?: string | null;
@@ -29,4 +29,9 @@ export function boxMarks(
         ]
       : []),
   ];
+}
+
+/** Só na lista: caixa sem nenhum item (itens removidos já não contam). */
+export function emptyBoxMark(box: Pick<Box, 'items'>, t: PackingTranslation['marks']): BoxMark[] {
+  return box.items.length === 0 ? [{ tone: 'empty', label: t.empty }] : [];
 }
