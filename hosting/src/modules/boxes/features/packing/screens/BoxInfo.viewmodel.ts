@@ -4,6 +4,7 @@ import {
   dimensionsToInput,
   parseDimensions,
   setCategory,
+  setClosed,
   setDimensions,
   parentCandidates,
   setName,
@@ -131,5 +132,11 @@ export function useBoxInfoViewModel() {
       t.summaryUpdated(new Date(box.updatedAt)),
     ],
     deleteBox: session.deleteBox,
+    closed: !!box.closed,
+    closedSummary: box.closed ? t.closedSince(new Date(box.closed.at)) : null,
+    toggleClosedLabel: box.closed ? t.reopenBox : t.closeBox,
+    toggleClosed: () => {
+      session.commitBox(setClosed(box, !box.closed, now()));
+    },
   };
 }

@@ -68,18 +68,20 @@ export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: strin
 export function CodeTitle({
   code,
   name,
-  status,
+  marks,
 }: {
   code: string;
   name?: string | null;
-  /** Ícone de status opcional ao lado do nome (ex.: revisado pela IA). */
-  status?: { tone: StatusMarkTone; label: string } | null;
+  /** Ícones de status ao lado do nome (ex.: caixa fechada, revisão pendente). */
+  marks?: readonly { tone: StatusMarkTone; label: string }[];
 }) {
   return (
     <span className="ds-code-title">
       <Code>{code}</Code>
       {name ? <span className="ds-code-title__name"> - {name}</span> : null}
-      {status ? <StatusMark tone={status.tone} label={status.label} /> : null}
+      {marks?.map((mark) => (
+        <StatusMark key={mark.tone} tone={mark.tone} label={mark.label} />
+      ))}
     </span>
   );
 }

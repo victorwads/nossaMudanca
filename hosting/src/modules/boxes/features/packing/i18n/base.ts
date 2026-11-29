@@ -1,7 +1,7 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface PackingTranslation extends Translation {
-  aiReview: { validated: string; pending: string };
+  marks: { closed: string; aiPending: string };
   /** Caixa dentro de caixa. */
   nesting: {
     inside: (code: string) => string;
@@ -61,6 +61,9 @@ export default interface PackingTranslation extends Translation {
     removeItem: (name: string) => string;
     labelTitle: string;
     deleteBox: string;
+    closeBox: string;
+    reopenBox: string;
+    closedSince: (date: Date) => string;
     confirmDelete: (code: string) => string;
     saveError: string;
     itemPhotos: (count: number) => string;

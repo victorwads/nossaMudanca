@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
 import { childBoxesOf, type Box } from '../models/box';
-import { aiReviewMark } from './aiReviewMark';
+import { boxMarks } from './boxMarks';
 import { parentBadge } from './nesting';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { findItem, type BoxSession } from '../context/boxSession';
@@ -20,7 +20,7 @@ const TABS: readonly BoxTab[] = ['itens', 'fotos', 'audios', 'detalhes', 'etique
 /** Tela da caixa com abas: carrega a caixa uma vez e a compartilha com a aba ativa. */
 export function useBoxDetailViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.detail);
-  const { scoped: aiReviewT } = useTranslation((translation) => translation.boxes.packing.aiReview);
+  const { scoped: marksT } = useTranslation((translation) => translation.boxes.packing.marks);
   const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
   const repository = useBoxRepository();
   const navigate = useNavigate();
@@ -133,7 +133,7 @@ export function useBoxDetailViewModel() {
     session,
     /** Título "{código} - {nome}"; sem nome, só o código. */
     name: box?.name ?? '',
-    aiReview: box ? aiReviewMark(box, aiReviewT) : null,
+    marks: box ? boxMarks(box, marksT) : [],
     /** "dentro de CX-00N", com link para a caixa mãe. */
     parent: box ? parentBadge(box, allBoxes, nestingT) : null,
     /** Caixas que estão dentro desta. */

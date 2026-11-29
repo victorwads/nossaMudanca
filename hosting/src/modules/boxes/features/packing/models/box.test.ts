@@ -3,6 +3,7 @@ import {
   addItem,
   aiReviewOf,
   setMediaCount,
+  setClosed,
   changeItemQuantity,
   childBoxesOf,
   parentCandidates,
@@ -207,5 +208,16 @@ describe('caixa dentro de caixa', () => {
   it('lista as caixas filhas diretas', () => {
     expect(childBoxesOf(a.code, boxes).map((box) => box.code)).toEqual([b.code]);
     expect(childBoxesOf(c.code, boxes)).toEqual([]);
+  });
+});
+
+describe('caixa fechada', () => {
+  it('fecha com data e reabre', () => {
+    const box = createBox(1, NOW);
+    expect(box.closed).toBeNull();
+    const closed = setClosed(box, true, '2025-02-01T00:00:00.000Z');
+    expect(closed.closed).toEqual({ at: '2025-02-01T00:00:00.000Z', by: null });
+    expect(setClosed(closed, true, NOW)).toBe(closed);
+    expect(setClosed(closed, false, NOW).closed).toBeNull();
   });
 });

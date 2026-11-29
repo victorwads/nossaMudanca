@@ -29,7 +29,7 @@ export function BoxDetailPage() {
 
   return (
     <Screen
-      title={<CodeTitle code={vm.code} name={vm.name} status={vm.aiReview} />}
+      title={<CodeTitle code={vm.code} name={vm.name} marks={vm.marks} />}
       subtitle={vm.parent && <ParentBadge parent={vm.parent} />}
       back={back}
     >

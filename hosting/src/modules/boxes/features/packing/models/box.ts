@@ -31,11 +31,19 @@ export interface Box {
   audioCount: number;
   /** Status gravado da revisão dos itens pela IA; null = nunca revisada. */
   aiReviewStatus: AiReviewStatus | null;
+  /** Caixa fechada pelo usuário (docs/data-model.md, "Caixa fechada"); null = aberta. */
+  closed: BoxClosed | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export type AiReviewStatus = 'pending' | 'validated';
+
+/** `by` vazio é preenchido pelo repositório com o usuário atual ao salvar. */
+export interface BoxClosed {
+  at: string;
+  by: string | null;
+}
 
 export const BOX_CODE_PREFIX = 'CX';
 
@@ -73,6 +81,7 @@ export function createBox(
     photoCount: 0,
     audioCount: 0,
     aiReviewStatus: null,
+    closed: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -210,6 +219,12 @@ export function setMediaCount(
     items,
     aiReviewStatus: 'pending',
   };
+}
+
+/** Fecha (com data) ou reabre a caixa. */
+export function setClosed(box: Box, closed: boolean, now: string): Box {
+  if (closed === !!box.closed) return box;
+  return { ...box, closed: closed ? { at: now, by: null } : null, updatedAt: now };
 }
 
 export function setCategory(box: Box, category: string, now: string): Box {

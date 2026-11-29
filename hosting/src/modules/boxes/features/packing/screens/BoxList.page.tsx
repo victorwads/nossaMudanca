@@ -62,7 +62,7 @@ export function BoxListPage() {
                   <ListItem
                     key={row.code}
                     onSelect={row.open}
-                    title={<CodeTitle code={row.code} name={row.name} status={row.aiReview} />}
+                    title={<CodeTitle code={row.code} name={row.name} marks={row.marks} />}
                     subtitle={row.subtitle}
                     trailing={<ParentBadge parent={row.parent} />}
                     chevron
@@ -71,7 +71,7 @@ export function BoxListPage() {
                   <ListItem
                     key={row.code}
                     to={row.to}
-                    title={<CodeTitle code={row.code} name={row.name} status={row.aiReview} />}
+                    title={<CodeTitle code={row.code} name={row.name} marks={row.marks} />}
                     subtitle={row.subtitle}
                     chevron
                   />

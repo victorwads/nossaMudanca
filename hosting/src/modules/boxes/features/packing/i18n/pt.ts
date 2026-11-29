@@ -3,7 +3,7 @@ import type PackingTranslation from './base';
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const pt: PackingTranslation = {
-  aiReview: { validated: 'Itens revisados pela IA', pending: 'Revisão da IA pendente' },
+  marks: { closed: 'Caixa fechada', aiPending: 'Revisão da IA pendente' },
   nesting: {
     inside: (code) => `dentro de ${code}`,
     insideRemoved: (code) => `dentro de ${code} (caixa removida)`,
@@ -66,6 +66,9 @@ const pt: PackingTranslation = {
     removeItem: (name) => `Remover ${name}`,
     labelTitle: 'Etiqueta',
     deleteBox: 'Excluir caixa',
+    closeBox: 'Marcar caixa como fechada',
+    reopenBox: 'Reabrir caixa',
+    closedSince: (date) => `Caixa fechada em ${date.toLocaleString('pt-BR')}`,
     confirmDelete: (code) => `Excluir a caixa ${code} e todos os itens?`,
     saveError: 'Não foi possível salvar. Tente novamente.',
     itemPhotos: (count) => `📷 ${plural(count, 'foto', 'fotos')}`,

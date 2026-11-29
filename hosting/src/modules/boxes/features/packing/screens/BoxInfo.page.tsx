@@ -77,6 +77,13 @@ export function BoxInfoPage() {
         </Form>
       </Section>
 
+      <Stack gap={2}>
+        {vm.closedSummary && <Text variant="muted">{vm.closedSummary}</Text>}
+        <Button variant={vm.closed ? 'secondary' : 'primary'} onClick={vm.toggleClosed}>
+          {vm.toggleClosedLabel}
+        </Button>
+      </Stack>
+
       <Button variant="danger" onClick={vm.deleteBox}>
         {vm.t.deleteBox}
       </Button>

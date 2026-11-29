@@ -3,7 +3,7 @@ import type PackingTranslation from './base';
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const en: PackingTranslation = {
-  aiReview: { validated: 'Items reviewed by AI', pending: 'AI review pending' },
+  marks: { closed: 'Box closed', aiPending: 'AI review pending' },
   nesting: {
     inside: (code) => `inside ${code}`,
     insideRemoved: (code) => `inside ${code} (removed box)`,
@@ -65,6 +65,9 @@ const en: PackingTranslation = {
     removeItem: (name) => `Remove ${name}`,
     labelTitle: 'Label',
     deleteBox: 'Delete box',
+    closeBox: 'Mark box as closed',
+    reopenBox: 'Reopen box',
+    closedSince: (date) => `Box closed on ${date.toLocaleString('en')}`,
     confirmDelete: (code) => `Delete box ${code} and all its items?`,
     saveError: 'Could not save. Please try again.',
     itemPhotos: (count) => `📷 ${count} ${count === 1 ? 'photo' : 'photos'}`,

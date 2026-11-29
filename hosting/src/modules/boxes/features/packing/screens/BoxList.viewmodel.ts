@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
 import { matchesBoxQuery, toLabelSource, totalUnits, type Box } from '../models/box';
-import { aiReviewMark } from './aiReviewMark';
+import { boxMarks } from './boxMarks';
 import { parentBadge } from './nesting';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { packingPaths } from '../paths';
@@ -11,7 +11,7 @@ type LoadState = { status: 'loading' } | { status: 'ready'; boxes: Box[] } | { s
 
 export function useBoxListViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.list);
-  const { scoped: aiReviewT } = useTranslation((translation) => translation.boxes.packing.aiReview);
+  const { scoped: marksT } = useTranslation((translation) => translation.boxes.packing.marks);
   const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
   const repository = useBoxRepository();
   const navigate = useNavigate();
@@ -73,7 +73,7 @@ export function useBoxListViewModel() {
       parent: parentBadge(box, boxes, nestingT),
       open: () => void navigate(packingPaths.tab(box.code, 'itens')),
       name: box.name || null,
-      aiReview: aiReviewMark(box, aiReviewT),
+      marks: boxMarks(box, marksT),
       to: packingPaths.tab(box.code, 'itens'),
       subtitle: t.rowSubtitle(
         box.category || t.noCategory,

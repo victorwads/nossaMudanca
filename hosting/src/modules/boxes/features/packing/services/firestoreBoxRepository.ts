@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocs,
   runTransaction,
+  Timestamp,
   writeBatch,
   type DocumentReference,
   type Firestore,
@@ -28,6 +29,8 @@ interface BoxDocument {
   audioCount?: number;
   /** Revisão dos itens pela IA (docs/data-model.md, "Revisão de itens pela IA"). */
   aiReview?: { status?: 'pending' | 'validated' };
+  /** Caixa fechada manualmente; ausente = aberta. */
+  closed?: { at?: unknown; by?: string } | null;
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
@@ -65,6 +68,13 @@ const toItem = (id: string, data: ItemDocument, fallbackDate: string): BoxItem =
   photoCount: data.photoCount ?? 0,
   createdAt: data.createdAt ?? fallbackDate,
 });
+
+/** `closed.at` pode vir como ISO (app) ou Timestamp (MCP). */
+const toIso = (value: unknown, fallback: string): string => {
+  if (typeof value === 'string') return value;
+  if (value instanceof Timestamp) return value.toDate().toISOString();
+  return fallback;
+};
 
 /**
  * Caixas em `moves/{moveId}/boxes/{code}` e itens em `.../items/{itemId}`. O código
@@ -119,6 +129,9 @@ export function createFirestoreBoxRepository(
       photoCount: data.photoCount ?? 0,
       audioCount: data.audioCount ?? 0,
       aiReviewStatus: data.aiReview?.status ?? null,
+      closed: data.closed
+        ? { at: toIso(data.closed.at, data.updatedAt), by: data.closed.by ?? null }
+        : null,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
@@ -182,7 +195,10 @@ export function createFirestoreBoxRepository(
       }),
     saveBox: async (box) => {
       const batch = writeBatch(db);
-      batch.update(boxRef(box.code), boxFields(box));
+      batch.update(boxRef(box.code), {
+        ...boxFields(box),
+        closed: box.closed ? { at: box.closed.at, by: box.closed.by ?? userId } : deleteField(),
+      });
       await batch.commit();
     },
     saveItem: async (box, item) => {
