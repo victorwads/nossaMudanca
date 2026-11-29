@@ -28,6 +28,22 @@ export function parsePhotoPath(path: string): PhotoLocation | null {
   return itemId ? { moveId, boxCode, itemId, photoId } : { moveId, boxCode, photoId };
 }
 
+export interface AudioLocation {
+  moveId: string;
+  boxCode: string;
+  audioId: string;
+}
+
+const AUDIO_PATH = new RegExp(`^moves/(${SEGMENT})/boxes/(CX-\\d{3,})/audios/(${SEGMENT})$`);
+
+/** Interpreta o caminho do documento de um áudio da caixa. */
+export function parseAudioPath(path: string): AudioLocation | null {
+  const match = AUDIO_PATH.exec(path);
+  if (!match) return null;
+  const [, moveId, boxCode, audioId] = match;
+  return { moveId, boxCode, audioId };
+}
+
 export function photoDocumentPath(location: PhotoLocation): string {
   const owner = location.itemId
     ? `moves/${location.moveId}/boxes/${location.boxCode}/items/${location.itemId}`

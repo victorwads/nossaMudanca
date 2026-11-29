@@ -13,6 +13,8 @@ export interface MemberProfile {
 export interface Move {
   id: string;
   name: string;
+  /** Notas livres descrevendo a mudança. */
+  notes?: string;
   members: string[];
   memberProfiles: Record<string, MemberProfile>;
   createdBy: string;
@@ -30,11 +32,15 @@ export interface BoxDimensions {
 export interface Box {
   code: string;
   sequence: number;
+  /** Nome livre ("Panelas"); vazio quando não informado. */
+  name: string;
   category: string;
   dimensions: BoxDimensions | null;
   itemCount: number;
   /** Fotos soltas da caixa (fotos de item contam no item). */
   photoCount: number;
+  /** Áudios gravados para a caixa. */
+  audioCount: number;
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
@@ -87,4 +93,81 @@ export interface PhotoImage {
   photo: Photo;
   base64: string;
   mimeType: string;
+}
+
+/** Exclusão lógica: documentos (ou móveis) com deletedAt não aparecem no app nem no MCP. */
+export interface SoftDeleted {
+  deletedAt?: string;
+  deletedBy?: string;
+}
+
+export type { Furniture, Room, RoomKind, FurnitureKind } from '@nossa-mudanca/planner-core';
+
+/** Cômodo sem a geometria detalhada (outline, paredes, piso), que só o app edita. */
+export interface RoomSummary {
+  id: string;
+  name: string;
+  kind: string;
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+  enabled?: boolean;
+  publishedArea?: number;
+  hasOutline: boolean;
+}
+
+export interface ApartmentPlanView {
+  exists: boolean;
+  name: string;
+  source?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  rooms: RoomSummary[];
+  furniture: import('@nossa-mudanca/planner-core').Furniture[];
+}
+
+export interface TruckPlanView {
+  config: {
+    preset: import('./truck.js').TruckPresetId;
+    truck: import('./truck.js').TruckSize;
+    defaultBoxCm: { width: number; height: number; depth: number };
+  };
+  /** Último cálculo de carga salvo pelo app (null se nunca calculado). */
+  load: {
+    computedAt: string;
+    signature: string;
+    truck: import('./truck.js').TruckSize;
+    placements: unknown[];
+    unplaced: unknown[];
+  } | null;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+/** Áudio gravado para a caixa (moves/{moveId}/boxes/{boxCode}/audios/{audioId}). */
+export interface Audio {
+  id: string;
+  path: string;
+  moveId: string;
+  boxCode: string;
+  storagePath: string;
+  contentType: string;
+  durationMs: number;
+  sizeBytes: number;
+  /** null = pendente de transcrição. */
+  transcript: string | null;
+  transcribedBy?: 'user' | 'ai';
+  transcribedAt?: string;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface AudioWithUrl extends Audio {
+  url: string;
+  urlExpiresAt: string;
+}
+
+export interface AudioContent extends AudioWithUrl {
+  /** Conteúdo em base64, só quando includeContent = true. */
+  base64?: string;
 }

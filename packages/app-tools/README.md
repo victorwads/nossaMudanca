@@ -9,15 +9,17 @@ porta:
 | Backend (`functions/`) | Firebase Admin SDK (`FirestoreAppTools`) | MCP Streamable HTTP + OAuth |
 | Front (`hosting/`, futuro) | Firestore Web SDK | WebMCP do Chrome (`navigator.modelContext`) |
 
-O pacote não depende de Firebase nem do SDK MCP; só de `zod`.
+O pacote não depende de Firebase nem do SDK MCP; só de `zod` e de `@nossa-mudanca/planner-core`
+(tipos e enums de cômodos e móveis).
 
 ## Conteúdo
 
 - `types.ts`: `Move`, `Box`, `Item`, `Photo` etc., espelhando [docs/data-model.md](../../docs/data-model.md).
 - `paths.ts`: `formatBoxCode` (CX-NNN), `parsePhotoPath`, `photoStoragePath`.
 - `tools.ts`: `schemas` (zod) e `appTools` (definições). `ToolInput<'add_item'>` é o tipo da entrada já validada.
-- `port.ts`: `ToolContext = { uid }` e as portas por domínio (`MovesPort`, `BoxesPort`, `ItemsPort`,
-  `PhotosPort`). `AppToolsPort` é a união delas. **Toda implementação deve checar `uid ∈ members`.**
+- `port.ts`: `ToolContext = { uid, name?, photoURL? }` e as portas por domínio (`MovesPort`, `BoxesPort`,
+  `ItemsPort`, `PhotosPort`, `AudiosPort`, `ApartmentPort`, `TruckPort`). Remoções são lógicas
+  (`deletedAt`/`deletedBy`, ver docs/data-model.md) e não existe exclusão de mudança. `AppToolsPort` é a união delas. **Toda implementação deve checar `uid ∈ members`.**
 - `registry.ts`:
   - `callAppTool(tool, port, ctx, args)` valida a entrada (inclusive refinements), chama a porta e devolve
     `{ content, isError? }`. Ele mostra `AppToolError` (`not_found`, `forbidden`…) e esconde erros internos.

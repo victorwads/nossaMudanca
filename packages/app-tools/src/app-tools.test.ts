@@ -5,6 +5,7 @@ import {
   createJsonSchemaTools,
   formatBoxCode,
   notFound,
+  parseAudioPath,
   parsePhotoPath,
   photoStoragePath,
   registerAppTools,
@@ -16,12 +17,9 @@ const tool = (name: string) => appTools.find((candidate) => candidate.name === n
 
 function fakePort(overrides: Partial<AppToolsPort> = {}): AppToolsPort {
   const fail = () => Promise.reject(new Error('not stubbed'));
-  return {
-    listMoves: fail, listBoxes: fail, getBox: fail, createBox: fail, updateBox: fail,
-    addItem: fail, updateItem: fail, removeItem: fail, listPhotos: fail,
-    getPhotoImage: fail, setPhotoDescription: fail, uploadPhoto: fail,
-    ...overrides,
-  } as AppToolsPort;
+  return new Proxy(overrides, {
+    get: (target, key) => (target as Record<string | symbol, unknown>)[key] ?? fail,
+  }) as AppToolsPort;
 }
 
 describe('códigos e caminhos', () => {
@@ -40,6 +38,8 @@ describe('códigos e caminhos', () => {
     });
     for (const bad of ['moves/m1/boxes/CX-001', 'moves/../boxes/CX-001/photos/p', 'x/moves/m/boxes/CX-001/photos/p', 'moves/m/boxes/BOX/photos/p'])
       expect(parsePhotoPath(bad)).toBeNull();
+    expect(parseAudioPath('moves/m1/boxes/CX-002/audios/a1')).toEqual({ moveId: 'm1', boxCode: 'CX-002', audioId: 'a1' });
+    expect(parseAudioPath('moves/m1/boxes/CX-002/items/i/audios/a1')).toBeNull();
     expect(photoStoragePath({ moveId: 'm', boxCode: 'CX-002', itemId: 'i', photoId: 'p' }, 'image/jpeg')).toBe(
       'moves/m/boxes/CX-002/items/i/photos/p.jpg',
     );
@@ -92,6 +92,21 @@ describe('adaptadores', () => {
     registerAppTools({ registerTool }, fakePort(), { uid: 'alice' });
     expect(registerTool.mock.calls.map((call) => call[0])).toEqual(appTools.map((t) => t.name));
     expect(new Set(appTools.map((t) => t.name)).size).toBe(appTools.length);
+  });
+
+  it('não existe ferramenta de exclusão de mudança', () => {
+    const names = appTools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(['create_move', 'update_move', 'remove_box', 'remove_photo', 'remove_audio', 'remove_furniture']));
+    expect(names.filter((name) => /(^|_)moves?$/.test(name)).sort()).toEqual(['create_move', 'list_moves', 'update_move']);
+  });
+
+  it('valida update_truck_config e caminhos de áudio', async () => {
+    const updateTruckConfig = vi.fn();
+    const empty = await callAppTool(tool('update_truck_config'), fakePort({ updateTruckConfig }), { uid: 'a' }, { moveId: 'm' });
+    expect(empty.isError).toBe(true);
+    const badAudio = await callAppTool(tool('get_audio'), fakePort(), { uid: 'a' }, { path: 'moves/m/boxes/CX-001/photos/p' });
+    expect(badAudio.isError).toBe(true);
+    expect(updateTruckConfig).not.toHaveBeenCalled();
   });
 
   it('converte todos os schemas para JSON Schema (WebMCP)', () => {

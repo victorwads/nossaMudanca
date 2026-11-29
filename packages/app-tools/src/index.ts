@@ -5,3 +5,4 @@ export * from './port.js';
 export * from './tools.js';
 export * from './registry.js';
 export * from './text.js';
+export * from './truck.js';
