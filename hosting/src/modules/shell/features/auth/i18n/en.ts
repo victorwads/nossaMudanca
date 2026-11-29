@@ -13,6 +13,11 @@ const en: AuthTranslation = {
   localMode: 'Local mode',
   checking: 'Checking session…',
   error: 'Could not sign in. Please try again.',
+  phoneTitle: 'Sign in with phone',
+  phoneLabel: 'Phone',
+  codeLabel: 'Received code',
+  sendCode: 'Send code',
+  confirmCode: 'Confirm code',
 };
 
 export default en;

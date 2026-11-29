@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { RequireSession } from './features/auth';
+import { authRoutes } from './features/auth/router';
 import { notFoundRoutes } from './features/layout/router';
 import { phasesRoutes } from './features/phases/router';
 
@@ -22,6 +23,7 @@ export function createShellRoutes({ layout, guard, routes }: ShellRoutesOptions)
       path: '/',
       element: layout,
       children: [
+        ...authRoutes,
         {
           element: <RequireSession />,
           children: guard ? [{ element: guard, children: protectedRoutes }] : protectedRoutes,

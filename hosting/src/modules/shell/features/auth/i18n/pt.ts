@@ -13,6 +13,11 @@ const pt: AuthTranslation = {
   localMode: 'Modo local',
   checking: 'Verificando sessão…',
   error: 'Não foi possível entrar. Tente novamente.',
+  phoneTitle: 'Entrar com telefone',
+  phoneLabel: 'Telefone',
+  codeLabel: 'Código recebido',
+  sendCode: 'Enviar código',
+  confirmCode: 'Confirmar código',
 };
 
 export default pt;

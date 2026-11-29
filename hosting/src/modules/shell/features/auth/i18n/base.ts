@@ -13,4 +13,9 @@ export default interface AuthTranslation extends Translation {
   localMode: string;
   checking: string;
   error: string;
+  phoneTitle: string;
+  phoneLabel: string;
+  codeLabel: string;
+  sendCode: string;
+  confirmCode: string;
 }
