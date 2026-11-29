@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS node
+FROM node:24-bookworm-slim AS node
 
 FROM eclipse-temurin:21-jre AS builder
 
@@ -12,11 +12,12 @@ WORKDIR /app
 RUN npm install --global --omit=dev --no-audit --no-fund firebase-tools@15.28.1 \
     && npm cache clean --force
 
-COPY firebase.json firestore.rules firestore.indexes.json ./
+COPY firebase.json firestore.rules firestore.indexes.json storage.rules ./
 
 # Pre-download emulator assets so startup also works offline.
 RUN firebase setup:emulators:ui \
-    && firebase setup:emulators:firestore
+    && firebase setup:emulators:firestore \
+    && firebase setup:emulators:storage
 
 FROM eclipse-temurin:21-jre AS runtime
 
@@ -29,6 +30,6 @@ COPY --from=builder /usr/local/lib/node_modules/firebase-tools /usr/local/lib/no
 COPY --from=builder /root/.cache/firebase/emulators /root/.cache/firebase/emulators
 RUN ln -sf /usr/local/lib/node_modules/firebase-tools/lib/bin/firebase.js /usr/local/bin/firebase
 
-COPY firebase.json firestore.rules firestore.indexes.json ./
+COPY firebase.json firestore.rules firestore.indexes.json storage.rules ./
 
-CMD ["firebase", "emulators:start", "--only", "auth,firestore", "--project", "nossamudanca", "--import", "/data/emulators", "--export-on-exit", "/data/emulators"]
+CMD ["firebase", "emulators:start", "--only", "auth,firestore,storage,functions,hosting", "--project", "nossamudanca", "--import", "/data/emulators", "--export-on-exit", "/data/emulators"]

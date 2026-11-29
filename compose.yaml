@@ -1,27 +1,27 @@
 services:
-  firebase:
-    build:
-      context: .
-      dockerfile: Dockerfile.firebase
-    ports:
-      - '9099:9099'
-      - '8080:8080'
-      - '4000:4000'
-    volumes:
-      - ./firebase:/data
-      - ./firestore.rules:/app/firestore.rules:ro
-
+  # Instala dependências (Linux, em volumes), compila functions e hosting e
+  # roda o Vite em modo dev. Também mantém functions/lib atualizado (tsc --watch).
   web:
     image: node:24
-    depends_on:
-      - firebase
     working_dir: /app
     init: true
     restart: unless-stopped
     environment:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
       npm_config_store_dir: /pnpm-store
-    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm --filter ./hosting dev --host 0.0.0.0 --port 5173"
+    command: >-
+      sh -c "corepack enable && pnpm install --frozen-lockfile
+      && (pnpm --filter ./functions build || true)
+      && (pnpm --filter ./hosting build || echo 'hosting build falhou; emulador de hosting serve o último dist')
+      && touch /tmp/ready
+      && (pnpm --filter ./functions build:watch --preserveWatchOutput &)
+      && pnpm --filter ./hosting dev --host 0.0.0.0 --port 5173"
+    healthcheck:
+      test: ['CMD', 'test', '-f', '/tmp/ready']
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
     ports:
       - '5173:5173'
     volumes:
@@ -30,6 +30,31 @@ services:
       - hosting-node-modules:/app/hosting/node_modules
       - functions-node-modules:/app/functions/node_modules
       - pnpm-store:/pnpm-store
+
+  # Emuladores: Auth, Firestore, Storage, Functions, Hosting (build de produção) e UI.
+  firebase:
+    build:
+      context: .
+      dockerfile: Dockerfile.firebase
+    working_dir: /app
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - '4000:4000'
+      - '4400:4400'
+      - '4500:4500'
+      - '5002:5002' # 5000 é usada pelo AirPlay no macOS
+      - '5001:5001'
+      - '8080:8080'
+      - '9099:9099'
+      - '9150:9150'
+      - '9199:9199'
+    volumes:
+      - .:/app
+      - node-modules:/app/node_modules
+      - functions-node-modules:/app/functions/node_modules
+      - ./firebase:/data
 
 volumes:
   node-modules:
