@@ -1,0 +1,7 @@
+dist
+node_modules
+coverage
+functions/lib
+functions/node_modules
+package-lock.json
+functions/package-lock.json
