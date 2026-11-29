@@ -25,14 +25,28 @@ export function readFirebaseConfig(env: FirebaseEnv): FirebaseWebConfig | null {
   };
 }
 
+/** Configuração web pública do projeto (não é segredo); variáveis VITE_FIREBASE_* sobrescrevem. */
+const NOSSA_MUDANCA_FIREBASE: FirebaseWebConfig = {
+  apiKey: 'AIzaSyDg8uBt6Hdo1FuUJFcZ1r4mUGDVPECt4Bs',
+  authDomain: 'nossamudanca.firebaseapp.com',
+  projectId: 'nossamudanca',
+  storageBucket: 'nossamudanca.firebasestorage.app',
+  messagingSenderId: '106981619445',
+  appId: '1:106981619445:web:3e16becaf8bcadd78637bc',
+  measurementId: 'G-62KLETY03Y',
+};
+
 export const firebaseConfig = readFirebaseConfig({
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY ?? NOSSA_MUDANCA_FIREBASE.apiKey,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? NOSSA_MUDANCA_FIREBASE.authDomain,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID ?? NOSSA_MUDANCA_FIREBASE.projectId,
+  storageBucket:
+    import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? NOSSA_MUDANCA_FIREBASE.storageBucket,
+  messagingSenderId:
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? NOSSA_MUDANCA_FIREBASE.messagingSenderId,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID ?? NOSSA_MUDANCA_FIREBASE.appId,
+  measurementId:
+    import.meta.env.VITE_FIREBASE_MEASUREMENT_ID ?? NOSSA_MUDANCA_FIREBASE.measurementId,
 });
 
 export const isFirebaseConfigured = firebaseConfig !== null;
