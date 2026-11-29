@@ -59,7 +59,15 @@ export function BoxListPage() {
                 <ListItem
                   key={row.code}
                   to={row.to}
-                  title={<Code>{row.code}</Code>}
+                  title={
+                    row.name ? (
+                      <>
+                        {row.name} <Code>{row.code}</Code>
+                      </>
+                    ) : (
+                      <Code>{row.code}</Code>
+                    )
+                  }
                   subtitle={row.subtitle}
                   chevron
                 />
@@ -69,7 +77,7 @@ export function BoxListPage() {
             <Text variant="muted">{vm.t.noResults}</Text>
           )}
           <Section title={vm.t.labelsTitle}>
-            <LabelPrintPanel sources={vm.allBoxes} previewLimit={0} />
+            <LabelPrintPanel sources={vm.labelSources} previewLimit={0} />
           </Section>
         </>
       )}

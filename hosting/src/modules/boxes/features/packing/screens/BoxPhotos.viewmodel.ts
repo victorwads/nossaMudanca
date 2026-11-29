@@ -1,0 +1,16 @@
+import { useTranslation } from '@/shared/i18n';
+import { useBoxSession } from '../context/boxSession';
+
+/** Aba Fotos: fotos soltas da caixa (as dos itens ficam no detalhe de cada item). */
+export function useBoxPhotosViewModel() {
+  const { scoped: t } = useTranslation((translation) => translation.boxes.photos);
+  const session = useBoxSession();
+  return {
+    title: t.boxTitle(session.box.photoCount),
+    hint: t.boxHint,
+    target: { boxCode: session.box.code },
+    setCount: (photoCount: number) => {
+      session.replace((box) => ({ ...box, photoCount }));
+    },
+  };
+}

@@ -17,6 +17,8 @@ export interface BoxItem {
 export interface Box {
   /** Código legível e único, ex.: CX-001. */
   code: string;
+  /** Nome livre (ex.: "Panelas"), separado do código; vazio = sem nome. */
+  name: string;
   sequence: number;
   category: string;
   dimensions: BoxDimensions | null;
@@ -54,6 +56,7 @@ export function createBox(
 ): Box {
   return {
     code: formatBoxCode(sequence),
+    name: '',
     sequence,
     category: '',
     dimensions,
@@ -114,7 +117,7 @@ export function upsertItem(
 export function updateItem(
   box: Box,
   itemId: string,
-  patch: Partial<Pick<BoxItem, 'description' | 'photoCount'>>,
+  patch: Partial<Pick<BoxItem, 'name' | 'description' | 'photoCount'>>,
   now: string,
 ): Box {
   return {
@@ -136,6 +139,24 @@ export function changeItemQuantity(box: Box, itemId: string, quantity: number, n
 
 export function removeItem(box: Box, itemId: string, now: string): Box {
   return { ...box, items: box.items.filter((item) => item.id !== itemId), updatedAt: now };
+}
+
+export function setName(box: Box, name: string, now: string): Box {
+  const value = normalize(name);
+  return value === box.name ? box : { ...box, name: value, updatedAt: now };
+}
+
+/** Renomeia o item; nome vazio ou igual devolve a mesma caixa. */
+export function renameItem(box: Box, itemId: string, name: string, now: string): Box {
+  const value = normalize(name);
+  const item = box.items.find((candidate) => candidate.id === itemId);
+  if (!value || !item || item.name === value) return box;
+  return updateItem(box, itemId, { name: value }, now);
+}
+
+/** Nome para exibição: o nome dado ou, sem nome, o código. */
+export function boxDisplayName(box: Pick<Box, 'code' | 'name'>): string {
+  return box.name || box.code;
 }
 
 export function setCategory(box: Box, category: string, now: string): Box {
@@ -186,12 +207,25 @@ export function parseItemInput(text: string): { name: string; quantity: number |
   return { name: normalize(match[2]), quantity };
 }
 
-/** Busca simples por código, categoria ou nome de item (sem diferenciar acentos). */
+/** Busca simples por código, nome, categoria ou nome de item (sem diferenciar acentos). */
 export function matchesBoxQuery(box: Box, query: string): boolean {
   const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const needle = fold(query.trim());
   if (!needle) return true;
-  return [box.code, box.category, ...box.items.map((item) => item.name)].some((text) =>
+  return [box.code, box.name, box.category, ...box.items.map((item) => item.name)].some((text) =>
     fold(text).includes(needle),
   );
+}
+
+/**
+ * Dados da etiqueta: o nome da caixa (quando houver) vai na linha de categoria,
+ * antes da categoria, sem alterar o módulo de etiquetas.
+ */
+export function toLabelSource(box: Box): {
+  code: string;
+  category: string;
+  items: readonly { name: string; quantity: number }[];
+} {
+  const category = [box.name, box.category].filter(Boolean).join(' · ');
+  return { code: box.code, category, items: box.items };
 }

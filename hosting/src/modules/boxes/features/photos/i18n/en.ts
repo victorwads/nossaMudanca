@@ -3,8 +3,10 @@ import type PhotosTranslation from './base';
 const en: PhotosTranslation = {
   boxTitle: (count) => (count === 0 ? 'Box photos' : `Box photos (${count})`),
   itemTitle: (count) => (count === 0 ? 'Item photos' : `Item photos (${count})`),
-  add: '📷 Add photo',
-  addFromGallery: '🖼️ From gallery',
+  add: '📷 Add photo (camera)',
+  addFromGallery: '🖼️ Choose from gallery',
+  boxHint:
+    'Photos of the whole box (outside, inside). Each item has its own photos in the item details.',
   uploading: 'Uploading photo…',
   uploadError: 'Could not upload the photo.',
   loadError: 'Could not load the photos.',

@@ -4,6 +4,7 @@ export default interface PhotosTranslation extends Translation {
   boxTitle: (count: number) => string;
   itemTitle: (count: number) => string;
   add: string;
+  boxHint: string;
   addFromGallery: string;
   uploading: string;
   uploadError: string;

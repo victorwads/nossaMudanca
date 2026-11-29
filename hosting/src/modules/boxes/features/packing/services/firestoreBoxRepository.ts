@@ -17,6 +17,7 @@ import { sortBoxes, type BoxRepository } from './boxRepository';
 interface BoxDocument {
   code: string;
   sequence: number;
+  name?: string;
   category?: string;
   dimensions?: BoxDimensions | null;
   itemCount?: number;
@@ -97,6 +98,7 @@ export function createFirestoreBoxRepository(
     return {
       code: data.code,
       sequence: data.sequence,
+      name: data.name ?? '',
       category: data.category ?? '',
       dimensions: data.dimensions ?? null,
       items,
@@ -107,6 +109,7 @@ export function createFirestoreBoxRepository(
   }
 
   const boxFields = (box: Box) => ({
+    name: box.name,
     category: box.category,
     dimensions: box.dimensions,
     itemCount: box.items.length,

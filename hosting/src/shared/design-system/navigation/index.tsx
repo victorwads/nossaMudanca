@@ -85,3 +85,24 @@ export function PhaseTiles({
     </div>
   );
 }
+
+export interface TabItem {
+  id: string;
+  to: string;
+  label: string;
+  /** Ativo somente na rota exata (por padrão, também nas sub-rotas). */
+  end?: boolean;
+}
+
+/** Abas de telas navegáveis: cada aba é uma rota, e a URL indica a aba ativa. */
+export function TabBar({ items, label }: { items: readonly TabItem[]; label: string }) {
+  return (
+    <nav className="ds-tabs" aria-label={label}>
+      {items.map((item) => (
+        <NavLink key={item.id} className="ds-tabs__tab" to={item.to} end={item.end ?? false}>
+          {item.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

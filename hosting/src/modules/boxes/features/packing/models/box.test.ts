@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   addItem,
   changeItemQuantity,
+  boxDisplayName,
   createBox,
   formatBoxCode,
   matchesBoxQuery,
+  renameItem,
+  setName,
   nextBoxSequence,
   parseItemInput,
   parseBoxSequence,
@@ -80,6 +83,11 @@ describe('itens da caixa', () => {
 
   it('normaliza a categoria', () => {
     expect(setCategory(createBox(1, NOW), '  Cozinha ', NOW).category).toBe('Cozinha');
+    const named = setName(createBox(1, NOW), '  Panelas   da vó ', NOW);
+    expect(named.name).toBe('Panelas da vó');
+    expect(boxDisplayName(named)).toBe('Panelas da vó');
+    expect(boxDisplayName(createBox(2, NOW))).toBe('CX-002');
+    expect(matchesBoxQuery(named, 'panelas')).toBe(true);
   });
 });
 
@@ -133,5 +141,13 @@ describe('busca', () => {
     expect(matchesBoxQuery(box, 'eletronicos')).toBe(true);
     expect(matchesBoxQuery(box, 'hdmi')).toBe(true);
     expect(matchesBoxQuery(box, 'panela')).toBe(false);
+  });
+});
+
+describe('renomear item', () => {
+  it('normaliza e ignora nome vazio', () => {
+    const box = addItem(createBox(1, NOW), { name: 'Copo', quantity: 1 }, NOW, () => 'i1');
+    expect(renameItem(box, 'i1', '  Copo  azul ', NOW).items[0]?.name).toBe('Copo azul');
+    expect(renameItem(box, 'i1', '   ', NOW)).toBe(box);
   });
 });

@@ -50,10 +50,30 @@ export default interface PackingTranslation extends Translation {
     deleteBox: string;
     confirmDelete: (code: string) => string;
     saveError: string;
-    openItem: (name: string) => string;
     itemPhotos: (count: number) => string;
-    itemDescription: string;
-    itemDescriptionPlaceholder: string;
-    close: string;
+    itemNoPhotos: string;
+    itemsHint: string;
+    tabsLabel: string;
+    tabs: { itens: string; fotos: string; detalhes: string; etiqueta: string };
+    generalTitle: string;
+    name: string;
+    namePlaceholder: string;
+    summaryCode: (code: string) => string;
+    summaryContents: (units: number, kinds: number, photos: number) => string;
+    summaryUpdated: (date: Date) => string;
+  };
+  item: {
+    back: string;
+    notFound: string;
+    dataTitle: string;
+    name: string;
+    nameRequired: string;
+    quantity: string;
+    decrease: string;
+    increase: string;
+    description: string;
+    descriptionPlaceholder: string;
+    remove: string;
+    confirmRemove: (name: string) => string;
   };
 }

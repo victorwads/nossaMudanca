@@ -13,6 +13,24 @@ export function PhotoSection(props: PhotoSectionOptions) {
   if (!vm.available) return <Text variant="small">{vm.t.localUnavailable}</Text>;
   return (
     <Stack gap={3}>
+      <Stack gap={2}>
+        <FileButton
+          label={vm.t.add}
+          onFiles={vm.addFiles}
+          capture
+          variant="primary"
+          size="large"
+          block
+          disabled={vm.uploading}
+        />
+        <FileButton
+          label={vm.t.addFromGallery}
+          onFiles={vm.addFiles}
+          multiple
+          block
+          disabled={vm.uploading}
+        />
+      </Stack>
       {vm.status === 'loading' && <Loading label={vm.t.uploading} />}
       {vm.status === 'error' && <Banner tone="error">{vm.t.loadError}</Banner>}
       {vm.status === 'ready' && vm.count === 0 && !vm.uploading && (
@@ -20,15 +38,6 @@ export function PhotoSection(props: PhotoSectionOptions) {
       )}
       {vm.count > 0 && <PhotoGrid photos={vm.thumbs} />}
       {vm.uploading && <Loading label={vm.t.uploading} />}
-      <Row gap={2}>
-        <FileButton label={vm.t.add} onFiles={vm.addFiles} capture disabled={vm.uploading} />
-        <FileButton
-          label={vm.t.addFromGallery}
-          onFiles={vm.addFiles}
-          multiple
-          disabled={vm.uploading}
-        />
-      </Row>
       {vm.error && <Banner tone="error">{vm.error}</Banner>}
       <Sheet
         open={vm.open !== null}

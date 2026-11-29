@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
-import { matchesBoxQuery, totalUnits, type Box } from '../models/box';
+import { matchesBoxQuery, toLabelSource, totalUnits, type Box } from '../models/box';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { packingPaths } from '../paths';
 
@@ -46,7 +46,7 @@ export function useBoxListViewModel() {
     setError(null);
     try {
       const box = await repository.create();
-      void navigate(packingPaths.detail(box.code));
+      void navigate(packingPaths.tab(box.code, 'detalhes'));
     } catch {
       setError(t.createError);
       setCreating(false);
@@ -57,7 +57,7 @@ export function useBoxListViewModel() {
     t,
     status: state.status,
     total: boxes.length,
-    allBoxes: boxes,
+    labelSources: boxes.map(toLabelSource),
     query,
     setQuery,
     creating,
@@ -66,7 +66,8 @@ export function useBoxListViewModel() {
     createBox: () => void createBox(),
     rows: visible.map((box) => ({
       code: box.code,
-      to: packingPaths.detail(box.code),
+      name: box.name || null,
+      to: packingPaths.tab(box.code, 'itens'),
       subtitle: t.rowSubtitle(
         box.category || t.noCategory,
         t.itemsSummary(totalUnits(box), box.items.length),
