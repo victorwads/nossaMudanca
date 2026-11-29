@@ -12,6 +12,8 @@ import type { TruckPlanRepository } from './truckPlanRepository';
 /** Projeção de `moves/{moveId}/boxes/{code}` usada na carga (ver docs/data-model.md). */
 interface BoxDocument {
   code: string;
+  /** Exclusão lógica (MCP): caixas/móveis com deletedAt não entram na carga. */
+  deletedAt?: string;
   name?: string;
   category?: string;
   dimensions?: { widthCm: number; heightCm: number; depthCm: number } | null;
@@ -102,12 +104,19 @@ export function createFirestoreTruckPlanRepository(
         getDocs(collection(move, 'boxes')),
         getDoc(doc(move, 'plans', 'apartment')),
       ]);
-      const plan = apartment.exists() ? (apartment.data() as { furniture?: Furniture[] }) : null;
+      const plan = apartment.exists()
+        ? (apartment.data() as { furniture?: (Furniture & { deletedAt?: string })[] })
+        : null;
       return {
         boxes: boxes.docs
+          .filter((d) => !(d.data() as BoxDocument).deletedAt)
           .map((d) => toBoxInput({ ...(d.data() as BoxDocument), code: d.id }))
           .sort(bySequence),
-        furniture: plan ? (plan.furniture ?? []) : null,
+        furniture: plan
+          ? (plan.furniture ?? [])
+              .filter((f) => !f.deletedAt)
+              .map(({ deletedAt: _deletedAt, ...f }) => f)
+          : null,
       };
     },
     loadPlan: async () => {

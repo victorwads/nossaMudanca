@@ -6,22 +6,23 @@ Tudo pertence a uma mudança. Acesso: somente uids em `members` (ver firestore.r
 moves/{moveId}
   name, members: string[], memberProfiles: { [uid]: { name, photoURL? } },
   createdBy, createdAt, lastBoxSequence,
-  origin?: { address?, scheduledAt? }, destination?: { address?, scheduledAt? }
+  origin?: { address?, scheduledAt? }, destination?: { address?, scheduledAt? },
+  notes?: string                          # notas livres descrevendo a mudança
 
 moves/{moveId}/boxes/{boxCode}            # boxCode = "CX-001"
   code, name?,                            # nome livre ("Panelas"); o código CX-NNN não muda
   category?, dimensions?: { widthCm, heightCm, depthCm },
-  itemCount, photoCount, createdAt, updatedAt, updatedBy
+  itemCount, photoCount, audioCount?, createdAt, updatedAt, updatedBy, deletedAt?, deletedBy?
 
 moves/{moveId}/boxes/{boxCode}/items/{itemId}
-  name, quantity, description?, photoCount, createdAt, updatedAt, updatedBy
+  name, quantity, description?, photoCount, createdAt, updatedAt, updatedBy, deletedAt?, deletedBy?
 
 moves/{moveId}/boxes/{boxCode}/photos/{photoId}            # fotos soltas da caixa
 moves/{moveId}/boxes/{boxCode}/items/{itemId}/photos/{photoId}   # fotos do item
   storagePath, contentType, width?, height?,
   description?: string | null,    # vazio = pendente de descrição (IA via MCP)
   describedBy?: 'user' | 'ai', describedAt?,
-  uploadedBy, createdAt
+  uploadedBy, createdAt, deletedAt?, deletedBy?
 ```
 
 Storage: `moves/{moveId}/boxes/{boxCode}/photos/{photoId}.{ext}` e
@@ -64,3 +65,15 @@ moves/{moveId}/boxes/{boxCode}/audios/{audioId}
 ```
 
 Storage: `moves/{moveId}/boxes/{boxCode}/audios/{audioId}.{webm|m4a|ogg}` (audio/*, até 20 MB).
+## Exclusão lógica (soft delete)
+
+Remoções feitas pelo MCP nunca apagam nada fisicamente (nem documentos, nem arquivos do Storage):
+gravam `deletedAt` (ISO) e `deletedBy` (uid) em caixas, itens, fotos, áudios e, dentro de
+`plans/apartment.furniture[]`, no próprio móvel. Mudanças (`moves/{id}`) nunca são excluídas.
+
+- Qualquer leitura (app e MCP) ignora o que tem `deletedAt`, e também o que está dentro de algo
+  removido (itens/fotos/áudios de caixa removida, fotos de item removido).
+- Contadores acompanham: remover item faz `itemCount - 1`, foto `photoCount - 1` no dono (caixa ou
+  item), áudio `audioCount - 1` na caixa. Remover a caixa não mexe nos contadores dela.
+- Códigos de caixas removidas não são reutilizados (a sequência pula documentos existentes).
+- O app, ao salvar a planta, preserva os móveis removidos que já estão no documento.

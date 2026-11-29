@@ -33,6 +33,9 @@ interface PhotoDocument {
   describedAt?: string;
   uploadedBy: string;
   createdAt: string;
+  /** Exclusão lógica (MCP): fotos com deletedAt não aparecem. */
+  deletedAt?: string;
+  deletedBy?: string;
 }
 
 export function createFirestorePhotoRepository(
@@ -69,11 +72,13 @@ export function createFirestorePhotoRepository(
     list: async (target) => {
       const snapshot = await getDocs(photos(target));
       const list = await Promise.all(
-        snapshot.docs.map(async (item) => {
-          const data = item.data() as PhotoDocument;
-          const url = await getDownloadURL(ref(storage, data.storagePath)).catch(() => null);
-          return toPhoto(item.id, data, url);
-        }),
+        snapshot.docs
+          .filter((item) => !(item.data() as PhotoDocument).deletedAt)
+          .map(async (item) => {
+            const data = item.data() as PhotoDocument;
+            const url = await getDownloadURL(ref(storage, data.storagePath)).catch(() => null);
+            return toPhoto(item.id, data, url);
+          }),
       );
       return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
