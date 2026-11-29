@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(moveId) {
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/moves/$(moveId)).data.members;
+    }
+
+    // Uma mudança não tem dono: quem está em members acessa.
+    match /moves/{moveId} {
+      // Qualquer usuário autenticado cria, desde que se inclua em members.
+      allow create: if signedIn()
+        && request.resource.data.members is list
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.createdBy == request.auth.uid;
+
+      // Leitura (inclui query array-contains) apenas para membros.
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      // Membros editam (ex.: adicionar outro UID), sem poder ficar sem membros.
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members is list
+        && request.resource.data.members.size() > 0
+        && request.resource.data.createdBy == resource.data.createdBy;
+
+      allow delete: if false;
+
+      // Tudo dentro da mudança (caixas etc.) segue os membros.
+      match /{document=**} {
+        allow read, write: if isMember(moveId);
+      }
+    }
+
+    // Qualquer outro caminho é negado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
