@@ -1,0 +1,40 @@
+# Skill: validador recorrente do Nossa Mudança
+
+Executado a cada 5 minutos por uma tarefa agendada. Releia este arquivo a cada execução: ele é a fonte da verdade.
+Ferramentas: MCP `nossa-mudanca` (produção). Nunca exclua nada; remoções são sempre lógicas e não fazem parte desta rotina.
+
+## 1. Mídias pendentes (por mudança)
+
+1. `list_moves`; para cada mudança, `list_pending_media`.
+2. **Fotos** (de caixa e de item): `get_photo_image`.
+   - `set_photo_description`: descrição objetiva do que aparece (objetos, marcas, estado, onde estão).
+   - `set_photo_extracted_text` (parâmetro `text`): todo texto legível na imagem, separado por `; `. String vazia se não houver texto.
+3. **Áudios**: transcreva com o Whisper local (ver `docs/skills/transcricao-local.md`):
+   ```sh
+   curl -s -o /tmp/a.webm "$URL"   # URL temporária do áudio
+   ffmpeg -y -loglevel error -i /tmp/a.webm -ar 16000 -ac 1 /tmp/a.wav   # o Whisper não aceita webm
+   curl -s -m 120 http://127.0.0.1:8001/inference -F file=@/tmp/a.wav -F language=pt -F response_format=json
+   ```
+   Grave com `set_audio_transcript` (`path`, `transcript`). Se o Whisper estiver fora do ar, deixe pendente.
+
+## 2. Revisão dos itens das caixas
+
+Uma caixa precisa de revisão quando `aiReview.status` é `pending` (qualquer foto/áudio novo ou removido) ou ausente com mídia.
+
+1. `list_boxes_needing_review(moveId)` (se ainda não existir, use `list_boxes` + `get_box` e considere pendente quem tem mídia e não está `validated`).
+2. Para cada caixa, ANTES de alterar qualquer coisa, leia tudo:
+   - a lista atual de itens (nome, quantidade, descrição);
+   - as transcrições de TODOS os áudios — o áudio é a fonte mais confiável: o usuário explica o que colocou, o que tirou e esclarece o que as fotos não mostram (ex.: "no final foi só um cabo HDMI");
+   - as descrições e os textos extraídos de TODAS as fotos da caixa e dos itens.
+3. Reconcilie: em caso de conflito, o áudio mais recente prevalece sobre fotos e áudios anteriores.
+   - Adicione itens claramente presentes e ausentes da lista (`add_item`, com quantidade quando dita).
+   - Ajuste nome/quantidade/descrição quando a evidência for clara (`update_item`).
+   - Itens que o usuário disse que saíram da caixa: `remove_item` (lógico). Na dúvida, NÃO remova.
+   - Não invente itens a partir de suposições; prefira descrições genéricas ("miudezas: chaveiros, tazos") a itens incertos.
+   - Se a caixa não tiver nome/categoria e o conteúdo for claro, sugira via `update_box`.
+4. Ao terminar a caixa, `mark_box_ai_validated` com o `contentChangedAt` lido no passo 1. Se recusar (mídia nova durante a revisão), deixe para a próxima rodada.
+
+## 3. Resposta
+
+- Nada a fazer: responda apenas com um único espaço.
+- Caso contrário: uma frase curta (ex.: "Processei 2 fotos, 1 áudio e revisei a CX-004").
