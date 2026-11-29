@@ -1,6 +1,7 @@
 packages:
   - hosting
   - functions
+  - packages/*
 
 allowBuilds:
   '@firebase/util': false
