@@ -535,6 +535,7 @@ body {
   border: 1px dashed #9db3a8;
   border-radius: 4px;
   box-shadow: var(--ds-shadow);
+  zoom: 1.4;
 }
 .ds-label__code {
   position: absolute;

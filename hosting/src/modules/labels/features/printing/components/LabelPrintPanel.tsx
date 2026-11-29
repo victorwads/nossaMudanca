@@ -33,7 +33,9 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
           />
         ))}
       </LabelGallery>
-      {hidden > 0 && <Text variant="small">{vm.t.previewHidden(hidden)}</Text>}
+      {preview.length > 0 && hidden > 0 && (
+        <Text variant="small">{vm.t.previewHidden(hidden)}</Text>
+      )}
       <Row gap={2}>
         <Button onClick={vm.printWithBrowser}>{vm.t.print(vm.count)}</Button>
         {bluetooth.supported && !bluetooth.connected && (
