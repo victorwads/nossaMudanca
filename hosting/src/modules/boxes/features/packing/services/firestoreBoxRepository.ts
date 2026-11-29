@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { deleteObject, ref as storageRef, type FirebaseStorage } from 'firebase/storage';
 import { createBox, type Box, type BoxDimensions, type BoxItem } from '../models/box';
+import { aiReviewPendingFields } from './aiReviewFields';
 import { sortBoxes, type BoxRepository } from './boxRepository';
 
 /** Documento `moves/{moveId}/boxes/{code}` (privado a este serviço; ver docs/data-model.md). */
@@ -23,6 +24,8 @@ interface BoxDocument {
   itemCount?: number;
   photoCount?: number;
   audioCount?: number;
+  /** Revisão dos itens pela IA (docs/data-model.md, "Revisão de itens pela IA"). */
+  aiReview?: { status?: 'pending' | 'validated' };
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
@@ -112,6 +115,7 @@ export function createFirestoreBoxRepository(
       items,
       photoCount: data.photoCount ?? 0,
       audioCount: data.audioCount ?? 0,
+      aiReviewStatus: data.aiReview?.status ?? null,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
@@ -204,7 +208,11 @@ export function createFirestoreBoxRepository(
         batch.delete(photo.ref);
       });
       batch.delete(item);
-      batch.update(boxRef(box.code), boxFields(box));
+      // Remover as fotos do item também muda o conteúdo que a IA revisou.
+      batch.update(boxRef(box.code), {
+        ...boxFields(box),
+        ...(photos.empty ? {} : aiReviewPendingFields()),
+      });
       await batch.commit();
     },
     remove: async (code) => {

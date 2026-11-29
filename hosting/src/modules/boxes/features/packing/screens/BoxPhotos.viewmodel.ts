@@ -1,4 +1,5 @@
 import { useTranslation } from '@/shared/i18n';
+import { setMediaCount } from '../models/box';
 import { useBoxSession } from '../context/boxSession';
 
 /** Aba Fotos: fotos soltas da caixa (as dos itens ficam no detalhe de cada item). */
@@ -10,7 +11,7 @@ export function useBoxPhotosViewModel() {
     hint: t.boxHint,
     target: { boxCode: session.box.code },
     setCount: (photoCount: number) => {
-      session.replace((box) => ({ ...box, photoCount }));
+      session.replace((box) => setMediaCount(box, { photoCount }));
     },
   };
 }

@@ -27,9 +27,13 @@ export interface Box {
   photoCount: number;
   /** Áudios da caixa não removidos. */
   audioCount: number;
+  /** Status gravado da revisão dos itens pela IA; null = nunca revisada. */
+  aiReviewStatus: AiReviewStatus | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type AiReviewStatus = 'pending' | 'validated';
 
 export const BOX_CODE_PREFIX = 'CX';
 
@@ -65,6 +69,7 @@ export function createBox(
     items: [],
     photoCount: 0,
     audioCount: 0,
+    aiReviewStatus: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -160,6 +165,48 @@ export function renameItem(box: Box, itemId: string, name: string, now: string):
 /** Nome para exibição: o nome dado ou, sem nome, o código. */
 export function boxDisplayName(box: Pick<Box, 'code' | 'name'>): string {
   return box.name || box.code;
+}
+
+/**
+ * Revisão da IA para exibição: o status gravado ou, sem status, 'pending' se a caixa tem
+ * fotos (da caixa ou de itens) ou áudios; caixa sem mídia nem status fica sem indicador.
+ */
+export function aiReviewOf(
+  box: Pick<Box, 'aiReviewStatus' | 'photoCount' | 'audioCount' | 'items'>,
+): AiReviewStatus | null {
+  if (box.aiReviewStatus) return box.aiReviewStatus;
+  const hasMedia =
+    box.photoCount > 0 || box.audioCount > 0 || box.items.some((item) => item.photoCount > 0);
+  return hasMedia ? 'pending' : null;
+}
+
+/** Atualiza contadores de mídia; mudança real volta a revisão da IA para pendente. */
+export function setMediaCount(
+  box: Box,
+  counts: {
+    photoCount?: number;
+    audioCount?: number;
+    itemPhotos?: { itemId: string; count: number };
+  },
+): Box {
+  const { photoCount = box.photoCount, audioCount = box.audioCount, itemPhotos } = counts;
+  const items = box.items.map((item) =>
+    itemPhotos?.itemId === item.id && item.photoCount !== itemPhotos.count
+      ? { ...item, photoCount: itemPhotos.count }
+      : item,
+  );
+  const changed =
+    photoCount !== box.photoCount ||
+    audioCount !== box.audioCount ||
+    items.some((item, index) => item !== box.items[index]);
+  if (!changed) return box;
+  return {
+    ...box,
+    photoCount,
+    audioCount,
+    items,
+    aiReviewStatus: 'pending',
+  };
 }
 
 export function setCategory(box: Box, category: string, now: string): Box {

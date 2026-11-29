@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
 import { matchesBoxQuery, toLabelSource, totalUnits, type Box } from '../models/box';
+import { aiReviewMark } from './aiReviewMark';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { packingPaths } from '../paths';
 
@@ -9,6 +10,7 @@ type LoadState = { status: 'loading' } | { status: 'ready'; boxes: Box[] } | { s
 
 export function useBoxListViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.list);
+  const { scoped: aiReviewT } = useTranslation((translation) => translation.boxes.packing.aiReview);
   const repository = useBoxRepository();
   const navigate = useNavigate();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
@@ -67,6 +69,7 @@ export function useBoxListViewModel() {
     rows: visible.map((box) => ({
       code: box.code,
       name: box.name || null,
+      aiReview: aiReviewMark(box, aiReviewT),
       to: packingPaths.tab(box.code, 'itens'),
       subtitle: t.rowSubtitle(
         box.category || t.noCategory,

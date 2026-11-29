@@ -5,6 +5,7 @@ import {
   increment,
   writeBatch,
   type Firestore,
+  type WriteBatch,
 } from 'firebase/firestore';
 import {
   deleteObject,
@@ -20,6 +21,7 @@ import {
   type Photo,
   type PhotoTarget,
 } from '../models/photo';
+import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
 import { readImageSize } from './imageSize';
 import type { PhotoRepository } from './photoRepository';
 
@@ -58,6 +60,17 @@ export function createFirestorePhotoRepository(
     target.itemId
       ? doc(db, 'moves', moveId, 'boxes', target.boxCode, 'items', target.itemId)
       : doc(db, 'moves', moveId, 'boxes', target.boxCode);
+  const box = (target: PhotoTarget) => doc(db, 'moves', moveId, 'boxes', target.boxCode);
+  /** Contador da foto e, no documento da caixa, a revisão da IA volta a pendente. */
+  const updateCounters = (batch: WriteBatch, target: PhotoTarget, delta: 1 | -1) => {
+    const count = { photoCount: increment(delta) };
+    if (target.itemId) {
+      batch.update(owner(target), count);
+      batch.update(box(target), aiReviewPendingFields());
+    } else {
+      batch.update(box(target), { ...count, ...aiReviewPendingFields() });
+    }
+  };
 
   const toPhoto = (id: string, data: PhotoDocument, url: string | null): Photo => ({
     id,
@@ -112,7 +125,7 @@ export function createFirestorePhotoRepository(
       };
       const batch = writeBatch(db);
       batch.set(photoRef, data);
-      batch.update(owner(target), { photoCount: increment(1) });
+      updateCounters(batch, target, 1);
       await batch.commit();
       return toPhoto(photoRef.id, data, await getDownloadURL(fileRef));
     },
@@ -130,7 +143,7 @@ export function createFirestorePhotoRepository(
       await deleteObject(ref(storage, photo.storagePath)).catch(() => undefined);
       const batch = writeBatch(db);
       batch.delete(doc(photos(target), photo.id));
-      batch.update(owner(target), { photoCount: increment(-1) });
+      updateCounters(batch, target, -1);
       await batch.commit();
     },
   };

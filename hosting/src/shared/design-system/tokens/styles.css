@@ -7,6 +7,7 @@
   --ds-color-primary: #1f6f5c;
   --ds-color-primary-strong: #175545;
   --ds-color-primary-soft: #e3f1ec;
+  --ds-color-success: #2e7d32;
   --ds-color-danger: #b3261e;
   --ds-color-danger-soft: #fbe9e7;
   --ds-color-warning-soft: #fff4d6;
@@ -728,6 +729,19 @@ select.ds-input {
 .ds-code-title__name {
   color: var(--ds-color-muted);
   font-weight: 500;
+}
+.ds-status-mark {
+  display: inline-flex;
+  vertical-align: -3px;
+  margin-left: var(--ds-space-2);
+  flex: none;
+}
+.ds-status-mark--success {
+  color: var(--ds-color-success);
+}
+.ds-status-mark--pending {
+  color: var(--ds-color-muted);
+  opacity: 0.7;
 }
 .ds-visually-hidden {
   position: absolute;

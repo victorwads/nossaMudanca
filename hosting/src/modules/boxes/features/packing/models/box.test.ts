@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   addItem,
+  aiReviewOf,
+  setMediaCount,
   changeItemQuantity,
   boxDisplayName,
   createBox,
@@ -149,5 +151,26 @@ describe('renomear item', () => {
     const box = addItem(createBox(1, NOW), { name: 'Copo', quantity: 1 }, NOW, () => 'i1');
     expect(renameItem(box, 'i1', '  Copo  azul ', NOW).items[0]?.name).toBe('Copo azul');
     expect(renameItem(box, 'i1', '   ', NOW)).toBe(box);
+  });
+});
+
+describe('revisão da IA', () => {
+  it('sem status: pendente só se houver mídia', () => {
+    const box = createBox(1, NOW);
+    expect(box.aiReviewStatus).toBeNull();
+    expect(aiReviewOf(box)).toBeNull();
+    expect(aiReviewOf({ ...box, audioCount: 1 })).toBe('pending');
+    const withItem = addItem(box, { name: 'Copo', quantity: 1 }, NOW, () => 'i1');
+    expect(aiReviewOf(setMediaCount(withItem, { itemPhotos: { itemId: 'i1', count: 1 } }))).toBe(
+      'pending',
+    );
+  });
+
+  it('usa o status gravado e volta a pendente quando a mídia muda', () => {
+    const validated = { ...createBox(1, NOW), photoCount: 2, aiReviewStatus: 'validated' as const };
+    expect(aiReviewOf(validated)).toBe('validated');
+    expect(setMediaCount(validated, { photoCount: 2 })).toBe(validated);
+    expect(setMediaCount(validated, { photoCount: 1 }).aiReviewStatus).toBe('pending');
+    expect(setMediaCount(validated, { audioCount: 1 }).aiReviewStatus).toBe('pending');
   });
 });

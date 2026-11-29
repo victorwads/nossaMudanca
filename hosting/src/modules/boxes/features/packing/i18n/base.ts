@@ -1,6 +1,7 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface PackingTranslation extends Translation {
+  aiReview: { validated: string; pending: string };
   list: {
     title: string;
     subtitle: (count: number) => string;

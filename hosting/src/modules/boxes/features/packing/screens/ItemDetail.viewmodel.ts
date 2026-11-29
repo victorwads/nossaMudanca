@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from '@/shared/i18n';
-import { changeItemQuantity, removeItem, renameItem, updateItem } from '../models/box';
+import {
+  changeItemQuantity,
+  removeItem,
+  renameItem,
+  setMediaCount,
+  updateItem,
+} from '../models/box';
 import { findItem, useBoxSession } from '../context/boxSession';
 import { packingPaths } from '../paths';
 
@@ -62,7 +68,9 @@ export function useItemDetailViewModel() {
     photosTitle: photosT.itemTitle(item?.photoCount ?? 0),
     photoTarget: { boxCode: box.code, itemId },
     setPhotoCount: (photoCount: number) => {
-      session.replace((current) => updateItem(current, itemId, { photoCount }, current.updatedAt));
+      session.replace((current) =>
+        setMediaCount(current, { itemPhotos: { itemId, count: photoCount } }),
+      );
     },
     name,
     setName,

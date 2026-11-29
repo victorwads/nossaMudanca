@@ -1,4 +1,5 @@
 import { useTranslation } from '@/shared/i18n';
+import { setMediaCount } from '../models/box';
 import { useBoxSession } from '../context/boxSession';
 
 /** Aba Áudios: recados gravados sobre o conteúdo da caixa. */
@@ -10,7 +11,7 @@ export function useBoxAudiosViewModel() {
     hint: t.boxHint,
     boxCode: session.box.code,
     setCount: (audioCount: number) => {
-      session.replace((box) => (box.audioCount === audioCount ? box : { ...box, audioCount }));
+      session.replace((box) => setMediaCount(box, { audioCount }));
     },
   };
 }

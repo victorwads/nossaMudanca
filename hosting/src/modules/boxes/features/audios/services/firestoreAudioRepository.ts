@@ -14,6 +14,7 @@ import {
   baseContentType,
   type BoxAudio,
 } from '../models/audio';
+import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
 import { AudioUploadFailure, type AudioRepository } from './audioRepository';
 
 /** Documento de áudio (ver docs/data-model.md, "Áudios da caixa"). */
@@ -90,7 +91,7 @@ export function createFirestoreAudioRepository(
         };
         const batch = writeBatch(db);
         batch.set(audioRef, data);
-        batch.update(box(boxCode), { audioCount: increment(1) });
+        batch.update(box(boxCode), { audioCount: increment(1), ...aiReviewPendingFields() });
         await batch.commit();
         const url = await getDownloadURL(fileRef).catch(() => null);
         return toAudio(audioRef.id, data, url);
@@ -101,7 +102,7 @@ export function createFirestoreAudioRepository(
     remove: async (boxCode, audio) => {
       const batch = writeBatch(db);
       batch.update(doc(audios(boxCode), audio.id), { deletedAt: now(), deletedBy: userId });
-      batch.update(box(boxCode), { audioCount: increment(-1) });
+      batch.update(box(boxCode), { audioCount: increment(-1), ...aiReviewPendingFields() });
       await batch.commit();
     },
   };

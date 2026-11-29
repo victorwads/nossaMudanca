@@ -20,12 +20,66 @@ export function Text({
   return <p className={`ds-text${modifier}`}>{children}</p>;
 }
 
+const CHECK_PATH = 'M7.5 12.5l3 3 6-6.5';
+const CLOCK_HANDS = 'M12 7.5V12l3 2';
+
+export type StatusMarkTone = 'success' | 'pending';
+
+/** Ícone de status com texto acessível: check verde (success) ou relógio discreto (pending). */
+export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: string }) {
+  return (
+    <span
+      className={`ds-status-mark ds-status-mark--${tone}`}
+      role="img"
+      aria-label={label}
+      title={label}
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+        {tone === 'success' ? (
+          <>
+            <circle cx="12" cy="12" r="10" fill="currentColor" />
+            <path
+              d={CHECK_PATH}
+              fill="none"
+              stroke="#fff"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </>
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path
+              d={CLOCK_HANDS}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
 /** Título de algo identificado por código: o código em destaque e o nome (se houver) mais claro. */
-export function CodeTitle({ code, name }: { code: string; name?: string | null }) {
+export function CodeTitle({
+  code,
+  name,
+  status,
+}: {
+  code: string;
+  name?: string | null;
+  /** Ícone de status opcional ao lado do nome (ex.: revisado pela IA). */
+  status?: { tone: StatusMarkTone; label: string } | null;
+}) {
   return (
     <span className="ds-code-title">
       <Code>{code}</Code>
       {name ? <span className="ds-code-title__name"> - {name}</span> : null}
+      {status ? <StatusMark tone={status.tone} label={status.label} /> : null}
     </span>
   );
 }

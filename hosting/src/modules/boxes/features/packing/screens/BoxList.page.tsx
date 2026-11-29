@@ -59,7 +59,7 @@ export function BoxListPage() {
                 <ListItem
                   key={row.code}
                   to={row.to}
-                  title={<CodeTitle code={row.code} name={row.name} />}
+                  title={<CodeTitle code={row.code} name={row.name} status={row.aiReview} />}
                   subtitle={row.subtitle}
                   chevron
                 />

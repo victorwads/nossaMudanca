@@ -27,7 +27,7 @@ export function BoxDetailPage() {
   }
 
   return (
-    <Screen title={<CodeTitle code={vm.code} name={vm.name} />} back={back}>
+    <Screen title={<CodeTitle code={vm.code} name={vm.name} status={vm.aiReview} />} back={back}>
       <TabBar items={vm.tabs} label={vm.t.tabsLabel} />
       {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
       <Outlet context={vm.session} />

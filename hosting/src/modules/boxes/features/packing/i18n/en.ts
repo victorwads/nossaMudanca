@@ -3,6 +3,7 @@ import type PackingTranslation from './base';
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const en: PackingTranslation = {
+  aiReview: { validated: 'Items reviewed by AI', pending: 'AI review pending' },
   list: {
     title: 'Packing',
     subtitle: (count) => (count === 0 ? 'No boxes yet' : plural(count, 'box', 'boxes')),
