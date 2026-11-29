@@ -2,6 +2,8 @@
  * Protocolo da impressora térmica PD01 ("cat printer") via Web Bluetooth.
  * Referência: EtiquetaFácil (src/infrastructure/pd01-printer.js) e https://github.com/rhnvrm/catprinter (MIT).
  */
+import { DEFAULT_PRINT_DENSITY, DENSITY_ENERGY, type PrintDensity } from '../models/printDensity';
+
 export const PD01_SERVICE = '0000ae30-0000-1000-8000-00805f9b34fb';
 export const PD01_TX_CHARACTERISTIC = '0000ae01-0000-1000-8000-00805f9b34fb';
 export const PD01_ROW_BYTES = 48;
@@ -33,7 +35,18 @@ export function frame(command: number, data: readonly number[] = []): Uint8Array
 
 const START = [0xaa, 0x55, 0x17, 0x38, 0x44, 0x5f, 0x5f, 0x5f, 0x44, 0x38, 0x2c];
 const END = [0xaa, 0x55, 0x17, 0, 0, 0, 0, 0, 0, 0, 0x17];
-const jobStart = () => [frame(0xa3, [0]), frame(0xa4, [0x32]), frame(0xa6, START)];
+/** Energia térmica: 0xAF (uint16 big-endian) seguido de 0xBE=01 para aplicá-la. */
+export function energyFrames(density: PrintDensity): Uint8Array[] {
+  const energy = DENSITY_ENERGY[density];
+  return [frame(0xaf, [energy >> 8, energy & 255]), frame(0xbe, [1])];
+}
+
+const jobStart = (density: PrintDensity) => [
+  frame(0xa3, [0]),
+  frame(0xa4, [0x32]),
+  ...energyFrames(density),
+  frame(0xa6, START),
+];
 const jobEnd = () => [
   frame(0xbd, [40]),
   frame(0xa1, [0x30, 0]),
@@ -42,9 +55,12 @@ const jobEnd = () => [
 ];
 
 /** Monta os quadros de um trabalho contínuo com várias etiquetas já rasterizadas. */
-export function jobFrames(rasters: readonly (readonly Uint8Array[])[]): Uint8Array[][] {
+export function jobFrames(
+  rasters: readonly (readonly Uint8Array[])[],
+  density: PrintDensity = DEFAULT_PRINT_DENSITY,
+): Uint8Array[][] {
   return rasters.map((rows, index) => [
-    ...(index === 0 ? jobStart() : []),
+    ...(index === 0 ? jobStart(density) : []),
     ...rows.map((row) => frame(0xa2, [...row])),
     ...(index === rasters.length - 1 ? jobEnd() : []),
   ]);
@@ -152,13 +168,14 @@ export class Pd01Printer {
   async print(
     rasters: readonly (readonly Uint8Array[])[],
     onProgress: (percent: number) => void,
+    density: PrintDensity = DEFAULT_PRINT_DENSITY,
   ): Promise<void> {
     if (this.busy) throw new Pd01Error('busy');
     if (!this.connected) throw new Pd01Error('notConnected');
     if (rasters.length === 0 || rasters.length > PD01_MAX_LABELS) throw new Pd01Error('tooMany');
     this.busy = true;
     try {
-      const labels = jobFrames(rasters);
+      const labels = jobFrames(rasters, density);
       const total = labels.reduce((sum, frames) => sum + frames.length, 0);
       let sent = 0;
       for (let index = 0; index < labels.length; index++) {

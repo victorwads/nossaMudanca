@@ -1,6 +1,8 @@
 import type { QrMatrix } from '@design/print';
 import type { LabelText } from '../models/label';
+import type { PrintDensity } from '../models/printDensity';
 import { Pd01Error, Pd01Printer, PD01_MAX_LABELS } from './pd01';
+import { printDensityStorage } from './printDensityStorage';
 import { renderLabelRaster } from './raster';
 
 export type BluetoothFeedback =
@@ -16,6 +18,8 @@ export interface BluetoothPrinterState {
   phase: 'idle' | 'connecting' | 'printing';
   progress: number;
   feedback: BluetoothFeedback | null;
+  /** Intensidade enviada (0xAF) antes de cada trabalho; persistida em localStorage. */
+  density: PrintDensity;
 }
 
 export interface PrintableLabel {
@@ -39,6 +43,7 @@ function createBluetoothPrinter() {
     phase: 'idle',
     progress: 0,
     feedback: null,
+    density: printDensityStorage.get(),
   };
 
   function update(patch: Partial<BluetoothPrinterState>) {
@@ -77,6 +82,10 @@ function createBluetoothPrinter() {
         update({ phase: 'idle' });
       }
     },
+    setDensity: (density: PrintDensity) => {
+      printDensityStorage.set(density);
+      update({ density });
+    },
     disconnect: () => {
       printer.disconnect();
       update({ connected: false, deviceName: '', feedback: null });
@@ -88,12 +97,17 @@ function createBluetoothPrinter() {
       }
       update({ phase: 'printing', progress: 0, feedback: null });
       try {
+        const { density } = state;
         const rasters = await Promise.all(
-          labels.map((label) => renderLabelRaster(label.text, label.qr)),
+          labels.map((label) => renderLabelRaster(label.text, label.qr, density)),
         );
-        await printer.print(rasters, (progress) => {
-          update({ progress });
-        });
+        await printer.print(
+          rasters,
+          (progress) => {
+            update({ progress });
+          },
+          density,
+        );
         update({ feedback: { kind: 'done', count: labels.length } });
       } catch (error) {
         fail(error);

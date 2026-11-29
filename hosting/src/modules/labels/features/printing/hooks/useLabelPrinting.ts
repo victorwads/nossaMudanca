@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { buildLabelContent, labelText, type LabelSource } from '../models/label';
+import { PRINT_DENSITIES, type PrintDensity } from '../models/printDensity';
 import {
   bluetoothPrinter,
   type BluetoothFeedback,
@@ -56,6 +57,12 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
       busy: bluetooth.phase !== 'idle',
       feedbackText: feedbackText(bluetooth.feedback),
       feedbackIsError: bluetooth.feedback?.kind !== 'done',
+      densities: PRINT_DENSITIES.map((value) => ({
+        value,
+        label: t.density[value],
+        selected: value === bluetooth.density,
+      })),
+      setDensity: (density: PrintDensity) => bluetoothPrinter.setDensity(density),
       connect: () => void bluetoothPrinter.connect(),
       disconnect: () => bluetoothPrinter.disconnect(),
       print: () => void bluetoothPrinter.print(labels),

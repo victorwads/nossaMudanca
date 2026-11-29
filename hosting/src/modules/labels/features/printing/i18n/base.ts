@@ -17,6 +17,9 @@ export default interface PrintingTranslation extends Translation {
   bluetoothDone: (count: number) => string;
   bluetoothTooMany: (max: number) => string;
   bluetoothError: (message: string) => string;
+  densityLabel: string;
+  density: Record<'low' | 'medium' | 'high' | 'max', string>;
+  densityOption: (label: string, selected: boolean) => string;
   previewHidden: (count: number) => string;
   empty: string;
 }

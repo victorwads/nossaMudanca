@@ -19,6 +19,9 @@ const pt: PrintingTranslation = {
   bluetoothDone: (count) => `Envio de ${labels(count)} concluído. Confira o papel.`,
   bluetoothTooMany: (max) => `Envie no máximo ${max} etiquetas por vez via Bluetooth.`,
   bluetoothError: (message) => `Falha na impressora: ${message}`,
+  densityLabel: 'Intensidade da impressão:',
+  density: { low: 'Baixa', medium: 'Média', high: 'Alta', max: 'Máxima' },
+  densityOption: (label, selected) => `Intensidade ${label}${selected ? ' (selecionada)' : ''}`,
   previewHidden: (count) => `+ ${count} ${count === 1 ? 'etiqueta' : 'etiquetas'} na impressão`,
   empty: 'Nenhuma etiqueta para imprimir.',
 };

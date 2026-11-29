@@ -19,6 +19,9 @@ const en: PrintingTranslation = {
   bluetoothDone: (count) => `Sent ${labels(count)}. Check the paper.`,
   bluetoothTooMany: (max) => `Send at most ${max} labels at a time via Bluetooth.`,
   bluetoothError: (message) => `Printer error: ${message}`,
+  densityLabel: 'Print darkness:',
+  density: { low: 'Low', medium: 'Medium', high: 'High', max: 'Maximum' },
+  densityOption: (label, selected) => `Darkness ${label}${selected ? ' (selected)' : ''}`,
   previewHidden: (count) => `+ ${count} more ${count === 1 ? 'label' : 'labels'} when printing`,
   empty: 'No labels to print.',
 };

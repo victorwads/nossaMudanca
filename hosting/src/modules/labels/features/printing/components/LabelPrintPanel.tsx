@@ -56,6 +56,23 @@ export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelPr
           </>
         )}
       </Row>
+      {bluetooth.supported && (
+        <Row gap={2}>
+          <Text variant="small">{vm.t.densityLabel}</Text>
+          {bluetooth.densities.map((option) => (
+            <Button
+              key={option.value}
+              size="small"
+              variant={option.selected ? 'primary' : 'secondary'}
+              onClick={() => bluetooth.setDensity(option.value)}
+              disabled={bluetooth.busy}
+              accessibleLabel={vm.t.densityOption(option.label, option.selected)}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </Row>
+      )}
       {bluetooth.connected && (
         <Text variant="small">{vm.t.bluetoothConnected(bluetooth.deviceName)}</Text>
       )}

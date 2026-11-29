@@ -1,5 +1,10 @@
 import type { QrMatrix } from '@design/print';
 import { MOVING_BOX_LAYOUT as layout, type LabelText } from '../models/label';
+import {
+  DEFAULT_PRINT_DENSITY,
+  DENSITY_THRESHOLD,
+  type PrintDensity,
+} from '../models/printDensity';
 import { PD01_ROW_BYTES } from './pd01';
 
 const PRINT_WIDTH_PX = PD01_ROW_BYTES * 8;
@@ -13,7 +18,10 @@ export interface RgbaImage {
 }
 
 /** Converte uma imagem RGBA em linhas monocromáticas de 48 bytes (bit = ponto preto). */
-export function packRaster({ data, width, height }: RgbaImage): Uint8Array[] {
+export function packRaster(
+  { data, width, height }: RgbaImage,
+  threshold = DENSITY_THRESHOLD[DEFAULT_PRINT_DENSITY],
+): Uint8Array[] {
   if (width < 1 || width > PRINT_WIDTH_PX || data.length !== width * height * 4) {
     throw new RangeError('Raster inválido.');
   }
@@ -30,7 +38,7 @@ export function packRaster({ data, width, height }: RgbaImage): Uint8Array[] {
           0.0722 * (data[i + 2] ?? 255)) *
           alpha +
         255 * (1 - alpha);
-      if (luminance < 160) {
+      if (luminance < threshold) {
         const byte = (x + offset) >> 3;
         row[byte] = (row[byte] ?? 0) | (1 << ((x + offset) % 8));
       }
@@ -56,6 +64,7 @@ function fit(context: CanvasRenderingContext2D, text: string, maxWidthPx: number
 export async function renderLabelRaster(
   text: LabelText,
   qr: QrMatrix,
+  density: PrintDensity = DEFAULT_PRINT_DENSITY,
   doc: Document = document,
 ): Promise<Uint8Array[]> {
   const scale = PX_PER_MM;
@@ -100,5 +109,8 @@ export async function renderLabelRaster(
     }),
   );
 
-  return packRaster(context.getImageData(0, 0, canvas.width, canvas.height));
+  return packRaster(
+    context.getImageData(0, 0, canvas.width, canvas.height),
+    DENSITY_THRESHOLD[density],
+  );
 }
