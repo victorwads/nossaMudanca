@@ -47,28 +47,24 @@ export default defineConfig({
         // demais googleapis vão direto para a rede.
         runtimeCaching: [
           {
-            // Conteúdo (alt=media): imutável, cada upload tem caminho novo.
-            urlPattern: ({ url }) =>
+            // Conteúdo (alt=media): imutável, cada upload tem caminho novo. O bucket não envia
+            // CORS no download, então <img> recebe resposta opaca (status 0). Pedidos com Range
+            // (áudio) vão direto à rede para nunca guardar um pedaço opaco do arquivo.
+            urlPattern: ({ url, request }) =>
               url.origin === 'https://firebasestorage.googleapis.com' &&
               url.pathname.startsWith('/v0/b/nossamudanca.firebasestorage.app/o/') &&
-              url.searchParams.get('alt') === 'media',
+              url.searchParams.get('alt') === 'media' &&
+              !request.headers.has('range'),
             method: 'GET',
             handler: 'CacheFirst',
             options: {
               cacheName: 'storage-media',
-              expiration: { maxEntries: 500, maxAgeSeconds: 60 * 24 * 60 * 60 },
-              cacheableResponse: { statuses: [200] },
-              rangeRequests: true,
-              plugins: [
-                {
-                  // <img>/<audio> pedem no-cors e o áudio pede Range: baixa o arquivo inteiro
-                  // via CORS (o Storage responde ACAO *) para nunca guardar resposta parcial/opaca.
-                  requestWillFetch: ({ request }) =>
-                    Promise.resolve(
-                      new Request(request.url, { mode: 'cors', credentials: 'omit' }),
-                    ),
-                },
-              ],
+              expiration: {
+                maxEntries: 500,
+                maxAgeSeconds: 60 * 24 * 60 * 60,
+                purgeOnQuotaError: true,
+              },
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
           {
