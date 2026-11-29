@@ -5,6 +5,7 @@ import { BottomNav, TopBar, type NavItem } from '@design/navigation';
 import type { ModuleNavigation } from '@/shared/navigation/contribution';
 import { useTranslation } from '@/shared/i18n';
 import { UserMenu } from '../../auth';
+import { InstallBanner, UpdateBanner } from '../../install';
 import { NavigationContext } from '../context/navigationContext';
 
 /** Shell persistente: cabeçalho, conteúdo das rotas filhas e navegação dos módulos. */
@@ -39,6 +40,8 @@ export function AppLayout({ navigation, headerAccessory, accountContent }: AppLa
         }
         navigation={<BottomNav items={items} label={t.navigationLabel} />}
       >
+        <UpdateBanner />
+        <InstallBanner />
         <Outlet />
       </AppFrame>
     </NavigationContext.Provider>
