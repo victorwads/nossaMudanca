@@ -105,3 +105,10 @@ Não permitir a própria caixa nem ciclos (A dentro de B dentro de A). Remover a
 Campo na caixa: `closed?: { at, by }` (ausente = aberta). Marcado/desmarcado pelo usuário na aba Detalhes ("Caixa fechada").
 - Check verde ao lado do nome = caixa fechada (decisão do usuário), NÃO a revisão da IA.
 - Relógio = revisão da IA pendente (aiReview.status = 'pending'); independe de fechada.
+
+## Contribuidores e ordenação das caixas
+
+- Campo na caixa: `contributors: string[]` (uids). Toda escrita de um usuário na caixa ou dentro dela (criar, editar, item, foto, áudio, fechar), pelo app ou pelo MCP, faz arrayUnion do uid; `updatedAt` é atualizado no mesmo batch. Caixas antigas: derivar de createdBy/uploadedBy/updatedBy na leitura até serem regravadas.
+- Nomes vêm de `memberProfiles` da mudança.
+- Lista de caixas — ordem: (1) abertas com itens, por `updatedAt` desc; (2) vazias (sem itens), por `updatedAt` desc; (3) fechadas, por `updatedAt` desc.
+- Filtro "Minhas caixas": caixas em que o usuário está em `contributors` (mesma ordenação).
