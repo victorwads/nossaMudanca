@@ -1,0 +1,28 @@
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+
+# Clean the npm download cache in the installation layer. Keep runtime and
+# optional dependencies: pruning Firebase CLI internals can break emulators.
+RUN npm install --global --omit=dev --no-audit --no-fund firebase-tools@15.28.1 \
+    && npm cache clean --force
+
+COPY firebase.json ./
+
+# Authentication and the Emulator UI run on Node; this configuration needs no
+# Java runtime. Pre-download emulator assets so startup also works offline.
+RUN firebase setup:emulators:ui \
+    && firebase emulators:exec --only auth --project nossamudanca "true"
+
+FROM node:22-alpine AS runtime
+
+WORKDIR /app
+
+# Copy only the CLI and emulator assets, not npm caches or build/debug logs.
+COPY --from=builder /usr/local/lib/node_modules/firebase-tools /usr/local/lib/node_modules/firebase-tools
+COPY --from=builder /root/.cache/firebase/emulators /root/.cache/firebase/emulators
+RUN ln -s /usr/local/lib/node_modules/firebase-tools/lib/bin/firebase.js /usr/local/bin/firebase
+
+COPY firebase.json ./
+
+CMD ["firebase", "emulators:start", "--only", "auth", "--project", "nossamudanca", "--import", "/data/auth"]

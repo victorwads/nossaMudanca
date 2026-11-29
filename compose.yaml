@@ -1,0 +1,34 @@
+services:
+  firebase:
+    build:
+      context: .
+      dockerfile: Dockerfile.firebase
+    ports:
+      - '9099:9099'
+      - '4000:4000'
+    volumes:
+      - ./firebase:/data
+
+  web:
+    image: node:24
+    working_dir: /app
+    init: true
+    restart: unless-stopped
+    environment:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      npm_config_store_dir: /pnpm-store
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm --filter ./hosting dev --host 0.0.0.0 --port 5173"
+    ports:
+      - '5173:5173'
+    volumes:
+      - .:/app
+      - node-modules:/app/node_modules
+      - hosting-node-modules:/app/hosting/node_modules
+      - functions-node-modules:/app/functions/node_modules
+      - pnpm-store:/pnpm-store
+
+volumes:
+  node-modules:
+  hosting-node-modules:
+  functions-node-modules:
+  pnpm-store:
