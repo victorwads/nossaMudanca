@@ -1,0 +1,61 @@
+.ds-plan2d {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-bg);
+  touch-action: none;
+  user-select: none;
+}
+.ds-plan2d__room polygon {
+  stroke: var(--ds-color-text);
+  stroke-width: 2px;
+}
+.ds-plan2d__room text {
+  fill: var(--ds-color-muted);
+  pointer-events: none;
+}
+.ds-plan2d__room-name {
+  fill: var(--ds-color-text);
+  font-weight: 600;
+}
+.ds-plan2d__item rect {
+  stroke: rgb(0 0 0 / 45%);
+  stroke-width: 1px;
+  fill-opacity: 0.85;
+}
+.ds-plan2d__item text {
+  fill: var(--ds-color-text);
+  pointer-events: none;
+}
+.ds-plan2d__item--movable {
+  cursor: grab;
+}
+.ds-plan2d--dragging,
+.ds-plan2d--dragging .ds-plan2d__item--movable {
+  cursor: grabbing;
+}
+.ds-plan2d__item:focus {
+  outline: none;
+}
+.ds-plan2d__item--selected rect,
+.ds-plan2d__item:focus-visible rect {
+  stroke: var(--ds-color-primary);
+  stroke-width: 3px;
+}
+.ds-plan2d__rotate {
+  cursor: pointer;
+}
+.ds-plan2d__rotate circle {
+  fill: var(--ds-color-primary);
+  stroke: var(--ds-color-surface);
+  stroke-width: 2px;
+}
+.ds-plan2d__rotate path {
+  stroke: var(--ds-color-surface);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+.ds-plan2d__rotate:focus-visible circle {
+  stroke: var(--ds-color-text);
+}
