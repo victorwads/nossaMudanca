@@ -112,3 +112,11 @@ Campo na caixa: `closed?: { at, by }` (ausente = aberta). Marcado/desmarcado pel
 - Nomes vêm de `memberProfiles` da mudança.
 - Lista de caixas — ordem: (1) abertas com itens, por `updatedAt` desc; (2) vazias (sem itens), por `updatedAt` desc; (3) fechadas, por `updatedAt` desc.
 - Filtro "Minhas caixas": caixas em que o usuário está em `contributors` (mesma ordenação).
+
+## Caixa frágil
+
+Campo na caixa: `fragile?: boolean` (+ opcional `fragileNote?: string`, ex.: "Contém vidro").
+- App: toggle "Frágil" na aba Detalhes; ícone de frágil (taça) na lista e no cabeçalho.
+- Etiqueta normal da caixa frágil: faixa "FRÁGIL" visível.
+- Etiqueta separada de frágil: página inteira com "FRÁGIL" bem grande + ícone de taça + "Cuidado — contém vidro / pode quebrar" (ou fragileNote) + código da caixa pequeno; quantidade própria (padrão 2) impressa junto.
+- MCP/WebMCP: update_box aceita fragile e fragileNote; leituras devolvem os campos.
