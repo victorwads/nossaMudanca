@@ -6,6 +6,7 @@ import {
   formatBoxCode,
   matchesBoxQuery,
   nextBoxSequence,
+  parseItemInput,
   parseBoxSequence,
   parseDimensions,
   removeItem,
@@ -105,6 +106,21 @@ describe('medidas', () => {
       ok: false,
       error: 'invalid',
     });
+  });
+});
+
+describe('texto do item', () => {
+  it('usa o número inicial como quantidade', () => {
+    expect(parseItemInput('2 cabos HDMI')).toEqual({ name: 'cabos HDMI', quantity: 2 });
+    expect(parseItemInput('3x copos')).toEqual({ name: 'copos', quantity: 3 });
+    expect(parseItemInput('10 × pratos')).toEqual({ name: 'pratos', quantity: 10 });
+  });
+
+  it('mantém o texto quando não começa com quantidade', () => {
+    expect(parseItemInput('cabo HDMI 2.0')).toEqual({ name: 'cabo HDMI 2.0', quantity: null });
+    expect(parseItemInput('3D óculos')).toEqual({ name: '3D óculos', quantity: null });
+    expect(parseItemInput('3xícaras')).toEqual({ name: '3xícaras', quantity: null });
+    expect(parseItemInput('0 coisas')).toEqual({ name: '0 coisas', quantity: null });
   });
 });
 

@@ -137,6 +137,18 @@ export function dimensionsToInput(dimensions: BoxDimensions | null): DimensionsI
   };
 }
 
+/**
+ * Interpreta o texto digitado: um número no início vira a quantidade.
+ * Ex.: "2 cabos HDMI" → { quantity: 2, name: "cabos HDMI" }; "3x copos" → 3 copos.
+ */
+export function parseItemInput(text: string): { name: string; quantity: number | null } {
+  const match = /^\s*(\d+)(?:\s*[x×]\s+|\s+)(.+)$/i.exec(text);
+  if (!match?.[1] || !match[2]?.trim()) return { name: normalize(text), quantity: null };
+  const quantity = Number(match[1]);
+  if (quantity < 1) return { name: normalize(text), quantity: null };
+  return { name: normalize(match[2]), quantity };
+}
+
 /** Busca simples por código, categoria ou nome de item (sem diferenciar acentos). */
 export function matchesBoxQuery(box: Box, query: string): boolean {
   const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

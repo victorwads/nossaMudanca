@@ -6,6 +6,7 @@ import {
   changeItemQuantity,
   dimensionsToInput,
   parseDimensions,
+  parseItemInput,
   removeItem,
   setCategory,
   setDimensions,
@@ -81,8 +82,9 @@ export function useBoxDetailViewModel() {
 
   function submitItem() {
     if (!box) return;
-    const quantity = Number(itemQuantity);
-    if (!itemName.trim()) {
+    const parsed = parseItemInput(itemName);
+    const quantity = parsed.quantity ?? Number(itemQuantity);
+    if (!parsed.name) {
       setItemError(t.itemNameRequired);
       return;
     }
@@ -91,7 +93,7 @@ export function useBoxDetailViewModel() {
       return;
     }
     setItemError(null);
-    commit(addItem(box, { name: itemName, quantity }, now(), newId));
+    commit(addItem(box, { name: parsed.name, quantity }, now(), newId));
     setItemName('');
     setItemQuantity('1');
     setItemFocusToken((token) => token + 1);
