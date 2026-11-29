@@ -580,9 +580,8 @@ select.ds-input {
 }
 .ds-list-item__title {
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ds-list-item__subtitle {
   font-size: 0.85rem;
@@ -896,6 +895,37 @@ select.ds-input {
 .ds-code--wrap {
   word-break: break-all;
   font-size: 0.85rem;
+}
+.ds-code-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--ds-space-2);
+  row-gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ds-code-title__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-code-title__marks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  flex: none;
+  white-space: nowrap;
+}
+.ds-code-title__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+}
+.ds-code-title__marks .ds-status-mark,
+.ds-code-title__marks .ds-elapsed,
+.ds-code-title__marks .ds-status-caption {
+  margin-left: 0;
+  vertical-align: baseline;
 }
 .ds-code-title__name {
   color: var(--ds-color-muted);

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ElapsedTime } from '../feedback/ElapsedTime';
 
 export function Title({ level = 2, children }: { level?: 1 | 2 | 3; children: ReactNode }) {
@@ -126,19 +126,26 @@ export function CodeTitle({
 }) {
   return (
     <span className="ds-code-title">
-      <Code>{code}</Code>
-      {name ? <span className="ds-code-title__name"> - {name}</span> : null}
-      {marks?.map((mark) => (
-        <Fragment key={mark.tone}>
-          <StatusMark tone={mark.tone} label={mark.label} />
-          {mark.caption ? (
-            <span className="ds-status-caption" aria-hidden="true">
-              {mark.caption}
+      {/* O texto quebra em linhas; os ícones ficam num bloco que não encolhe nem some. */}
+      <span className="ds-code-title__text">
+        <Code>{code}</Code>
+        {name ? <span className="ds-code-title__name"> - {name}</span> : null}
+      </span>
+      {marks?.length ? (
+        <span className="ds-code-title__marks">
+          {marks.map((mark) => (
+            <span key={mark.tone} className="ds-code-title__mark">
+              <StatusMark tone={mark.tone} label={mark.label} />
+              {mark.caption ? (
+                <span className="ds-status-caption" aria-hidden="true">
+                  {mark.caption}
+                </span>
+              ) : null}
+              {mark.elapsedSince ? <ElapsedTime since={mark.elapsedSince} /> : null}
             </span>
-          ) : null}
-          {mark.elapsedSince ? <ElapsedTime since={mark.elapsedSince} /> : null}
-        </Fragment>
-      ))}
+          ))}
+        </span>
+      ) : null}
     </span>
   );
 }
