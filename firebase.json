@@ -31,6 +31,55 @@
     ],
     "rewrites": [
       {
+        "source": "/mcp",
+        "function": {
+          "functionId": "mcp",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/mcp/**",
+        "function": {
+          "functionId": "mcp",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/.well-known/**",
+        "function": {
+          "functionId": "mcp",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/authorize",
+        "function": {
+          "functionId": "mcp",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/token",
+        "function": {
+          "functionId": "mcp",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/register",
+        "function": {
+          "functionId": "mcp",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/revoke",
+        "function": {
+          "functionId": "mcp",
+          "region": "southamerica-east1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
