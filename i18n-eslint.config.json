@@ -1,0 +1,16 @@
+{
+  "catalogImports": {
+    "allowedImportPatterns": [
+      "^@/modules/[\\w-]+/(features/[\\w-]+/)?i18n/(base|pt|en)$",
+      "^@/shared/i18n/(base|pt|en)$",
+      "^@design/i18n/(base|pt|en)$",
+      "^\\./(base|pt|en)$"
+    ]
+  },
+  "untranslatedStrings": {
+    "forcedAttributes": ["description", "title", "placeholder", "aria-label", "alt"],
+    "ignoredAttributes": ["variant", "tone", "size", "as", "to", "href", "testId"],
+    "ignoredFunctions": [],
+    "ignoredProperties": ["fontFamily"]
+  }
+}
