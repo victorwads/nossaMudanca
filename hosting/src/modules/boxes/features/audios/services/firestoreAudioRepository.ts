@@ -6,19 +6,10 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
-import {
-  MAX_AUDIO_BYTES,
-  audioCollectionPath,
-  audioStoragePath,
-  baseContentType,
-  type BoxAudio,
-} from '../models/audio';
+import { getDownloadURL, ref, type FirebaseStorage } from 'firebase/storage';
+import { audioCollectionPath, type BoxAudio } from '../models/audio';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
-import { AudioUploadFailure, type AudioRepository } from './audioRepository';
-
-/** Cada upload tem caminho novo: o arquivo nunca muda e pode ficar em cache para sempre. */
-const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+import type { AudioRepository } from './audioRepository';
 
 /** Documento de áudio (ver docs/data-model.md, "Áudios da caixa"). */
 interface AudioDocument {
@@ -74,36 +65,6 @@ export function createFirestoreAudioRepository(
           }),
       );
       return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    },
-    add: async (boxCode, recording) => {
-      if (recording.blob.size > MAX_AUDIO_BYTES) throw new AudioUploadFailure('tooLarge');
-      const contentType = baseContentType(recording.contentType || recording.blob.type);
-      const audioRef = doc(audios(boxCode));
-      const storagePath = audioStoragePath(moveId, boxCode, audioRef.id, contentType);
-      const fileRef = ref(storage, storagePath);
-      try {
-        await uploadBytes(fileRef, recording.blob, {
-          contentType,
-          cacheControl: IMMUTABLE_CACHE_CONTROL,
-        });
-        const data: AudioDocument = {
-          storagePath,
-          contentType,
-          durationMs: Math.round(recording.durationMs),
-          sizeBytes: recording.blob.size,
-          transcript: null,
-          uploadedBy: userId,
-          createdAt: now(),
-        };
-        const batch = writeBatch(db);
-        batch.set(audioRef, data);
-        batch.update(box(boxCode), { audioCount: increment(1), ...aiReviewPendingFields() });
-        await batch.commit();
-        const url = await getDownloadURL(fileRef).catch(() => null);
-        return toAudio(audioRef.id, data, url);
-      } catch {
-        throw new AudioUploadFailure('failed');
-      }
     },
     remove: async (boxCode, audio) => {
       const batch = writeBatch(db);

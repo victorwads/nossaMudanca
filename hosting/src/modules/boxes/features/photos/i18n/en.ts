@@ -8,6 +8,8 @@ const en: PhotosTranslation = {
   boxHint:
     'Photos of the whole box (outside, inside). Each item has its own photos in the item details.',
   uploading: 'Uploading photo…',
+  loading: 'Loading photos…',
+  pendingListLabel: 'Photos waiting to upload',
   uploadError: 'Could not upload the photo.',
   loadError: 'Could not load the photos.',
   empty: 'No photos yet.',

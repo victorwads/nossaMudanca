@@ -919,6 +919,24 @@ select.ds-input {
   flex: 0 0 96px;
   width: 96px;
 }
+.ds-photo-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.ds-upload-status {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ds-color-warning-soft);
+  color: var(--ds-color-warning-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.ds-upload-status--error {
+  background: var(--ds-color-danger-soft);
+  color: var(--ds-color-danger);
+}
 .ds-photo-card__fields {
   flex: 1;
   min-width: 0;

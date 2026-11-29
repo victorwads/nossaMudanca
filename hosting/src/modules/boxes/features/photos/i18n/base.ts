@@ -7,6 +7,8 @@ export default interface PhotosTranslation extends Translation {
   boxHint: string;
   addFromGallery: string;
   uploading: string;
+  loading: string;
+  pendingListLabel: string;
   uploadError: string;
   loadError: string;
   empty: string;

@@ -8,6 +8,8 @@ const pt: PhotosTranslation = {
   boxHint:
     'Fotos da caixa inteira (por fora, por dentro). As fotos de cada item ficam no detalhe do item.',
   uploading: 'Enviando foto…',
+  loading: 'Carregando fotos…',
+  pendingListLabel: 'Fotos aguardando envio',
   uploadError: 'Não foi possível enviar a foto.',
   loadError: 'Não foi possível carregar as fotos.',
   empty: 'Nenhuma foto ainda.',

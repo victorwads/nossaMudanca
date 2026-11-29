@@ -1,4 +1,4 @@
-import { useId, type ChangeEvent } from 'react';
+import { useId, type ChangeEvent, type ReactNode } from 'react';
 
 export interface AvatarProps {
   name: string;
@@ -140,8 +140,17 @@ export interface PhotoCardItem {
   url: string | null;
   alt: string;
   openLabel: string;
-  onOpen: () => void;
+  /** Sem `onOpen` a miniatura não é clicável (ex.: foto ainda na fila de envio). */
+  onOpen?: () => void;
   fields: readonly (MediaFieldProps & { id: string })[];
+  /** Estado de envio (ex.: "Na fila", "Enviando… 40%", "Erro"). */
+  status?: { label: string; tone: 'info' | 'error' } | null;
+  /** Ações do cartão (ex.: tentar de novo, descartar). */
+  actions?: ReactNode;
+}
+
+function PhotoThumbImage({ url, alt }: { url: string | null; alt: string }) {
+  return url ? <img src={url} alt={alt} loading="lazy" /> : <span className="ds-spinner" />;
 }
 
 /** Lista de fotos em cartões: miniatura e os textos visíveis sem precisar abrir. */
@@ -156,22 +165,33 @@ export function PhotoCardList({
     <ul className="ds-photo-cards" aria-label={label}>
       {photos.map((photo) => (
         <li key={photo.id} className="ds-photo-card">
-          <button
-            type="button"
-            className="ds-photo-thumb ds-photo-card__thumb"
-            onClick={photo.onOpen}
-            aria-label={photo.openLabel}
-          >
-            {photo.url ? (
-              <img src={photo.url} alt={photo.alt} loading="lazy" />
-            ) : (
-              <span className="ds-spinner" />
-            )}
-          </button>
+          {photo.onOpen ? (
+            <button
+              type="button"
+              className="ds-photo-thumb ds-photo-card__thumb"
+              onClick={photo.onOpen}
+              aria-label={photo.openLabel}
+            >
+              <PhotoThumbImage url={photo.url} alt={photo.alt} />
+            </button>
+          ) : (
+            <span className="ds-photo-thumb ds-photo-card__thumb">
+              <PhotoThumbImage url={photo.url} alt={photo.alt} />
+            </span>
+          )}
           <span className="ds-photo-card__fields">
+            {photo.status && (
+              <span
+                className={`ds-upload-status ds-upload-status--${photo.status.tone}`}
+                role={photo.status.tone === 'error' ? 'alert' : 'status'}
+              >
+                {photo.status.label}
+              </span>
+            )}
             {photo.fields.map(({ id, ...field }) => (
               <MediaField key={id} {...field} />
             ))}
+            {photo.actions && <span className="ds-photo-card__actions">{photo.actions}</span>}
           </span>
         </li>
       ))}

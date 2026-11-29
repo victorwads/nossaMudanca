@@ -7,26 +7,10 @@ import {
   type Firestore,
   type WriteBatch,
 } from 'firebase/firestore';
-import {
-  deleteObject,
-  getDownloadURL,
-  ref,
-  uploadBytes,
-  type FirebaseStorage,
-} from 'firebase/storage';
-import {
-  photoCollectionPath,
-  photoExtension,
-  photoStoragePath,
-  type Photo,
-  type PhotoTarget,
-} from '../models/photo';
+import { deleteObject, getDownloadURL, ref, type FirebaseStorage } from 'firebase/storage';
+import { photoCollectionPath, type Photo, type PhotoTarget } from '../models/photo';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
-import { readImageSize } from './imageSize';
 import type { PhotoRepository } from './photoRepository';
-
-/** Cada upload tem caminho novo: o arquivo nunca muda e pode ficar em cache para sempre. */
-const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 /** Documento de foto (ver docs/data-model.md). */
 interface PhotoDocument {
@@ -53,7 +37,6 @@ export function createFirestorePhotoRepository(
   db: Firestore,
   storage: FirebaseStorage,
   moveId: string,
-  userId: string,
   now: () => string = () => new Date().toISOString(),
 ): PhotoRepository {
   const photos = (target: PhotoTarget) => {
@@ -104,36 +87,7 @@ export function createFirestorePhotoRepository(
             return toPhoto(item.id, data, url);
           }),
       );
-      return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    },
-    add: async (target, file) => {
-      // Arquivo original, sem redimensionar nem recomprimir.
-      const contentType = file.type || 'application/octet-stream';
-      const name = file instanceof File ? file.name : '';
-      const size = await readImageSize(file);
-      const photoRef = doc(photos(target));
-      const storagePath = photoStoragePath(
-        moveId,
-        target,
-        photoRef.id,
-        photoExtension(name, contentType),
-      );
-      const fileRef = ref(storage, storagePath);
-      await uploadBytes(fileRef, file, { contentType, cacheControl: IMMUTABLE_CACHE_CONTROL });
-      const data: PhotoDocument = {
-        storagePath,
-        contentType,
-        sizeBytes: file.size,
-        ...(size ?? {}),
-        description: null,
-        uploadedBy: userId,
-        createdAt: now(),
-      };
-      const batch = writeBatch(db);
-      batch.set(photoRef, data);
-      updateCounters(batch, target, 1);
-      await batch.commit();
-      return toPhoto(photoRef.id, data, await getDownloadURL(fileRef));
+      return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
     describe: async (target, photoId, description) => {
       const batch = writeBatch(db);

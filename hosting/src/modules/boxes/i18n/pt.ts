@@ -3,6 +3,7 @@ import packing from '../features/packing/i18n/pt';
 import photos from '../features/photos/i18n/pt';
 import audios from '../features/audios/i18n/pt';
 import usage from '../features/usage/i18n/pt';
+import uploads from '../features/uploads/i18n/pt';
 
 const pt: BoxesTranslation = {
   navigation: {
@@ -14,6 +15,7 @@ const pt: BoxesTranslation = {
   photos,
   audios,
   usage,
+  uploads,
 };
 
 export default pt;

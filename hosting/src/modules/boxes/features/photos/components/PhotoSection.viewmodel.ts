@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCurrentMove, useMoves } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
+import {
+  useUploadActions,
+  useUploadEntries,
+  useUploadQueue,
+} from '../../uploads/context/uploadQueueContext';
 import { usePhotoRepository } from '../context/photoRepositoryContext';
 import { normalizeDescription, type Photo, type PhotoTarget } from '../models/photo';
 
@@ -14,9 +20,14 @@ export interface PhotoSectionOptions {
 export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSectionOptions) {
   const { scoped: t } = useTranslation((translation) => translation.boxes.photos);
   const repository = usePhotoRepository();
+  const queue = useUploadQueue();
+  const entries = useUploadEntries();
+  const uploads = useUploadActions();
+  const moveId = useCurrentMove().id;
+  const { userId } = useMoves();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [uploading, setUploading] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const countChanged = useRef(onCountChange);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -39,29 +50,66 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
     void fetchPhotos();
   }, [fetchPhotos]);
 
+  useEffect(() => {
+    countChanged.current = onCountChange;
+  }, [onCountChange]);
+
+  // Foto da fila chegou ao Firestore (mesmo enviada enquanto esta tela estava fechada): recarrega.
+  useEffect(
+    () =>
+      queue?.onCompleted((job) => {
+        if (job.kind !== 'photo' || job.moveId !== moveId || job.boxCode !== boxCode) return;
+        if ((job.itemId ?? null) !== (itemId ?? null)) return;
+        void repository
+          ?.list({ boxCode, ...(itemId ? { itemId } : {}) })
+          .then((photos) => {
+            setLoad({ status: 'ready', photos });
+            countChanged.current?.(photos.length);
+          })
+          .catch(() => undefined);
+      }),
+    [queue, repository, moveId, boxCode, itemId],
+  );
+
   const photos = load.status === 'ready' ? load.photos : [];
   const update = (next: Photo[]) => {
     setLoad({ status: 'ready', photos: next });
     onCountChange?.(next.length);
   };
 
-  async function addFiles(files: File[]) {
-    if (!repository) return;
+  /** Cada foto entra na fila global na hora (salva no aparelho); o botão nunca trava. */
+  function addFiles(files: File[]) {
+    if (!queue || !userId) return;
     setError(null);
-    setUploading((count) => count + files.length);
-    let current = photos;
     for (const file of files) {
-      try {
-        const photo = await repository.add(target, file);
-        current = [...current, photo];
-        update(current);
-      } catch {
-        setError(t.uploadError);
-      } finally {
-        setUploading((count) => count - 1);
-      }
+      queue
+        .enqueue({
+          kind: 'photo',
+          moveId,
+          boxCode,
+          itemId,
+          blob: file,
+          contentType: file.type,
+          fileName: file.name,
+          uploadedBy: userId,
+        })
+        .catch(() => {
+          setError(t.uploadError);
+        });
     }
   }
+
+  const pending = entries
+    .filter(
+      (entry) =>
+        entry.job.kind === 'photo' &&
+        entry.job.moveId === moveId &&
+        entry.job.boxCode === boxCode &&
+        (entry.job.itemId ?? null) === (itemId ?? null),
+    )
+    .reverse();
+  /** Mais recentes primeiro (o que acabou de ser tirado aparece no topo). */
+  const newestFirst = [...photos].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const open = photos.find((photo) => photo.id === openId) ?? null;
   const description = open && draft?.id === open.id ? draft.text : (open?.description ?? '');
@@ -101,17 +149,33 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
 
   return {
     t,
-    available: repository !== null,
+    available: repository !== null && queue !== null,
     status: load.status,
-    count: photos.length,
-    uploading: uploading > 0,
+    count: photos.length + pending.length,
     error,
-    addFiles: (files: File[]) => void addFiles(files),
-    cards: photos.map((photo, index) => ({
+    addFiles,
+    pending: pending.map((entry) => ({
+      id: entry.job.id,
+      url: entry.previewUrl,
+      alt: uploads.t.pendingPhotoAlt,
+      openLabel: uploads.t.pendingPhotoAlt,
+      status: uploads.status(entry),
+      fields: [],
+      canRetry: uploads.canRetry(entry),
+      retry: () => {
+        uploads.retry(entry);
+      },
+      discard: () => {
+        uploads.discard(entry);
+      },
+    })),
+    retryLabel: uploads.t.retry,
+    discardLabel: uploads.t.discard,
+    cards: newestFirst.map((photo, index) => ({
       id: photo.id,
       url: photo.url,
-      alt: photo.description ?? t.photoAlt(index + 1),
-      openLabel: t.openPhoto(index + 1),
+      alt: photo.description ?? t.photoAlt(newestFirst.length - index),
+      openLabel: t.openPhoto(newestFirst.length - index),
       onOpen: () => {
         setFeedback(null);
         setOpenId(photo.id);

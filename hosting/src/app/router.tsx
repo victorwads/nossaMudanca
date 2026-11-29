@@ -1,6 +1,6 @@
 import { createBrowserRouter } from 'react-router';
 import { apartmentRoutes } from '@/modules/apartment/router';
-import { MediaUsageCard } from '@/modules/boxes';
+import { MediaUsageCard, PendingUploadsCard } from '@/modules/boxes';
 import { boxesRoutes } from '@/modules/boxes/router';
 import { RequireMove } from '@/modules/moves';
 import { movesRoutes } from '@/modules/moves/router';
@@ -13,6 +13,11 @@ export const router = createBrowserRouter(
     layout: <AppShell />,
     guard: <RequireMove />,
     routes: [...boxesRoutes, ...apartmentRoutes, ...movesRoutes, ...truckRoutes],
-    settingsContent: <MediaUsageCard />,
+    settingsContent: (
+      <>
+        <PendingUploadsCard />
+        <MediaUsageCard />
+      </>
+    ),
   }),
 );

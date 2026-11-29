@@ -152,6 +152,8 @@ export interface AudioClipProps {
   transcriptSource?: string | null;
   /** Ações (ex.: remover). */
   actions?: ReactNode;
+  /** Estado de envio (áudio ainda na fila); esconde a transcrição. */
+  status?: { label: string; tone: 'info' | 'error' } | null;
 }
 
 /** Um áudio da lista: título, dados, player, transcrição e ações. */
@@ -165,6 +167,7 @@ export function AudioClip({
   transcriptLabel,
   transcriptSource,
   actions,
+  status,
 }: AudioClipProps) {
   return (
     <li className="ds-audio-clip">
@@ -173,12 +176,21 @@ export function AudioClip({
         <span className="ds-audio-clip__meta">{meta}</span>
       </span>
       <AudioPlayer src={src} label={playerLabel} />
-      <MediaField
-        label={transcriptLabel}
-        value={transcript === '' ? null : transcript}
-        pendingLabel={pendingLabel}
-        source={transcriptSource ?? null}
-      />
+      {status ? (
+        <span
+          className={`ds-upload-status ds-upload-status--${status.tone}`}
+          role={status.tone === 'error' ? 'alert' : 'status'}
+        >
+          {status.label}
+        </span>
+      ) : (
+        <MediaField
+          label={transcriptLabel}
+          value={transcript === '' ? null : transcript}
+          pendingLabel={pendingLabel}
+          source={transcriptSource ?? null}
+        />
+      )}
       {actions && <span className="ds-audio-clip__actions">{actions}</span>}
     </li>
   );

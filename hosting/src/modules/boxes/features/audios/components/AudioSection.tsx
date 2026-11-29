@@ -1,6 +1,6 @@
 import { AudioClip, AudioList, HoldToRecordButton } from '@design/audio';
 import { Button } from '@design/buttons';
-import { Stack } from '@design/containers';
+import { Row, Stack } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
 import { Text } from '@design/typography';
 import { useAudioSectionViewModel, type AudioSectionOptions } from './AudioSection.viewmodel';
@@ -22,7 +22,6 @@ export function AudioSection(props: AudioSectionOptions) {
         onStart={vm.start}
         onStop={vm.stop}
       />
-      {vm.uploading && <Loading label={vm.t.uploading} />}
       {vm.feedback && (
         <Banner tone={vm.feedback.tone}>
           <Stack gap={2}>
@@ -37,11 +36,34 @@ export function AudioSection(props: AudioSectionOptions) {
       )}
       {vm.status === 'loading' && <Loading label={vm.t.loading} />}
       {vm.status === 'error' && <Banner tone="error">{vm.t.loadError}</Banner>}
-      {vm.status === 'ready' && vm.count === 0 && !vm.uploading && (
-        <Text variant="muted">{vm.t.empty}</Text>
-      )}
+      {vm.status === 'ready' && vm.count === 0 && <Text variant="muted">{vm.t.empty}</Text>}
       {vm.count > 0 && (
         <AudioList label={vm.t.listLabel}>
+          {vm.pending.map((clip) => (
+            <AudioClip
+              key={clip.id}
+              title={clip.title}
+              meta={clip.meta}
+              src={clip.src}
+              playerLabel={clip.playerLabel}
+              transcript={null}
+              pendingLabel={vm.t.pending}
+              transcriptLabel={vm.t.transcriptLabel}
+              status={clip.status}
+              actions={
+                <Row gap={2}>
+                  {clip.canRetry && (
+                    <Button variant="secondary" size="small" onClick={clip.retry}>
+                      {vm.retryLabel}
+                    </Button>
+                  )}
+                  <Button variant="danger" size="small" onClick={clip.discard}>
+                    {vm.discardLabel}
+                  </Button>
+                </Row>
+              }
+            />
+          ))}
           {vm.clips.map((clip) => (
             <AudioClip
               key={clip.id}

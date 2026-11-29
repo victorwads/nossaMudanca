@@ -21,24 +21,34 @@ export function PhotoSection(props: PhotoSectionOptions) {
           variant="primary"
           size="large"
           block
-          disabled={vm.uploading}
         />
-        <FileButton
-          label={vm.t.addFromGallery}
-          onFiles={vm.addFiles}
-          multiple
-          block
-          disabled={vm.uploading}
-        />
+        <FileButton label={vm.t.addFromGallery} onFiles={vm.addFiles} multiple block />
       </Stack>
-      {vm.status === 'loading' && <Loading label={vm.t.uploading} />}
-      {vm.status === 'error' && <Banner tone="error">{vm.t.loadError}</Banner>}
-      {vm.status === 'ready' && vm.count === 0 && !vm.uploading && (
-        <Text variant="muted">{vm.t.empty}</Text>
-      )}
-      {vm.count > 0 && <PhotoCardList photos={vm.cards} label={vm.t.listLabel} />}
-      {vm.uploading && <Loading label={vm.t.uploading} />}
       {vm.error && <Banner tone="error">{vm.error}</Banner>}
+      {vm.pending.length > 0 && (
+        <PhotoCardList
+          label={vm.t.pendingListLabel}
+          photos={vm.pending.map((photo) => ({
+            ...photo,
+            actions: (
+              <Row gap={2}>
+                {photo.canRetry && (
+                  <Button variant="secondary" size="small" onClick={photo.retry}>
+                    {vm.retryLabel}
+                  </Button>
+                )}
+                <Button variant="danger" size="small" onClick={photo.discard}>
+                  {vm.discardLabel}
+                </Button>
+              </Row>
+            ),
+          }))}
+        />
+      )}
+      {vm.status === 'loading' && <Loading label={vm.t.loading} />}
+      {vm.status === 'error' && <Banner tone="error">{vm.t.loadError}</Banner>}
+      {vm.status === 'ready' && vm.count === 0 && <Text variant="muted">{vm.t.empty}</Text>}
+      {vm.cards.length > 0 && <PhotoCardList photos={vm.cards} label={vm.t.listLabel} />}
       <Sheet
         open={vm.open !== null}
         onClose={vm.close}

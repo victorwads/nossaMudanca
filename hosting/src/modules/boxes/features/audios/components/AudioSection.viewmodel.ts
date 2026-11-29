@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCurrentMove, useMoves } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
+import {
+  useUploadActions,
+  useUploadEntries,
+  useUploadQueue,
+} from '../../uploads/context/uploadQueueContext';
 import { useAudioRepository } from '../context/audioRepositoryContext';
-import { formatDuration, isLongEnough, type BoxAudio } from '../models/audio';
-import { AudioUploadFailure } from '../services/audioRepository';
+import { MAX_AUDIO_BYTES, formatDuration, isLongEnough, type BoxAudio } from '../models/audio';
 import {
   RecorderStartFailure,
   createAudioRecorder,
@@ -27,12 +31,14 @@ const TICK_MS = 100;
 export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectionOptions) {
   const { scoped: t } = useTranslation((translation) => translation.boxes.audios);
   const repository = useAudioRepository();
+  const queue = useUploadQueue();
+  const entries = useUploadEntries();
+  const uploads = useUploadActions();
   const move = useCurrentMove();
   const { userId } = useMoves();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [phase, setPhase] = useState<Phase>('idle');
   const [meter, setMeter] = useState({ elapsedMs: 0, level: 0 });
-  const [uploading, setUploading] = useState(0);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const active = useRef<ActiveRecording | null>(null);
   /** Pressão atual do botão; `released` marca que soltou antes do microfone abrir. */
@@ -61,6 +67,17 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
   useEffect(() => {
     void fetchAudios();
   }, [fetchAudios]);
+
+  // Áudio da fila chegou ao Firestore (mesmo com esta tela fechada no meio): recarrega a lista.
+  const moveId = move.id;
+  useEffect(
+    () =>
+      queue?.onCompleted((job) => {
+        if (job.kind !== 'audio' || job.moveId !== moveId || job.boxCode !== boxCode) return;
+        void fetchAudios();
+      }),
+    [queue, fetchAudios, moveId, boxCode],
+  );
 
   const audios = load.status === 'ready' ? load.audios : [];
   const ready = load.status === 'ready';
@@ -131,26 +148,30 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     setPhase('recording');
   }
 
+  /** Soltou o botão: o áudio entra na fila global na hora (salvo no aparelho). */
   async function upload(recording: ActiveRecording) {
-    if (!repository) return;
+    if (!queue || !userId) return;
     const result = await recording.stop();
     if (!isLongEnough(result.durationMs)) {
       setFeedback({ tone: 'info', text: t.tooShort });
       return;
     }
-    setUploading((count) => count + 1);
+    if (result.blob.size > MAX_AUDIO_BYTES) {
+      setFeedback({ tone: 'error', text: t.tooLarge });
+      return;
+    }
     try {
-      const audio = await repository.add(boxCode, result);
-      setLoad((state) => ({
-        status: 'ready',
-        audios: [audio, ...(state.status === 'ready' ? state.audios : [])],
-      }));
-      setFeedback({ tone: 'info', text: t.uploaded });
-    } catch (error) {
-      const tooLarge = error instanceof AudioUploadFailure && error.reason === 'tooLarge';
-      setFeedback({ tone: 'error', text: tooLarge ? t.tooLarge : t.uploadError });
-    } finally {
-      setUploading((count) => count - 1);
+      await queue.enqueue({
+        kind: 'audio',
+        moveId,
+        boxCode,
+        blob: result.blob,
+        contentType: result.contentType,
+        durationMs: result.durationMs,
+        uploadedBy: userId,
+      });
+    } catch {
+      setFeedback({ tone: 'error', text: t.uploadError });
     }
   }
 
@@ -199,6 +220,13 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     }
   }
 
+  const pending = entries
+    .filter(
+      (entry) =>
+        entry.job.kind === 'audio' && entry.job.moveId === moveId && entry.job.boxCode === boxCode,
+    )
+    .reverse();
+
   const author = (uid: string) => {
     if (uid === userId) return t.you;
     const name = move.memberProfiles[uid]?.name.trim();
@@ -207,16 +235,36 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
 
   return {
     t,
-    available: repository !== null,
+    available: repository !== null && queue !== null,
     status: load.status,
-    count: audios.length,
+    count: audios.length + pending.length,
     recording: phase === 'recording',
     starting: phase === 'starting',
     hint: phase === 'starting' ? t.starting : t.holdHint,
     elapsed: formatDuration(meter.elapsedMs),
     level: meter.level,
-    uploading: uploading > 0,
     feedback,
+    retryLabel: uploads.t.retry,
+    discardLabel: uploads.t.discard,
+    /** Áudios ainda na fila: no topo, mais recentes primeiro. */
+    pending: pending.map((entry) => {
+      const date = new Date(entry.job.createdAt);
+      return {
+        id: entry.job.id,
+        title: t.clipTitle(date),
+        meta: t.clipMeta(formatDuration(entry.job.durationMs ?? 0), t.you),
+        src: entry.previewUrl,
+        playerLabel: t.player(date),
+        status: uploads.status(entry),
+        canRetry: uploads.canRetry(entry),
+        retry: () => {
+          uploads.retry(entry);
+        },
+        discard: () => {
+          uploads.discard(entry);
+        },
+      };
+    }),
     start: () => void start(),
     stop,
     retry: () => void retry(),

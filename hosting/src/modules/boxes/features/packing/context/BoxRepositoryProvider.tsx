@@ -21,7 +21,7 @@ export function BoxRepositoryProvider() {
     if (firebase && uid && moveId !== LOCAL_MOVE_ID) {
       return {
         boxes: createFirestoreBoxRepository(firebase.db, firebase.storage, moveId, uid),
-        photos: createFirestorePhotoRepository(firebase.db, firebase.storage, moveId, uid),
+        photos: createFirestorePhotoRepository(firebase.db, firebase.storage, moveId),
         audios: createFirestoreAudioRepository(firebase.db, firebase.storage, moveId, uid),
       };
     }
