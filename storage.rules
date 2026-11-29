@@ -13,9 +13,9 @@ service firebase.storage {
     match /moves/{moveId}/{allPaths=**} {
       allow read: if isMember(moveId);
       allow write: if isMember(moveId)
-        && ((request.resource.size < 10 * 1024 * 1024
+        && ((request.resource.size < 100 * 1024 * 1024
              && request.resource.contentType.matches('image/.*'))
-          || (request.resource.size < 20 * 1024 * 1024
+          || (request.resource.size < 100 * 1024 * 1024
              && request.resource.contentType.matches('audio/.*')));
       allow delete: if isMember(moveId);
     }
