@@ -8,6 +8,7 @@ import {
   parseAudioPath,
   parsePhotoPath,
   photoStoragePath,
+  registerAppPrompts,
   registerAppTools,
   sameName,
   type AppToolsPort,
@@ -92,6 +93,19 @@ describe('adaptadores', () => {
     registerAppTools({ registerTool }, fakePort(), { uid: 'alice' });
     expect(registerTool.mock.calls.map((call) => call[0])).toEqual(appTools.map((t) => t.name));
     expect(new Set(appTools.map((t) => t.name)).size).toBe(appTools.length);
+  });
+
+  it('registra o prompt processar_midias_pendentes com o moveId no texto', () => {
+    const registerPrompt = vi.fn();
+    registerAppPrompts({ registerPrompt });
+    const [name, config, handler] = registerPrompt.mock.calls[0];
+    expect(name).toBe('processar_midias_pendentes');
+    expect(Object.keys(config.argsSchema)).toEqual(['moveId']);
+    const text = handler({ moveId: 'abc' }).messages[0].content.text as string;
+    for (const tool of ['list_pending_media', 'get_photo_image', 'get_audio', 'set_photo_description', 'set_photo_extracted_text', 'set_audio_transcript'])
+      expect(text).toContain(tool);
+    expect(text).toContain('abc');
+    expect(text).toContain('string vazia');
   });
 
   it('não existe ferramenta de exclusão de mudança', () => {

@@ -74,6 +74,10 @@ export interface Photo {
   description: string | null;
   describedBy?: DescribedBy;
   describedAt?: string;
+  /** Texto lido na imagem (OCR); '' = verificado, sem texto; null = pendente. */
+  extractedText: string | null;
+  extractedBy?: DescribedBy;
+  extractedAt?: string;
   uploadedBy: string;
   createdAt: string;
 }
@@ -170,4 +174,37 @@ export interface AudioWithUrl extends Audio {
 export interface AudioContent extends AudioWithUrl {
   /** Conteúdo em base64, só quando includeContent = true. */
   base64?: string;
+}
+/** O que falta processar por IA numa mídia (docs/data-model.md, 'Processamento de mídia por IA'). */
+export const PENDING_KINDS = ['photo_description', 'photo_text', 'audio_transcript'] as const;
+export type PendingKind = (typeof PENDING_KINDS)[number];
+
+export interface PendingMedia {
+  kind: 'photo' | 'audio';
+  /** Caminho do documento (use em get_photo_image/get_audio e nas tools de gravação). */
+  path: string;
+  boxCode: string;
+  boxName: string;
+  itemId?: string;
+  itemName?: string;
+  missing: PendingKind[];
+  contentType: string;
+  createdAt: string;
+  url: string;
+  urlExpiresAt: string;
+}
+
+export type PendingCounts = Record<PendingKind, number>;
+
+export interface MoveOverview {
+  move: Move;
+  totals: { boxes: number; items: number; photos: number; audios: number; pending: PendingCounts };
+  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions'> & {
+    items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
+    photos: number;
+    audios: number;
+    pending: PendingCounts;
+  })[];
+  apartment: { exists: boolean; rooms: number; furniture: number; furnitureInTruck: number };
+  truck: { preset: string; hasLoad: boolean; loadComputedAt?: string };
 }

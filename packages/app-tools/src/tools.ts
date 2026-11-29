@@ -3,6 +3,7 @@ import { FURNITURE_KINDS, ROOM_KINDS } from '@nossa-mudanca/planner-core';
 import { BOX_CODE_PATTERN, PHOTO_CONTENT_TYPES, parseAudioPath, parsePhotoPath } from './paths.js';
 import type { AppToolsPort, ToolContext } from './port.js';
 import { TRUCK_PRESET_IDS } from './truck.js';
+import { PENDING_KINDS } from './types.js';
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/, 'Identificador inválido.');
 const moveId = id.describe('ID da mudança (de list_moves).');
@@ -123,6 +124,19 @@ export const schemas = {
     .refine((input) => !input.itemId || input.boxCode, { message: 'itemId exige boxCode.', path: ['itemId'] }),
   get_photo_image: z.object({ path: photoPath }),
   set_photo_description: z.object({ path: photoPath, description: description.min(1) }),
+  set_photo_extracted_text: z.object({
+    path: photoPath,
+    text: z.string().trim().max(20000).describe('Texto visível na imagem (OCR). String vazia = sem texto.'),
+  }),
+  list_pending_media: z.object({
+    moveId,
+    kinds: z
+      .array(z.enum(PENDING_KINDS))
+      .min(1)
+      .optional()
+      .describe('Pendências a buscar; padrão: todas (photo_description, photo_text, audio_transcript).'),
+  }),
+  get_move_overview: z.object({ moveId }),
   upload_photo: z.object({
     moveId,
     boxCode,
@@ -277,6 +291,16 @@ export const appTools = [
   define({ name: 'set_photo_description', title: 'Descrever foto', annotations: edit, result: 'json', input: schemas.set_photo_description,
     description: 'Grava a descrição de uma foto, marcando describedBy = ai.',
     run: (port, ctx, input) => port.setPhotoDescription(ctx, input) }),
+  define({ name: 'set_photo_extracted_text', title: 'Gravar texto da foto', annotations: edit, result: 'json', input: schemas.set_photo_extracted_text,
+    description: 'Grava o texto lido na imagem (OCR), marcando extractedBy = ai. Use string vazia quando não houver texto.',
+    run: (port, ctx, input) => port.setPhotoExtractedText(ctx, input) }),
+  define({ name: 'list_pending_media', title: 'Mídias pendentes', annotations: read, result: 'json', input: schemas.list_pending_media,
+    description:
+      'Varre a mudança inteira (todas as caixas, fotos de caixa e de item, áudios) e lista o que falta processar: descrição e texto das fotos, transcrição dos áudios. Cada pendência vem com caminho, caixa, item, campos faltantes e URL temporária.',
+    run: (port, ctx, input) => port.listPendingMedia(ctx, input) }),
+  define({ name: 'get_move_overview', title: 'Resumo da mudança', annotations: read, result: 'json', input: schemas.get_move_overview,
+    description: 'Resumo da mudança inteira: dados, caixas com itens, contagens de fotos/áudios, pendências de IA, planta e caminhão.',
+    run: (port, ctx, input) => port.getMoveOverview(ctx, input) }),
   define({ name: 'upload_photo', title: 'Enviar foto', annotations: {}, result: 'json', input: schemas.upload_photo,
     description: 'Envia uma foto (base64) para a caixa ou para um item da caixa.',
     run: (port, ctx, input) => port.uploadPhoto(ctx, input) }),

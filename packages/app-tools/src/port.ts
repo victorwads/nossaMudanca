@@ -8,6 +8,8 @@ import type {
   Furniture,
   Item,
   Move,
+  MoveOverview,
+  PendingMedia,
   Photo,
   PhotoImage,
   PhotoWithUrl,
@@ -53,6 +55,7 @@ export interface PhotosPort {
   listPhotos(ctx: ToolContext, input: ToolInput<'list_photos'>): Promise<{ photos: PhotoWithUrl[] }>;
   getPhotoImage(ctx: ToolContext, input: ToolInput<'get_photo_image'>): Promise<PhotoImage>;
   setPhotoDescription(ctx: ToolContext, input: ToolInput<'set_photo_description'>): Promise<Photo>;
+  setPhotoExtractedText(ctx: ToolContext, input: ToolInput<'set_photo_extracted_text'>): Promise<Photo>;
   uploadPhoto(ctx: ToolContext, input: ToolInput<'upload_photo'>): Promise<Photo>;
   removePhoto(ctx: ToolContext, input: ToolInput<'remove_photo'>): Promise<Removed & { path: string }>;
 }
@@ -62,6 +65,11 @@ export interface AudiosPort {
   getAudio(ctx: ToolContext, input: ToolInput<'get_audio'>): Promise<AudioContent>;
   setAudioTranscript(ctx: ToolContext, input: ToolInput<'set_audio_transcript'>): Promise<Audio>;
   removeAudio(ctx: ToolContext, input: ToolInput<'remove_audio'>): Promise<Removed & { path: string }>;
+}
+
+export interface OverviewPort {
+  listPendingMedia(ctx: ToolContext, input: ToolInput<'list_pending_media'>): Promise<{ pending: PendingMedia[] }>;
+  getMoveOverview(ctx: ToolContext, input: ToolInput<'get_move_overview'>): Promise<MoveOverview>;
 }
 
 export interface ApartmentPort {
@@ -84,5 +92,6 @@ export type AppToolsPort = MovesPort &
   ItemsPort &
   PhotosPort &
   AudiosPort &
+  OverviewPort &
   ApartmentPort &
   TruckPort;

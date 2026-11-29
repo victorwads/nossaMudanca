@@ -6,3 +6,4 @@ export * from './tools.js';
 export * from './registry.js';
 export * from './text.js';
 export * from './truck.js';
+export * from './prompts.js';
