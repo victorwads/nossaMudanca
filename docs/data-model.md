@@ -120,3 +120,12 @@ Campo na caixa: `fragile?: boolean` (+ opcional `fragileNote?: string`, ex.: "Co
 - Etiqueta normal da caixa frágil: faixa "FRÁGIL" visível.
 - Etiqueta separada de frágil: página inteira com "FRÁGIL" bem grande + ícone de taça + "Cuidado — contém vidro / pode quebrar" (ou fragileNote) + código da caixa pequeno; quantidade própria (padrão 2) impressa junto.
 - MCP/WebMCP: update_box aceita fragile e fragileNote; leituras devolvem os campos.
+
+## Prefixos e troca de código da caixa
+
+O ID do documento continua sendo o código (moves/{moveId}/boxes/{code}).
+- Prefixos e sequências independentes por mudança: `CX` (vai no caminhão, padrão), `CR` (vai no carro), `CI` (caixa interna, dentro de outra caixa). Contadores em `moves/{moveId}.boxSequences: { CX, CR, CI }` (migrar `lastBoxSequence` → `boxSequences.CX`).
+- Campo `transport: 'truck' | 'car'` (CR = car). Caixa com `parentBoxCode` deve usar `CI`.
+- **Trocar código** (`change_box_code(moveId, boxCode, prefix)`): gera o próximo código do prefixo; copia o doc da caixa e TODAS as subcoleções (items, items/*/photos, photos, audios) para o novo ID (sem mover arquivos do Storage — storagePath continua válido); atualiza referências (parentBoxCode das filhas, planos do caminhão); o doc antigo vira lápide: `deletedAt`, `renamedTo: novoCódigo` (subcoleções antigas apagadas). Links antigos (/caixas/CX-012) redirecionam para o novo código. Operação em lotes/transação com verificação de conflito.
+- Sugestão automática: ao marcar "dentro da caixa…", oferecer trocar para CI; ao marcar transporte carro, oferecer CR.
+- Caixas internas e de carro normalmente não são etiquetadas (identificação por foto/descrição).
