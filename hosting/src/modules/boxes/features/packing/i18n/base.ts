@@ -54,7 +54,7 @@ export default interface PackingTranslation extends Translation {
     itemNoPhotos: string;
     itemsHint: string;
     tabsLabel: string;
-    tabs: { itens: string; fotos: string; detalhes: string; etiqueta: string };
+    tabs: { itens: string; fotos: string; audios: string; detalhes: string; etiqueta: string };
     generalTitle: string;
     name: string;
     namePlaceholder: string;

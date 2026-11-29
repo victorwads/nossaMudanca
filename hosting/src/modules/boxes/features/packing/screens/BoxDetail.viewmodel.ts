@@ -13,7 +13,7 @@ type LoadState =
   | { status: 'notFound' }
   | { status: 'error' };
 
-const TABS: readonly BoxTab[] = ['itens', 'fotos', 'detalhes', 'etiqueta'];
+const TABS: readonly BoxTab[] = ['itens', 'fotos', 'audios', 'detalhes', 'etiqueta'];
 
 /** Tela da caixa com abas: carrega a caixa uma vez e a compartilha com a aba ativa. */
 export function useBoxDetailViewModel() {

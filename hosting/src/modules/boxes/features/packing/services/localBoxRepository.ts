@@ -6,9 +6,10 @@ export const LOCAL_BOXES_KEY = 'nossaMudanca.boxes.v1';
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Formato salvo; campos novos podem faltar em dados antigos. */
-type StoredBox = Omit<Box, 'name' | 'photoCount' | 'items'> & {
+type StoredBox = Omit<Box, 'name' | 'photoCount' | 'audioCount' | 'items'> & {
   name?: string;
   photoCount?: number;
+  audioCount?: number;
   items: (Omit<Box['items'][number], 'description' | 'photoCount' | 'createdAt'> &
     Partial<Pick<Box['items'][number], 'description' | 'photoCount' | 'createdAt'>>)[];
 };
@@ -61,6 +62,7 @@ export function createLocalBoxRepository(
     ...box,
     name: box.name ?? '',
     photoCount: box.photoCount ?? 0,
+    audioCount: box.audioCount ?? 0,
     items: box.items.map((item) => ({
       ...item,
       description: item.description ?? '',

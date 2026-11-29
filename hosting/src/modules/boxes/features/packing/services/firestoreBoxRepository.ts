@@ -22,9 +22,13 @@ interface BoxDocument {
   dimensions?: BoxDimensions | null;
   itemCount?: number;
   photoCount?: number;
+  audioCount?: number;
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
+  /** Remoção lógica (ex.: pelo MCP): a caixa some das listas. */
+  deletedAt?: string;
+  deletedBy?: string;
   /** Formato antigo: itens em array no documento da caixa (migrado ao ler). */
   items?: LegacyItem[];
 }
@@ -44,6 +48,8 @@ interface ItemDocument {
   createdAt?: string;
   updatedAt?: string;
   updatedBy?: string;
+  deletedAt?: string;
+  deletedBy?: string;
 }
 
 const toItem = (id: string, data: ItemDocument, fallbackDate: string): BoxItem => ({
@@ -93,7 +99,9 @@ export function createFirestoreBoxRepository(
     await migrateLegacyItems(ref, data);
     const snapshot = await getDocs(collection(ref, 'items'));
     const items = snapshot.docs
-      .map((item) => toItem(item.id, item.data() as ItemDocument, data.createdAt))
+      .map((item) => ({ id: item.id, data: item.data() as ItemDocument }))
+      .filter((item) => !item.data.deletedAt)
+      .map((item) => toItem(item.id, item.data, data.createdAt))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return {
       code: data.code,
@@ -103,6 +111,7 @@ export function createFirestoreBoxRepository(
       dimensions: data.dimensions ?? null,
       items,
       photoCount: data.photoCount ?? 0,
+      audioCount: data.audioCount ?? 0,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     };
@@ -117,7 +126,7 @@ export function createFirestoreBoxRepository(
     updatedBy: userId,
   });
 
-  /** Apaga os arquivos das fotos (falhas não impedem apagar os documentos). */
+  /** Apaga os arquivos das fotos e áudios (falhas não impedem apagar os documentos). */
   async function deleteFiles(photos: { data: () => unknown }[]): Promise<void> {
     await Promise.all(
       photos.map((photo) => {
@@ -133,13 +142,18 @@ export function createFirestoreBoxRepository(
     list: async () => {
       const snapshot = await getDocs(boxes);
       const loaded = await Promise.all(
-        snapshot.docs.map((item) => load(item.ref, item.data() as BoxDocument)),
+        snapshot.docs
+          .map((item) => ({ ref: item.ref, data: item.data() as BoxDocument }))
+          .filter((item) => !item.data.deletedAt)
+          .map((item) => load(item.ref, item.data)),
       );
       return sortBoxes(loaded);
     },
     get: async (code) => {
       const snapshot = await getDoc(boxRef(code));
-      return snapshot.exists() ? load(snapshot.ref, snapshot.data() as BoxDocument) : null;
+      if (!snapshot.exists()) return null;
+      const data = snapshot.data() as BoxDocument;
+      return data.deletedAt ? null : load(snapshot.ref, data);
     },
     create: (dimensions = null) =>
       runTransaction(db, async (transaction) => {
@@ -153,6 +167,7 @@ export function createFirestoreBoxRepository(
           sequence: box.sequence,
           ...boxFields(box),
           photoCount: 0,
+          audioCount: 0,
           createdAt: box.createdAt,
         } satisfies BoxDocument);
         return box;
@@ -194,21 +209,24 @@ export function createFirestoreBoxRepository(
     },
     remove: async (code) => {
       const ref = boxRef(code);
-      const [items, photos] = await Promise.all([
+      const [items, photos, audios] = await Promise.all([
         getDocs(itemsOf(code)),
         getDocs(collection(ref, 'photos')),
+        getDocs(collection(ref, 'audios')),
       ]);
       const itemPhotos = await Promise.all(
         items.docs.map((item) => getDocs(collection(item.ref, 'photos'))),
       );
-      const allPhotos = [...itemPhotos.flatMap((snapshot) => snapshot.docs), ...photos.docs];
-      await deleteFiles(allPhotos);
+      const files = [
+        ...itemPhotos.flatMap((snapshot) => snapshot.docs),
+        ...photos.docs,
+        ...audios.docs,
+      ];
+      await deleteFiles(files);
       const batch = writeBatch(db);
-      [...itemPhotos.flatMap((snapshot) => snapshot.docs), ...photos.docs, ...items.docs].forEach(
-        (entry) => {
-          batch.delete(entry.ref);
-        },
-      );
+      [...files, ...items.docs].forEach((entry) => {
+        batch.delete(entry.ref);
+      });
       batch.delete(ref);
       await batch.commit();
     },

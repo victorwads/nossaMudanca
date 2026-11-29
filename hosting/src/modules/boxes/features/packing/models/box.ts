@@ -25,6 +25,8 @@ export interface Box {
   items: BoxItem[];
   /** Fotos soltas da caixa (as fotos dos itens contam em cada item). */
   photoCount: number;
+  /** Áudios da caixa não removidos. */
+  audioCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -62,6 +64,7 @@ export function createBox(
     dimensions,
     items: [],
     photoCount: 0,
+    audioCount: 0,
     createdAt: now,
     updatedAt: now,
   };

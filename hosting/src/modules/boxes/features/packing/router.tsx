@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { BoxRepositoryProvider } from './context/BoxRepositoryProvider';
+import { BoxAudiosPage } from './screens/BoxAudios.page';
 import { BoxDetailPage } from './screens/BoxDetail.page';
 import { BoxInfoPage } from './screens/BoxInfo.page';
 import { BoxItemsPage } from './screens/BoxItems.page';
@@ -24,6 +25,7 @@ export const packingRoutes: RouteObject[] = [
           { path: 'itens', element: <BoxItemsPage /> },
           { path: 'itens/:itemId', element: <ItemDetailPage /> },
           { path: 'fotos', element: <BoxPhotosPage /> },
+          { path: 'audios', element: <BoxAudiosPage /> },
           { path: 'etiqueta', element: <BoxLabelPage /> },
         ],
       },

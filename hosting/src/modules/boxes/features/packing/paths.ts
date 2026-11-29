@@ -1,4 +1,4 @@
-export type BoxTab = 'detalhes' | 'itens' | 'fotos' | 'etiqueta';
+export type BoxTab = 'detalhes' | 'itens' | 'fotos' | 'audios' | 'etiqueta';
 
 const box = (code: string) => `/caixas/${encodeURIComponent(code)}`;
 

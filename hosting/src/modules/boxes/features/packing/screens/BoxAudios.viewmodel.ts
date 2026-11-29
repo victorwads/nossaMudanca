@@ -1,0 +1,16 @@
+import { useTranslation } from '@/shared/i18n';
+import { useBoxSession } from '../context/boxSession';
+
+/** Aba Áudios: recados gravados sobre o conteúdo da caixa. */
+export function useBoxAudiosViewModel() {
+  const { scoped: t } = useTranslation((translation) => translation.boxes.audios);
+  const session = useBoxSession();
+  return {
+    title: t.boxTitle(session.box.audioCount),
+    hint: t.boxHint,
+    boxCode: session.box.code,
+    setCount: (audioCount: number) => {
+      session.replace((box) => (box.audioCount === audioCount ? box : { ...box, audioCount }));
+    },
+  };
+}
