@@ -1,0 +1,26 @@
+name: Deploy Firestore rules and indexes on merge
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - '.github/workflows/firebase-firestore-merge.yml'
+concurrency:
+  group: firestore-deploy
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NOSSAMUDANCA }}
+      - run: npx --yes firebase-tools@15 deploy --only firestore --project nossamudanca --non-interactive
