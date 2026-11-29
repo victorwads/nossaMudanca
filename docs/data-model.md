@@ -77,3 +77,11 @@ gravam `deletedAt` (ISO) e `deletedBy` (uid) em caixas, itens, fotos, áudios e,
   item), áudio `audioCount - 1` na caixa. Remover a caixa não mexe nos contadores dela.
 - Códigos de caixas removidas não são reutilizados (a sequência pula documentos existentes).
 - O app, ao salvar a planta, preserva os móveis removidos que já estão no documento.
+
+## Processamento de mídia por IA
+
+Fotos (de caixa e de item) têm dois campos independentes preenchidos pela IA ou pelo usuário:
+- `description` (+ describedBy, describedAt): o que aparece na foto.
+- `extractedText` (+ extractedBy, extractedAt): texto lido na imagem (OCR); string vazia = verificado, sem texto.
+Áudios têm `transcript` (+ transcribedBy, transcribedAt).
+Pendente = campo ausente ou null.
