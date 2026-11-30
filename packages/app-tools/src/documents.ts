@@ -3,7 +3,7 @@
  * (Admin SDK) e no front (Firestore Web): os adaptadores só leem/gravam e delegam aqui.
  * Espelha docs/data-model.md.
  */
-import { DEFAULT_BOX_CM, DEFAULT_TRUCK, parseApartmentPlan } from '@nossa-mudanca/planner-core';
+import { DEFAULT_BOX_CM, DEFAULT_TRUCK, furnitureTransportOf, parseApartmentPlan } from '@nossa-mudanca/planner-core';
 import { conflict, invalid, notFound } from './errors.js';
 import { BOX_PREFIXES, boxCodePrefix, parseAudioPath, parsePhotoPath, type BoxPrefix } from './paths.js';
 import { normalizeName } from './text.js';
@@ -253,6 +253,12 @@ export function goesInTruck(data: DocData = {}): boolean {
   const prefix = boxCodePrefix(str(data.code));
   const hasParent = typeof data.parentBoxCode === 'string' && data.parentBoxCode !== '';
   return !isDeleted(data) && !hasParent && prefix === 'CX' && transportOf(data) === 'truck';
+}
+
+/** O código CR manda no destino; caixas aninhadas não contam duas vezes. */
+export function goesInCar(data: DocData = {}): boolean {
+  const hasParent = typeof data.parentBoxCode === 'string' && data.parentBoxCode !== '';
+  return !isDeleted(data) && !hasParent && boxCodePrefix(str(data.code)) === 'CR';
 }
 
 /** Documento de uma nova caixa (aiReview só é gravado quando entra mídia ou a IA valida). */
@@ -548,7 +554,7 @@ export function buildMoveOverview(
       exists: apartment.exists,
       rooms: Array.isArray(plan?.rooms) ? plan.rooms.length : 0,
       furniture: furniture.length,
-      furnitureInTruck: furniture.filter((f) => f.goesInTruck === true).length,
+      furnitureInTruck: furniture.filter((f) => furnitureTransportOf(f) === 'truck').length,
     },
     truck: {
       preset: truckPlan.config.preset,
@@ -619,8 +625,8 @@ export function roomSummary(room: DocData): RoomSummary {
 
 /** Móvel sem os campos de exclusão lógica. */
 export function toFurniture(raw: DocData): Furniture {
-  const { deletedAt: _deletedAt, deletedBy: _deletedBy, ...furniture } = raw;
-  return furniture as unknown as Furniture;
+  const { deletedAt: _deletedAt, deletedBy: _deletedBy, goesInTruck: _legacy, ...furniture } = raw;
+  return { ...furniture, transport: furnitureTransportOf(raw) } as unknown as Furniture;
 }
 
 /** Valida o plano como o app o lê (sem móveis removidos), para não gravar algo que o app rejeite. */
@@ -683,8 +689,10 @@ export const planEdits = {
       if (!current) throw toolErrors.noPlan();
       const room = input.roomId ? current.rooms.find((r) => r.id === input.roomId) : undefined;
       if (input.roomId && !room) throw toolErrors.roomNotFound();
-      const { moveId: _moveId, ...fields } = input;
+      const { moveId: _moveId, goesInTruck, transport, materialOverrides, ...fields } = input;
       const furniture = {
+        transport: furnitureTransportOf({ transport, goesInTruck: goesInTruck ?? true }),
+        ...(materialOverrides ? { materialOverrides: Object.fromEntries(materialOverrides.map(({ slot, materialId }) => [slot, materialId])) } : {}),
         id: furnitureId,
         ...defined(fields),
         x: input.x ?? (room ? num(room.x) + num(room.width) / 2 : 0),
@@ -696,10 +704,14 @@ export const planEdits = {
   updateFurniture(input: ToolInput<'update_furniture'>): PlanEdit<Furniture> {
     return (current) => {
       const { plan, furniture } = findFurniture(current, input.furnitureId);
-      const { moveId: _moveId, furnitureId: _id, roomId, ...patch } = input;
-      const updated: DocData = { ...furniture, ...defined(patch) };
-      if (roomId === null) delete updated.roomId;
-      else if (roomId !== undefined) updated.roomId = roomId;
+      const { moveId: _moveId, furnitureId: _id, goesInTruck, transport, materialOverrides, ...patch } = input;
+      const { goesInTruck: _legacy, ...previous } = furniture;
+      const updated: DocData = { ...previous, ...defined(patch), transport: transport ?? (goesInTruck === undefined ? furnitureTransportOf(furniture) : furnitureTransportOf({ goesInTruck })) };
+      if (materialOverrides) updated.materialOverrides = Object.fromEntries(materialOverrides.map(({ slot, materialId }) => [slot, materialId]));
+      else if (materialOverrides === null || (patch.modelId !== undefined && patch.modelId !== furniture.modelId)) delete updated.materialOverrides;
+      for (const field of ['roomId', 'modelId', 'materialId'] as const) {
+        if (patch[field] === null) delete updated[field];
+      }
       return {
         plan: { ...plan, furniture: plan.furniture.map((f) => (f === furniture ? updated : f)) },
         result: toFurniture(updated),

@@ -159,6 +159,28 @@ export function TruckPlanPage() {
               </Row>
             </Stack>
           </Section>
+          <Viewer3D
+            label={t.result.sceneLabel}
+            loadingLabel={t.result.sceneLoading}
+            unavailableLabel={t.result.sceneUnavailable}
+            {...vm.scene}
+            selectedId={vm.selectedId}
+            onSelect={vm.select}
+          />
+          <Text variant="muted">{t.result.sceneHint}</Text>
+          {vm.car && (
+            <Section title={t.car.title}>
+              <Stack gap={2}>
+                <Badge>{vm.car.stats}</Badge>
+                <Text variant="muted">{t.car.hint}</Text>
+                <List label={t.car.title}>
+                  {vm.car.items.map((item) => (
+                    <ListItem key={item.id} title={item.name} />
+                  ))}
+                </List>
+              </Stack>
+            </Section>
+          )}
           <Section title={t.result.title}>
             {vm.result ? (
               <Stack gap={3}>
@@ -171,17 +193,6 @@ export function TruckPlanPage() {
                   ))}
                 </Row>
                 <Text variant="small">{vm.result.computedAt}</Text>
-                <Viewer3D
-                  label={t.result.sceneLabel}
-                  loadingLabel={t.result.sceneLoading}
-                  unavailableLabel={t.result.sceneUnavailable}
-                  containers={vm.result.scene.containers}
-                  boxes={vm.result.scene.boxes}
-                  fitKey={vm.result.scene.fitKey}
-                  selectedId={vm.result.selectedId}
-                  onSelect={vm.result.select}
-                />
-                <Text variant="muted">{t.result.sceneHint}</Text>
                 {vm.result.selected && (
                   <Card>
                     <Stack gap={1}>

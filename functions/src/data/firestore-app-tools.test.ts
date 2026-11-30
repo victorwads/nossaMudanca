@@ -237,17 +237,17 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
 
   it('planta: cômodos e móveis com goesInTruck e remoção lógica', async () => {
     await expectNotFound(port.addRoom(bob, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 }));
-    await expect(port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, goesInTruck: true }))
+    await expect(port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, transport: 'truck', modelId: 'sofa' }))
       .rejects.toSatisfy((e) => e instanceof AppToolError && e.code === 'invalid_argument');
     const room = await port.addRoom(alice, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 });
-    const sofa = await port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, goesInTruck: true, roomId: room.id });
-    expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id, goesInTruck: true });
-    await port.updateFurniture(alice, { moveId, furnitureId: sofa.id, goesInTruck: false, roomId: null });
+    const sofa = await port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, transport: 'truck', modelId: 'sofa', roomId: room.id });
+    expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id, transport: 'truck', modelId: 'sofa' });
+    await port.updateFurniture(alice, { moveId, furnitureId: sofa.id, transport: 'car', materialId: 'linen', roomId: null });
     await port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });
     await expect(port.updateFurniture(alice, { moveId, furnitureId: sofa.id, roomId: 'nope' })).rejects.toBeInstanceOf(AppToolError);
     let plan = await port.getApartmentPlan(alice, { moveId });
     expect(plan.rooms[0].name).toBe('Sala de estar');
-    expect(plan.furniture[0]).toMatchObject({ id: sofa.id, goesInTruck: false });
+    expect(plan.furniture[0]).toMatchObject({ id: sofa.id, transport: 'car', materialId: 'linen' });
     expect(plan.furniture[0].roomId).toBeUndefined();
     await port.removeFurniture(alice, { moveId, furnitureId: sofa.id });
     plan = await port.getApartmentPlan(alice, { moveId });

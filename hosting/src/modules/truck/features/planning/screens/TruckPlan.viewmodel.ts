@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { weightOf, type Placement, type Truck } from '@nossa-mudanca/planner-core';
+import { splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
+import type { Viewer3DBox, Viewer3DContainer } from '@design/viewer3d';
 import { useTranslation } from '@/shared/i18n';
 import { useTruckPlanRepository } from '../context/truckPlanRepositoryContext';
 import {
+  carCargoLayout,
+  carItemsFor,
   cm,
   DEFAULT_TRUCK_CONFIG,
   itemKind,
@@ -86,6 +90,10 @@ export function useTruckPlanViewModel() {
 
   const sources = state.status === 'ready' ? state.sources : null;
   const items = useMemo(() => (sources ? truckItemsFor(sources, config) : []), [sources, config]);
+  const carItems = useMemo(() => (sources ? carItemsFor(sources, config) : []), [sources, config]);
+  const { state: catalog } = useCatalog(
+    Boolean(sources?.furniture?.some((item) => item.modelId ?? item.materialId)),
+  );
   const summary = sources ? summarizeSources(sources, items) : null;
 
   function persist(nextConfig: TruckConfig, nextLoad: SavedLoad | null) {
@@ -145,33 +153,74 @@ export function useTruckPlanViewModel() {
 
   const stats = load ? loadStats(load) : null;
   const stale = !!load && load.signature !== loadSignature(items, config.truck);
-  const selected = load?.placements.find((p) => p.item.id === selectedId) ?? null;
+  const loadedPlacements = useMemo(() => {
+    const allowed = new Set(items.map(({ id }) => id));
+    return (load?.placements ?? []).filter((p) => allowed.has(p.item.id));
+  }, [items, load]);
+  const selected = loadedPlacements.find((p) => p.item.id === selectedId) ?? null;
   const d = config.defaultBoxCm;
 
-  const scene = useMemo(
-    () =>
-      load
-        ? {
-            containers: [
-              {
-                ...truckToScene(load.truck),
-                label: t.truck.title,
-                dimensionsLabel: sizeM(load.truck),
-              },
-            ],
-            boxes: load.placements.map((p) => ({
-              ...placementToScene(p),
-              selectable: true,
-              label: `${p.order}. ${p.item.name}`,
-              selectedLabel: `${p.order}. ${p.item.name}`,
-              dimensionsLabel: sizeCm(p.dx, p.dy, p.dz),
-              ...(selectedId && p.item.id !== selectedId ? { opacity: 0.25 } : {}),
-            })),
-            fitKey: load.computedAt,
-          }
-        : null,
-    [load, selectedId, t.truck.title],
-  );
+  const car = useMemo(() => carCargoLayout(carItems), [carItems]);
+  const scene = useMemo(() => {
+    const lookup = new Map((sources?.furniture ?? []).map((f) => [f.id, f]));
+    const truck = load?.truck ?? config.truck;
+    const containers: Viewer3DContainer[] = [];
+    if (load || items.length)
+      containers.push({
+        ...truckToScene(truck),
+        label: t.truck.title,
+        dimensionsLabel: sizeM(truck),
+      });
+    const offset = containers.length ? truck.width + 0.75 : 0;
+    if (carItems.length)
+      containers.push({
+        id: 'car-area',
+        position: [car.width / 2, 0, offset + car.depth / 2],
+        size: { width: car.width, height: car.height, depth: car.depth },
+        label: t.car.title,
+        color: '#4374a4',
+      });
+    const carVolumes = car.positions.map(({ item, x, z }) => {
+      const f = item.source?.type === 'furniture' ? lookup.get(item.source.id) : undefined;
+      const box: Viewer3DBox = {
+        id: item.id,
+        position: [x, 0, z + offset],
+        size: { width: f?.w ?? item.l, height: item.h, depth: f?.d ?? item.w },
+        label: item.name,
+        dimensionsLabel: sizeCm(f?.w ?? item.l, f?.d ?? item.w, item.h),
+        color: f?.color ?? '#7fa4c6',
+      };
+      return f ? styledVolume(box, f, catalog) : box;
+    });
+    const truckVolumes = loadedPlacements.map((p) => {
+      const f = p.item.source?.type === 'furniture' ? lookup.get(p.item.source.id) : undefined;
+      const label = `${p.order}. ${p.item.name}`;
+      const box: Viewer3DBox = {
+        ...placementToScene(p),
+        selectable: true,
+        label,
+        selectedLabel: label,
+        dimensionsLabel: sizeCm(p.dx, p.dy, p.dz),
+        ...(f?.color ? { color: f.color } : {}),
+      };
+      return f ? styledVolume(box, f, catalog) : box;
+    });
+    return {
+      containers,
+      ...splitVolumes([...truckVolumes, ...carVolumes]),
+      fitKey: `${load?.computedAt ?? ''}/${car.width}/${car.depth}/${sizeM(truck)}`,
+    };
+  }, [
+    sources,
+    config.truck,
+    load,
+    car,
+    carItems.length,
+    items.length,
+    t,
+    catalog,
+    loadedPlacements,
+  ]);
 
   return {
     t,
@@ -182,7 +231,13 @@ export function useTruckPlanViewModel() {
       ? t.sourcesSummary(summary.boxes, summary.measuredBoxes, summary.furniture)
       : null,
     links: sourcePaths,
-    isEmpty: items.length === 0,
+    isEmpty: items.length === 0 && carItems.length === 0,
+    scene,
+    selectedId,
+    select: setSelectedId,
+    car: carItems.length
+      ? { stats: t.car.stats(carItems.length, fmt(car.volume, 3)), items: carItems }
+      : null,
     notices: summary
       ? {
           noBoxes: summary.boxes === 0,
@@ -224,7 +279,7 @@ export function useTruckPlanViewModel() {
       error: parsedBox ? null : t.defaultBox.invalid,
     },
     result:
-      load && stats && scene
+      load && stats && items.length
         ? {
             stale,
             computedAt: t.result.computedAt(new Date(load.computedAt).toLocaleString()),
@@ -235,7 +290,6 @@ export function useTruckPlanViewModel() {
               t.result.placed(stats.placedCount, stats.placedCount + stats.unplacedCount),
               t.result.usedLength(fmt(stats.usedLength)),
             ],
-            scene,
             selectedId,
             select: setSelectedId,
             selected: selected
@@ -253,7 +307,7 @@ export function useTruckPlanViewModel() {
             clearSelection: () => {
               setSelectedId(null);
             },
-            order: load.placements.map((p) => ({
+            order: loadedPlacements.map((p) => ({
               id: p.item.id,
               order: String(p.order),
               name: p.item.name,

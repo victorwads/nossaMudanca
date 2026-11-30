@@ -10,6 +10,7 @@ import {
   type CatalogMaterial,
 } from '../hosting/src/shared/catalog/types.ts';
 import { materials, models } from './catalog-data.ts';
+import { modelThumbnail } from './catalog-thumbnail.ts';
 
 const projectId = 'nossamudanca';
 const storageBucket = 'nossamudanca.firebasestorage.app';
@@ -180,7 +181,21 @@ async function seed() {
     const batch = db.batch();
     for (const { id, ...data } of surfaces)
       batch.set(db.collection(CATALOG_COLLECTIONS.materials).doc(id), data);
-    for (const { id, ...data } of models)
+    const modelEntries = await Promise.all(
+      models.map(async ({ id, ...data }) => ({
+        id,
+        ...data,
+        thumbnail: await upload(
+          'models',
+          `${id}-thumb`,
+          png(
+            Buffer.from(modelThumbnail({ id, ...data }, materials)),
+            'msvg:-',
+          ),
+        ),
+      })),
+    );
+    for (const { id, ...data } of modelEntries)
       batch.set(db.collection(CATALOG_COLLECTIONS.models).doc(id), data);
     await batch.commit();
     console.log(

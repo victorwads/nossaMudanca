@@ -64,7 +64,7 @@ export function useFloor2DViewModel() {
       name: selected.name,
       room: plan.rooms.find((room) => room.id === selected.roomId)?.name ?? t.furniture.noRoom,
       dimensions: t.dimensions(toCm(selected.w), toCm(selected.d), toCm(selected.h)),
-      goesInTruck: selected.goesInTruck,
+      transport: selected.transport,
       warnings: warningTexts(t.warnings, plan, warnings.get(selected.id)),
       editTo: planningPaths.editFurniture(selected.id),
     },

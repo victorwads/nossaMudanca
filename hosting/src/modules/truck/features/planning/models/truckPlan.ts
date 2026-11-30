@@ -1,5 +1,7 @@
 import {
   buildTruckItems,
+  boxToTruckItem,
+  furnitureToTruckItem,
   DEFAULT_BOX_CM,
   DEFAULT_TRUCK,
   weightOf,
@@ -55,6 +57,7 @@ export interface TruckPlan {
 /** Fontes da carga: caixas da mudança e móveis do plano do apartamento (null = sem plano). */
 export interface TruckSources {
   boxes: TruckBoxInput[];
+  carBoxes: TruckBoxInput[];
   furniture: Furniture[] | null;
 }
 
@@ -94,7 +97,7 @@ export function summarizeSources(
   };
 }
 
-/** Itens da carga: caixas (padrão para as sem medidas) + móveis com goesInTruck. */
+/** Itens da carga: caixas (padrão para as sem medidas) + móveis com transporte truck. */
 export function truckItemsFor(sources: TruckSources, config: TruckConfig): TruckItem[] {
   return buildTruckItems({
     boxes: sources.boxes,
@@ -104,10 +107,41 @@ export function truckItemsFor(sources: TruckSources, config: TruckConfig): Truck
   });
 }
 
+/** Área de triagem, não simulação de capacidade do carro. Sem acréscimo de plástico bolha. */
+export function carItemsFor(sources: TruckSources, config: TruckConfig): TruckItem[] {
+  return [
+    ...(sources.furniture ?? [])
+      .filter((f) => f.transport === 'car' && f.kind !== 'box')
+      .map((f) => furnitureToTruckItem(f, { applianceWrap: 0 })),
+    ...sources.carBoxes.map((box) => boxToTruckItem(box, config.defaultBoxCm)),
+  ];
+}
+
+export function carCargoLayout(items: readonly TruckItem[]) {
+  const gap = 0.2;
+  const columns = Math.max(1, Math.ceil(Math.sqrt(items.length)));
+  const cellWidth = Math.max(0.8, ...items.map((item) => item.l + gap));
+  const cellDepth = Math.max(0.8, ...items.map((item) => item.w + gap));
+  const width = columns * cellWidth;
+  const depth = Math.max(1, Math.ceil(items.length / columns)) * cellDepth;
+  const height = Math.max(0.3, ...items.map((item) => item.h));
+  return {
+    width,
+    depth,
+    height,
+    positions: items.map((item, i) => ({
+      item,
+      x: ((i % columns) + 0.5) * cellWidth,
+      z: (Math.floor(i / columns) + 0.5) * cellDepth,
+    })),
+    volume: items.reduce((total, item) => total + volume(item), 0),
+  };
+}
+
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** Muda quando as regras de empacotamento mudam: cargas salvas antes aparecem desatualizadas. */
-const LOAD_RULES_VERSION = 'rules-2';
+const LOAD_RULES_VERSION = 'rules-3';
 
 /** Identifica itens + caminhão; muda quando algo que afeta o cálculo muda. */
 export function loadSignature(items: readonly TruckItem[], truck: Truck): string {

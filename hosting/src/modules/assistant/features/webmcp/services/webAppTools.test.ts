@@ -259,19 +259,21 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       h: 0.8,
       roomId: room.id,
       rotation: 0,
-      goesInTruck: true,
+      transport: 'truck',
+      modelId: 'sofa',
     });
     expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id });
     await a.port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });
     await a.port.updateFurniture(alice, {
       moveId,
       furnitureId: sofa.id,
-      goesInTruck: false,
+      transport: 'car',
+      materialId: 'linen',
       roomId: null,
     });
     let plan = await a.port.getApartmentPlan(alice, { moveId });
     expect(plan.rooms[0]).toMatchObject({ name: 'Sala de estar' });
-    expect(plan.furniture[0]).toMatchObject({ goesInTruck: false });
+    expect(plan.furniture[0]).toMatchObject({ transport: 'car', materialId: 'linen' });
     expect(plan.furniture[0]).not.toHaveProperty('roomId');
     await a.port.removeFurniture(alice, { moveId, furnitureId: sofa.id });
     plan = await a.port.getApartmentPlan(alice, { moveId });

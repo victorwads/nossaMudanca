@@ -31,7 +31,7 @@ const piece = (over: Partial<Furniture>): Furniture => ({
   x: 1,
   z: 1,
   rotation: 0,
-  goesInTruck: true,
+  transport: 'truck',
   ...over,
 });
 
@@ -103,7 +103,7 @@ describe('template-high (móveis do appinterface)', () => {
     const g = byId('pdf-quarto-02:guarda-roupa');
     expect([g.w, g.d, g.h]).toEqual([0.6, 2.1, 2.4]);
     expect(Math.round(g.rotation)).toBe(180);
-    expect(g.goesInTruck).toBe(true);
+    expect(g.transport).toBe('truck');
   });
   it('duas camas de 141 × 185 com 55 cm até o colchão (+ travesseiros)', () => {
     for (const id of ['pdf-quarto-02:cama', 'pdf-quarto-03:cama']) {
@@ -150,15 +150,15 @@ describe('template-high (móveis do appinterface)', () => {
   });
   it('caixas da planta não vão pelo plano (vêm da lista de caixas); fixos e carro ficam', () => {
     for (const f of plan.furniture.filter((f) => f.kind === 'box'))
-      expect(f.goesInTruck).toBe(false);
+      expect(f.transport).toBe('none');
     for (const id of [
       'pdf-sala:tv-55',
       'pdf-sala:robo-aspirador',
       'pdf-bwc-01:vaso',
       'pdf-sala:ar-sala',
     ])
-      expect(byId(id).goesInTruck).toBe(false);
+      expect(byId(id).transport).toBe('none');
     for (const id of ['pdf-sala:rack', 'pdf-sala:estante', 'pdf-quarto-01:mala-grande'])
-      expect(byId(id).goesInTruck).toBe(true);
+      expect(byId(id).transport).toBe('truck');
   });
 });

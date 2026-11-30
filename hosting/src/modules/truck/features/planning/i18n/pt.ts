@@ -35,6 +35,11 @@ const pt: PlanningTranslation = {
     invalid: 'Informe medidas positivas em metros.',
     summary: (size, volume) => `Baú ${size} · ${volume} m³`,
   },
+  car: {
+    title: 'Carro',
+    hint: 'Itens separados da carga do caminhão. A área não representa a capacidade de um veículo.',
+    stats: (count, volume) => `${count} ${count === 1 ? 'item' : 'itens'} · ${volume} m³`,
+  },
   defaultBox: {
     title: 'Caixas sem medidas',
     description: 'Medida usada para as caixas que ainda não têm medidas.',

@@ -28,6 +28,7 @@ export default interface PlanningTranslation extends Translation {
     invalid: string;
     summary: (size: string, volume: string) => string;
   };
+  car: { title: string; hint: string; stats: (count: number, volume: string) => string };
   defaultBox: {
     title: string;
     description: string;

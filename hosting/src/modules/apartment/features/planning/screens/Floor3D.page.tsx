@@ -15,6 +15,7 @@ export function Floor3DPage() {
         unavailableLabel={vm.t.scene3d.unavailable}
         rooms={vm.rooms}
         boxes={vm.boxes}
+        models={vm.models}
         selectedId={vm.selectedId}
         onSelect={vm.select}
         height="min(65vh, 560px)"

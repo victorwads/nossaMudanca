@@ -87,7 +87,7 @@ export function furnitureFromCatalog(
         x,
         z,
         rotation: round(pose.rotation),
-        goesInTruck: e.goesInTruck,
+        transport: e.goesInTruck ? 'truck' : 'none',
       };
       const elevation = round(Math.max(0, pose.height ?? e.elevation));
       if (elevation > 0) furniture.elevation = elevation;

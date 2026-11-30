@@ -1,5 +1,5 @@
-import type { Furniture, TruckBoxInput } from '@nossa-mudanca/planner-core';
-import { goesInTruck } from '@nossa-mudanca/app-tools';
+import { furnitureSchema, type TruckBoxInput } from '@nossa-mudanca/planner-core';
+import { goesInTruck, goesInCar } from '@nossa-mudanca/app-tools';
 import type { TruckPlan } from '../models/truckPlan';
 import {
   fromPlanDocument,
@@ -19,6 +19,7 @@ type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 interface StoredBox {
   code: string;
+  deletedAt?: string;
   name?: string;
   category?: string;
   dimensions?: TruckBoxInput['dimensions'];
@@ -43,20 +44,26 @@ export function createLocalTruckPlanRepository(
     loadSources: () => {
       const stored = parse(storage.getItem(LOCAL_KEYS.boxes)) as { boxes?: StoredBox[] } | null;
       const apartment = parse(storage.getItem(LOCAL_KEYS.apartment)) as {
-        furniture?: Furniture[];
+        furniture?: { deletedAt?: string }[];
       } | null;
-      // Só caixas de primeiro nível que vão no caminhão (sem carro e internas).
-      const boxes = (stored?.boxes ?? [])
-        .filter((b) => goesInTruck({ ...b }))
-        .map((b): TruckBoxInput => {
-          const box: TruckBoxInput = { code: b.code, dimensions: b.dimensions ?? null };
-          if (b.name) box.name = b.name + ' (' + b.code + ')';
-          if (b.category) box.category = b.category;
-          return box;
-        });
+      const rows = stored?.boxes ?? [];
+      const toBox = (b: StoredBox): TruckBoxInput => {
+        const box: TruckBoxInput = { code: b.code, dimensions: b.dimensions ?? null };
+        if (b.name) box.name = b.name + ' (' + b.code + ')';
+        if (b.category) box.category = b.category;
+        return box;
+      };
       return Promise.resolve({
-        boxes,
-        furniture: apartment ? (apartment.furniture ?? []) : null,
+        boxes: rows.filter((b) => goesInTruck({ ...b })).map(toBox),
+        carBoxes: rows.filter((b) => goesInCar({ ...b })).map(toBox),
+        furniture: apartment
+          ? (apartment.furniture ?? [])
+              .filter((f) => !f.deletedAt)
+              .flatMap((f) => {
+                const parsed = furnitureSchema.safeParse(f);
+                return parsed.success ? [parsed.data] : [];
+              })
+          : null,
       });
     },
     loadPlan: () => {

@@ -1,4 +1,7 @@
 import { useId, type ChangeEvent, type ReactNode } from 'react';
+import './thumbnail.css';
+
+export { Thumbnail } from './thumbnail';
 
 export interface AvatarProps {
   name: string;

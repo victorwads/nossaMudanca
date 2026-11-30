@@ -26,7 +26,7 @@ it('caixa com medidas em cm vira metros; sem medidas usa defaultBoxCm', () => {
   ).toBe(DEFAULT_BOX_CM.depth / 100);
 });
 
-it('junta caixas e só os móveis com goesInTruck; aplica ajustes e exclusões', () => {
+it('junta caixas e só os móveis com transporte truck; aplica ajustes e exclusões', () => {
   const plan = createTemplateHigh();
   const items = buildTruckItems({
     furniture: plan.furniture,
@@ -34,7 +34,7 @@ it('junta caixas e só os móveis com goesInTruck; aplica ajustes e exclusões',
     overrides: { 'pdf-sala:rack': { upright: true } },
     excluded: ['furniture:pdf-sala:sofa', 'furniture:pdf-cozinha:fogao'],
   });
-  const moving = plan.furniture.filter((f) => f.goesInTruck).length;
+  const moving = plan.furniture.filter((f) => f.transport === 'truck').length;
   expect(items).toHaveLength(moving - 2 + 2);
   expect(items.find((i) => i.id === 'box:CX-001')?.group).toBe('Cozinha');
   expect(items.find((i) => i.id === 'furniture:pdf-sala:rack')?.upright).toBe(true);

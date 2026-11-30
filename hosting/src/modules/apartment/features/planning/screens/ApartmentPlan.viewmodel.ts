@@ -17,7 +17,7 @@ type LoadState =
   | { status: 'invalid'; errors: string[] }
   | { status: 'error' };
 
-const TABS: readonly ApartmentTab[] = ['planta', '3d', 'moveis'];
+const TABS: readonly ApartmentTab[] = ['planta', '3d', 'moveis', 'catalogo'];
 const now = () => new Date().toISOString();
 
 /** Tela do apartamento: carrega o plano (ou oferece importar/modelo) e o compartilha com as abas. */

@@ -1,0 +1,16 @@
+.ds-catalog-thumb {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3rem;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--ds-radius-md);
+  overflow: hidden;
+  background: var(--ds-color-bg);
+  border: 1px solid var(--ds-color-border);
+}
+.ds-catalog-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

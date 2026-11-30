@@ -9,6 +9,18 @@ import { importApartmentJson, importAppInterfaceProject, parseApartmentPlan } fr
 const SAMPLE = new URL('../../../../docs/samples/apartamento-high.json', import.meta.url);
 
 describe('importação', () => {
+  it('migra transporte legado na leitura e preserva a aparência', () => {
+    const plan = createTemplateHigh();
+    const sample = plan.furniture[0]!;
+    const parsed = apartmentPlanSchema.parse({ ...plan, furniture: [
+      { ...sample, transport: undefined, goesInTruck: true },
+      { ...sample, id: 'second', transport: 'car', goesInTruck: true, modelId: 'sofa', materialOverrides: { upholstery: 'linen' } },
+    ] });
+    expect(parsed.furniture[0]).toMatchObject({ transport: 'truck' });
+    expect(parsed.furniture[0]).not.toHaveProperty('goesInTruck');
+    expect(parsed.furniture[1]).toMatchObject({ transport: 'car', modelId: 'sofa', materialOverrides: { upholstery: 'linen' } });
+  });
+
   it('converte o projeto do appinterface com poses e material', () => {
     const r = importAppInterfaceProject(APPINTERFACE_HIGH_PROJECT);
     expect(r.ok).toBe(true);

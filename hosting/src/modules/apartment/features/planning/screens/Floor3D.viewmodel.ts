@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import type { Viewer3DBox, Viewer3DRoom } from '@design/viewer3d';
+import { splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
+import type { Viewer3DRoom } from '@design/viewer3d';
 import { useTranslation } from '@/shared/i18n';
 import { furnitureColor, roomColor, roomPoints, toCm, toViewRotation } from '../models/plan';
 import { usePlanSession } from '../context/planSession';
@@ -12,6 +13,9 @@ const WALL_HEIGHT = 0.12;
 export function useFloor3DViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.apartment.planning);
   const { plan, warnings } = usePlanSession();
+  const { state: catalog } = useCatalog(
+    plan.furniture.some((item) => item.modelId ?? item.materialId),
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const rooms = useMemo<Viewer3DRoom[]>(
@@ -25,27 +29,35 @@ export function useFloor3DViewModel() {
       })),
     [plan.rooms],
   );
-  const boxes = useMemo<Viewer3DBox[]>(
+  const scene = useMemo(
     () =>
-      plan.furniture.map((item) => ({
-        id: item.id,
-        position: [item.x, item.elevation ?? 0, item.z],
-        size: { width: item.w, height: item.h, depth: item.d },
-        rotation: toViewRotation(item.rotation),
-        color: furnitureColor(item),
-        selectable: true,
-        label: item.name,
-        selectedLabel: item.name,
-        dimensionsLabel: t.dimensions(toCm(item.w), toCm(item.d), toCm(item.h)),
-      })),
-    [plan.furniture, t],
+      splitVolumes(
+        plan.furniture.map((item) =>
+          styledVolume(
+            {
+              id: item.id,
+              position: [item.x, item.elevation ?? 0, item.z],
+              size: { width: item.w, height: item.h, depth: item.d },
+              rotation: toViewRotation(item.rotation),
+              color: furnitureColor(item),
+              selectable: true,
+              label: item.name,
+              selectedLabel: item.name,
+              dimensionsLabel: t.dimensions(toCm(item.w), toCm(item.d), toCm(item.h)),
+            },
+            item,
+            catalog,
+          ),
+        ),
+      ),
+    [plan.furniture, t, catalog],
   );
   const selected = plan.furniture.find((item) => item.id === selectedId) ?? null;
 
   return {
     t,
     rooms,
-    boxes,
+    ...scene,
     selectedId: selected?.id ?? null,
     select: setSelectedId,
     selected: selected && {

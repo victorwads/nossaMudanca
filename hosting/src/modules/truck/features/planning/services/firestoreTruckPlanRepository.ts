@@ -1,6 +1,6 @@
 import { collection, doc, getDoc, getDocs, setDoc, type Firestore } from 'firebase/firestore';
-import type { Furniture, TruckBoxInput } from '@nossa-mudanca/planner-core';
-import { goesInTruck } from '@nossa-mudanca/app-tools';
+import { furnitureSchema, type TruckBoxInput } from '@nossa-mudanca/planner-core';
+import { goesInTruck, goesInCar } from '@nossa-mudanca/app-tools';
 import {
   DEFAULT_TRUCK_CONFIG,
   presetOf,
@@ -18,7 +18,7 @@ interface BoxDocument {
   name?: string;
   category?: string;
   dimensions?: { widthCm: number; heightCm: number; depthCm: number } | null;
-  /** Caixa dentro de outra e caixa de carro (CR/transport car) não entram na carga. */
+  /** Caixa dentro de outra não entra na carga. */
   parentBoxCode?: string | null;
   transport?: 'truck' | 'car';
 }
@@ -109,18 +109,19 @@ export function createFirestoreTruckPlanRepository(
         getDoc(doc(move, 'plans', 'apartment')),
       ]);
       const plan = apartment.exists()
-        ? (apartment.data() as { furniture?: (Furniture & { deletedAt?: string })[] })
+        ? (apartment.data() as { furniture?: { deletedAt?: string }[] })
         : null;
+      const rows = boxes.docs.map((d) => ({ ...(d.data() as BoxDocument), code: d.id }));
       return {
-        boxes: boxes.docs
-          // Só caixas de primeiro nível que vão no caminhão (sem carro, internas e removidas).
-          .filter((d) => goesInTruck({ ...(d.data() as BoxDocument), code: d.id }))
-          .map((d) => toBoxInput({ ...(d.data() as BoxDocument), code: d.id }))
-          .sort(bySequence),
+        boxes: rows.filter(goesInTruck).map(toBoxInput).sort(bySequence),
+        carBoxes: rows.filter(goesInCar).map(toBoxInput).sort(bySequence),
         furniture: plan
           ? (plan.furniture ?? [])
               .filter((f) => !f.deletedAt)
-              .map(({ deletedAt: _deletedAt, ...f }) => f)
+              .flatMap((f) => {
+                const parsed = furnitureSchema.safeParse(f);
+                return parsed.success ? [parsed.data] : [];
+              })
           : null,
       };
     },

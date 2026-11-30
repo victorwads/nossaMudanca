@@ -6,7 +6,7 @@ export default interface PlanningTranslation extends Translation {
   loadError: string;
   saveError: string;
   tabsLabel: string;
-  tabs: { planta: string; '3d': string; moveis: string };
+  tabs: { planta: string; '3d': string; moveis: string; catalogo: string };
   exportJson: string;
   replacePlan: string;
   confirmReplace: string;
@@ -43,13 +43,32 @@ export default interface PlanningTranslation extends Translation {
     unavailable: string;
     hint: string;
   };
+  catalog: {
+    title: string;
+    loading: string;
+    error: string;
+    empty: string;
+    filter: string;
+    types: { models: string; materials: string };
+    categories: Record<'glass' | 'wood' | 'fabric' | 'metal' | 'other', string>;
+    model: string;
+    noModel: string;
+    material: string;
+    defaultMaterial: string;
+    apply: string;
+    target: string;
+    noTarget: string;
+    applied: string;
+    all: string;
+    slot: (name: string) => string;
+  };
   furniture: {
     title: (count: number) => string;
     listLabel: (room: string) => string;
     add: string;
     empty: string;
     noRoom: string;
-    goesInTruck: string;
+    transports: Record<'none' | 'truck' | 'car', string>;
     warningLine: (warning: string) => string;
     editTitle: string;
     newTitle: string;
@@ -61,8 +80,8 @@ export default interface PlanningTranslation extends Translation {
     height: string;
     room: string;
     noRoomOption: string;
-    goesInTruckLabel: string;
-    goesInTruckDescription: string;
+    transport: string;
+    preview: string;
     save: string;
     remove: string;
     confirmRemove: (name: string) => string;

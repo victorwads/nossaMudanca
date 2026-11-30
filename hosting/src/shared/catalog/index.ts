@@ -5,3 +5,4 @@ export {
   type CatalogModel,
   type CatalogSnapshot,
 } from './types';
+export { useCatalog, styledVolume, splitVolumes } from './presentation';

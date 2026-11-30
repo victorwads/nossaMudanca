@@ -48,13 +48,20 @@ describe('plano do apartamento', () => {
 
   it('adiciona, edita e remove móveis mantendo o plano válido', () => {
     const room = plan.rooms[1]!;
-    const fields = { name: 'Rack', w: 1.6, d: 0.4, h: 0.5, roomId: room.id, goesInTruck: false };
+    const fields = {
+      name: 'Rack',
+      w: 1.6,
+      d: 0.4,
+      h: 0.5,
+      roomId: room.id,
+      transport: 'none' as const,
+    };
     const id = nextFurnitureId(plan, 1);
     const added = addFurniture(plan, id, fields);
     expect(added.furniture.at(-1)).toMatchObject({ id, roomId: room.id, ...roomCenter(room) });
-    const edited = updateFurniture(added, id, { ...fields, roomId: null, goesInTruck: true });
+    const edited = updateFurniture(added, id, { ...fields, roomId: null, transport: 'truck' });
     expect(edited.furniture.at(-1)).not.toHaveProperty('roomId');
-    expect(edited.furniture.at(-1)?.goesInTruck).toBe(true);
+    expect(edited.furniture.at(-1)?.transport).toBe('truck');
     expect(importApartmentJson(toJsonPlan(edited)).ok).toBe(true);
     expect(removeFurniture(edited, id).furniture).toHaveLength(plan.furniture.length);
   });

@@ -55,6 +55,14 @@ export const FURNITURE_KINDS = [
  * Móvel como um volume (caixa envolvente). Medidas em metros; x,z é o centro na planta
  * (z corresponde ao y da planta); rotation em graus em torno do eixo vertical.
  */
+export const FURNITURE_TRANSPORTS = ['none', 'truck', 'car'] as const;
+export type FurnitureTransport = (typeof FURNITURE_TRANSPORTS)[number];
+
+export function furnitureTransportOf(data: { transport?: unknown; goesInTruck?: unknown }): FurnitureTransport {
+  if (data.transport === 'truck' || data.transport === 'car' || data.transport === 'none') return data.transport;
+  return data.goesInTruck === true ? 'truck' : 'none';
+}
+
 export const furnitureSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -66,13 +74,19 @@ export const furnitureSchema = z.object({
   x: finite,
   z: finite,
   rotation: finite,
-  goesInTruck: z.boolean(),
+  transport: z.enum(FURNITURE_TRANSPORTS).optional(),
+  goesInTruck: z.boolean().optional(),
+  modelId: z.string().min(1).optional(),
+  materialId: z.string().min(1).optional(),
+  materialOverrides: z.record(z.string().min(1), z.string().min(1)).optional(),
   weightKg: nonNegative.optional(),
   /** Altura da base acima do piso (m): ar-condicionado na parede, caixas sobre o guarda-roupa. */
   elevation: nonNegative.optional(),
   color: z.string().optional(),
   notes: z.string().optional(),
-});
+}).transform(({ goesInTruck, transport, ...item }) => ({
+  ...item, transport: furnitureTransportOf({ goesInTruck, transport }),
+}));
 
 /** Material do piso como no appinterface (comprimento/largura em cm, espessura em mm…). */
 export const materialSchema = z.looseObject({

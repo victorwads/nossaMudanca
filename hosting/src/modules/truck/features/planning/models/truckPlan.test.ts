@@ -24,22 +24,23 @@ const sofa: Furniture = {
   x: 0,
   z: 0,
   rotation: 0,
-  goesInTruck: true,
+  transport: 'truck',
 };
 const sources: TruckSources = {
+  carBoxes: [],
   boxes: [
     { code: 'CX-001', dimensions: { widthCm: 40, heightCm: 30, depthCm: 50 } },
     { code: 'CX-002', dimensions: null },
   ],
   furniture: [
     sofa,
-    { ...sofa, id: 'mesa', name: 'Mesa', goesInTruck: false },
+    { ...sofa, id: 'mesa', name: 'Mesa', transport: 'none' },
     { ...sofa, id: 'cx', name: 'Caixa da planta', kind: 'box' },
   ],
 };
 
 describe('truckPlan', () => {
-  it('monta caixas (padrão para as sem medidas) e só móveis com goesInTruck, sem caixas da planta', () => {
+  it('monta caixas (padrão para as sem medidas) e só móveis com transporte truck, sem caixas da planta', () => {
     const config = { ...DEFAULT_TRUCK_CONFIG, defaultBoxCm: { width: 30, height: 20, depth: 40 } };
     const items = truckItemsFor(sources, config);
     expect(items.map((i) => i.id)).toEqual(['furniture:sofa', 'box:CX-001', 'box:CX-002']);
@@ -50,7 +51,9 @@ describe('truckPlan', () => {
       furniture: 1,
       hasApartmentPlan: true,
     });
-    expect(summarizeSources({ boxes: [], furniture: null }, []).hasApartmentPlan).toBe(false);
+    expect(
+      summarizeSources({ boxes: [], carBoxes: [], furniture: null }, []).hasApartmentPlan,
+    ).toBe(false);
   });
 
   it('reconhece presets e caminhão manual', () => {

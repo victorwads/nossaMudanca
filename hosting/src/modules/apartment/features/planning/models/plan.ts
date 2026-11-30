@@ -5,6 +5,7 @@ import {
   type ApartmentPlan,
   type Furniture,
   type FurnitureWarning,
+  type FurnitureTransport,
   type Room,
   type RoomKind,
 } from '@nossa-mudanca/planner-core';
@@ -102,12 +103,31 @@ export interface FurnitureFields {
   d: number;
   h: number;
   roomId: string | null;
-  goesInTruck: boolean;
+  transport: FurnitureTransport;
+  modelId?: string | undefined;
+  materialId?: string | undefined;
+  materialOverrides?: Record<string, string> | undefined;
 }
+
+export type Appearance = Pick<Furniture, 'modelId' | 'materialId' | 'materialOverrides'>;
+
+export const appearanceOf = (a: Appearance): Appearance => ({
+  ...(a.modelId ? { modelId: a.modelId } : {}),
+  ...(a.materialId ? { materialId: a.materialId } : {}),
+  ...(a.modelId && a.materialOverrides && Object.keys(a.materialOverrides).length
+    ? { materialOverrides: a.materialOverrides }
+    : {}),
+});
 
 export function updateFurniture(plan: ApartmentPlan, id: string, fields: FurnitureFields) {
   return replaceFurniture(plan, id, (item) => {
-    const { roomId: _previous, ...rest } = item;
+    const {
+      roomId: _previous,
+      modelId: _model,
+      materialId: _material,
+      materialOverrides: _overrides,
+      ...rest
+    } = item;
     const roomChanged = fields.roomId !== (item.roomId ?? null);
     const room = roomChanged
       ? plan.rooms.find((candidate) => candidate.id === fields.roomId)
@@ -119,7 +139,8 @@ export function updateFurniture(plan: ApartmentPlan, id: string, fields: Furnitu
       w: fields.w,
       d: fields.d,
       h: fields.h,
-      goesInTruck: fields.goesInTruck,
+      transport: fields.transport,
+      ...appearanceOf(fields),
       ...(fields.roomId ? { roomId: fields.roomId } : {}),
       // Trocar o cômodo leva o móvel para o centro dele.
       ...(center ? { x: center.x, z: center.z } : {}),
@@ -159,7 +180,8 @@ export function addFurniture(plan: ApartmentPlan, id: string, fields: FurnitureF
     x: center.x,
     z: center.z,
     rotation: 0,
-    goesInTruck: fields.goesInTruck,
+    transport: fields.transport,
+    ...appearanceOf(fields),
     ...(fields.roomId ? { roomId: fields.roomId } : {}),
   };
   return { ...plan, furniture: [...plan.furniture, furniture] };
@@ -195,7 +217,10 @@ export interface FurnitureDraft {
   d: string;
   h: string;
   roomId: string;
-  goesInTruck: boolean;
+  transport: FurnitureTransport;
+  modelId?: string | undefined;
+  materialId?: string | undefined;
+  materialOverrides?: Record<string, string> | undefined;
 }
 
 export const draftOf = (furniture: Furniture): FurnitureDraft => ({
@@ -204,7 +229,8 @@ export const draftOf = (furniture: Furniture): FurnitureDraft => ({
   d: String(toCm(furniture.d)),
   h: String(toCm(furniture.h)),
   roomId: furniture.roomId ?? '',
-  goesInTruck: furniture.goesInTruck,
+  transport: furniture.transport,
+  ...appearanceOf(furniture),
 });
 
 export const emptyDraft = (roomId: string): FurnitureDraft => ({
@@ -213,7 +239,7 @@ export const emptyDraft = (roomId: string): FurnitureDraft => ({
   d: '',
   h: '',
   roomId,
-  goesInTruck: true,
+  transport: 'truck',
 });
 
 export type DraftError = 'name' | 'dimensions';
@@ -234,7 +260,15 @@ export function parseDraft(
   if (w === null || d === null || h === null) return { ok: false, error: 'dimensions' };
   return {
     ok: true,
-    value: { name, w, d, h, roomId: draft.roomId || null, goesInTruck: draft.goesInTruck },
+    value: {
+      name,
+      w,
+      d,
+      h,
+      roomId: draft.roomId || null,
+      transport: draft.transport,
+      ...appearanceOf(draft),
+    },
   };
 }
 

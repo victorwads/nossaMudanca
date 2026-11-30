@@ -35,6 +35,11 @@ const en: PlanningTranslation = {
     invalid: 'Enter positive sizes in meters.',
     summary: (size, volume) => `Cargo box ${size} · ${volume} m³`,
   },
+  car: {
+    title: 'Car',
+    hint: 'Items kept separate from the truck load. This area does not represent vehicle capacity.',
+    stats: (count, volume) => `${count} ${count === 1 ? 'item' : 'items'} · ${volume} m³`,
+  },
   defaultBox: {
     title: 'Boxes without dimensions',
     description: 'Size used for boxes that have no dimensions yet.',

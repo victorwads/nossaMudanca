@@ -116,7 +116,7 @@ export function furnitureToTruckItem(
 
 export interface BuildTruckItemsInput extends FurnitureTruckOptions {
   boxes?: readonly TruckBoxInput[];
-  /** Móveis da planta: só entram os com goesInTruck. */
+  /** Móveis da planta: só entram os com transporte truck. */
   furniture?: readonly Furniture[];
   defaultBoxCm?: BoxSizeCm;
   /** Ajustes por id de móvel (ex.: { 'pdf-sala:rack': { upright: true } }). */
@@ -132,7 +132,7 @@ export function buildTruckItems(input: BuildTruckItemsInput): TruckItem[] {
   const excluded = new Set(input.excluded ?? []);
   return [
     ...(input.furniture ?? [])
-      .filter((f) => f.goesInTruck)
+      .filter((f) => f.transport === 'truck')
       .map((f) => furnitureToTruckItem(f, input, input.overrides?.[f.id])),
     ...(input.boxes ?? []).map((b) => boxToTruckItem(b, input.defaultBoxCm)),
     ...(input.extra ?? []),

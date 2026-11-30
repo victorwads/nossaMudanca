@@ -26,7 +26,9 @@ export function Floor2DPage() {
           <Stack gap={2}>
             <Row justify="between">
               <Text variant="strong">{vm.selected.name}</Text>
-              {vm.selected.goesInTruck && <Badge>{vm.t.furniture.goesInTruck}</Badge>}
+              {vm.selected.transport !== 'none' && (
+                <Badge>{vm.t.furniture.transports[vm.selected.transport]}</Badge>
+              )}
             </Row>
             <Text variant="small">{vm.selected.room}</Text>
             <Text variant="small">{vm.selected.dimensions}</Text>
