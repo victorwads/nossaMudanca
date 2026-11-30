@@ -2,7 +2,13 @@
  * Adaptador web contra os emuladores (docker compose: Firestore 8080, Storage 9199), com as rules
  * reais e tokens simulados por usuário. Pulado quando FIRESTORE_EMULATOR_HOST não está definido.
  */
-import { AppToolError, type AppToolErrorCode, type ToolContext } from '@nossa-mudanca/app-tools';
+import {
+  AppToolError,
+  EMBEDDING_MODEL,
+  type AppToolErrorCode,
+  type ToolContext,
+} from '@nossa-mudanca/app-tools';
+import { registerQueryEmbedder } from '../../embeddings/services/activeQueryEmbedding';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   connectFirestoreEmulator,
@@ -99,9 +105,43 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     await rejectsWith(b.port.createBox(bob, { moveId }), 'not_found');
     await rejectsWith(b.port.addItem(bob, { ...target, name: 'x', quantity: 1 }), 'not_found');
     await rejectsWith(b.port.updateMove(bob, { moveId, name: 'Invasão' }), 'not_found');
-    await rejectsWith(b.port.getMoveOverview(bob, { moveId }), 'not_found');
+    await rejectsWith(b.port.getMove(bob, { moveId }), 'not_found');
     await rejectsWith(a.port.listBoxes(alice, { moveId: 'nao-existe' }), 'not_found');
     expect((await a.port.getBox(alice, target)).name).toBe('');
+  });
+
+  it('boxes_search usa o vetor do aparelho para a mudança autorizada e ignora itens apagados', async () => {
+    const moveId = (await a.port.createMove(alice, { name: 'Busca semântica' })).id;
+    const { code: boxCode } = await a.port.createBox(alice, { moveId });
+    const item = await a.port.addItem(alice, { moveId, boxCode, name: 'Adaptador', quantity: 1 });
+    const query = { moveId, query: 'periférico para monitor' };
+    const path = `moves/${moveId}/boxes/${boxCode}/items/${item.id}`;
+    const vector = Array.from({ length: EMBEDDING_MODEL.dims }, (_, i) => Number(i === 0));
+    await setDoc(doc(a.db, 'moves', moveId, 'embeddings', 'indexed-item'), {
+      path,
+      text: 'Adaptador',
+      entity: 'item',
+      chunk: 0,
+      model: EMBEDDING_MODEL.id,
+      dims: EMBEDDING_MODEL.dims,
+      vector,
+    });
+    const unregister = registerQueryEmbedder(moveId, async () => vector);
+    try {
+      await rejectsWith(b.port.searchBoxes(bob, query), 'not_found');
+      expect(await a.port.searchBoxes(alice, query)).toMatchObject({
+        mode: 'vector',
+        hits: [{ boxCode, itemName: 'Adaptador', source: 'item', score: 1 }],
+      });
+      await a.port.removeItem(alice, { moveId, boxCode, itemId: item.id });
+      expect(await a.port.searchBoxes(alice, query)).toEqual({
+        mode: 'text',
+        fallbackReason: 'no_index',
+        hits: [],
+      });
+    } finally {
+      unregister();
+    }
   });
 
   it('gera CX-NNN em transação, pulando códigos já usados e sem colisão', async () => {
@@ -297,10 +337,10 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     const truck = await a.port.updateTruckConfig(alice, { moveId, preset: 'large' });
     expect(truck.config.preset).toBe('large');
     expect((await a.port.getTruckPlan(alice, { moveId })).config.truck).toEqual(truck.config.truck);
-    const overview = await a.port.getMoveOverview(alice, { moveId });
-    expect(overview.apartment).toMatchObject({ exists: true, rooms: 1, furniture: 0 });
-    expect(overview.truck.preset).toBe('large');
-    expect(overview.totals.boxes).toBe(overview.boxes.length);
+    const summary = await a.port.getMove(alice, { moveId });
+    expect(summary.apartment).toEqual({ exists: true });
+    expect(summary.truck).toEqual({ exists: true });
+    expect(summary).not.toHaveProperty('boxes');
   });
 
   it('boxes_change_box_code com as rules: copia subcoleções, referências, lápide e é idempotente', async () => {

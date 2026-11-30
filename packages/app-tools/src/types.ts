@@ -222,26 +222,26 @@ export interface PendingMedia {
 
 export type PendingCounts = Record<PendingKind, number>;
 
-export interface MoveOverview {
-  move: Move;
+export interface MoveSummary {
+  move: Omit<Move, 'boxSequences' | 'lastBoxSequence'> & {
+    createdAt: string | null;
+    updatedAt: string | null;
+  };
   totals: {
     boxes: number;
+    boxesByPrefix: Record<BoxPrefix, number>;
+    boxesByTransport: Record<BoxTransport, number>;
+    openBoxes: number;
+    closedBoxes: number;
+    fragileBoxes: number;
     items: number;
     photos: number;
     audios: number;
     pending: PendingCounts;
     boxesNeedingReview: number;
   };
-  boxes: (Pick<Box, 'code' | 'name' | 'category' | 'dimensions' | 'parentBoxCode' | 'contributors' | 'fragile' | 'fragileNote' | 'transport' | 'updatedAt'> & {
-    items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
-    /** Revisão efetiva: sem aiReview e com fotos/áudios conta como pendente. */
-    aiReview: AiReview | null;
-    photos: number;
-    audios: number;
-    pending: PendingCounts;
-  })[];
-  apartment: { exists: boolean; rooms: number; furniture: number; furnitureInTruck: number };
-  truck: { preset: string; hasLoad: boolean; loadComputedAt?: string };
+  apartment: { exists: boolean };
+  truck: { exists: boolean };
 }
 /** docs/data-model.md, 'Revisão de itens pela IA'. */
 export interface AiReview {

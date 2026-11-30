@@ -78,17 +78,17 @@ export const moveModule = {
           port.updateMove(ctx, input),
       },
     ),
-    defineTool("get_overview", z.object({ moveId }), {
+    defineTool("get", z.object({ moveId }), {
+      title: "Get move",
       icon: "map-pin",
       progressLabel: { pt: "Lendo a mudança", en: "Reading the move" },
-      title: "Get overview",
       annotations: read,
       result: "json",
       description:
-        "Summarizes the move, including boxes and items, contributors, timestamps, photo and audio counts, pending AI work, floor plan, and truck.",
+        "Gets move metadata (dates, addresses and times, notes, creator, members and memberProfiles) and aggregate counts only. Includes box prefix, transport and status totals, item and media totals, pending AI work, and whether a floor plan and truck configuration exist. Use boxes_search to locate items or boxes_get_box for box contents.",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> =>
-        port.getMoveOverview(ctx, input),
+        port.getMove(ctx, input),
     }),
   ],
 } as const;

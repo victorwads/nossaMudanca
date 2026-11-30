@@ -29,7 +29,8 @@ export const mcp = onRequest(
     invoker: 'public',
     maxInstances: 3,
     timeoutSeconds: 120,
-    memory: '512MiB',
+    memory: '2GiB',
+    concurrency: 8,
   },
   createApp({
     provider: new AppOAuthProvider(new FirestoreOAuthStore(db), new FirebaseIdentityService(getAuth()), base),

@@ -23,7 +23,7 @@ import {
   type Item,
   type Move,
   type MoveLocation,
-  type MoveOverview,
+  type MoveSummary,
   type PendingCounts,
   type PendingKind,
   type PendingMedia,
@@ -472,11 +472,12 @@ export function photoMissing(photo: Photo): PendingKind[] {
 export const byCreation = (a: { createdAt: string }, b: { createdAt: string }) => a.createdAt.localeCompare(b.createdAt);
 export const bySequence = (a: { sequence: number }, b: { sequence: number }) => a.sequence - b.sequence;
 
-// ---- Varredura da mudança (visão geral, pendências, revisão) ----
+// ---- Varredura da mudança (contagens, pendências, revisão) ----
 
 /** Tudo o que está vivo numa caixa. */
 export interface ScannedBox {
   box: Box;
+  closed: boolean;
   items: { item: Item; photos: Photo[] }[];
   photos: Photo[];
   audios: Audio[];
@@ -532,62 +533,56 @@ const itemSummary = ({ item }: { item: Item }) => ({
   description: item.description,
 });
 
-/** Resumo da mudança a partir da varredura e dos planos (planta e caminhão). */
-export function buildMoveOverview(
-  move: Move,
-  scan: ScannedBox[],
-  apartment: { exists: boolean; data: DocData | undefined },
-  truckData: DocData | undefined,
-): MoveOverview {
-  const zero = (): PendingCounts => ({ photo_description: 0, photo_text: 0, audio_transcript: 0 });
-  const totals = { boxes: scan.length, items: 0, photos: 0, audios: 0, pending: zero(), boxesNeedingReview: 0 };
-  const boxes = scan.map(({ box, items, photos, audios }) => {
-    const pending = zero();
+/** Firestore guarda a criação como Timestamp; a edição pelo MCP usa string ISO. */
+function isoDate(value: unknown): string | null {
+  if (typeof value === 'string') return value || null;
+  if (value && typeof value === 'object' && 'toDate' in value && typeof value.toDate === 'function') {
+    const date: unknown = value.toDate();
+    if (date instanceof Date && Number.isFinite(date.getTime())) return date.toISOString();
+  }
+  return null;
+}
+
+/** Só metadados e contagens de documentos vivos; nunca inclui o conteúdo das caixas. */
+export function buildMoveSummary(
+  moveId: string,
+  data: DocData | undefined,
+  scan: readonly ScannedBox[],
+  apartmentExists: boolean,
+  truckExists: boolean,
+): MoveSummary {
+  const { id, name, origin, destination, notes, members, memberProfiles, createdBy } = toMove(moveId, data);
+  const pending: PendingCounts = { photo_description: 0, photo_text: 0, audio_transcript: 0 };
+  const totals: MoveSummary['totals'] = {
+    boxes: scan.length, boxesByPrefix: { CX: 0, CR: 0, CI: 0 }, boxesByTransport: { truck: 0, car: 0 },
+    openBoxes: 0, closedBoxes: 0, fragileBoxes: 0, items: 0, photos: 0, audios: 0, pending, boxesNeedingReview: 0,
+  };
+  for (const { box, closed, items, photos, audios } of scan) {
+    totals.boxesByPrefix[boxCodePrefix(box.code)] += 1;
+    totals.boxesByTransport[box.transport] += 1;
+    totals[closed ? 'closedBoxes' : 'openBoxes'] += 1;
+    if (box.fragile) totals.fragileBoxes += 1;
     const allPhotos = [...photos, ...items.flatMap((entry) => entry.photos)];
-    allPhotos.forEach((photo) => photoMissing(photo).forEach((kind) => (pending[kind] += 1)));
-    pending.audio_transcript = audios.filter((audio) => !audio.transcript).length;
+    for (const photo of allPhotos) for (const kind of photoMissing(photo)) pending[kind] += 1;
+    pending.audio_transcript += audios.filter((audio) => !audio.transcript).length;
     totals.items += items.length;
     totals.photos += allPhotos.length;
     totals.audios += audios.length;
-    for (const kind of PENDING_KINDS) totals.pending[kind] += pending[kind];
-    const aiReview = effectiveReview(box.aiReview, allPhotos.length + audios.length > 0);
-    if (aiReview?.status === 'pending') totals.boxesNeedingReview += 1;
-    return {
-      code: box.code,
-      aiReview,
-      name: box.name,
-      category: box.category,
-      dimensions: box.dimensions,
-      parentBoxCode: box.parentBoxCode,
-      fragile: box.fragile,
-      fragileNote: box.fragileNote,
-      transport: box.transport,
-      contributors: scannedContributors(box, items.map(({ item }) => item), [...allPhotos, ...audios]),
-      updatedAt: box.updatedAt,
-      items: items.map(itemSummary),
-      photos: allPhotos.length,
-      audios: audios.length,
-      pending,
-    };
-  });
-  const plan = apartment.data;
-  const furniture = (Array.isArray(plan?.furniture) ? (plan.furniture as DocData[]) : []).filter((f) => !isDeleted(f));
-  const truckPlan = truckView(truckData);
+    if (effectiveReview(box.aiReview, allPhotos.length + audios.length > 0)?.status === 'pending') {
+      totals.boxesNeedingReview += 1;
+    }
+  }
   return {
-    move,
+    move: {
+      id, name, members, memberProfiles, createdBy,
+      ...(origin ? { origin } : {}),
+      ...(destination ? { destination } : {}),
+      ...(notes !== undefined ? { notes } : {}),
+      createdAt: isoDate(data?.createdAt), updatedAt: isoDate(data?.updatedAt),
+    },
     totals,
-    boxes,
-    apartment: {
-      exists: apartment.exists,
-      rooms: Array.isArray(plan?.rooms) ? plan.rooms.length : 0,
-      furniture: furniture.length,
-      furnitureInTruck: furniture.filter((f) => furnitureTransportOf(f) === 'truck').length,
-    },
-    truck: {
-      preset: truckPlan.config.preset,
-      hasLoad: truckPlan.load !== null,
-      ...(truckPlan.load ? { loadComputedAt: truckPlan.load.computedAt } : {}),
-    },
+    apartment: { exists: apartmentExists },
+    truck: { exists: truckExists },
   };
 }
 

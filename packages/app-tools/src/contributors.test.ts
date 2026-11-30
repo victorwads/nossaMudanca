@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxTouch, buildMoveOverview, contributorsOf, newBox, toBox, toTouchedBox, type Move } from './index.js';
+import { boxTouch, contributorsOf, newBox, scannedContributors, toBox, toTouchedBox } from './index.js';
 
 describe('contribuidores da caixa', () => {
   it('deriva de createdBy/updatedBy/closed.by em caixas antigas, sem duplicar', () => {
@@ -21,11 +21,8 @@ describe('contribuidores da caixa', () => {
     expect(toTouchedBox({ contributors: ['u1'], updatedBy: 'u1' }, patch, 'u2')).toMatchObject({ contributors: ['u1', 'u2'], updatedAt: 't' });
   });
 
-  it('visão geral devolve contributors (inclui itens, fotos e áudios) e updatedAt', () => {
-    const move = { id: 'm', name: 'M', members: [], memberProfiles: {}, createdBy: 'a', lastBoxSequence: 1, boxSequences: { CX: 1, CR: 0, CI: 0 } } as Move;
-    const box = toBox({ code: 'CX-001', createdBy: 'a', updatedAt: 't1' });
-    const audio = { uploadedBy: 'c', transcript: 'x' } as never;
-    const overview = buildMoveOverview(move, [{ box, items: [{ item: { id: 'i', name: 'n', quantity: 1, description: '', photoCount: 0, createdAt: '', updatedAt: '', updatedBy: 'b' }, photos: [] }], photos: [], audios: [audio] }], { exists: false, data: undefined }, undefined);
-    expect(overview.boxes[0]).toMatchObject({ contributors: ['a', 'b', 'c'], updatedAt: 't1' });
+  it('inclui contribuidores de itens e mídias vivas', () => {
+    const box = toBox({ code: 'CX-001', createdBy: 'a' });
+    expect(scannedContributors(box, [{ updatedBy: 'b' }], [{ uploadedBy: 'c' }])).toEqual(['a', 'b', 'c']);
   });
 });

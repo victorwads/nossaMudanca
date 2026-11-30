@@ -12,7 +12,7 @@ import type {
   FurnitureSearchEntry,
   Item,
   Move,
-  MoveOverview,
+  MoveSummary,
   PendingMedia,
   Photo,
   PhotoImage,
@@ -21,6 +21,7 @@ import type {
   TruckPlanView,
 } from './types.js';
 import type { ToolInput } from './tools.js';
+import type { BoxSearchResult } from './boxesSearch.js';
 import type { encodeMaterial } from '@nossa-mudanca/materials';
 
 type MaterialView = ReturnType<typeof encodeMaterial>;
@@ -39,12 +40,14 @@ export interface Removed {
 }
 
 export interface MovesPort {
+  getMove(ctx: ToolContext, input: ToolInput<'move_get'>): Promise<MoveSummary>;
   listMoves(ctx: ToolContext): Promise<{ moves: Move[] }>;
   createMove(ctx: ToolContext, input: ToolInput<'move_create'>): Promise<Move>;
   updateMove(ctx: ToolContext, input: ToolInput<'move_update'>): Promise<Move>;
 }
 
 export interface BoxesPort {
+  searchBoxes(ctx: ToolContext, input: ToolInput<'boxes_search'>): Promise<BoxSearchResult>;
   listBoxes(ctx: ToolContext, input: ToolInput<'boxes_list_boxes'>): Promise<{ boxes: Box[] }>;
   getBox(ctx: ToolContext, input: ToolInput<'boxes_get_box'>): Promise<BoxDetails>;
   createBox(ctx: ToolContext, input: ToolInput<'boxes_create_box'>): Promise<Box>;
@@ -76,9 +79,8 @@ export interface AudiosPort {
   removeAudio(ctx: ToolContext, input: ToolInput<'boxes_remove_audio'>): Promise<Removed & { path: string }>;
 }
 
-export interface OverviewPort {
+export interface AiReviewPort {
   listPendingMedia(ctx: ToolContext, input: ToolInput<'boxes_list_pending_media'>): Promise<{ pending: PendingMedia[] }>;
-  getMoveOverview(ctx: ToolContext, input: ToolInput<'move_get_overview'>): Promise<MoveOverview>;
   listBoxesNeedingReview(ctx: ToolContext, input: ToolInput<'boxes_list_boxes_needing_review'>): Promise<{ boxes: BoxForReview[] }>;
   markBoxAiValidated(
     ctx: ToolContext,
@@ -127,6 +129,6 @@ export type AppToolsPort = MovesPort &
   ItemsPort &
   PhotosPort &
   AudiosPort &
-  OverviewPort &
+  AiReviewPort &
   ApartmentPort &
   TruckPort & ModelsPort;

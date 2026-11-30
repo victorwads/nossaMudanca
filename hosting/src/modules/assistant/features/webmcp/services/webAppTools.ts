@@ -13,7 +13,7 @@ import {
   missingBoxError,
   contributorSeed,
   buildBoxesForReview,
-  buildMoveOverview,
+  buildMoveSummary,
   byCreation,
   bySequence,
   collectPendingMedia,
@@ -40,6 +40,7 @@ import {
   sameName,
   scannedContributors,
   searchFurnitureText,
+  searchBoxes,
   toAudio,
   toBox,
   toItem,
@@ -87,6 +88,7 @@ import {
 } from 'firebase/firestore';
 import { createWebBoxCodeStore } from '@/shared/config/webBoxCodeStore';
 import { searchActiveFurniture } from '../../embeddings/services/activeFurnitureSearch';
+import { embedActiveQuery } from '../../embeddings/services/activeQueryEmbedding';
 import { base64ToBytes, bytesToBase64 } from '../models/base64';
 import type { WebMediaFiles } from './webMediaFiles';
 
@@ -281,6 +283,7 @@ export function createWebAppTools({
         );
         return {
           box: toBox(box.data()),
+          closed: !!box.data().closed,
           items: withPhotos.sort((a, b) => byCreation(a.item, b.item)),
           photos,
           audios,
@@ -644,7 +647,7 @@ export function createWebAppTools({
       return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
     },
 
-    // ---- Visão geral e pendências de IA ----
+    // ---- Contagens da mudança e pendências de IA ----
     async listPendingMedia(ctx, input) {
       await requireMember(ctx, input.moveId);
       const found = collectPendingMedia(await scanMove(input.moveId), input.kinds);
@@ -657,18 +660,30 @@ export function createWebAppTools({
       return { pending };
     },
 
-    async getMoveOverview(ctx, input) {
+    async searchBoxes(ctx, input) {
+      const move = await requireMember(ctx, input.moveId);
+      return searchBoxes(
+        input,
+        await scanMove(input.moveId),
+        async () =>
+          (await getDocs(collection(move.ref, 'embeddings'))).docs.map((doc) => doc.data()),
+        (query) => embedActiveQuery(input.moveId, query),
+      );
+    },
+
+    async getMove(ctx, input) {
       const snapshot = await requireMember(ctx, input.moveId);
       const [scan, apartment, truck] = await Promise.all([
         scanMove(input.moveId),
         getDoc(apartmentRef(input.moveId)),
         getDoc(truckRef(input.moveId)),
       ]);
-      return buildMoveOverview(
-        toMove(snapshot.id, snapshot.data()),
+      return buildMoveSummary(
+        snapshot.id,
+        snapshot.data(),
         scan,
-        { exists: apartment.exists(), data: apartment.data() },
-        truck.data(),
+        apartment.exists(),
+        truck.exists(),
       );
     },
 

@@ -16,8 +16,8 @@ O pacote não depende de Firebase nem do SDK MCP; só de `zod` e de `@nossa-muda
 
 | Módulo | Escopo | Exemplos de nomes expostos |
 | --- | --- | --- |
-| `move` | Mudanças do usuário, membros e visão geral | `move_list`, `move_create`, `move_update`, `move_get_overview` |
-| `boxes` | Caixas, itens, códigos, fotos, áudios e revisão por IA | `boxes_create_box`, `boxes_change_box_code`, `boxes_list_pending_media` |
+| `move` | Mudanças do usuário, membros e visão geral | `move_list`, `move_create`, `move_update`, `move_get` |
+| `boxes` | Caixas, itens, códigos, fotos, áudios e revisão por IA | `boxes_search`, `boxes_create_box`, `boxes_change_box_code`, `boxes_list_pending_media` |
 | `home` | Planta do apartamento, cômodos, móveis, materiais e modelos | `home_get_plan`, `home_list_materials`, `home_get_material` |
 | `truck` | Carga e configuração do caminhão | `truck_get_plan`, `truck_update_config` |
 

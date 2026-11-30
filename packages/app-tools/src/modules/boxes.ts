@@ -9,6 +9,7 @@ import {
 } from "../paths.js";
 import { BOX_TRANSPORTS, PENDING_KINDS } from "../types.js";
 import { exampleMove, id, moveId } from "./shared.js";
+import { BOX_SEARCH_DEFAULT_LIMIT, BOX_SEARCH_MAX_LIMIT } from "../boxesSearch.js";
 
 const boxCode = z
   .string()
@@ -73,6 +74,21 @@ export const boxesModule = {
   name: "boxes",
   title: "Boxes",
   tools: [
+    defineTool("search", z.object({
+      moveId,
+      query: z.string().trim().min(1).max(500).describe("What to look for, in natural language."),
+      limit: z.number().int().min(1).max(BOX_SEARCH_MAX_LIMIT).optional().describe(`Maximum hits; defaults to ${BOX_SEARCH_DEFAULT_LIMIT}.`),
+    }), {
+      title: "Search packed items",
+      icon: "search",
+      progressLabel: { pt: "Buscando caixas", en: "Searching boxes" },
+      annotations: read,
+      result: "json",
+      description:
+        "Finds where something is packed by meaning across boxes, items, photo descriptions, OCR and audio transcripts. Returns mode (vector or text), fallbackReason when applicable, and ranked hits with box code, item name when known, source, snippet and score. Use boxes_get_box for more detail.",
+      example: { ...exampleMove, query: "cabo para conectar o monitor", limit: 5 },
+      run: (port, ctx, input): Promise<unknown> => port.searchBoxes(ctx, input),
+    }),
     defineTool("list_boxes", z.object({ moveId }), {
       icon: "package",
       progressLabel: { pt: "Listando caixas", en: "Listing boxes" },
@@ -80,7 +96,7 @@ export const boxesModule = {
       annotations: read,
       result: "json",
       description:
-        "Lists boxes in a move without their items. Use boxes_get_box for details. Includes contributor user IDs (names are in the move’s memberProfiles), fragile, and fragileNote.",
+        "Lists boxes in a move without their items. For locating items use boxes_search; for details use boxes_get_box. Includes contributor user IDs (names are in move_get’s memberProfiles), fragile, and fragileNote.",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> => port.listBoxes(ctx, input),
     }),
@@ -91,7 +107,7 @@ export const boxesModule = {
       annotations: read,
       result: "json",
       description:
-        "Gets a box with its items, box and item photos, parentBoxCode, childBoxes, and contributor user IDs. Contributor names are in the move’s memberProfiles.",
+        "Gets a box with its items, box and item photos, parentBoxCode, childBoxes, and contributor user IDs. Contributor names are in move_get’s memberProfiles.",
       example: exampleBox,
       run: (port, ctx, input): Promise<unknown> => port.getBox(ctx, input),
     }),

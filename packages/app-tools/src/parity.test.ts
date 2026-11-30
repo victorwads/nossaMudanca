@@ -38,9 +38,11 @@ describe("guarda de paridade", () => {
       ),
     );
     expect(new Set(appToolNames).size).toBe(appToolNames.length);
+    expect(appToolNames).not.toContain("move_" + "get_overview");
     expect(appToolNames).toEqual(
       expect.arrayContaining([
-        "move_get_overview",
+        "move_get",
+        "boxes_search",
         "boxes_create_box",
         "home_list_materials",
         "home_get_material",

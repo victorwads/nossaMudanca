@@ -108,8 +108,10 @@ try {
   assert(promptText.includes(moveRef.id) && promptText.includes('boxes_list_pending_media'), 'prompt com moveId e ferramenta canônica');
   const pendingMedia = (await asAlice('boxes_list_pending_media', { moveId: moveRef.id })).json.pending;
   assert(pendingMedia.length === 1 && pendingMedia[0].missing.includes('photo_text'), 'boxes_list_pending_media');
-  const overview = (await asAlice('move_get_overview', { moveId: moveRef.id })).json;
-  assert(overview.totals.photos === 1 && overview.totals.pending.photo_text === 1, 'move_get_overview');
+  const summary = (await asAlice('move_get', { moveId: moveRef.id })).json;
+  assert(!('boxes' in summary) && summary.totals.photos === 1 && summary.totals.pending.photo_text === 1, 'move_get');
+  const search = (await asAlice('boxes_search', { moveId: moveRef.id, query: 'Porcelana' })).json;
+  assert(search.mode === 'text' && search.fallbackReason === 'no_index' && search.hits[0].boxCode === box.code, 'boxes_search fallback');
   const toReview = (await asAlice('boxes_list_boxes_needing_review', { moveId: moveRef.id })).json.boxes;
   assert(toReview.length === 1 && toReview[0].code === box.code, 'boxes_list_boxes_needing_review');
   const validated = await asAlice('boxes_mark_box_ai_validated', { moveId: moveRef.id, boxCode: box.code, expectedContentChangedAt: toReview[0].aiReview.contentChangedAt });

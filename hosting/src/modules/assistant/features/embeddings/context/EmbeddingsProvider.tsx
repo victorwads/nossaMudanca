@@ -10,6 +10,7 @@ import { EMBEDDING_MODEL, LOCAL_PROVIDER } from '../models/embeddingModel';
 import { estimateIndexBytes } from '../models/indexSize';
 import { rankBySimilarity, type RankOptions } from '../models/similarity';
 import { registerFurnitureSearch } from '../services/activeFurnitureSearch';
+import { registerQueryEmbedder } from '../services/activeQueryEmbedding';
 import {
   createEmbeddingClient,
   type EmbeddingClient,
@@ -68,6 +69,12 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
       if (!disposed) setModel(next);
     });
     clientRef.current = client;
+    const unregisterQueryEmbedder = registerQueryEmbedder(moveId, async (query) => {
+      const { vector, tokens } = await client.embedQuery(query);
+      if (disposed) return null;
+      usageRef.current?.(1, tokens);
+      return vector;
+    });
 
     const pending = { requests: 0, tokens: 0 };
     const flushUsage = () => {
@@ -141,6 +148,7 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
       disposed = true;
       queue.stop();
       unsubscribe();
+      unregisterQueryEmbedder();
       window.clearInterval(timer);
       window.clearInterval(usageTimer);
       flushUsage();

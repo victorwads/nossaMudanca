@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import { AppToolError, type ToolContext } from '@nossa-mudanca/app-tools';
+import { AppToolError, EMBEDDING_MODEL, type ToolContext } from '@nossa-mudanca/app-tools';
 import { FirestoreAppTools, type PhotoFiles } from './firestore-app-tools.js';
 
 const emulator = !!process.env.FIRESTORE_EMULATOR_HOST;
@@ -203,13 +203,34 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect(listed.find((box) => box.code === c.code)).toMatchObject({ name: 'Neta 2', parentBoxCode: b.code });
     const mother = await port.getBox(alice, { moveId, boxCode: a.code });
     expect(mother.childBoxes).toEqual([{ code: b.code, name: 'Filha' }]);
-    const overview = await port.getMoveOverview(alice, { moveId });
-    expect(overview.boxes.find((box) => box.code === b.code)?.parentBoxCode).toBe(a.code);
     // Remover a mãe não altera a filha; null tira de dentro.
     await port.removeBox(alice, { moveId, boxCode: a.code });
     expect((await port.getBox(alice, { moveId, boxCode: b.code })).parentBoxCode).toBe(a.code);
     expect((await port.updateBox(alice, { moveId, boxCode: b.code, parentBoxCode: null })).parentBoxCode).toBeNull();
     expect((await port.getBox(alice, { moveId, boxCode: b.code })).childBoxes).toEqual([{ code: c.code, name: 'Neta 2' }]);
+  });
+
+  it('boxes_search rankeia o índice com o embedding do servidor só após checar membership', async () => {
+    const id = 'search-' + randomUUID();
+    const move = db.doc(`moves/${id}`);
+    await move.set({ name: 'Busca', members: [alice.uid] });
+    const vector = Array.from({ length: EMBEDDING_MODEL.dims }, (_, i) => Number(i === 0));
+    let calls = 0;
+    const searchPort = new FirestoreAppTools(db, files, { issue: async () => ({ url: '', expiresAt: '' }) }, undefined, async () => { calls += 1; return vector; });
+    try {
+      const { code: boxCode } = await port.createBox(alice, { moveId: id });
+      const item = await port.addItem(alice, { moveId: id, boxCode, name: 'Adaptador', quantity: 1 });
+      await move.collection('embeddings').doc('indexed-item').set({
+        path: `${move.path}/boxes/${boxCode}/items/${item.id}`, model: EMBEDDING_MODEL.id, dims: EMBEDDING_MODEL.dims, vector, text: 'Adaptador', entity: 'item', chunk: 0,
+      });
+      const input = { moveId: id, query: 'periférico para monitor' };
+      await expectNotFound(searchPort.searchBoxes(bob, input));
+      expect(calls).toBe(0);
+      expect(await searchPort.searchBoxes(alice, input)).toMatchObject({ mode: 'vector', hits: [{ boxCode, itemName: 'Adaptador', source: 'item', score: 1 }] });
+      expect(calls).toBe(1);
+    } finally {
+      await db.recursiveDelete(move);
+    }
   });
 
   it('cria mudança com o criador em members e edita sem tocar em members', async () => {
@@ -300,11 +321,11 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       // '' = verificado, sem texto: deixa de ser pendente.
       expect(await port.setPhotoExtractedText(alice, { path: itemPhoto.path, text: '' })).toMatchObject({ extractedText: '', extractedBy: 'ai' });
       await port.setPhotoExtractedText(alice, { path: boxPhoto.path, text: 'FRÁGIL' });
-      const overview = await port.getMoveOverview(alice, { moveId: other });
-      expect(overview.totals).toEqual({ boxes: 1, items: 1, photos: 2, audios: 1, pending: { photo_description: 1, photo_text: 0, audio_transcript: 1 }, boxesNeedingReview: 1 });
-      expect(overview.boxes[0]).toMatchObject({ code: box.code, name: 'Cozinha', items: [{ name: 'Panela', quantity: 1 }], photos: 2, audios: 1 });
-      expect(overview.apartment.exists).toBe(false);
-      await expectNotFound(port.getMoveOverview(bob, { moveId: other }));
+      const summary = await port.getMove(alice, { moveId: other });
+      expect(summary.totals).toMatchObject({ boxes: 1, items: 1, photos: 2, audios: 1, pending: { photo_description: 1, photo_text: 0, audio_transcript: 1 }, boxesNeedingReview: 1 });
+      expect(summary).not.toHaveProperty('boxes');
+      expect(summary.apartment.exists).toBe(false);
+      await expectNotFound(port.getMove(bob, { moveId: other }));
       await expectNotFound(port.listPendingMedia(bob, { moveId: other }));
     } finally {
       await db.recursiveDelete(db.doc(`moves/${other}`));
@@ -345,7 +366,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       const validated = await port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: fresh.aiReview.contentChangedAt });
       expect(validated.aiReview).toMatchObject({ status: 'validated', validatedBy: 'ai' });
       expect((await port.listBoxes(alice, { moveId: other })).boxes.find((b) => b.code === box.code)?.aiReview?.status).toBe('validated');
-      expect((await port.getMoveOverview(alice, { moveId: other })).totals.boxesNeedingReview).toBe(1);
+      expect((await port.getMove(alice, { moveId: other })).totals.boxesNeedingReview).toBe(1);
 
       // Remover mídia volta a pendente.
       await port.removePhoto(alice, { path: second.path });
@@ -386,7 +407,6 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       expect(stored?.updatedBy).toBe(bob.uid);
       expect((await port.getBox(alice, ref)).contributors).toEqual([alice.uid, bob.uid]);
       expect((await port.listBoxes(alice, { moveId: shared })).boxes[0]?.contributors).toEqual([alice.uid, bob.uid]);
-      expect((await port.getMoveOverview(alice, { moveId: shared })).boxes[0]).toMatchObject({ contributors: [alice.uid, bob.uid] });
 
       // Caixa antiga, sem o campo: deriva e, ao ser regravada, mantém quem já tinha contribuído.
       await db.doc(`moves/${shared}/boxes/CX-900`).set({ code: 'CX-900', sequence: 900, createdBy: 'legacy', updatedBy: 'legacy2', createdAt: 'a', updatedAt: 'a' });

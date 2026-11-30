@@ -23,7 +23,8 @@ e atualizar chamadas salvas. Isso evita expor operações duplicadas.
 | `boxes` · Áudios | `boxes_list_audios` (com URL temporária), `boxes_get_audio` (URL e, se pedido, base64), `boxes_set_audio_transcript` (`transcribedBy: 'ai'`), `boxes_remove_audio` |
 | `home` · Planta e móveis | `home_get_plan`, `home_search_furniture`, `home_add_room`, `home_update_room`, `home_add_furniture`, `home_update_furniture` (inclui `transport`), `home_remove_furniture` |
 | `home` · Materiais e modelos | `home_list_materials`, `home_get_material`, `home_list_models`, `home_create_model`, `home_update_model` |
-| `move` · Visão geral | `move_get_overview` (mudança, caixas com itens, contagens, pendências, planta e caminhão) |
+| `move` · Resumo | `move_get` (metadados e contagens, sem conteúdo das caixas) |
+| `boxes` · Busca | `boxes_search` (EmbeddingGemma 300M, resultados por significado com fonte e trecho; fallback textual explícito) |
 | `boxes` · Mídias pendentes | `boxes_list_pending_media` (varre a mudança inteira; pendências de descrição, texto e transcrição com URL temporária) |
 | `boxes` · Revisão de itens | `boxes_list_boxes_needing_review` (caixas com `aiReview` pendente: itens, transcrições, descrições/textos das fotos), `boxes_mark_box_ai_validated` (com `expectedContentChangedAt` contra corrida). Upload/remoção de foto ou áudio marca a caixa como pendente. |
 | `truck` · Caminhão | `truck_get_plan` (configuração e último resultado), `truck_update_config` (preset ou medidas do baú, `defaultBoxCm`) |
@@ -41,6 +42,8 @@ validadas com `parseApartmentPlan` (`@nossa-mudanca/planner-core`) antes de grav
 `uid ∈ members` antes de ler ou escrever. Mudança inexistente e mudança sem acesso dão o mesmo
 `not_found`, para não revelar IDs. `boxes_create_box` gera `CX-NNN` numa transação sobre
 `moves/{id}.boxSequences`, pulando códigos que já existam.
+
+A busca vetorial roda na própria `mcp`, sem criar outra função. Veja o [contrato e a estratégia de cache](../docs/pesquisa-busca-semantica.md#implementação-atual-da-ferramenta-boxes_search). Para ver o catálogo atualizado, reconecte o MCP no DSH.
 
 ## IA (Genkit)
 

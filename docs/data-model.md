@@ -37,10 +37,16 @@ O nome exposto é `<module>_<nome-local>` nos dois transportes. O registro de [a
 
 | Módulo | Escopo | Exemplos |
 | --- | --- | --- |
-| `move` | Mudanças do usuário, membros e visão geral | `move_list`, `move_get_overview` |
-| `boxes` | Caixas, itens, códigos, fotos, áudios e revisão por IA | `boxes_create_box`, `boxes_list_pending_media` |
+| `move` | Mudanças do usuário, membros e visão geral | `move_list`, `move_get` |
+| `boxes` | Caixas, itens, códigos, fotos, áudios e revisão por IA | `boxes_search`, `boxes_create_box`, `boxes_list_pending_media` |
 | `home` | Planta do apartamento, cômodos, móveis, materiais e modelos | `home_get_plan`, `home_list_materials` |
 | `truck` | Carga e configuração do caminhão | `truck_get_plan`, `truck_update_config` |
+
+`move_get(moveId)` retorna metadados (com `memberProfiles`, `createdAt` e `updatedAt` em ISO ou `null`)
+e apenas agregados de documentos vivos: caixas por prefixo, transporte e estado aberto/fechado,
+caixas frágeis, itens (documentos, não soma de quantidades), fotos de caixas e itens, áudios e
+pendências de IA. `apartment.exists` e `truck.exists` indicam se o documento do plano existe.
+Para ler uma caixa específica, use `boxes_get_box`; para localizar o conteúdo, use `boxes_search`.
 
 Os nomes anteriores não são aliases. Atualize chamadas salvas e redescubra as ferramentas; o prompt
 `processar_midias_pendentes` manteve o nome e já usa o novo catálogo. Nenhum caminho de dados foi renomeado.

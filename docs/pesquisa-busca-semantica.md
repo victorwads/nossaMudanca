@@ -3,6 +3,30 @@
 Registro da pesquisa de 29/11/2026. Implementado depois como embeddings NO APARELHO (EmbeddingGemma +
 cosseno local): ver docs/data-model.md, "IA por usuário, consumo e embeddings no aparelho".
 
+## Implementação atual da ferramenta `boxes_search`
+
+No Assistente, a consulta é convertida em vetor no próprio aparelho, pelo worker já usado para
+indexar, e respeita as configurações e o consentimento locais. No MCP, a única função `mcp`
+gera o vetor com Transformers.js em CPU: mesmo EmbeddingGemma 300M ONNX `q4`, prefixo de
+consulta `task: search result | query: …`, MRL 768 → 512 e renormalização do navegador.
+O primeiro pedido com um índice válido pode baixar ~230 MB do Hugging Face; o cache em `/tmp`
+e a sessão ONNX são reaproveitados enquanto a instância estiver ativa. Há um prazo de 45 s para
+a inferência (incluindo carga); se estourar, a chamada usa texto. A consulta não é enviada ao Hugging Face.
+
+Ambos leem `moves/{moveId}/embeddings`, sem criar índice vetorial adicional, e calculam cosseno
+sobre os vetores existentes (corte 0,3). Usam o melhor trecho por documento vivo e descartam trechos
+de outro modelo/dimensão, antigos ou órfãos. Cada hit traz score, código e nome da caixa,
+nome do item quando aplicável, caminho, trecho curto e origem (`box`, `item`, `photo_description`,
+`photo_text` para OCR, ou `audio_transcript`). Fotos antigas juntam descrição e OCR no vetor:
+se o trecho contém ambos, a origem é estimada pela coincidência literal e pelo tamanho do campo no trecho.
+
+`limit` padrão: 8; máximo: 20. `mode: "vector"` também pode retornar zero hits. Se não houver
+vetores válidos ou o índice/embedding da consulta estiver indisponível, `mode: "text"` e
+`fallbackReason` explicam o modo alternativo; o score textual é a proporção de termos encontrados
+sem diferenciar maiúsculas ou acentos. Não é comparável ao cosseno.
+
+As seções abaixo preservam as alternativas da pesquisa original.
+
 ## Objetivo
 Buscar "onde está o item X" num índice único com itens, descrições e textos das fotos, transcrições dos áudios e (opcional) embedding da própria imagem.
 
@@ -36,7 +60,7 @@ Buscar "onde está o item X" num índice único com itens, descrições e textos
 
 ## Estado atual e visão de produto
 
-- Hoje NÃO há IA no servidor: descrição de fotos, OCR, transcrição e revisão de itens rodam nas assinaturas do Victor (DSH + Whisper local), via MCP, pela tarefa de 5 min.
+- A pesquisa foi feita antes da consulta vetorial no servidor. Descrição de fotos, OCR, transcrição e revisão de itens rodam nas assinaturas do Victor (DSH + Whisper local), via MCP, pela tarefa de 5 min.
 - Se virar produto: mover esse processamento para o backend (chave OpenAI em Secret Manager, fila por mudança, limites de custo por usuário) e oferecer um **assistente de chat no app** que usa as MESMAS ferramentas declaradas em `packages/app-tools` (o contrato já é compartilhado entre MCP e o app; o chat seria mais um cliente dessas tools, com o usuário logado).
 
 ## Embedding de imagem + texto (pendente de decisão)

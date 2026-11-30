@@ -13,3 +13,8 @@ export * from './documents.js';
 export * from './furnitureSearch.js';
 export * from './boxCodes.js';
 export * from './modelRegistry.js';
+export * from './embeddingModel.js';
+export * from './embeddingMath.js';
+export * from './embeddingText.js';
+export * from './embeddingChunks.js';
+export * from './boxesSearch.js';

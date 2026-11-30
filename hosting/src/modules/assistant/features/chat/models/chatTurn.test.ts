@@ -40,7 +40,7 @@ const user: ChatMessage = { role: 'user', text: 'quais caixas têm cabo HDMI?' }
 
 describe('runChatTurn', () => {
   it('executa ferramentas de leitura sem confirmar e devolve o resultado ao modelo', async () => {
-    const overview = tool('move_get_overview', false, { boxes: [{ code: 'CX-001' }] });
+    const search = tool('boxes_search', false, { mode: 'vector', hits: [{ boxCode: 'CX-001' }] });
     const provider = scriptedProvider([
       [
         {
@@ -48,7 +48,7 @@ describe('runChatTurn', () => {
           message: {
             role: 'assistant',
             text: '',
-            toolCalls: [{ id: 'c1', name: 'move_get_overview', args: {} }],
+            toolCalls: [{ id: 'c1', name: 'boxes_search', args: {} }],
           },
         },
       ],
@@ -64,12 +64,12 @@ describe('runChatTurn', () => {
       providers: [provider],
       system: 's',
       messages: [user],
-      tools: [overview],
+      tools: [search],
       confirm,
       onEvent: (event) => events.push(event),
     });
     expect(confirm).not.toHaveBeenCalled();
-    expect(overview.execute).toHaveBeenCalledWith({});
+    expect(search.execute).toHaveBeenCalledWith({});
     expect(messages.map((message) => message.role)).toEqual([
       'user',
       'assistant',
@@ -81,8 +81,8 @@ describe('runChatTurn', () => {
       results: [
         {
           id: 'c1',
-          name: 'move_get_overview',
-          response: { result: { boxes: [{ code: 'CX-001' }] } },
+          name: 'boxes_search',
+          response: { result: { mode: 'vector', hits: [{ boxCode: 'CX-001' }] } },
         },
       ],
     });
@@ -156,7 +156,7 @@ describe('runChatTurn', () => {
   });
 
   it('retoma com AI Studio sem repetir a ferramenta ou manter texto parcial do Vertex', async () => {
-    const overview = tool('move_get_overview', false, { boxes: ['CX-001'] });
+    const search = tool('boxes_search', false, { mode: 'vector', hits: [{ boxCode: 'CX-001' }] });
     const vertex = scriptedProvider([
       [
         {
@@ -164,7 +164,7 @@ describe('runChatTurn', () => {
           message: {
             role: 'assistant',
             text: '',
-            toolCalls: [{ id: 'c1', name: 'move_get_overview', args: {} }],
+            toolCalls: [{ id: 'c1', name: 'boxes_search', args: {} }],
           },
         },
       ],
@@ -184,11 +184,11 @@ describe('runChatTurn', () => {
       providers: [vertex, studio],
       system: 's',
       messages: [user],
-      tools: [overview],
+      tools: [search],
       confirm: () => Promise.resolve(true),
       onEvent: (event) => events.push(event),
     });
-    expect(overview.execute).toHaveBeenCalledTimes(1);
+    expect(search.execute).toHaveBeenCalledTimes(1);
     expect(studio.requests[0]?.messages.at(-1)?.role).toBe('tool');
     expect(events).toContainEqual({ type: 'assistant-retry' });
     const source = { provider: 'google-ai-studio', model: 'test' };

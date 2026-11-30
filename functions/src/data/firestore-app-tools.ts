@@ -20,7 +20,7 @@ import {
   missingBoxError,
   contributorSeed,
   buildBoxesForReview,
-  buildMoveOverview,
+  buildMoveSummary,
   byCreation,
   bySequence,
   collectPendingMedia,
@@ -46,6 +46,8 @@ import {
   sameName,
   scannedContributors,
   searchFurnitureText,
+  searchBoxes,
+  type QueryEmbedder,
   normalizeName,
   toAudio as audioFromDocument,
   toBox,
@@ -68,7 +70,7 @@ import {
   type DocData,
   type Item,
   type Move,
-  type MoveOverview,
+  type MoveSummary,
   type PhotoLocation,
   type PhotoWithUrl,
   type PlanEdit,
@@ -83,6 +85,7 @@ import {
   AppToolError,
 } from '@nossa-mudanca/app-tools';
 import { adminBoxCodeStore } from './box-code-store.js';
+import { embedServerQuery } from './query-embedding.js';
 
 export { isDeleted, isMember, MAX_PHOTO_BYTES };
 
@@ -122,6 +125,7 @@ export class FirestoreAppTools implements AppToolsPort {
     private readonly files: PhotoFiles,
     private readonly links: PhotoLinkIssuer,
     private readonly now: () => string = () => new Date().toISOString(),
+    private readonly embedQuery: QueryEmbedder = embedServerQuery,
   ) {}
 
   listMaterials = listMaterials;
@@ -556,7 +560,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
   }
 
-  // ---- Visão geral e pendências de IA ----
+  // ---- Contagens da mudança e pendências de IA ----
 
   /** Tudo o que está vivo na mudança: caixas, itens, fotos (caixa e item) e áudios. */
   private async scanMove(moveId: string): Promise<ScannedBox[]> {
@@ -567,7 +571,7 @@ export class FirestoreAppTools implements AppToolsPort {
         const withPhotos = await Promise.all(
           items.map(async (item) => ({ item: toItem(item.id, item.data()), photos: await this.photosOf(item.ref) })),
         );
-        return { box: toBox(doc.data()), items: withPhotos.sort((a, b) => byCreation(a.item, b.item)), photos, audios };
+        return { box: toBox(doc.data()), closed: !!doc.data().closed, items: withPhotos.sort((a, b) => byCreation(a.item, b.item)), photos, audios };
       }),
     );
     return scanned.sort((a, b) => bySequence(a.box, b.box));
@@ -585,14 +589,20 @@ export class FirestoreAppTools implements AppToolsPort {
     return { pending };
   }
 
-  async getMoveOverview(ctx: ToolContext, input: ToolInput<'move_get_overview'>): Promise<MoveOverview> {
-    const move = toMove(await this.requireMember(ctx, input.moveId));
+  async searchBoxes(ctx: ToolContext, input: ToolInput<'boxes_search'>) {
+    const move = await this.requireMember(ctx, input.moveId);
+    return searchBoxes(input, await this.scanMove(input.moveId), async () =>
+      (await move.ref.collection('embeddings').get()).docs.map((doc) => doc.data()), this.embedQuery);
+  }
+
+  async getMove(ctx: ToolContext, input: ToolInput<'move_get'>): Promise<MoveSummary> {
+    const move = await this.requireMember(ctx, input.moveId);
     const [scan, apartment, truck] = await Promise.all([
       this.scanMove(input.moveId),
       this.apartmentRef(input.moveId).get(),
       this.truckRef(input.moveId).get(),
     ]);
-    return buildMoveOverview(move, scan, { exists: apartment.exists, data: apartment.data() }, truck.data());
+    return buildMoveSummary(move.id, move.data(), scan, apartment.exists, truck.exists);
   }
 
   async listBoxesNeedingReview(ctx: ToolContext, input: ToolInput<'boxes_list_boxes_needing_review'>) {

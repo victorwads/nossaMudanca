@@ -143,7 +143,7 @@ describe('adaptadores', () => {
   it('não existe ferramenta de exclusão de mudança', () => {
     const names = appTools.map((t) => t.name);
     expect(names).toEqual(expect.arrayContaining(['move_create', 'move_update', 'boxes_remove_box', 'boxes_remove_photo', 'boxes_remove_audio', 'home_remove_furniture']));
-    expect(names.filter((name) => name.startsWith('move_')).sort()).toEqual(['move_create', 'move_get_overview', 'move_list', 'move_update']);
+    expect(names.filter((name) => name.startsWith('move_')).sort()).toEqual(['move_create', 'move_get', 'move_list', 'move_update']);
   });
 
   it('valida truck_update_config e caminhos de áudio', async () => {
