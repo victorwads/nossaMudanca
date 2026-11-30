@@ -1,7 +1,30 @@
+import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
-import { SETTINGS_PATH } from './paths';
-import { SettingsPage, type SettingsPageProps } from './screens/Settings.page';
+import { ReplacePath } from '@/shared/navigation/ReplacePath';
+import { SETTINGS_PATH, settingsPaths } from './paths';
+import { AppearancePage } from './screens/Appearance.page';
+import { SettingsPage } from './screens/Settings.page';
+import { StoragePage } from './screens/Storage.page';
 
-export function createSettingsRoutes(content: SettingsPageProps): RouteObject[] {
-  return [{ path: SETTINGS_PATH.slice(1), element: <SettingsPage {...content} /> }];
+interface SettingsContent {
+  storageContent?: ReactNode;
+  aiContent?: ReactNode;
+}
+
+export function createSettingsRoutes({
+  storageContent,
+  aiContent,
+}: SettingsContent): RouteObject[] {
+  return [
+    {
+      path: SETTINGS_PATH,
+      element: <SettingsPage />,
+      children: [
+        { index: true, element: <ReplacePath to={settingsPaths.appearance} /> },
+        { path: settingsPaths.appearance, element: <AppearancePage /> },
+        { path: settingsPaths.storage, element: <StoragePage>{storageContent}</StoragePage> },
+        { path: settingsPaths.ai, element: aiContent },
+      ],
+    },
+  ];
 }

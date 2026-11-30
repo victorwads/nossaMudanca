@@ -2,7 +2,8 @@ import { Button } from '@design/buttons';
 import { Row, Screen, Section, Stack } from '@design/containers';
 import { Banner, EmptyState, Loading } from '@design/feedback';
 import { ButtonLink } from '@design/buttons';
-import { SegmentedControl, TextField } from '@design/forms';
+import { TextField } from '@design/forms';
+import { TabBar } from '@design/navigation';
 import { List, ListItem } from '@design/lists';
 import { CodeTitle, Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
@@ -67,7 +68,7 @@ export function BoxListPage() {
       {vm.status === 'ready' && otherTypes}
       {vm.status === 'ready' && vm.total > 0 && (
         <>
-          {vm.scope && <SegmentedControl {...vm.scope} />}
+          {vm.scope && <TabBar {...vm.scope} />}
           <TextField
             type="search"
             inputMode="search"

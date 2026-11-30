@@ -1202,14 +1202,19 @@ select.ds-input {
 .ds-tabs__tab {
   flex: 1 0 auto;
   padding: var(--ds-space-2) var(--ds-space-3);
+  border: 0;
   border-bottom: 3px solid transparent;
+  background: transparent;
   color: var(--ds-color-muted);
+  font: inherit;
   font-weight: 600;
+  cursor: pointer;
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
 }
-.ds-tabs__tab[aria-current='page'] {
+.ds-tabs__tab[aria-current='page'],
+.ds-tabs__tab[aria-pressed='true'] {
   color: var(--ds-color-primary);
   border-bottom-color: var(--ds-color-primary);
 }
@@ -1330,37 +1335,6 @@ select.ds-input {
     break-after: auto;
     page-break-after: auto;
   }
-}
-
-/* SegmentedControl: escolha exclusiva (ex.: Todas | Minhas caixas). */
-.ds-segmented {
-  display: flex;
-  width: 100%;
-  padding: 3px;
-  gap: 3px;
-  border: 1px solid var(--ds-color-border);
-  border-radius: 999px;
-  background: var(--ds-color-surface);
-}
-.ds-segmented__option {
-  flex: 1 1 0;
-  min-height: 40px;
-  padding: var(--ds-space-1) var(--ds-space-3);
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--ds-color-muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ds-segmented__option--on {
-  background: var(--ds-color-primary);
-  color: var(--ds-color-on-primary);
-}
-.ds-segmented__option:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
-  outline-offset: 2px;
 }
 
 /* Pessoa (avatar + nome) em listas compactas, ex.: "Quem contribuiu". */

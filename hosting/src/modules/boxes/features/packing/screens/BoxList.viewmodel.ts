@@ -125,12 +125,20 @@ export function useBoxListViewModel() {
     scope: uid
       ? {
           label: t.scopeLabel,
-          value: activeScope,
-          options: [
-            { value: 'all' as const, label: t.scopeAll },
-            { value: 'mine' as const, label: t.scopeMine },
+          items: [
+            {
+              id: 'all',
+              label: t.scopeAll,
+              selected: activeScope === 'all',
+              onSelect: () => setScope('all'),
+            },
+            {
+              id: 'mine',
+              label: t.scopeMine,
+              selected: activeScope === 'mine',
+              onSelect: () => setScope('mine'),
+            },
           ],
-          onChange: setScope,
         }
       : null,
     noResultsText: activeScope === 'mine' && !query.trim() ? t.noMine : t.noResults,

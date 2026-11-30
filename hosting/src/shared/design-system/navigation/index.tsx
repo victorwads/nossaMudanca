@@ -94,15 +94,40 @@ export interface TabItem {
   end?: boolean;
 }
 
-/** Abas de telas navegáveis: cada aba é uma rota, e a URL indica a aba ativa. */
-export function TabBar({ items, label }: { items: readonly TabItem[]; label: string }) {
+type TabBarProps = { label: string } & (
+  | { items: readonly TabItem[] }
+  | { items: readonly { id: string; label: string; selected: boolean; onSelect: () => void }[] }
+);
+
+/** Abas de navegação (links) ou de um filtro local (botões). */
+export function TabBar({ items, label }: TabBarProps) {
+  if (items.every((item): item is TabItem => 'to' in item)) {
+    return (
+      <nav className="ds-tabs" aria-label={label}>
+        {items.map((item) => (
+          <NavLink key={item.id} className="ds-tabs__tab" to={item.to} end={item.end ?? false}>
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
+    );
+  }
   return (
-    <nav className="ds-tabs" aria-label={label}>
-      {items.map((item) => (
-        <NavLink key={item.id} className="ds-tabs__tab" to={item.to} end={item.end ?? false}>
-          {item.label}
-        </NavLink>
-      ))}
-    </nav>
+    <div className="ds-tabs" role="group" aria-label={label}>
+      {items.map(
+        (item) =>
+          'onSelect' in item && (
+            <button
+              key={item.id}
+              className="ds-tabs__tab"
+              type="button"
+              aria-pressed={item.selected}
+              onClick={item.onSelect}
+            >
+              {item.label}
+            </button>
+          ),
+      )}
+    </div>
   );
 }

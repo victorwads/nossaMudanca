@@ -4,9 +4,6 @@ export default interface SettingsTranslation extends Translation {
   title: string;
   subtitle: string;
   appearanceTitle: string;
-  appearanceSummary: (theme: string, language: string) => string;
-  themeAutoShort: string;
-  languageAutoShort: string;
   themeLabel: string;
   themeAuto: string;
   themeLight: string;
@@ -14,9 +11,7 @@ export default interface SettingsTranslation extends Translation {
   languageLabel: string;
   languageAuto: string;
   storageTitle: string;
-  storageSummary: string;
   aiTitle: string;
-  aiSummary: string;
   deviceTitle: string;
   measuring: string;
   measureError: string;

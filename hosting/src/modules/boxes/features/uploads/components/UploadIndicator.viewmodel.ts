@@ -1,4 +1,4 @@
-import { SETTINGS_PATH } from '@/modules/shell';
+import { settingsPaths } from '@/modules/shell';
 import { useTranslation } from '@/shared/i18n';
 import { useUploadEntries } from '../context/uploadQueueContext';
 import { isPending, overallProgress } from '../models/upload';
@@ -11,7 +11,7 @@ export function useUploadIndicatorViewModel() {
   const errors = entries.length - pending.length;
   return {
     visible: entries.length > 0,
-    to: SETTINGS_PATH,
+    to: settingsPaths.storage,
     pendingLabel:
       pending.length > 0
         ? t.indicator(pending.length, Math.round(overallProgress(pending) * 100))
