@@ -106,7 +106,7 @@ const fixed =
 const truck =
   /^(mala-grande|caixa-ventilador-|banqueta-|nicho-|prateleira-|cama|cabeceira|mesa|cadeira|sofa|sofá|rack|estante|esteira|armario-superior|guarda-roupa|lava-loucas-cooktop|móvel cozinha|geladeira|fogao|micro-ondas|máquina de lavar)/i;
 function classify(key: string): FurnitureKind {
-  if (/^(caixa-dd|mudanca-)/.test(key)) return "box";
+  if (/^(caixa-[0-9]{2}|mudanca-)/.test(key)) return "box";
   if (
     /^(geladeira|fogao|micro-ondas|máquina de lavar|lava-loucas|condensadora|ar-)/i.test(
       key,
