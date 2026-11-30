@@ -9,10 +9,54 @@ const pt: PlanningTranslation = {
   saveError: 'Não foi possível salvar a última alteração.',
   tabsLabel: 'Visualização do novo lar',
   tabs: { planta: 'Planta 2D', '3d': '3D', moveis: 'Móveis', catalogo: 'Modelos e materiais' },
-  exportJson: 'Exportar JSON',
-  replacePlan: 'Trocar planta',
-  confirmReplace:
-    'Apagar a planta e os móveis desta mudança para importar outra? Exporte o JSON antes se quiser guardar.',
+  exportJson: 'Exportar pacote',
+  homeTransfer: {
+    description: 'Veja a prévia antes de salvar na mudança atual.',
+    files: 'Selecionar arquivos',
+    folder: 'Selecionar pasta',
+    drop: 'ou arraste o pacote, arquivos JSON ou uma pasta',
+    preview: 'Prévia da importação',
+    rooms: 'Cômodos',
+    objects: 'Objetos',
+    models: 'Modelos',
+    replace: 'Substituir pelo importado',
+    keep: 'Manter o atual',
+    modelConflict: (name, id) => `${name} (${id}) já existe`,
+    replaceNotice: (name) =>
+      `A planta “${name}” será substituída. O app baixa um pacote de backup antes de alterar os dados.`,
+    invalidNotice:
+      'A planta anterior está inválida. O app baixa uma cópia dos dados antes de substituí-la.',
+    confirm: 'Confirmar importação',
+    confirmReplace: 'Baixar backup e substituir',
+    reading: 'Preparando a prévia…',
+    working: 'Importando…',
+    exporting: 'Preparando pacote…',
+    backupError: 'Não foi possível baixar o backup. Nada foi substituído.',
+    exportError:
+      'Não foi possível exportar o pacote. Confira a conexão e se os arquivos 3D estão disponíveis.',
+    importError:
+      'A importação não foi concluída. Selecione os arquivos novamente para conferir o que já foi salvo antes de tentar de novo.',
+    catalogError:
+      'Não foi possível consultar os modelos da mudança. Confira a conexão e selecione os arquivos novamente.',
+    signIn: 'Entre e selecione uma mudança compartilhada para importar modelos personalizados.',
+    dropError: 'Não foi possível ler o que você arrastou. Use os botões para selecionar.',
+    errors: 'Não foi possível preparar a importação',
+    tooLarge: 'A seleção passa de 200 MB.',
+    unreadable: 'Não foi possível ler o arquivo.',
+    badJson: 'JSON malformado.',
+    unknown: 'Formato não reconhecido.',
+    invalid: 'Dados fora do formato esperado.',
+    noFiles: 'Selecione um pacote, uma planta ou modelos JSON.',
+    ignored: (count) => `${count} arquivo(s) de conferência ignorado(s).`,
+    missing: (names) => `Modelos não encontrados: ${names}. Os objetos aparecem como blocos.`,
+    conflictingPlan: (first, second) =>
+      `Plantas diferentes em ${first} e ${second}. Selecione apenas uma.`,
+    conflictingModel: (id, first, second) =>
+      `Duas versões de “${id}” em ${first} e ${second}. Selecione apenas uma.`,
+    imported: 'Importação concluída.',
+    conflictTitle: (count) => `Modelos já existentes (${count})`,
+    changeFiles: 'Trocar arquivos',
+  },
   warningsSummary: (count) =>
     count === 1 ? '1 móvel com aviso de posição.' : `${count} móveis com aviso de posição.`,
   unloading: {
@@ -50,16 +94,7 @@ const pt: PlanningTranslation = {
   setup: {
     subtitle: 'Comece com a planta do novo lar.',
     importTitle: 'Importar',
-    importDescription:
-      'Envie um arquivo exportado por este app ou um projeto salvo no Encaixe (appinterface).',
-    importAction: 'Importar planta JSON',
-    confirmImportReplacement:
-      'Substituir a planta e os móveis atuais pelos do arquivo importado? Exporte o JSON antes se quiser guardar uma cópia.',
-    working: 'Salvando a planta…',
     close: 'Fechar',
-    modelsFirst:
-      'Se a planta usa modelos próprios, importe-os primeiro. Você pode selecionar vários arquivos JSON.',
-    importErrorsTitle: 'O arquivo não pôde ser importado:',
     storedInvalidTitle:
       'A planta salva nesta mudança está incompleta. Importe um JSON para substituí-la:',
   },

@@ -1,6 +1,16 @@
-import { useEffect, useId, useRef, type ReactNode, type SubmitEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+  type SubmitEvent,
+} from 'react';
 import { Button } from '../buttons';
 import { Row } from '../containers';
+import { droppedFiles } from './fileDrop';
+import './fileButton.css';
 
 export function Form({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) {
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -116,13 +126,14 @@ export interface SelectOption {
 }
 
 export interface SelectFieldProps {
+  disabled?: boolean;
   label: string;
   value: string;
   options: readonly SelectOption[];
   onChange: (value: string) => void;
 }
 
-export function SelectField({ label, value, options, onChange }: SelectFieldProps) {
+export function SelectField({ label, value, options, onChange, disabled }: SelectFieldProps) {
   const id = useId();
   return (
     <div className="ds-field">
@@ -131,6 +142,7 @@ export function SelectField({ label, value, options, onChange }: SelectFieldProp
       </label>
       <select
         id={id}
+        disabled={disabled}
         className="ds-input"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -250,29 +262,77 @@ export type FileButtonProps = {
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
 } & (
-  | { multiple?: false; onSelect: (file: File) => void }
-  | { multiple: true; onSelect: (files: File[]) => void }
+  | { multiple?: false; directory?: never; drop?: never; onSelect: (file: File) => void }
+  | {
+      multiple: true;
+      directory?: boolean;
+      drop?: { label: string; onError: () => void };
+      onSelect: (files: File[]) => void;
+    }
 );
 
-/** Escolhe um arquivo ou vários; escolher os mesmos arquivos de novo funciona. */
+/** Escolhe arquivos ou uma pasta; a área de drop opcional também percorre subpastas. */
 export function FileButton(props: FileButtonProps) {
-  const { children, accept, variant = 'secondary', disabled } = props;
+  const { children, accept, variant = 'secondary', disabled, drop, directory } = props;
+  const [dragging, setDragging] = useState(false);
+  const [reading, setReading] = useState(false);
+  const blocked = disabled === true || reading;
+
+  async function handleDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setDragging(false);
+    if (blocked || !props.multiple || !drop) return;
+    setReading(true);
+    try {
+      props.onSelect(await droppedFiles(event.dataTransfer));
+    } catch {
+      drop.onError();
+    } finally {
+      setReading(false);
+    }
+  }
+
   return (
     <label
       className={[
         'ds-button ds-button--block ds-file',
         'ds-button--' + variant,
-        disabled ? 'ds-button--disabled' : '',
+        blocked ? 'ds-button--disabled' : '',
+        drop ? 'ds-file--drop' : '',
       ]
         .filter(Boolean)
         .join(' ')}
+      data-dragging={dragging ? '' : undefined}
+      onDragOver={
+        drop
+          ? (event) => {
+              if (!event.dataTransfer.types.includes('Files')) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = blocked ? 'none' : 'copy';
+              setDragging(!blocked);
+            }
+          : undefined
+      }
+      onDragLeave={
+        drop
+          ? (event) => {
+              if (
+                !(event.relatedTarget instanceof Node) ||
+                !event.currentTarget.contains(event.relatedTarget)
+              )
+                setDragging(false);
+            }
+          : undefined
+      }
+      onDrop={drop ? (event) => void handleDrop(event) : undefined}
     >
       <input
         type="file"
         className="ds-visually-hidden"
         accept={accept}
-        disabled={disabled}
+        disabled={blocked}
         multiple={props.multiple}
+        {...(directory ? { webkitdirectory: '' } : {})}
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
           event.target.value = '';
@@ -281,6 +341,7 @@ export function FileButton(props: FileButtonProps) {
         }}
       />
       {children}
+      {drop && <span className="ds-file__drop-hint">{drop.label}</span>}
     </label>
   );
 }

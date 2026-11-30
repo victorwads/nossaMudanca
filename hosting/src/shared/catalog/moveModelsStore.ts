@@ -1,4 +1,11 @@
-import { collection, doc, getDocs, runTransaction, type Firestore } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  getDocsFromServer,
+  runTransaction,
+  type Firestore,
+} from 'firebase/firestore';
 import {
   BOX_MODEL_ID,
   modelSlug,
@@ -10,8 +17,8 @@ import {
 export function createMoveModelsStore(db: Firestore) {
   const collectionFor = (moveId: string) => collection(db, moveModelsPath(moveId));
   return {
-    async list(moveId: string) {
-      const snapshot = await getDocs(collectionFor(moveId));
+    async list(moveId: string, fromServer = false) {
+      const snapshot = await (fromServer ? getDocsFromServer : getDocs)(collectionFor(moveId));
       return {
         models: snapshot.docs
           .filter((entry) => entry.id !== BOX_MODEL_ID)
@@ -29,6 +36,15 @@ export function createMoveModelsStore(db: Firestore) {
         return true;
       });
       return written ? registeredModel(slug, model) : null;
+    },
+    async import(moveId: string, key: string, model: MoveModel, expected: 'absent' | 'existing') {
+      if (key === BOX_MODEL_ID) throw new Error('Reserved model ID');
+      const ref = doc(collectionFor(moveId), key);
+      await runTransaction(db, async (tx) => {
+        if ((await tx.get(ref)).exists() !== (expected === 'existing'))
+          throw new Error('Model changed since preview');
+        tx.set(ref, model);
+      });
     },
     async replace(moveId: string, key: string, model: MoveModel) {
       if (key === BOX_MODEL_ID) return null;

@@ -219,25 +219,6 @@ export const apartmentPlanSchema = z
     });
   });
 
-export const furniturePoseSchema = z.object({
-  x: finite,
-  z: finite,
-  rotation: finite,
-  height: finite.optional(),
-});
-
-/** Projeto salvo/exportado pelo appinterface (Encaixe): src/defaultProject.json. */
-export const appInterfaceProjectSchema = z.object({
-  version: z.literal(1).optional(),
-  name: z.string().min(1),
-  updatedAt: z.string().optional(),
-  template: z.string().optional(),
-  measurementNote: z.string().optional(),
-  rooms: z.array(roomSchema).min(1),
-  material: materialSchema.optional(),
-  furniturePoses: z.record(z.string(), furniturePoseSchema).optional(),
-});
-
 export type Point = z.infer<typeof pointSchema>;
 export type Segment = z.infer<typeof segmentSchema>;
 export type Wall = z.infer<typeof wallSchema>;
@@ -250,5 +231,3 @@ export type Furniture = z.infer<typeof furnitureSchema>;
 export type FlooringMaterial = z.infer<typeof materialSchema>;
 export type PlanSource = (typeof PLAN_SOURCES)[number];
 export type ApartmentPlan = z.infer<typeof apartmentPlanSchema>;
-export type FurniturePose = z.infer<typeof furniturePoseSchema>;
-export type AppInterfaceProject = z.infer<typeof appInterfaceProjectSchema>;

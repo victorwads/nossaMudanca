@@ -12,6 +12,22 @@ export function PlannerDocsPage() {
   const copy = { copy: t.copy, copied: t.copied, copyFailed: t.copyFailed };
   const sections = [
     {
+      id: 'first-steps',
+      ...t.transfer,
+      rows: [],
+      children: (
+        <Stack gap={4}>
+          {Object.entries(t.transfer.fields).map(([title, description]) => (
+            <Section key={title} title={title}>
+              <Text>{description}</Text>
+            </Section>
+          ))}
+          <ButtonLink to="/home">{t.openApartment}</ButtonLink>
+          <CodeBlock language="json" title={t.packageExample} code={examples.bundle} {...copy} />
+        </Stack>
+      ),
+    },
+    {
       id: 'plan',
       ...t.plan,
       rows: plannerFields('plan', t.plan.fields),
@@ -54,21 +70,6 @@ export function PlannerDocsPage() {
       rows: plannerFields('materials', t.materials.fields),
       children: (
         <CodeBlock language="json" title={t.materialExample} code={examples.material} {...copy} />
-      ),
-    },
-    {
-      id: 'import-export',
-      ...t.transfer,
-      rows: [],
-      children: (
-        <Stack gap={4}>
-          {Object.entries(t.transfer.fields).map(([title, description]) => (
-            <Section key={title} title={title}>
-              <Text>{description}</Text>
-            </Section>
-          ))}
-          <ButtonLink to="/home">{t.openApartment}</ButtonLink>
-        </Stack>
       ),
     },
   ];

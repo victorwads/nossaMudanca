@@ -116,20 +116,22 @@ const pt: PlannerDocsTranslation = {
     },
   },
   transfer: {
-    title: 'Importar e exportar',
-    intro:
-      'Comece pelo exemplo completo ou exporte seu plano para editar uma cópia. A planta pode referenciar modelos e materiais por ID, mas importá-la não cria esses registros.',
+    title: 'Primeiros passos do Novo lar',
+    intro: 'Escolha como começar: importar, pedir ao assistente ou montar a planta manualmente.',
     fields: {
-      '01 · Importar':
-        'Copie o exemplo completo, salve como novo-lar.json e escolha Importar → Importar planta JSON em Novo lar. Arquivos brutos do Encaixe (appinterface) importam somente a planta.',
-      '02 · Migrar do appinterface':
-        'Com o checkout appinterface ao lado do workspace e as dependências dos dois instaladas, rode pnpm export:appinterface na raiz. O exportador lê a planta salva e grava plan.json, furniture.json e models/*.json em ../exports-appinterface/, fora do Git. Geometria e materiais são aproximados.',
-      '03 · Importar modelos e depois a planta':
-        'Em /home, escolha Importar, selecione todos os JSONs de models/ em Importar modelos JSON e depois importe plan.json. Ele já inclui os objetos; furniture.json é só para conferência. Se já houver planta, importe os modelos em Modelos e materiais → Desta mudança antes de trocar a planta.',
-      '04 · Exportar':
-        'Com a planta aberta em Novo lar, selecione Exportar JSON para baixar o plano atual. Guarde a cópia antes de substituir uma planta: essa ação remove a planta atual.',
+      '01 · Importar um pacote ou pasta':
+        'Abra Novo lar → Importar. Selecione o pacote único, vários arquivos JSON ou uma pasta. Confira os cômodos, objetos e modelos na prévia. Para substituir uma planta, confirme o download do backup antes da troca.',
+      '02 · Criar do zero com o assistente':
+        'Abra o Assistente e peça: “Crie a planta com uma sala de 4 × 5 m e uma cozinha de 3 × 3 m ao lado”. Ele usa as ferramentas home_*, como home_add_room e home_add_furniture, na mudança ativa. Ajuste as medidas e a posição dos cômodos no pedido.',
+      '03 · Desenhar e editar manualmente':
+        'Para traçar os cômodos, preencha rooms no exemplo abaixo com medidas em metros e importe o arquivo. Na Planta 2D, arraste e gire móveis; na aba Móveis, adicione objetos e edite suas medidas e seu destino.',
+      'Formato do pacote':
+        'Um JSON com format: nossa-mudanca/home, version: 1, plan (cômodos, paredes, vãos, elementos fixos e objetos da planta) e models (modelos desta mudança; pode ser []). Exportar pacote baixa esse arquivo. Para modelos GLB, a exportação inclui o arquivo em glbBase64.',
+      'Arquivos separados e dependências':
+        'O app também aceita JSONs de planta e de modelo. Os materiais são definidos em código; os modelos referenciam seus IDs. Na confirmação, o app importa os modelos antes da planta e dos objetos. Se faltar um modelo, o objeto aparece como bloco. Se um modelo já existir, você escolhe se quer mantê-lo ou usar o importado.',
     },
   },
+  packageExample: 'Pacote completo · novo-lar.nossa-mudanca.json',
   completePlan: 'Plano completo · novo-lar.json',
   roomExample: 'Um objeto em rooms',
   furnitureExample: 'Um objeto em furniture',

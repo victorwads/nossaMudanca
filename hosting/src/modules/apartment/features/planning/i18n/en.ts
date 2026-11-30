@@ -9,10 +9,54 @@ const en: PlanningTranslation = {
   saveError: 'Could not save the last change.',
   tabsLabel: 'New home views',
   tabs: { planta: '2D plan', '3d': '3D', moveis: 'Furniture', catalogo: 'Models and materials' },
-  exportJson: 'Export JSON',
-  replacePlan: 'Replace plan',
-  confirmReplace:
-    'Delete the floor plan and furniture of this move to import another one? Export the JSON first if you want to keep it.',
+  exportJson: 'Export package',
+  homeTransfer: {
+    description: 'Review the preview before saving to this move.',
+    files: 'Select files',
+    folder: 'Select folder',
+    drop: 'or drop a package, JSON files, or a folder',
+    preview: 'Import preview',
+    rooms: 'Rooms',
+    objects: 'Objects',
+    models: 'Models',
+    replace: 'Use the imported model',
+    keep: 'Keep the current model',
+    modelConflict: (name, id) => `${name} (${id}) already exists`,
+    replaceNotice: (name) =>
+      `“${name}” will be replaced. The app downloads a backup package before changing your data.`,
+    invalidNotice:
+      'The previous plan is invalid. The app downloads a copy of its data before replacing it.',
+    confirm: 'Confirm import',
+    confirmReplace: 'Download backup and replace',
+    reading: 'Preparing preview…',
+    working: 'Importing…',
+    exporting: 'Preparing package…',
+    backupError: 'Could not download a backup. Nothing was replaced.',
+    exportError:
+      'Could not export the package. Check your connection and that all 3D files are available.',
+    importError:
+      'Import did not finish. Select the files again to review what was saved before retrying.',
+    catalogError:
+      'Could not check the move’s models. Check your connection and select the files again.',
+    signIn: 'Sign in and select a shared move to import custom models.',
+    dropError: 'Could not read the dropped files. Use the buttons to select them.',
+    errors: 'Could not prepare the import',
+    tooLarge: 'The selection exceeds 200 MB.',
+    unreadable: 'Could not read the file.',
+    badJson: 'Malformed JSON.',
+    unknown: 'Unrecognized format.',
+    invalid: 'Data does not match the expected format.',
+    noFiles: 'Select a package, a plan, or JSON models.',
+    ignored: (count) => `Reference lists skipped: ${count}.`,
+    missing: (names) => `Models not found: ${names}. These objects appear as blocks.`,
+    conflictingPlan: (first, second) =>
+      `Different plans in ${first} and ${second}. Select only one.`,
+    conflictingModel: (id, first, second) =>
+      `Two versions of “${id}” in ${first} and ${second}. Select only one.`,
+    imported: 'Import complete.',
+    conflictTitle: (count) => `Existing models (${count})`,
+    changeFiles: 'Change files',
+  },
   warningsSummary: (count) =>
     count === 1
       ? '1 piece of furniture has a position warning.'
@@ -52,16 +96,7 @@ const en: PlanningTranslation = {
   setup: {
     subtitle: 'Start with your new home’s floor plan.',
     importTitle: 'Import',
-    importDescription:
-      'Upload a file exported by this app or a project saved in Encaixe (appinterface).',
-    importAction: 'Import floor plan JSON',
-    confirmImportReplacement:
-      'Replace the current floor plan and furniture with those in the imported file? Export the JSON first if you want to keep a copy.',
-    working: 'Saving the floor plan…',
     close: 'Close',
-    modelsFirst:
-      'If the plan uses custom models, import those first. You can select multiple JSON files.',
-    importErrorsTitle: 'The file could not be imported:',
     storedInvalidTitle:
       'The floor plan saved in this move is incomplete. Import a JSON file to replace it:',
   },

@@ -6,9 +6,8 @@ import { touch, warningsById } from '../models/plan';
 import { usePlanRepository } from '../context/planRepositoryContext';
 import type { PlanSession } from '../context/planSession';
 import { useHomeBoxesViewModel } from './useHomeBoxes.viewmodel';
-import { downloadPlan, readPlanFile } from '../services/planFile';
+import { useHomeTransferViewModel } from './HomeTransfer.viewmodel';
 import { PlanFormatError } from '../services/planRepository';
-import { useMoveModelImport } from '../services/useMoveModelImport';
 import { planningPaths, type ApartmentTab } from '../paths';
 
 type LoadState =
@@ -29,11 +28,16 @@ export function useApartmentPlanViewModel() {
   const { userId } = useMoves();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importWarnings, setImportWarnings] = useState<string[]>([]);
-  const modelImport = useMoveModelImport();
-  const [importOpen, setImportOpen] = useState(false);
-  const [working, setWorking] = useState(false);
+  const [catalogVersion, setCatalogVersion] = useState(0);
+  const transfer = useHomeTransferViewModel((saved, notes) => {
+    if (saved) {
+      setState({ status: 'ready', plan: saved });
+      setImportWarnings(notes);
+      setSaveError(null);
+    }
+    setCatalogVersion((version) => version + 1);
+  });
 
   const fetchPlan = useCallback(
     () =>
@@ -59,49 +63,6 @@ export function useApartmentPlanViewModel() {
   function retry() {
     setState({ status: 'loading' });
     void fetchPlan();
-  }
-
-  async function start(plan: ApartmentPlan, warnings: string[]) {
-    const stamped = touch(plan, now(), userId);
-    setWorking(true);
-    setImportErrors([]);
-    try {
-      await repository.save(stamped);
-      setImportWarnings(warnings);
-      setSaveError(null);
-      setImportOpen(false);
-      setState({ status: 'ready', plan: stamped });
-    } catch {
-      setSaveError(t.saveError);
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function importFile(file: File) {
-    setImportErrors([]);
-    setSaveError(null);
-    setWorking(true);
-    const result = await readPlanFile(file);
-    setWorking(false);
-    if (!result.ok) {
-      setImportErrors(result.errors);
-      return;
-    }
-    if (state.status === 'ready' && !window.confirm(t.setup.confirmImportReplacement)) return;
-    await start(result.plan, result.warnings);
-  }
-
-  async function replacePlan() {
-    if (!window.confirm(t.confirmReplace)) return;
-    try {
-      await repository.remove();
-      setImportWarnings([]);
-      setSaveError(null);
-      setState({ status: 'empty' });
-    } catch {
-      setSaveError(t.saveError);
-    }
   }
 
   const plan = state.status === 'ready' ? state.plan : null;
@@ -148,20 +109,15 @@ export function useApartmentPlanViewModel() {
     },
     subtitle: plan?.name ?? t.setup.subtitle,
     saveError,
-    importErrors,
     storedErrors: state.status === 'invalid' ? state.errors : [],
     importWarnings,
-    working,
     warningsSummary: warnings.size ? t.warningsSummary(warnings.size) : null,
     retry,
-    importFile: (file: File) => void importFile(file),
-    modelImport,
-    importOpen,
-    setImportOpen,
-    exportJson: () => {
-      if (plan) downloadPlan(plan);
+    transfer,
+    exportPackage: () => {
+      if (plan) transfer.exportPackage(plan);
     },
-    replacePlan: () => void replacePlan(),
+    catalogVersion,
     tabs: TABS.map((tab) => ({ id: tab, to: planningPaths.tab(tab), label: t.tabs[tab] })),
   };
 }

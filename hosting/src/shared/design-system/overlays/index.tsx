@@ -5,11 +5,12 @@ export interface SheetProps {
   onClose: () => void;
   title: ReactNode;
   closeLabel: string;
+  busy?: boolean;
   children: ReactNode;
 }
 
 /** Folha modal (diálogo nativo): fecha no Esc, no botão ou tocando fora. */
-export function Sheet({ open, onClose, title, closeLabel, children }: SheetProps) {
+export function Sheet({ open, onClose, title, closeLabel, children, busy }: SheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -20,11 +21,19 @@ export function Sheet({ open, onClose, title, closeLabel, children }: SheetProps
   }, [open]);
 
   function handleBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) onClose();
+    if (!busy && event.target === event.currentTarget) onClose();
   }
 
   return (
-    <dialog ref={dialogRef} className="ds-sheet" onClose={onClose} onClick={handleBackdrop}>
+    <dialog
+      ref={dialogRef}
+      className="ds-sheet"
+      onClose={onClose}
+      onClick={handleBackdrop}
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
+    >
       <div className="ds-sheet__body">
         <div className="ds-sheet__header">
           <h2 className="ds-title ds-title--2">{title}</h2>
@@ -33,6 +42,7 @@ export function Sheet({ open, onClose, title, closeLabel, children }: SheetProps
             className="ds-button ds-button--ghost ds-button--icon"
             onClick={onClose}
             aria-label={closeLabel}
+            disabled={busy}
           >
             ×
           </button>

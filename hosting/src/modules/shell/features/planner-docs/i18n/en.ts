@@ -114,20 +114,22 @@ const en: PlannerDocsTranslation = {
     },
   },
   transfer: {
-    title: 'Import and export',
-    intro:
-      'Start from the complete example or export your plan and edit a copy. A plan can reference models and materials by ID, but importing it does not create those records.',
+    title: 'Getting started with New home',
+    intro: 'Start by importing, asking the assistant, or making a plan by hand.',
     fields: {
-      '01 · Import':
-        'Copy the full example, save it as new-home.json, then choose Import → Import floor plan JSON in New home. Raw Encaixe (appinterface) files import the floor plan only.',
-      '02 · Migrate from appinterface':
-        'With appinterface next to the workspace and dependencies installed in both, run pnpm export:appinterface from the workspace root. It reads the saved plan and writes plan.json, furniture.json, and models/*.json to ../exports-appinterface/, outside Git. Geometry and materials are approximations.',
-      '03 · Import models before the floor plan':
-        'At /home, choose Import, select all model JSON files together, then import plan.json. It already contains the furniture; furniture.json is for reference only. If a plan already exists, import the models under Models and materials → This move before replacing the plan.',
-      '04 · Export':
-        'With the plan open in New home, select Export JSON to download the current plan. Keep a copy before replacing a plan: this removes the current one.',
+      '01 · Import a package or folder':
+        'Open New home → Import. Select a single package, several JSON files, or a folder. Review the rooms, objects, and models in the preview. To replace an existing plan, confirm to download a backup before the change.',
+      '02 · Start from scratch with the assistant':
+        'Open Assistant and ask: “Create a plan with a 4 × 5 m living room and a 3 × 3 m kitchen next to it.” It uses the home_* tools, such as home_add_room and home_add_furniture, in the active move. Include any measurements and room positions you want.',
+      '03 · Draw and edit by hand':
+        'To outline rooms, enter their measurements in meters under rooms in the example below and import the file. Drag and rotate objects in the 2D plan. Use the Furniture tab to add objects and change their dimensions and destinations.',
+      'Package format':
+        'One JSON file with format: nossa-mudanca/home, version: 1, plan (rooms, walls, openings, fixtures, and objects), and models (this move’s models; can be []). Export package downloads this file. GLB models include their binary file in glbBase64.',
+      'Separate files and dependencies':
+        'The app also accepts floor plan and model JSONs. Materials are defined in code and models reference them by ID. When you confirm, models are imported before the plan and objects. Objects with unavailable models appear as blocks. If a model already exists, choose whether to keep it or use the imported one.',
     },
   },
+  packageExample: 'Complete package · new-home.nossa-mudanca.json',
   completePlan: 'Complete plan · new-home.json',
   roomExample: 'One object in rooms',
   furnitureExample: 'One object in furniture',

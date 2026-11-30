@@ -1,5 +1,8 @@
 import {
   apartmentPlanSchema,
+  homeBundleSchema,
+  HOME_BUNDLE_FORMAT,
+  HOME_BUNDLE_VERSION,
   furnitureSchema,
   modelSlug,
   moveModelSchema,
@@ -102,6 +105,14 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
   const glb = moveModelSchema.parse({ ...model, file: 'furniture/sofa.glb' });
   const material = materials.find(({ type }) => type === 'textured');
   return {
+    bundle: json(
+      homeBundleSchema.parse({
+        format: HOME_BUNDLE_FORMAT,
+        version: HOME_BUNDLE_VERSION,
+        plan,
+        models: [procedural],
+      }),
+    ),
     plan: json(plan),
     room: json(room),
     furniture: json(furniture),

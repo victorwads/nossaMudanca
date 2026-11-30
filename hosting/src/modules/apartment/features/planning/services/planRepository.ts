@@ -12,7 +12,10 @@ export interface PlanRepository {
 
 /** O plano salvo não está no formato esperado (ex.: gravado à mão ou por versão antiga). */
 export class PlanFormatError extends Error {
-  constructor(readonly errors: string[]) {
+  constructor(
+    readonly errors: string[],
+    readonly data: unknown,
+  ) {
     super(errors.join('\n'));
     this.name = 'PlanFormatError';
   }
@@ -21,6 +24,6 @@ export class PlanFormatError extends Error {
 /** Valida o que foi lido do armazenamento (o plano vem de arquivos enviados por pessoas). */
 export function checkStoredPlan(data: unknown): ApartmentPlan {
   const result = parseApartmentPlan(data);
-  if (!result.ok) throw new PlanFormatError(result.errors);
+  if (!result.ok) throw new PlanFormatError(result.errors, data);
   return result.plan;
 }

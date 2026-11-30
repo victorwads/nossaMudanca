@@ -1,0 +1,18 @@
+.ds-file--drop {
+  flex-direction: column;
+  min-height: 5rem;
+  border-style: dashed;
+  padding-block: 0.75rem;
+  white-space: normal;
+  text-align: center;
+}
+
+.ds-file--drop[data-dragging] {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.ds-file__drop-hint {
+  font-size: 0.875rem;
+  font-weight: 400;
+}

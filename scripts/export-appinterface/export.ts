@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHighProject } from "../../../appinterface/src/highProject";
 import { createFurnishedHighProject } from "../../../appinterface/src/highFurnishedProject";
@@ -10,7 +10,7 @@ import {
 import { exportArchitecture } from "./architecture.js";
 import {
   apartmentPlanSchema,
-  appInterfaceProjectSchema,
+  createHomeBundle,
   BOX_MODEL_ID,
   modelSlug,
   moveModelSchema,
@@ -20,6 +20,7 @@ import {
   type MoveModel,
 } from "../../packages/planner-core/src/index.js";
 import { modelGeometry, round, type Part } from "./geometry.js";
+import { appInterfaceProjectSchema } from "./privateProject.js";
 
 const [output, source, variant = "default", ...extras] = process.argv.slice(2);
 if (!["default", "pdf", "furnished"].includes(variant) || extras.length) {
@@ -218,25 +219,22 @@ const json = (path: string, data: unknown) =>
 json(join(output, "plan.json"), plan);
 json(join(output, "furniture.json"), plan.furniture);
 for (const [id, model] of models) json(join(modelDir, `${id}.json`), model);
-writeFileSync(
-  join(output, "README.md"),
-  [
-    "# Exportação do appinterface",
-    "",
-    `Origem: ${variant}. ${rooms.length} cômodos, ${furniture.length} objetos e ${models.size} modelos.`,
-    "",
-    "1. Entre no app e selecione a mudança de destino.",
-    "2. Em `/home`, abra **Importar** e, em **Importar modelos JSON**, selecione juntos os arquivos `.json` de `models/`.",
-    "   Se já houver planta, use **Modelos e materiais → Desta mudança** para importar os modelos.",
-    "3. Em **Importar planta JSON**, escolha `plan.json`. Ele já contém todos os objetos e seus `modelId`.",
-    "   Se já houver planta, exporte um backup antes de usar **Trocar planta**.",
-    "4. `furniture.json` é uma lista de conferência, não um segundo upload. Confira posição, materiais e transporte no app.",
-    "",
-    "Paredes, vãos, guarda-corpo e elementos fixos vêm da geometria do appinterface. Móveis usam volumes procedurais aproximados; confira as cotas e acabamentos no local.",
-    "Não publique esses arquivos no Git. Para exportar outra variante, mova este diretório antes de rodar o comando novamente.",
-    "",
-  ].join("\n"),
-);
+// models/ is generated output; remove stale model exports from previous runs.
+for (const entry of readdirSync(modelDir, { withFileTypes: true })) {
+  if (entry.isFile() && entry.name.endsWith(".json") && !models.has(entry.name.slice(0, -5)))
+    unlinkSync(join(modelDir, entry.name));
+}
+const bundle = createHomeBundle(plan, Array.from(models, ([id, model]) => ({ ...model, id })));
+json(join(output, "novo-lar.nossa-mudanca.json"), bundle);
+writeFileSync(join(output, "README.md"), [
+  "# Exportação do appinterface", "",
+  `Origem: ${variant}. ${rooms.length} cômodos, ${furniture.length} objetos e ${models.size} modelos.`, "",
+  "1. Selecione a mudança de destino e abra **Novo lar → Importar**.",
+  "2. Selecione **novo-lar.nossa-mudanca.json** (recomendado) ou selecione/arraste esta pasta inteira.",
+  "3. Confira a prévia e confirme. Se já houver planta, o app baixa um backup antes de substituí-la.", "",
+  "Os arquivos separados continuam disponíveis: plan.json inclui os objetos; models/ traz os modelos. furniture.json é só para conferência. O app ignora as cópias idênticas quando você importa a pasta inteira.", "",
+  "Confira as cotas, acabamentos, posição e transporte no app: geometrias e materiais são aproximados. Não publique os arquivos no Git.", "",
+].join("\n"));
 console.log(
   `${rooms.length} cômodos, ${furniture.length} objetos, ${models.size} modelos em ${output}`,
 );

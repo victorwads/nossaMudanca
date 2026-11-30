@@ -1,5 +1,5 @@
-import { roomAt } from '../apartment/geometry.js';
-import type { Furniture, FurnitureKind, FurniturePose, Room } from '../schemas.js';
+import { roomAt, type Furniture, type FurnitureKind, type Room } from '../../packages/planner-core/src/index.js';
+import type { FurniturePose } from './privateProject.js';
 
 /**
  * Móvel de catálogo (um conjunto do appinterface reduzido ao seu volume envolvente).

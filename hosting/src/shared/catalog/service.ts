@@ -1,6 +1,7 @@
-import { getDownloadURL, ref, type FirebaseStorage } from 'firebase/storage';
+import { getBytes, getDownloadURL, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
 import type { Viewer3DModelSource } from '@design/viewer3d';
 import {
+  MAX_HOME_MODEL_BYTES,
   modelAssetSchema,
   moveModelsPath,
   type RegisteredModel,
@@ -24,8 +25,17 @@ function firebaseCatalog(
   storage: FirebaseStorage,
 ) {
   const models = createMoveModelsStore(db);
+  const assetRef = (moveId: string, path: string) => {
+    const file = modelAssetSchema.parse(path);
+    return ref(storage, `${moveModelsPath(moveId)}/${file}`);
+  };
   return {
     ...models,
+    readAsset: (moveId: string, path: string) =>
+      getBytes(assetRef(moveId, path), MAX_HOME_MODEL_BYTES),
+    writeAsset: async (moveId: string, path: string, bytes: Uint8Array<ArrayBuffer>) => {
+      await uploadBytes(assetRef(moveId, path), bytes, { contentType: 'model/gltf-binary' });
+    },
     source: (model: RegisteredModel, moveId: string) =>
       modelSource(model, moveId, (path) => getDownloadURL(ref(storage, path))),
   };

@@ -31,6 +31,7 @@ export default interface PlannerDocsTranslation extends Translation {
   models: Section;
   materials: Section;
   transfer: Section;
+  packageExample: string;
   completePlan: string;
   roomExample: string;
   furnitureExample: string;
