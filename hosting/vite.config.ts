@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
-import { matchLegacyPath } from './src/app/legacyPaths';
+import { matchLegacyPath } from './src/app/legacyPaths.ts';
 
 /** Rotas servidas pelas Functions (MCP/OAuth) e pelo Firebase Auth: nunca cair no app shell. */
 const SERVER_ROUTES = [
@@ -20,10 +20,16 @@ const legacyRedirectPlugin: Plugin = {
   name: 'legacy-route-redirects',
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
-      if (!req.url || !['GET', 'HEAD'].includes(req.method ?? '')) return next();
+      if (!req.url || !['GET', 'HEAD'].includes(req.method ?? '')) {
+        next();
+        return;
+      }
       const url = new URL(req.url, 'http://localhost');
       const target = matchLegacyPath(url.pathname);
-      if (!target) return next();
+      if (!target) {
+        next();
+        return;
+      }
       res.writeHead(target.type, { Location: target.pathname + url.search });
       res.end();
     });

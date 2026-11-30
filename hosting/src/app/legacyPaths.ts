@@ -1,4 +1,4 @@
-import firebaseConfig from '../../../firebase.json';
+import firebaseConfig from '../../../firebase.json' with { type: 'json' };
 
 export const legacyRedirects = firebaseConfig.hosting.redirects;
 
