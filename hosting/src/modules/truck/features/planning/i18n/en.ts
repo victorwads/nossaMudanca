@@ -52,7 +52,8 @@ const en: PlanningTranslation = {
   result: {
     title: 'Load',
     notCalculated: 'Tap “Calculate load” to see where each item goes in the cargo vehicle.',
-    stale: 'Boxes, furniture or the cargo vehicle changed since the last calculation. Calculate again.',
+    stale:
+      'Boxes, furniture or the cargo vehicle changed since the last calculation. Calculate again.',
     computedAt: (date) => `Calculated on ${date}`,
     weightValue: (kg) => `≈ ${kg} kg`,
     occupancy: 'Occupancy',
@@ -75,7 +76,8 @@ const en: PlanningTranslation = {
   },
   order: {
     title: 'Loading order',
-    description: 'Order in which items go into the cargo vehicle (the first one sits against the cab).',
+    description:
+      'Order in which items go into the cargo vehicle (the first one sits against the cab).',
     row: (kind, size, kg) => `${kind} · ${size} · ≈ ${kg} kg`,
     selectedBadge: 'Selected',
   },

@@ -75,7 +75,8 @@ const pt: PlanningTranslation = {
   },
   order: {
     title: 'Ordem de carregamento',
-    description: 'Ordem em que os itens entram no veículo de carga (o primeiro fica junto à cabine).',
+    description:
+      'Ordem em que os itens entram no veículo de carga (o primeiro fica junto à cabine).',
     row: (kind, size, kg) => `${kind} · ${size} · ≈ ${kg} kg`,
     selectedBadge: 'Selecionado',
   },
