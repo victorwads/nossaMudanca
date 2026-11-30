@@ -5,17 +5,21 @@ export const modelKeySchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,128}$/)
   .describe('Model document ID.');
-const ownerKey = z
+export const modelOwnerSchema = z
   .string()
   .min(1)
   .max(128)
-  .regex(/^[^/:]+$/);
-export const modelReferenceSchema = z
-  .string()
-  .refine(
-    (value) => modelKeySchema.safeParse(value).success || parsePersonalModelId(value) !== null,
-  )
-  .describe('Model ID from list_models, including owner prefix for a personal model.');
+  .regex(/^[^/:]+$/)
+  .describe('Owner UID for a personal model, or default for a standard model.');
+export function modelSlug(name: string) {
+  const slug = name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug.length <= 128 && slug ? slug : null;
+}
 export const registeredMaterialIdSchema = z
   .string()
   .refine((value) => !!getMaterial(value), 'Unknown material ID.')
@@ -86,6 +90,12 @@ export const personalModelSchema = z
     z.object({ ...keys, parts, file: z.never().optional() }),
   ])
   .superRefine((model, ctx) => {
+    if (!modelSlug(model.name))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['name'],
+        message: 'Name must produce a non-empty model ID.',
+      });
     const slots = new Set(model.materialSlots.map(({ slot }) => slot));
     if (slots.size !== model.materialSlots.length)
       ctx.addIssue({
@@ -103,13 +113,16 @@ export const personalModelSchema = z
     });
   });
 export type PersonalModel = z.output<typeof personalModelSchema>;
-export type RegisteredModel = PersonalModel & { id: string; ownerUid?: string; modelId?: string };
-export const personalModelId = (uid: string, key: string) => `${uid}:${key}`;
-export function parsePersonalModelId(id: string) {
-  const [uid, key, ...rest] = id.split(':');
-  if (rest.length || !ownerKey.safeParse(uid).success || !modelKeySchema.safeParse(key).success)
-    return null;
-  return { uid: uid!, key: key! };
+export type RegisteredModel = PersonalModel & { id: string; modelOwner?: string };
+export interface ModelReference {
+  modelId?: string | undefined;
+  modelOwner?: string | undefined;
+}
+export function normalizeModelReference({ modelId, modelOwner }: ModelReference): ModelReference {
+  if (!modelId) return {};
+  const legacy = /^([^/:]+):([A-Za-z0-9_-]{1,128})$/.exec(modelId);
+  if (!modelOwner && legacy?.[1] && legacy[2]) return { modelId: legacy[2], modelOwner: legacy[1] };
+  return { modelId, ...(modelOwner && modelOwner !== 'default' ? { modelOwner } : {}) };
 }
 export function userModelsPath(uid: string) {
   return `users/${uid}/models`;
@@ -118,7 +131,7 @@ export const personalModelEntry = (
   uid: string,
   key: string,
   model: PersonalModel,
-): RegisteredModel => ({ ...model, id: personalModelId(uid, key), ownerUid: uid, modelId: key });
+): RegisteredModel => ({ ...model, id: key, modelOwner: uid });
 export const BOX_MODEL_ID = 'cardboard-box';
 export const boxModel = {
   id: BOX_MODEL_ID,

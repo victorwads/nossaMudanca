@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { modelOwnerSchema, normalizeModelReference } from './personalModels.js';
 
 // No zod 4, z.number() já rejeita NaN e infinito.
 const finite = z.number();
@@ -77,6 +78,7 @@ export const furnitureSchema = z.object({
   transport: z.enum(FURNITURE_TRANSPORTS).optional(),
   goesInTruck: z.boolean().optional(),
   modelId: z.string().min(1).optional(),
+  modelOwner: modelOwnerSchema.optional(),
   materialId: z.string().min(1).optional(),
   materialOverrides: z.record(z.string().min(1), z.string().min(1)).optional(),
   weightKg: nonNegative.optional(),
@@ -84,8 +86,8 @@ export const furnitureSchema = z.object({
   elevation: nonNegative.optional(),
   color: z.string().optional(),
   notes: z.string().optional(),
-}).transform(({ goesInTruck, transport, ...item }) => ({
-  ...item, transport: furnitureTransportOf({ goesInTruck, transport }),
+}).transform(({ goesInTruck, transport, modelId, modelOwner, ...item }) => ({
+  ...item, ...normalizeModelReference({ modelId, modelOwner }), transport: furnitureTransportOf({ goesInTruck, transport }),
 }));
 
 /** Material do piso como no appinterface (comprimento/largura em cm, espessura em mm…). */

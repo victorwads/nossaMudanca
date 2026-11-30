@@ -3,7 +3,7 @@
  * (Admin SDK) e no front (Firestore Web): os adaptadores só leem/gravam e delegam aqui.
  * Espelha docs/data-model.md.
  */
-import { DEFAULT_BOX_CM, DEFAULT_TRUCK, furnitureTransportOf, parseApartmentPlan } from '@nossa-mudanca/planner-core';
+import { DEFAULT_BOX_CM, DEFAULT_TRUCK, furnitureTransportOf, normalizeModelReference, parseApartmentPlan } from '@nossa-mudanca/planner-core';
 import { conflict, invalid, notFound } from './errors.js';
 import { BOX_PREFIXES, boxCodePrefix, parseAudioPath, parsePhotoPath, type BoxPrefix } from './paths.js';
 import { furnitureSearchEntry } from './furnitureSearch.js';
@@ -627,8 +627,8 @@ export function roomSummary(room: DocData): RoomSummary {
 
 /** Móvel sem os campos de exclusão lógica. */
 export function toFurniture(raw: DocData): Furniture {
-  const { deletedAt: _deletedAt, deletedBy: _deletedBy, goesInTruck: _legacy, ...furniture } = raw;
-  return { ...furniture, transport: furnitureTransportOf(raw) } as unknown as Furniture;
+  const { deletedAt: _deletedAt, deletedBy: _deletedBy, goesInTruck: _legacy, modelId, modelOwner, ...furniture } = raw;
+  return { ...furniture, ...normalizeModelReference({ modelId: typeof modelId === 'string' ? modelId : undefined, modelOwner: typeof modelOwner === 'string' ? modelOwner : undefined }), transport: furnitureTransportOf(raw) } as unknown as Furniture;
 }
 
 /** Valida o plano como o app o lê (sem móveis removidos), para não gravar algo que o app rejeite. */
@@ -714,10 +714,11 @@ export const planEdits = {
       const { goesInTruck: _legacy, ...previous } = furniture;
       const updated: DocData = { ...previous, ...defined(patch), transport: transport ?? (goesInTruck === undefined ? furnitureTransportOf(furniture) : furnitureTransportOf({ goesInTruck })) };
       if (materialOverrides) updated.materialOverrides = Object.fromEntries(materialOverrides.map(({ slot, materialId }) => [slot, materialId]));
-      else if (materialOverrides === null || (patch.modelId !== undefined && patch.modelId !== furniture.modelId)) delete updated.materialOverrides;
-      for (const field of ['roomId', 'modelId', 'materialId'] as const) {
+      else if (materialOverrides === null || (patch.modelId !== undefined && patch.modelId !== furniture.modelId) || (patch.modelOwner !== undefined && patch.modelOwner !== furniture.modelOwner)) delete updated.materialOverrides;
+      for (const field of ['roomId', 'modelId', 'modelOwner', 'materialId'] as const) {
         if (patch[field] === null) delete updated[field];
       }
+      if (!updated.modelId || (patch.modelId !== undefined && patch.modelId !== furniture.modelId && patch.modelOwner === undefined)) delete updated.modelOwner;
       return {
         plan: { ...plan, furniture: plan.furniture.map((f) => (f === furniture ? updated : f)) },
         result: toFurniture(updated),

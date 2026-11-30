@@ -1,4 +1,4 @@
-import { personalModelEntry, userModelsPath, type PersonalModel } from '@nossa-mudanca/planner-core';
+import { modelSlug, personalModelEntry, userModelsPath, type PersonalModel } from '@nossa-mudanca/planner-core';
 import { randomUUID } from 'node:crypto';
 import {
   FieldValue,
@@ -133,8 +133,13 @@ export class FirestoreAppTools implements AppToolsPort {
     );
   }
   async createModel(ctx: ToolContext, { model }: ToolInput<'create_model'>) {
-    const ref = this.db.collection(userModelsPath(ctx.uid)).doc();
-    await ref.create(model);
+    const slug = modelSlug(model.name);
+    if (!slug) throw new AppToolError('invalid_argument', 'Nome de modelo inválido.');
+    const ref = this.db.collection(userModelsPath(ctx.uid)).doc(slug);
+    await this.db.runTransaction(async (tx) => {
+      if ((await tx.get(ref)).exists) throw new AppToolError('conflict', 'Já existe um modelo com este nome.');
+      tx.create(ref, model);
+    });
     return personalModelEntry(ctx.uid, ref.id, model);
   }
   async updateModel(
