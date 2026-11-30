@@ -59,7 +59,8 @@ describe('viewer architecture', () => {
     expect(wallHit(full, 1.8, 1.1)).toHaveLength(0);
     expect(wallHit(full, 1.8, 0.7)).not.toHaveLength(0);
     expect(wallHit(full, 1.8, 2.2)).not.toHaveLength(0);
-    expect(roofHit(half, 1.8, 0)).toBeCloseTo(0.9);
+    expect(roofHit(half, 1.8, 0.06)).toBeCloseTo(0.9);
+    expect(roofHit(half, 1.8, 0)).toBeCloseTo(0.935);
     expect(roofHit(half, 2.8, 0.04)).toBeCloseTo(1.25);
   });
   it('covers the concave outline and narrow partitions but neither its notch nor uncovered rooms', () => {

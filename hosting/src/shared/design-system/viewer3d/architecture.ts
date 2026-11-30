@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ceilingShapes, EPS, planPath, planShapes, slab } from './architecturePolygons';
+import { addWindowTrim } from './windowTrim';
 import { addRailing, wallFrame, wallHeight, wallsOf } from './architectureWalls';
 import type { Scene3DFixture, Scene3DRoom, Viewer3DWallMode } from './types';
 
@@ -81,19 +82,31 @@ export function buildArchitecture(
         addRailing(shell, wall, frame, y + height, material('#363a3c'));
         continue;
       }
-      for (const { offset, width, sill, height: openingHeight } of wall.openings ?? []) {
+      for (const { type, offset, width, sill, height: openingHeight } of wall.openings ?? []) {
         const start = Math.max(-join, offset <= EPS ? -join : offset);
         const end = Math.min(
           length + join,
           offset + width >= length - EPS ? length + join : offset + width,
         );
         const head = Math.min(height, sill + openingHeight);
-        if (end - start > EPS && head - sill > EPS)
+        if (end - start > EPS && head - sill > EPS) {
+          if (type === 'window')
+            addWindowTrim(
+              shell,
+              frame,
+              start,
+              end,
+              y + sill,
+              y + head,
+              head < sill + openingHeight - EPS,
+              material('#474c4e'),
+            );
           openings.push({
             path: strip(start, end, thickness + 2 * EPS),
             bottom: y + sill,
             top: y + head,
           });
+        }
       }
     }
     for (const fixture of spec.fixtures ?? []) {
@@ -112,7 +125,7 @@ export function buildArchitecture(
     ...new Set([...solids, ...openings].flatMap(({ bottom, top }) => [bottom, top])),
   ].sort((a, b) => a - b);
   const masonry = material('#eeeae2');
-  const section = mode === 'half' ? material('#a39b8c') : masonry;
+  const section = mode === 'half' ? material('#766f63') : masonry;
   for (const [i, bottom] of levels.entries()) {
     const top = levels[i + 1];
     if (top === undefined || top - bottom <= EPS) continue;

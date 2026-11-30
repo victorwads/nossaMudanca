@@ -88,7 +88,7 @@ export function SceneLayout({
     <div className="ds-scene-layout">
       {controls && <div className="ds-scene-layout__controls">{controls}</div>}
       <div className="ds-scene-layout__stage">{scene}</div>
-      <div className="ds-scene-layout__panel">{panel}</div>
+      {panel && <div className="ds-scene-layout__panel">{panel}</div>}
     </div>
   );
 }

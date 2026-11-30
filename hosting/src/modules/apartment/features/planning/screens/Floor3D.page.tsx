@@ -7,23 +7,24 @@ import { useFloor3DViewModel } from './Floor3D.viewmodel';
 
 export function Floor3DPage() {
   const vm = useFloor3DViewModel();
+  const scene = (
+    <Viewer3D
+      label={vm.t.scene3d.label}
+      loadingLabel={vm.t.scene3d.loading}
+      unavailableLabel={vm.t.scene3d.unavailable}
+      rooms={vm.rooms}
+      boxes={vm.boxes}
+      models={vm.models}
+      selectedId={vm.selectedId}
+      onSelect={vm.select}
+      height="clamp(310px, min(68dvh, 92vw), 760px)"
+    />
+  );
   return (
     <SceneLayout
-      scene={
-        <Viewer3D
-          label={vm.t.scene3d.label}
-          loadingLabel={vm.t.scene3d.loading}
-          unavailableLabel={vm.t.scene3d.unavailable}
-          rooms={vm.rooms}
-          boxes={vm.boxes}
-          models={vm.models}
-          selectedId={vm.selectedId}
-          onSelect={vm.select}
-          height="var(--ds-planner-stage-height, min(65vh, 560px))"
-        />
-      }
+      scene={scene}
       panel={
-        vm.selected ? (
+        vm.selected && (
           <Card>
             <Stack gap={2}>
               <Text variant="strong">{vm.selected.name}</Text>
@@ -38,8 +39,6 @@ export function Floor3DPage() {
               </ButtonLink>
             </Stack>
           </Card>
-        ) : (
-          <Text variant="muted">{vm.t.scene3d.hint}</Text>
         )
       }
     />
