@@ -10,7 +10,9 @@ import {
 import { exportArchitecture } from "./architecture.js";
 import {
   apartmentPlanSchema,
-  createHomeBundle,
+  createHomeFile,
+  createPlanFile,
+  createModelFile,
   BOX_MODEL_ID,
   modelSlug,
   moveModelSchema,
@@ -40,7 +42,6 @@ const {
   furniturePoses: poses = {},
   name,
   measurementNote,
-  material,
 } = parsed;
 const rooms = exportArchitecture(sourceRooms, project.rooms);
 
@@ -132,6 +133,14 @@ function modelName(group: Group, key: string) {
     return `${group.name} · ${key.slice("home-theater-".length)}`;
   return group.name.replace(/ (?:d+)$/, "");
 }
+const itemIds = new Set<string>();
+function itemSlug(key: string) {
+  const base = modelSlug(key) ?? "item";
+  let id = base;
+  for (let n = 2; itemIds.has(id); n++) id = `${base.slice(0, 122)}-${n}`;
+  itemIds.add(id);
+  return id;
+}
 const furniture = groups.flatMap((group) => {
   const key = group.id.slice(group.id.indexOf(":") + 1);
   if (/^(tubulacao|dreno|pessoa)-/.test(key) || /^(porta-quarto|churrasqueira)/i.test(key)) return [];
@@ -187,7 +196,7 @@ const furniture = groups.flatMap((group) => {
   const elevation = round(Math.max(0, bottom - floor + heightShift));
   return [
     {
-      id: group.id,
+      id: itemSlug(group.id),
       name: group.name,
       roomId: roomAt(rooms, { x, y: z })?.id ?? group.roomId,
       ...model.defaultDims,
@@ -204,11 +213,9 @@ const furniture = groups.flatMap((group) => {
 const plan = apartmentPlanSchema.parse({
   version: 1,
   name,
-  source: "appinterface-json",
   rooms,
   furniture,
   measurementNote,
-  material,
 });
 if (plan.furniture.some(({ modelId }) => !modelId || !models.has(modelId)))
   throw new Error("Referência de modelo ausente");
@@ -216,15 +223,16 @@ const modelDir = join(output, "models");
 mkdirSync(modelDir, { recursive: true });
 const json = (path: string, data: unknown) =>
   writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
-json(join(output, "plan.json"), plan);
-json(join(output, "furniture.json"), plan.furniture);
-for (const [id, model] of models) json(join(modelDir, `${id}.json`), model);
+const portablePlan = createPlanFile(plan);
+json(join(output, "plan.json"), portablePlan);
+json(join(output, "furniture.json"), portablePlan.furniture);
+for (const [id, model] of models) json(join(modelDir, `${id}.json`), createModelFile({ ...model, id }));
 // models/ is generated output; remove stale model exports from previous runs.
 for (const entry of readdirSync(modelDir, { withFileTypes: true })) {
   if (entry.isFile() && entry.name.endsWith(".json") && !models.has(entry.name.slice(0, -5)))
     unlinkSync(join(modelDir, entry.name));
 }
-const bundle = createHomeBundle(plan, Array.from(models, ([id, model]) => ({ ...model, id })));
+const bundle = createHomeFile(plan, Array.from(models, ([id, model]) => ({ ...model, id })));
 json(join(output, "novo-lar.nossa-mudanca.json"), bundle);
 writeFileSync(join(output, "README.md"), [
   "# Exportação do appinterface", "",

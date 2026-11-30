@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 export const modelKeySchema = z
   .string()
-  .regex(/^[A-Za-z0-9_-]{1,128}$/)
+  .regex(/^[A-Za-z0-9_-]{1,128}$/, 'Use 1–128 letters, digits, hyphens or underscores.')
   .describe('Model document ID.');
 export function modelSlug(name: string) {
   const slug = name
@@ -17,7 +17,7 @@ export function modelSlug(name: string) {
 export const registeredMaterialIdSchema = z
   .string()
   .refine((value) => !!getMaterial(value), 'Unknown material ID.')
-  .describe('Material ID from list_materials.');
+  .describe('Material ID from home_list_materials.');
 const color = z
   .string()
   .regex(/^#[0-9a-f]{6}$/i)
@@ -44,7 +44,7 @@ const materialSlot = z
     ({ materialId, color }) => !color || getMaterial(materialId)?.type === 'tintable',
     'Only tintable materials accept a color.',
   );
-const keys = {
+export const modelFields = {
   name: label.describe('Display name.'),
   nameEn: label.optional().describe('Optional English display name.'),
   kind: label.default('furniture').describe('Model category.'),
@@ -62,7 +62,7 @@ export const modelAssetSchema = z
   .max(512)
   .regex(/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.glb$/i)
   .describe('GLB file path relative to the moves/{moveId}/models Storage directory.');
-const parts = z
+export const modelPartsSchema = z
   .array(
     z.object({
       center: z
@@ -80,8 +80,8 @@ const parts = z
   .describe('Procedural box parts, rescaled to the furniture dimensions when rendered.');
 export const moveModelSchema = z
   .union([
-    z.object({ ...keys, file: modelAssetSchema, parts: z.never().optional() }),
-    z.object({ ...keys, parts, file: z.never().optional() }),
+    z.object({ ...modelFields, file: modelAssetSchema, parts: z.never().optional() }),
+    z.object({ ...modelFields, parts: modelPartsSchema, file: z.never().optional() }),
   ])
   .superRefine((model, ctx) => {
     if (!modelSlug(model.name))
@@ -108,8 +108,13 @@ export const moveModelSchema = z
   });
 export type MoveModel = z.output<typeof moveModelSchema>;
 export type RegisteredModel = MoveModel & { id: string };
-export function moveModelsPath(moveId: string) { return `moves/${moveId}/models`; }
-export const registeredModel = (id: string, model: MoveModel): RegisteredModel => ({ ...model, id });
+export function moveModelsPath(moveId: string) {
+  return `moves/${moveId}/models`;
+}
+export const registeredModel = (id: string, model: MoveModel): RegisteredModel => ({
+  ...model,
+  id,
+});
 export const BOX_MODEL_ID = 'cardboard-box';
 export const boxModel = {
   id: BOX_MODEL_ID,

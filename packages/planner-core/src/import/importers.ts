@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { planFileSchema } from './portable.js';
 import { apartmentPlanSchema, type ApartmentPlan } from '../schemas.js';
 
 export type ImportResult =
@@ -17,7 +18,9 @@ export const formatIssues = (error: z.ZodError): string[] =>
 
 /** Valida um ApartmentPlan (por exemplo um JSON enviado pelo usuário). */
 export function parseApartmentPlan(input: unknown): ImportResult {
-  const parsed = apartmentPlanSchema.safeParse(input);
+  const schema =
+    input && typeof input === 'object' && 'format' in input ? planFileSchema : apartmentPlanSchema;
+  const parsed = schema.safeParse(input);
   return parsed.success
     ? { ok: true, plan: parsed.data, warnings: [] }
     : { ok: false, errors: formatIssues(parsed.error) };

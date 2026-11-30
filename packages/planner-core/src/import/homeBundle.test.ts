@@ -31,7 +31,7 @@ describe('home bundle import', () => {
     });
     expect(detectHomeImport(plan.furniture).kind).toBe('ignored');
     expect(detectHomeImport([{}]).kind).toBe('unknown');
-    expect(detectHomeImport({ ...bundle, version: 2 })).toMatchObject({
+    expect(detectHomeImport({ ...bundle, version: 99 })).toMatchObject({
       kind: 'invalid',
       errors: [expect.stringMatching(/^version: /)],
     });

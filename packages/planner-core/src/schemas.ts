@@ -36,7 +36,7 @@ export const architecturalFixtureSchema = z.object({
 
 export const ROOM_KINDS = ['living', 'bedroom', 'kitchen', 'bathroom', 'balcony', 'hall'] as const;
 
-/** Cômodo em metros, no formato do appinterface (planta vista de cima: x à direita, y para baixo). */
+/** Stored room in meters: floor-plan x increases right, y increases down. */
 export const roomSchema = z
   .object({
     id: z.string().min(1),
@@ -132,33 +132,35 @@ export function furnitureTransportOf(data: {
   return data.goesInTruck === true ? 'truck' : 'none';
 }
 
-export const furnitureSchema = z
-  .object({
-    id: z.string().min(1),
-    name: z.string().min(1),
-    kind: z.enum(FURNITURE_KINDS),
-    roomId: z.string().min(1).optional(),
-    w: positive,
-    d: positive,
-    h: positive,
-    x: finite,
-    z: finite,
-    rotation: finite,
-    transport: z.enum(FURNITURE_TRANSPORTS).optional(),
-    goesInTruck: z.boolean().optional(),
-    modelId: z.string().min(1).optional(),
-    materialId: z.string().min(1).optional(),
-    materialOverrides: z.record(z.string().min(1), z.string().min(1)).optional(),
-    weightKg: nonNegative.optional(),
-    /** Altura da base acima do piso (m): ar-condicionado na parede, caixas sobre o guarda-roupa. */
-    elevation: nonNegative.optional(),
-    color: z.string().optional(),
-    notes: z.string().optional(),
-  })
-  .transform(({ goesInTruck, transport, ...item }) => ({
+export const storedFurnitureFields = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  kind: z.enum(FURNITURE_KINDS),
+  roomId: z.string().min(1).optional(),
+  w: positive,
+  d: positive,
+  h: positive,
+  x: finite,
+  z: finite,
+  rotation: finite,
+  transport: z.enum(FURNITURE_TRANSPORTS).optional(),
+  goesInTruck: z.boolean().optional(),
+  modelId: z.string().min(1).optional(),
+  materialId: z.string().min(1).optional(),
+  materialOverrides: z.record(z.string().min(1), z.string().min(1)).optional(),
+  weightKg: nonNegative.optional(),
+  /** Altura da base acima do piso (m): ar-condicionado na parede, caixas sobre o guarda-roupa. */
+  elevation: nonNegative.optional(),
+  color: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const furnitureSchema = storedFurnitureFields.transform(
+  ({ goesInTruck, transport, ...item }) => ({
     ...item,
     transport: furnitureTransportOf({ goesInTruck, transport }),
-  }));
+  }),
+);
 
 /** Material do piso como no appinterface (comprimento/largura em cm, espessura em mm…). */
 export const materialSchema = z.looseObject({

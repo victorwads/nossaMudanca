@@ -3,6 +3,7 @@ import {
   applyHomeImport,
   BOX_MODEL_ID,
   createHomeBundle,
+  createHomeFile,
   type ApartmentPlan,
   type HomeImportBatch,
   type RegisteredModel,
@@ -164,7 +165,7 @@ export function useHomeTransferViewModel(
     setNotice(null);
     try {
       const models = service && moveId ? await exportHomeModels(service, moveId) : [];
-      downloadHomeJson(homeFileName(plan, false), createHomeBundle(plan, models));
+      downloadHomeJson(homeFileName(plan, false), createHomeFile(plan, models));
     } catch {
       setNotice('exportError');
     } finally {
