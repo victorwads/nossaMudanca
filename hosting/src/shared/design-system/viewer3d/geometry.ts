@@ -49,7 +49,7 @@ export function contentBounds(content: Scene3DContent): Bounds3 | null {
     const y = room.elevation ?? 0;
     for (const [x, z] of room.points) {
       add(x, y, z);
-      add(x, y + (room.wallHeight ?? 0), z);
+      add(x, y + (room.architecture?.height ?? room.wallHeight ?? 0), z);
     }
   }
   if (!Number.isFinite(min[0])) return null;
@@ -76,7 +76,7 @@ export function framing(bounds: Bounds3, fovDegrees: number, aspect: number) {
   );
   const vertical = toRadians(fovDegrees) / 2;
   const horizontal = Math.atan(Math.tan(vertical) * Math.max(aspect, 0.1));
-  const distance = (radius / Math.sin(Math.min(vertical, horizontal))) * 0.8;
+  const distance = (radius / Math.sin(Math.min(vertical, horizontal))) * 1.04;
   return { center, radius, distance };
 }
 

@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { NavigationBar } from './NavigationBar';
+import type { CanvasActions } from './SceneCanvas';
+import type { NavigationMode, CameraPreset } from './types';
 import { ViewerControls } from './ViewerControls';
 import type {
   Viewer3DEnvironment,
@@ -38,6 +41,30 @@ export function Viewer3D({
 }: Viewer3DProps) {
   const { scoped: t } = useTranslation((translation) => translation.viewer3d);
   const viewer = useRef<HTMLDivElement>(null);
+  const actions = useRef<CanvasActions>(null);
+  const [mode, setMode] = useState<NavigationMode>('orbit');
+  const [area, setArea] = useState('');
+  const areas = [...(props.rooms ?? []), ...(props.containers ?? [])];
+  const activeArea = areas.some((r) => r.id === area) ? area : (areas[0]?.id ?? '');
+  const [eyeHeight, setEyeHeight] = useState(1.75);
+  const [scale, setScale] = useState(1);
+  const [view, setView] = useState<{ preset: CameraPreset } | null>(null);
+  const [pngFailed, setPngFailed] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const selectedId = props.selectedId === undefined ? picked : props.selectedId;
+  const selected = [...(props.boxes ?? []), ...(props.models ?? []), ...areas].find(
+    (item) => item.id === selectedId,
+  );
+  async function savePng() {
+    const blob = await actions.current?.snapshot();
+    setPngFailed(!blob);
+    if (!blob) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'scene-3d.png';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
   const [quality, setQuality] = useState<Viewer3DQuality>('fast');
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY);
   const [environment, setEnvironment] = useState<Viewer3DEnvironment>('nature');
@@ -104,26 +131,27 @@ export function Viewer3D({
           setQuality(next);
           onQualityChange?.(next);
         }}
-        visibility={currentVisibility}
-        onVisibility={(next) => {
-          setVisibility(next);
-          onVisibilityChange?.(next);
-        }}
         environment={currentEnvironment}
         onEnvironment={(next) => {
           setEnvironment(next);
           onEnvironmentChange?.(next);
         }}
         architecture={props.rooms?.some((room) => room.architecture !== undefined) ?? false}
-        wallMode={currentWallMode}
+        wallMode={currentCeiling && currentWallMode === 'full' ? 'roof' : currentWallMode}
         onWallMode={(next) => {
-          setWallMode(next);
-          onWallModeChange?.(next);
+          const roof = next === 'roof';
+          const walls = roof ? 'full' : next;
+          setWallMode(walls);
+          onWallModeChange?.(walls);
+          setCeiling(roof);
+          onCeilingChange?.(roof);
         }}
-        ceiling={currentCeiling}
-        onCeiling={() => {
-          setCeiling(!currentCeiling);
-          onCeilingChange?.(!currentCeiling);
+        scale={scale}
+        onScale={setScale}
+        onPng={() => void savePng()}
+        onView={(preset) => {
+          setMode('orbit');
+          setView({ preset });
         }}
         fullscreen={full !== 'none'}
         onFullscreen={() => void toggleFullscreen()}
@@ -138,6 +166,18 @@ export function Viewer3D({
         >
           <SceneCanvas
             {...props}
+            t={t}
+            mode={mode}
+            area={activeArea}
+            eyeHeight={eyeHeight}
+            scale={full === 'none' ? 1 : scale}
+            actions={actions}
+            view={view}
+            selectedId={selectedId}
+            onSelect={(id) => {
+              setPicked(id);
+              props.onSelect?.(id);
+            }}
             {...(sceneEnvironment ? { environment: sceneEnvironment } : {})}
             wallMode={currentWallMode}
             ceiling={currentCeiling}
@@ -148,7 +188,34 @@ export function Viewer3D({
             raytracingUnavailableLabel={t.raytracingUnavailable}
           />
         </Suspense>
+        {full !== 'none' && selected && (
+          <div role="status" className="ds-scene3d__info">
+            <strong>{selected.label ?? selected.id}</strong>
+            {selected.dimensionsLabel && <span>{selected.dimensionsLabel}</span>}
+          </div>
+        )}
+        {pngFailed && (
+          <p role="alert" className="ds-scene3d__progress">
+            {t.pngError}
+          </p>
+        )}
       </div>
+      <NavigationBar
+        t={t}
+        controls={controls}
+        mode={mode}
+        onMode={setMode}
+        areas={areas}
+        area={activeArea}
+        onArea={setArea}
+        height={eyeHeight}
+        onHeight={setEyeHeight}
+        visibility={currentVisibility}
+        onVisibility={(next) => {
+          setVisibility(next);
+          onVisibilityChange?.(next);
+        }}
+      />
     </div>
   );
 }

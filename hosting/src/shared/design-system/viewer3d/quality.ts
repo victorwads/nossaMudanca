@@ -13,7 +13,7 @@ export class SceneQuality {
   private dirty = true;
   private paused = false;
   private revision = 0;
-  private readonly bufferSize = new THREE.Vector2();
+
   private samples = 0;
 
   constructor(
@@ -94,8 +94,8 @@ export class SceneQuality {
         } else if (moved || this.paused) {
           tracer.updateCamera();
         }
-        const size = this.renderer.getDrawingBufferSize(this.bufferSize);
-        tracer.renderScale = Math.min(0.85, Math.sqrt(550_000 / (size.x * size.y)));
+        // The tracer tracks the drawing buffer (including the user-selected pixel ratio).
+        tracer.renderScale = 1;
         const samples = Math.floor(tracer.samples);
         tracer.pausePathTracing = samples >= 96;
         tracer.renderSample();

@@ -36,7 +36,7 @@ describe('scene3d geometry', () => {
   it('afasta a câmera o suficiente para caber', () => {
     const { center, distance, radius } = framing({ min: [0, 0, 0], max: [4, 2, 4] }, 45, 1);
     expect(center).toEqual([2, 1, 2]);
-    expect(distance * Math.sin(Math.PI / 8)).toBeCloseTo(radius * 0.8);
+    expect(distance * Math.sin(Math.PI / 8)).toBeCloseTo(radius * 1.04);
   });
 
   it('gera paredes para cada lado do polígono', () => {

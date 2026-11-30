@@ -1,11 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { SceneEngine } from './engine';
+import { Joystick } from './Joystick';
+import type { NavigationMode, CameraPreset } from './types';
+import type { ViewerCopy as T } from './i18n/base';
 import type { TraceState } from './quality';
 import type { Viewer3DProps, Viewer3DQuality, Viewer3DVisibility } from './types';
 
 const EMPTY: readonly never[] = [];
 
+export interface CanvasActions {
+  snapshot: () => Promise<Blob | null>;
+}
 interface CanvasProps extends Viewer3DProps {
+  actions: Ref<CanvasActions>;
+  mode: NavigationMode;
+  area: string;
+  eyeHeight: number;
+  scale: number;
+  t: T;
+  view: { preset: CameraPreset } | null;
   quality: Viewer3DQuality;
   visibility: Viewer3DVisibility;
   preparingRaytracingLabel: string;
@@ -13,6 +26,13 @@ interface CanvasProps extends Viewer3DProps {
 }
 
 export default function SceneCanvas({
+  actions,
+  mode,
+  area,
+  eyeHeight,
+  scale,
+  t,
+  view,
   label,
   boxes = EMPTY,
   models = EMPTY,
@@ -42,6 +62,11 @@ export default function SceneCanvas({
     samples: 0,
   });
 
+  useImperativeHandle(
+    actions,
+    () => ({ snapshot: async () => engineRef.current?.snapshot() ?? null }),
+    [],
+  );
   useEffect(() => {
     callbacks.current = { onSelect, onHover };
   }, [onSelect, onHover]);
@@ -72,6 +97,9 @@ export default function SceneCanvas({
       engine.dispose();
     };
   }, [background]);
+  useEffect(() => {
+    engineRef.current?.setAccessibleLabel(label);
+  }, [label, background]);
 
   useEffect(() => {
     engineRef.current?.setQuality(quality);
@@ -95,17 +123,35 @@ export default function SceneCanvas({
     if (fitKey !== undefined) engineRef.current?.fit();
   }, [fitKey, background]);
 
+  useEffect(() => {
+    engineRef.current?.setResolution(scale);
+  }, [scale, background]);
+  useEffect(() => {
+    engineRef.current?.setNavigation(mode, area, eyeHeight);
+  }, [mode, area, eyeHeight, background]);
+  useEffect(() => {
+    if (view) engineRef.current?.fit(view.preset);
+  }, [view, background]);
   return (
     <>
       <div
         ref={hostRef}
         className="ds-scene3d__host"
-        role="img"
+        role="group"
         aria-label={label}
+        data-navigation={mode}
         data-quality={quality}
         data-trace={trace.state}
         data-samples={trace.samples}
       />
+      {mode !== 'orbit' && failedBackground !== background && (
+        <Joystick
+          t={t}
+          fly={mode === 'fly'}
+          onMove={(x, y) => engineRef.current?.firstPerson.setStick(x, y)}
+          onLift={(n) => engineRef.current?.firstPerson.setLift(n)}
+        />
+      )}
       {failedBackground === background && (
         <span role="status" className="ds-scene3d__status">
           {unavailableLabel}

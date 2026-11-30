@@ -1,6 +1,29 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 
+export type ViewerCopy = {
+  [K in keyof Viewer3DTranslation as string extends K ? never : K]: Viewer3DTranslation[K];
+};
+
 export default interface Viewer3DTranslation extends Translation {
+  wallRoof: string;
+  navigation: string;
+  navigationModes: Record<'orbit' | 'fly' | 'walk', string>;
+  hints: Record<'orbit' | 'fly' | 'walk', string>;
+  touchOrbit: string;
+  touchMove: string;
+  room: string;
+  height: string;
+  resolution: string;
+  views: string;
+  presets: Record<'iso' | 'top' | 'front' | 'side', string>;
+  png: string;
+  pngError: string;
+  more: string;
+  moreShort: string;
+  joystick: string;
+  up: string;
+  down: string;
+  labels: string;
   controls: string;
   environment: string;
   environments: Record<'nature' | 'urban', string>;

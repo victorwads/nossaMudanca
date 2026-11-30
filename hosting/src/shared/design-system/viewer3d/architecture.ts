@@ -46,8 +46,15 @@ export function buildArchitecture(
     const spec = room.architecture;
     if (!spec || room.points.length < 3) continue;
     const y = room.elevation ?? 0;
-    if (ceiling)
-      shell.add(slab(room.points, y + spec.height, CEILING_THICKNESS, material('#e9e8e3')));
+    if (ceiling && spec.ceilingHeight !== null)
+      shell.add(
+        slab(
+          room.points,
+          y + (spec.ceilingHeight ?? spec.height),
+          CEILING_THICKNESS,
+          material('#e9e8e3'),
+        ),
+      );
     if (mode === 'none') continue;
     const height = mode === 'half' ? spec.height / 2 : spec.height;
     const surface = material(room.wallColor ?? '#f0eee9');

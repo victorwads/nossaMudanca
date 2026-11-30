@@ -3,6 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildArchitecture } from './architecture';
 import { SceneEnvironment } from './environment';
 import { contentBounds, framing, toRadians, wallSegments } from './geometry';
+import { FirstPerson } from './firstPerson';
+import { PlanarMirror } from './planarMirror';
+import type { NavigationMode, CameraPreset } from './types';
 import { labelSprite } from './labels';
 import { fitModel, proceduralModel } from './models';
 import { SceneQuality, type TraceState } from './quality';
@@ -35,6 +38,10 @@ export class SceneEngine {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
+  readonly firstPerson: FirstPerson;
+  private readonly mirror = new PlanarMirror();
+  private mirrorDirty = true;
+  private capture: ((blob: Blob | null) => void) | null = null;
   private readonly controls: OrbitControls;
   private readonly content = new THREE.Group();
   private readonly architecture = new THREE.Group();
@@ -101,6 +108,7 @@ export class SceneEngine {
     this.scene.add(this.backdrop.buildings);
     this.camera.position.set(6, 6, 6);
     this.controls = new OrbitControls(this.camera, canvas);
+    this.firstPerson = new FirstPerson(this.camera, canvas);
     this.controls.enableDamping = true;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.02;
     this.controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
@@ -119,14 +127,35 @@ export class SceneEngine {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.resize();
-    this.renderer.setAnimationLoop(() => {
-      const moved = this.controls.update() || this.resized;
+    let previous = performance.now();
+    this.renderer.setAnimationLoop((now) => {
+      const dt = (now - previous) / 1000;
+      previous = now;
+      const moved =
+        (this.controls.enabled ? this.controls.update() : this.firstPerson.update(dt)) ||
+        this.resized;
+      if (this.mode === 'realistic') {
+        if (this.mirrorDirty) {
+          this.mirror.scan(this.content);
+          this.mirrorDirty = false;
+        }
+        this.mirror.update(this.camera);
+      }
       this.resized = false;
-      this.quality.render(moved, this.interacting);
+      this.quality.render(moved, this.interacting || (!this.controls.enabled && moved));
       this.renderer.autoClear = false;
       this.renderer.clearDepth();
       this.renderer.render(this.overlay, this.camera);
       this.renderer.autoClear = true;
+      if (this.capture) {
+        const done = this.capture;
+        this.capture = null;
+        try {
+          canvas.toBlob(done);
+        } catch {
+          done(null);
+        }
+      }
     });
   }
 
@@ -145,6 +174,10 @@ export class SceneEngine {
   }
 
   setQuality(quality: Viewer3DQuality) {
+    if (this.mode !== quality) {
+      this.mirror.clear();
+      this.mirrorDirty = true;
+    }
     this.mode = quality;
     this.quality.set(quality);
     this.ground.visible = this.environment !== undefined || quality !== 'fast';
@@ -167,6 +200,9 @@ export class SceneEngine {
   }
 
   setContent(content: Scene3DContent) {
+    this.mirror.clear();
+    this.mirrorDirty = true;
+    this.firstPerson.setContent(content);
     const revision = ++this.revision;
     disposeTree(this.outlines);
     disposeTree(this.content, this.ownedTextures);
@@ -222,14 +258,40 @@ export class SceneEngine {
     this.updateHighlight();
   }
 
-  fit() {
+  setNavigation(mode: NavigationMode, area: string, height: number) {
+    const back = mode === 'orbit' && !this.controls.enabled;
+    this.controls.enabled = mode === 'orbit';
+    this.firstPerson.configure(mode, area, height, this.lastContent);
+    if (back) this.fit();
+  }
+  setAccessibleLabel(label: string) {
+    this.renderer.domElement.setAttribute('aria-label', label);
+  }
+  setResolution(scale: number) {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * scale);
+    this.resize();
+  }
+  snapshot() {
+    this.capture?.(null);
+    return new Promise<Blob | null>((resolve) => {
+      this.capture = resolve;
+    });
+  }
+  fit(preset: CameraPreset = 'iso') {
+    if (!this.controls.enabled) return;
     const bounds = contentBounds(this.lastContent);
     if (!bounds) return;
     const { center, distance } = framing(bounds, this.camera.fov, this.camera.aspect);
     const target = new THREE.Vector3(...center);
+    const directions: Record<CameraPreset, Vec3> = {
+      iso: [1, 0.9, 1.2],
+      front: [0, 0.03, 1],
+      side: [1, 0.03, 0],
+      top: [0, 1, 0.0001],
+    };
     this.camera.position
       .copy(target)
-      .addScaledVector(new THREE.Vector3(1, 0.9, 1.2).normalize(), distance);
+      .addScaledVector(new THREE.Vector3(...directions[preset]).normalize(), distance);
     this.camera.near = Math.max(0.01, distance / 200);
     this.camera.far = Math.max(500, distance * 30);
     this.camera.updateProjectionMatrix();
@@ -240,6 +302,9 @@ export class SceneEngine {
 
   dispose() {
     this.disposed = true;
+    this.mirror.clear();
+    this.firstPerson.dispose();
+    this.capture?.(null);
     this.renderer.setAnimationLoop(null);
     this.observer.disconnect();
     const canvas = this.renderer.domElement;
@@ -479,6 +544,8 @@ export class SceneEngine {
         disposeTree(input, this.ownedTextures);
         return;
       }
+      this.mirror.clear();
+      this.mirrorDirty = true;
       placeholder.removeFromParent();
       disposeTree(placeholder, this.ownedTextures);
       const group = this.volumeGroup(model);

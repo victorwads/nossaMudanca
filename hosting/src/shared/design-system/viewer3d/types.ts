@@ -44,6 +44,8 @@ export interface Scene3DRoom {
   /** Arquitetura interativa, em metros. Sem segmentos explícitos, usa o contorno do piso. */
   architecture?: {
     height: number;
+    /** Explicit null denotes an uncovered room; omitted uses wall height. */
+    ceilingHeight?: number | null | undefined;
     walls?: readonly { from: FloorPoint; to: FloorPoint }[] | undefined;
     wallFootprints?: readonly (readonly FloorPoint[])[] | undefined;
   };
@@ -133,6 +135,9 @@ export interface Viewer3DModel extends Scene3DBox {
 
 export type Viewer3DEnvironment = 'nature' | 'urban';
 export type Viewer3DWallMode = 'full' | 'half' | 'none';
+
+export type NavigationMode = 'orbit' | 'fly' | 'walk';
+export type CameraPreset = 'iso' | 'top' | 'front' | 'side';
 
 export type Viewer3DQuality = 'fast' | 'realistic' | 'raytracing';
 
