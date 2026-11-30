@@ -10,7 +10,7 @@ URLs canônicas são em inglês; os nomes das telas continuam traduzidos.
 | Caminhão | `/truck` |
 | Mudança | `/move`, `/move/new` |
 | Configurações | `/settings/appearance`, `/settings/storage`, `/settings/ai` |
-| Assistente | `/assistant` |
+| Assistente | `/assistant`, `/assistant/tools` |
 | Guia do planejador (público) | `/docs` |
 | Login de teste (sem link no menu) | `/login/phone` |
 

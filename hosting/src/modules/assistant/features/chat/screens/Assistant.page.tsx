@@ -12,13 +12,21 @@ import {
 import { Row, Screen } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
 import { Text } from '@design/typography';
+import { useTranslation } from '@/shared/i18n';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
+import { toolPaths } from '../../tools/paths';
 import { useAssistantViewModel } from './Assistant.viewmodel';
 
 /** Aba Assistente (Beta): chat com a IA usando as ferramentas do app. */
 export function AssistantPage() {
   const vm = useAssistantViewModel();
   const { t } = vm;
+  const { scoped: tools } = useTranslation((translation) => translation.assistant.tools);
+  const toolsLink = (
+    <ButtonLink to={toolPaths.reference} size="small" variant="secondary">
+      {tools.link}
+    </ButtonLink>
+  );
   const title = (
     <Row gap={2}>
       {t.title}
@@ -31,7 +39,7 @@ export function AssistantPage() {
   if (vm.availability !== 'ready') {
     const local = vm.availability === 'local';
     return (
-      <Screen title={title} subtitle={t.subtitle}>
+      <Screen title={title} subtitle={t.subtitle} actions={toolsLink}>
         {nanoNotice}
         <EmptyState
           icon="✨"
@@ -54,11 +62,10 @@ export function AssistantPage() {
   }
 
   return (
-    <Screen
-      title={title}
-      subtitle={t.subtitle}
-      actions={
-        vm.entries.length > 0 ? (
+    <Screen title={title} subtitle={t.subtitle} actions={toolsLink}>
+      {nanoNotice}
+      {vm.entries.length > 0 && (
+        <Row justify="end">
           <Button
             variant="secondary"
             size="small"
@@ -67,10 +74,8 @@ export function AssistantPage() {
           >
             {t.newConversation}
           </Button>
-        ) : undefined
-      }
-    >
-      {nanoNotice}
+        </Row>
+      )}
       {vm.historyError && <Banner tone="warning">{t.errors.history}</Banner>}
       <ChatLayout
         composer={
