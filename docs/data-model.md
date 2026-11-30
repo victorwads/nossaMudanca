@@ -135,3 +135,29 @@ O ID do documento continua sendo o código (moves/{moveId}/boxes/{code}).
   a troca final (transação) só acontece se o `updatedAt` do antigo não mudou durante a cópia (senão copia de novo).
   Repetir `change_box_code` com o mesmo prefixo retoma/conclui; leituras do código antigo apontam o novo (`renamedTo`).
 - Caminhão: só entram caixas de primeiro nível (sem `parentBoxCode`), com prefixo CX e `transport` caminhão.
+
+## Proposta: IA por usuário e consumo de tokens (NÃO implementado — aguardando aprovação)
+
+```text
+users/{uid}
+  displayName, photoURL,
+  ai: { enabled: boolean, textProvider: 'openai'|'anthropic'|'gemini', visionProvider, audioProvider,
+        embeddingModel: 'qwen3-embedding-0.6b'|'gemini-embedding-001'|..., updatedAt }
+
+users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}      # agregado mensal, só FieldValue.increment
+  period, provider, model, kind: 'generate'|'embedding'|'transcription',
+  requests, inputTokens, cachedInputTokens, outputTokens, reasoningTokens,
+  embeddingTokens, audioSeconds, images,
+  byModality: { text: {requests, inputTokens}, image: {requests, inputTokens, images},
+                audio: {requests, inputTokens, seconds} },
+  estimatedCostUsd, updatedAt
+
+users/{uid}/aiRequests/{autoId}                          # log detalhado opcional, expira por TTL
+  provider, model, task: 'describe_photo'|'ocr'|'transcribe'|'review_box'|'embed'|'chat',
+  modalities: ['text','image','audio'], inputTokens, cachedInputTokens, outputTokens,
+  moveId?, boxCode?, latencyMs, ok, error?, createdAt, expireAt (+30 dias)
+```
+
+Rules: `users/**` leitura para qualquer usuário logado; escrita no próprio `users/{uid}` só nos campos `ai.*`/perfil; `aiUsage` e `aiRequests` escritos SÓ pelo backend (Admin SDK) para o consumo não ser forjado.
+Provedor trocável: interface única no backend (Genkit/AI SDK) que recebe a tarefa e devolve texto + uso normalizado; o registro de uso fica num único ponto.
+Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, até 3072 dims com redução para 768/1536) ou Qwen3-Embedding aberto; imagem no mesmo espaço só via Vertex `multimodalembedding@001` ou CLIP/SigLIP.
