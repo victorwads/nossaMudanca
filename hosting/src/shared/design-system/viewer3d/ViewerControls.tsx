@@ -45,22 +45,6 @@ export function ViewerControls({
   if (controls === false) return null;
   return (
     <div className="ds-scene3d__toolbar ds-scene3d__top" role="group" aria-label={t.controls}>
-      {controls?.quality !== false && (
-        <label className="ds-scene3d__select" title={t.quality}>
-          <ViewerIcon name="quality" />
-          <select
-            aria-label={t.quality}
-            value={quality}
-            onChange={(e) => onQuality(e.target.value as Viewer3DQuality)}
-          >
-            {(['fast', 'realistic', 'raytracing'] as const).map((v) => (
-              <option value={v} key={v}>
-                {t.modes[v]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       {controls?.environment !== false && (
         <div
           className="ds-scene3d__control-group ds-scene3d__environment"
@@ -129,16 +113,34 @@ export function ViewerControls({
           <IconControl icon="png" label={t.png} onClick={onPng} />
         </div>
       )}
-      {controls?.fullscreen !== false && (
-        <div className="ds-scene3d__expand">
-          <IconControl
-            icon={fullscreen ? 'exitFullscreen' : 'fullscreen'}
-            label={fullscreen ? t.exitFullscreen : t.more}
-            caption={fullscreen ? t.exitFullscreen : t.moreShort}
-            onClick={onFullscreen}
-          />
-        </div>
-      )}
+      <div className="ds-scene3d__view-actions">
+        {controls?.quality !== false && (
+          <label className="ds-scene3d__select" title={t.quality}>
+            <ViewerIcon name="quality" />
+            <select
+              aria-label={t.quality}
+              value={quality}
+              onChange={(e) => onQuality(e.target.value as Viewer3DQuality)}
+            >
+              {(['fast', 'realistic', 'raytracing'] as const).map((v) => (
+                <option value={v} key={v}>
+                  {t.modes[v]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {controls?.fullscreen !== false && (
+          <div className="ds-scene3d__expand">
+            <IconControl
+              icon={fullscreen ? 'exitFullscreen' : 'fullscreen'}
+              label={fullscreen ? t.exitFullscreen : t.more}
+              caption={fullscreen ? t.exitFullscreen : t.moreShort}
+              onClick={onFullscreen}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ export default interface Viewer3DTranslation extends Translation {
   hints: Record<'orbit' | 'fly' | 'walk', string>;
   touchOrbit: string;
   touchMove: string;
-  room: string;
+  metre: string;
   height: string;
   resolution: string;
   views: string;

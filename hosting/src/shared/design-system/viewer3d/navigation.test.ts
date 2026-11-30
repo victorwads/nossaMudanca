@@ -25,11 +25,32 @@ const content: Scene3DContent = {
 };
 afterEach(() => vi.unstubAllGlobals());
 describe('first-person navigation', () => {
-  it('starts in a concave room or chosen cargo bay, not in the missing corner', () => {
-    const [x, y, z] = walkOrigin(content, 'L');
+  it('starts in a concave room or cargo bay, not in the missing corner', () => {
+    const [x, y, z] = walkOrigin(content);
     expect(x > 0 && z > 0 && (x < 1 || z < 1)).toBe(true);
     expect(y).toBe(0.25);
-    expect(walkOrigin(content, 'truck')).toEqual([10, 0, 4]);
+    expect(walkOrigin({ ...content, rooms: [] })).toEqual([10, 0, 4]);
+  });
+  it('prefers the largest room and avoids furniture covering its center', () => {
+    const plan: Scene3DContent = {
+      ...content,
+      rooms: [
+        ...content.rooms,
+        {
+          id: 'living',
+          points: [
+            [20, 0],
+            [26, 0],
+            [26, 5],
+            [20, 5],
+          ],
+        },
+      ],
+      boxes: [{ id: 'sofa', position: [23, 0, 2.5], size: { width: 2, height: 1, depth: 2 } }],
+    };
+    const [x, , z] = walkOrigin(plan);
+    expect(x > 20 && x < 26 && z > 0 && z < 5).toBe(true);
+    expect(Math.abs(x - 23) > 1 || Math.abs(z - 2.5) > 1).toBe(true);
   });
   it('respects wall gaps and solid wall footprints', () => {
     const points = content.rooms[0]?.points ?? [];
@@ -65,17 +86,18 @@ describe('first-person navigation', () => {
     }) as unknown as HTMLCanvasElement;
     const camera = new PerspectiveCamera();
     const controls = new FirstPerson(camera, canvas);
-    controls.setContent(content);
-    controls.configure('walk', 'truck', 1.75, content);
+    const truck = { ...content, rooms: [] };
+    controls.setContent(truck);
+    controls.configure('walk', 1.75, truck);
     controls.setStick(1, 0);
     controls.setLift(1);
     for (let i = 0; i < 120; i++) controls.update(1);
     expect(camera.position.y).toBe(1.75);
     expect(camera.position.x).toBeGreaterThan(10.5);
     expect(camera.position.x).toBeLessThanOrEqual(10.8);
-    controls.configure('walk', 'truck', 1.82, content);
+    controls.configure('walk', 1.82, truck);
     expect(camera.position.y).toBe(1.82);
-    controls.configure('fly', '', 1.82, content);
+    controls.configure('fly', 1.82, truck);
     controls.setLift(1);
     controls.update(0.05);
     expect(camera.position.y).toBeGreaterThan(1.82);

@@ -6,9 +6,6 @@ interface Props {
   controls: Viewer3DProps['controls'];
   mode: NavigationMode;
   onMode: (mode: NavigationMode) => void;
-  areas: readonly { id: string; label?: string }[];
-  area: string;
-  onArea: (id: string) => void;
   height: number;
   onHeight: (n: number) => void;
   visibility: Viewer3DVisibility;
@@ -19,9 +16,6 @@ export function NavigationBar({
   controls,
   mode,
   onMode,
-  areas,
-  area,
-  onArea,
   height,
   onHeight,
   visibility,
@@ -45,6 +39,31 @@ export function NavigationBar({
           />
         ))}
       </div>
+      {mode === 'walk' && (
+        <label className="ds-scene3d__walk" title={t.height}>
+          <input
+            aria-label={t.height}
+            inputMode="decimal"
+            type="number"
+            min="0.5"
+            max="2.5"
+            step="0.01"
+            defaultValue={height}
+            onChange={(e) => {
+              if (e.currentTarget.validity.valid && e.currentTarget.value)
+                onHeight(e.currentTarget.valueAsNumber);
+            }}
+            onBlur={(e) => {
+              e.currentTarget.value = String(height);
+            }}
+          />
+          <span aria-hidden="true">{t.metre}</span>
+        </label>
+      )}
+      <p className="ds-scene3d__hint">
+        <span>{t.hints[mode]}</span>
+        <span>{mode === 'orbit' ? t.touchOrbit : t.touchMove}</span>
+      </p>
       {labels.length > 0 && (
         <div
           className="ds-scene3d__control-group ds-scene3d__labels"
@@ -62,43 +81,6 @@ export function NavigationBar({
           ))}
         </div>
       )}
-      {mode === 'walk' && (
-        <div className="ds-scene3d__walk">
-          {areas.length > 0 && (
-            <label>
-              {t.room}
-              <select value={area} onChange={(e) => onArea(e.target.value)}>
-                {areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.label ?? a.id}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label>
-            {t.height}
-            <input
-              type="number"
-              min="0.5"
-              max="2.5"
-              step="0.01"
-              defaultValue={height}
-              onChange={(e) => {
-                if (e.currentTarget.validity.valid && e.currentTarget.value)
-                  onHeight(e.currentTarget.valueAsNumber);
-              }}
-              onBlur={(e) => {
-                e.currentTarget.value = String(height);
-              }}
-            />
-          </label>
-        </div>
-      )}
-      <p className="ds-scene3d__hint">
-        <span>{t.hints[mode]}</span>
-        <span>{mode === 'orbit' ? t.touchOrbit : t.touchMove}</span>
-      </p>
     </div>
   );
 }

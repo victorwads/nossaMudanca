@@ -43,9 +43,7 @@ export function Viewer3D({
   const viewer = useRef<HTMLDivElement>(null);
   const actions = useRef<CanvasActions>(null);
   const [mode, setMode] = useState<NavigationMode>('orbit');
-  const [area, setArea] = useState('');
   const areas = [...(props.rooms ?? []), ...(props.containers ?? [])];
-  const activeArea = areas.some((r) => r.id === area) ? area : (areas[0]?.id ?? '');
   const [eyeHeight, setEyeHeight] = useState(1.75);
   const [scale, setScale] = useState(1);
   const [view, setView] = useState<{ preset: CameraPreset } | null>(null);
@@ -168,7 +166,6 @@ export function Viewer3D({
             {...props}
             t={t}
             mode={mode}
-            area={activeArea}
             eyeHeight={eyeHeight}
             scale={full === 'none' ? 1 : scale}
             actions={actions}
@@ -205,9 +202,6 @@ export function Viewer3D({
         controls={controls}
         mode={mode}
         onMode={setMode}
-        areas={areas}
-        area={activeArea}
-        onArea={setArea}
         height={eyeHeight}
         onHeight={setEyeHeight}
         visibility={currentVisibility}

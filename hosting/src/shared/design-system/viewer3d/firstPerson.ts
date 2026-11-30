@@ -30,7 +30,6 @@ export class FirstPerson {
   private velocity = new Vector3();
   private walls: ReturnType<typeof collisionWalls> = [];
   private floor = 0;
-  private area = '';
   private height = 1.75;
   private dirty = false;
   private readonly events = new AbortController();
@@ -92,15 +91,15 @@ export class FirstPerson {
   setContent(content: Scene3DContent) {
     this.walls = collisionWalls(content);
   }
-  configure(mode: NavigationMode, area: string, height: number, content: Scene3DContent) {
+  configure(mode: NavigationMode, height: number, content: Scene3DContent) {
     const enter = mode !== this.mode;
     if (enter) {
       this.stop();
       this.angles.setFromQuaternion(this.camera.quaternion, 'YXZ');
     }
     if (mode === 'walk') {
-      if (enter || area !== this.area) {
-        const [x, y, z] = walkOrigin(content, area);
+      if (enter) {
+        const [x, y, z] = walkOrigin(content);
         this.floor = y;
         this.camera.position.set(x, y + height, z);
         this.angles.set(0, 0, 0, 'YXZ');
@@ -110,7 +109,6 @@ export class FirstPerson {
     }
     this.height = height;
     this.mode = mode;
-    this.area = area;
     this.dirty = true;
     if (enter && mode !== 'orbit') this.canvas.focus({ preventScroll: true });
   }

@@ -14,7 +14,6 @@ export interface CanvasActions {
 interface CanvasProps extends Viewer3DProps {
   actions: Ref<CanvasActions>;
   mode: NavigationMode;
-  area: string;
   eyeHeight: number;
   scale: number;
   t: T;
@@ -28,7 +27,6 @@ interface CanvasProps extends Viewer3DProps {
 export default function SceneCanvas({
   actions,
   mode,
-  area,
   eyeHeight,
   scale,
   t,
@@ -127,8 +125,8 @@ export default function SceneCanvas({
     engineRef.current?.setResolution(scale);
   }, [scale, background]);
   useEffect(() => {
-    engineRef.current?.setNavigation(mode, area, eyeHeight);
-  }, [mode, area, eyeHeight, background]);
+    engineRef.current?.setNavigation(mode, eyeHeight);
+  }, [mode, eyeHeight, background]);
   useEffect(() => {
     if (view) engineRef.current?.fit(view.preset);
   }, [view, background]);

@@ -1,4 +1,3 @@
-import { ShapeUtils, Vector2 } from 'three';
 import { contentBounds, footprint } from './geometry';
 import type { FloorPoint, Scene3DContent, Vec3 } from './types';
 
@@ -31,36 +30,71 @@ export function clearStep(x: number, z: number, walls: readonly Segment[]) {
   });
 }
 
-/** The incenter of the triangle with most clearance stays inside even an L-shaped room. */
-export function walkOrigin(content: Scene3DContent, area: string): Vec3 {
-  const room =
-    content.rooms.find((r) => r.id === area) ??
-    (content.containers.some((c) => c.id === area) ? undefined : content.rooms[0]);
-  if (room && room.points.length >= 3) {
-    const points = room.points.map(([x, z]) => new Vector2(x, z));
-    let best = -1,
-      origin: Vec3 = [points[0]?.x ?? 0, room.elevation ?? 0, points[0]?.y ?? 0];
-    for (const triangle of ShapeUtils.triangulateShape(points, [])) {
-      const [a, b, c] = triangle.map((i) => points[i]);
-      if (!a || !b || !c) continue;
-      const u = b.distanceTo(c),
-        v = c.distanceTo(a),
-        w = a.distanceTo(b),
-        p = u + v + w;
-      const radius = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / p;
-      if (radius > best) {
-        best = radius;
-        origin = [
-          (u * a.x + v * b.x + w * c.x) / p,
-          room.elevation ?? 0,
-          (u * a.y + v * b.y + w * c.y) / p,
-        ];
-      }
-    }
-    return origin;
+function inside([x, z]: FloorPoint, polygon: readonly FloorPoint[]) {
+  let hit = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i],
+      b = polygon[j];
+    if (a && b && a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0])
+      hit = !hit;
   }
-  const container = content.containers.find((c) => c.id === area) ?? content.containers[0];
-  if (container) return container.position;
+  return hit;
+}
+function area(polygon: readonly FloorPoint[]) {
+  return (
+    Math.abs(edges(polygon).reduce((sum, { from: [x, z], to: [a, b] }) => sum + x * b - a * z, 0)) /
+    2
+  );
+}
+
+/** Prefer the largest usable room. Search from its center out, excluding wall masses and furniture. */
+export function walkOrigin(content: Scene3DContent): Vec3 {
+  const walls = collisionWalls(content);
+  const solid = [
+    ...content.rooms.flatMap((room) => room.architecture?.wallFootprints ?? []),
+    ...[...content.boxes, ...(content.models ?? [])].map((item) =>
+      footprint(item.position, item.size, item.rotation),
+    ),
+  ];
+  const regions = [
+    ...content.rooms.map((r) => ({ points: r.points, y: r.elevation ?? 0 })),
+    ...content.containers.map((c) => ({
+      points: footprint(c.position, c.size, c.rotation),
+      y: c.position[1],
+    })),
+  ]
+    .map((r) => ({ ...r, area: area(r.points) }))
+    .filter((r) => r.area > 0)
+    .sort((a, b) => b.area - a.area);
+  let fallback: Vec3 | undefined;
+  for (const { points, y } of regions) {
+    const xs = points.map((p) => p[0]),
+      zs = points.map((p) => p[1]);
+    const minX = Math.min(...xs),
+      maxX = Math.max(...xs),
+      minZ = Math.min(...zs),
+      maxZ = Math.max(...zs);
+    const cx = (minX + maxX) / 2,
+      cz = (minZ + maxZ) / 2;
+    // Bound samples in very large imported rooms and refine the grid for narrow ones.
+    const nx = Math.min(65, Math.max(3, Math.ceil((maxX - minX) / 0.25) | 1)),
+      nz = Math.min(65, Math.max(3, Math.ceil((maxZ - minZ) / 0.25) | 1));
+    const candidates: FloorPoint[] = [];
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++)
+        candidates.push([
+          minX + ((i + 0.5) * (maxX - minX)) / nx,
+          minZ + ((j + 0.5) * (maxZ - minZ)) / nz,
+        ]);
+    const distance = ([x, z]: FloorPoint) => (x - cx) ** 2 + (z - cz) ** 2;
+    for (const p of candidates.sort((a, b) => distance(a) - distance(b))) {
+      const [x, z] = p;
+      if (!inside(p, points)) continue;
+      fallback ??= [x, y, z];
+      if (clearStep(x, z, walls) && !solid.some((poly) => inside(p, poly))) return [x, y, z];
+    }
+  }
+  if (fallback) return fallback;
   const bounds = contentBounds(content);
   return bounds
     ? [(bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2]

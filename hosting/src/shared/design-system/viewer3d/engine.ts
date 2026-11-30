@@ -258,10 +258,10 @@ export class SceneEngine {
     this.updateHighlight();
   }
 
-  setNavigation(mode: NavigationMode, area: string, height: number) {
+  setNavigation(mode: NavigationMode, height: number) {
     const back = mode === 'orbit' && !this.controls.enabled;
     this.controls.enabled = mode === 'orbit';
-    this.firstPerson.configure(mode, area, height, this.lastContent);
+    this.firstPerson.configure(mode, height, this.lastContent);
     if (back) this.fit();
   }
   setAccessibleLabel(label: string) {
