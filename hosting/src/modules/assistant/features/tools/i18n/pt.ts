@@ -2,9 +2,18 @@ import type ToolsTranslation from './base';
 
 const pt: ToolsTranslation = {
   link: 'Ver ferramentas',
-  title: 'Ferramentas do assistente',
-  subtitle:
-    'Consulte as ferramentas disponíveis no MCP e no WebMCP. Abra uma ferramenta para ver os campos de entrada e um exemplo.',
+  title: 'Referência de ferramentas',
+  subtitle: 'MCP / WebMCP',
+  search: 'Buscar ferramenta',
+  placeholder: 'Nome ou título…',
+  index: 'Módulos',
+  empty: 'Nenhuma ferramenta encontrada.',
+  clear: 'Limpar busca',
+  fields: 'Campos de entrada',
+  move: 'Mudança e participantes',
+  boxes: 'Caixas, itens e mídias',
+  home: 'Planta, móveis e materiais',
+  truck: 'Veículo e carga',
   back: 'Assistente',
   noInput: 'Esta ferramenta não recebe campos de entrada.',
   example: 'Exemplo de entrada',

@@ -2,9 +2,18 @@ import type ToolsTranslation from './base';
 
 const en: ToolsTranslation = {
   link: 'View tools',
-  title: 'Assistant tools',
-  subtitle:
-    'Browse the tools available in MCP and WebMCP. Expand a tool to see its input fields and an example.',
+  title: 'Tool reference',
+  subtitle: 'MCP / WebMCP',
+  search: 'Find a tool',
+  placeholder: 'Name or title…',
+  index: 'Modules',
+  empty: 'No matching tools.',
+  clear: 'Clear search',
+  fields: 'Input fields',
+  move: 'Move and members',
+  boxes: 'Boxes, items and media',
+  home: 'Floor plan, furniture and materials',
+  truck: 'Vehicle and cargo',
   back: 'Assistant',
   noInput: 'This tool takes no input fields.',
   example: 'Example input',

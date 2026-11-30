@@ -7,6 +7,8 @@ export interface DocAttribute {
 
 interface AttributeTableProps {
   rows: readonly DocAttribute[];
+  compact?: boolean;
+  caption?: string;
   labels: {
     attribute: string;
     type: string;
@@ -17,15 +19,16 @@ interface AttributeTableProps {
   };
 }
 
-export function AttributeTable({ rows, labels }: AttributeTableProps) {
+export function AttributeTable({ rows, labels, compact, caption }: AttributeTableProps) {
   return (
-    <table className="ds-docs-attributes">
+    <table className="ds-docs-attributes" data-compact={compact}>
+      {caption && <caption>{caption}</caption>}
       <thead>
         <tr>
           <th scope="col">{labels.attribute}</th>
           <th scope="col">{labels.type}</th>
           <th scope="col">{labels.required}</th>
-          <th scope="col">{labels.description}</th>
+          {!compact && <th scope="col">{labels.description}</th>}
         </tr>
       </thead>
       <tbody>
@@ -33,12 +36,13 @@ export function AttributeTable({ rows, labels }: AttributeTableProps) {
           <tr key={name}>
             <th scope="row">
               <code>{name}</code>
+              {compact && description && <small>{description}</small>}
             </th>
             <td>
               <code>{type}</code>
             </td>
             <td>{required === null ? '—' : required ? labels.yes : labels.no}</td>
-            <td>{description ?? '—'}</td>
+            {!compact && <td>{description ?? '—'}</td>}
           </tr>
         ))}
       </tbody>

@@ -4,6 +4,7 @@ import './styles.css';
 export { AttributeTable } from './AttributeTable';
 export type { DocAttribute } from './AttributeTable';
 export { CodeBlock } from './CodeBlock';
+export { ReferenceLayout, ReferenceGroup, ReferenceEntry } from './Reference';
 
 export interface DocIndexEntry {
   id: string;
@@ -34,14 +35,22 @@ export function DocumentationGuide({ title, subtitle, eyebrow, index, children }
   );
 }
 
-export function DocIndex({ label, entries }: { label: string; entries: readonly DocIndexEntry[] }) {
+export function DocIndex({
+  label,
+  entries,
+  onNavigate,
+}: {
+  label: string;
+  entries: readonly DocIndexEntry[];
+  onNavigate?: (id: string) => void;
+}) {
   return (
     <nav className="ds-docs__index" aria-label={label}>
       <p>{label}</p>
       <ol>
         {entries.map(({ id, title }, index) => (
           <li key={id}>
-            <a href={`#${id}`}>
+            <a href={`#${id}`} onClick={() => onNavigate?.(id)}>
               <span aria-hidden="true">{formatSectionNumber(index + 1)}</span>
               {title}
             </a>

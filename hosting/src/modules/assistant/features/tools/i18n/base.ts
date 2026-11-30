@@ -5,6 +5,16 @@ export default interface ToolsTranslation extends Translation {
   title: string;
   subtitle: string;
   back: string;
+  search: string;
+  placeholder: string;
+  index: string;
+  empty: string;
+  clear: string;
+  fields: string;
+  move: string;
+  boxes: string;
+  home: string;
+  truck: string;
   noInput: string;
   example: string;
   copy: string;
