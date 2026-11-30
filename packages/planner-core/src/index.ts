@@ -1,6 +1,7 @@
 // Planejamento (apartamento e caminhão): lógica pura, sem React/Firebase/three.
 export * from './schemas.js';
 export * from './catalogSchemas.js';
+export * from './personalModels.js';
 export * from './apartment/geometry.js';
 export * from './apartment/furniture.js';
 export * from './import/catalog.js';
