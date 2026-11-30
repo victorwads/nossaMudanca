@@ -41,6 +41,12 @@ export interface Scene3DRoom {
   /** Altura das paredes baixas; omitido ou 0 = sem paredes. */
   wallHeight?: number;
   wallColor?: string;
+  /** Arquitetura interativa, em metros. Sem segmentos explícitos, usa o contorno do piso. */
+  architecture?: {
+    height: number;
+    walls?: readonly { from: FloorPoint; to: FloorPoint }[] | undefined;
+    wallFootprints?: readonly (readonly FloorPoint[])[] | undefined;
+  };
   /** Altura do piso (y). Padrão 0. */
   elevation?: number;
   selectable?: boolean;
@@ -119,6 +125,7 @@ export interface Viewer3DModel extends Scene3DBox {
 }
 
 export type Viewer3DEnvironment = 'nature' | 'urban';
+export type Viewer3DWallMode = 'full' | 'half' | 'none';
 
 export type Viewer3DQuality = 'fast' | 'realistic' | 'raytracing';
 
@@ -138,10 +145,25 @@ export interface Viewer3DProps extends Scene3DProps {
   /** Domo controlado; por padrão Natureza quando os controles de domo estão disponíveis. */
   environment?: Viewer3DEnvironment;
   onEnvironmentChange?: (environment: Viewer3DEnvironment) => void;
+  /** Estado controlado quando informado. */
+  wallMode?: Viewer3DWallMode;
+  onWallModeChange?: (mode: Viewer3DWallMode) => void;
+  ceiling?: boolean;
+  onCeilingChange?: (visible: boolean) => void;
   /** false esconde a barra inteira; o objeto permite esconder controles individuais. */
   controls?:
     | false
-    | Partial<Record<keyof Viewer3DVisibility | 'fullscreen' | 'quality' | 'environment', boolean>>;
+    | Partial<
+        Record<
+          | keyof Viewer3DVisibility
+          | 'fullscreen'
+          | 'quality'
+          | 'environment'
+          | 'wallMode'
+          | 'ceiling',
+          boolean
+        >
+      >;
 }
 
 export type Viewer3DBox = Scene3DBox;

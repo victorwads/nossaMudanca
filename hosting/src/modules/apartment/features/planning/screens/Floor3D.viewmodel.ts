@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
-import type { Viewer3DRoom } from '@design/viewer3d';
+import type { FloorPoint, Viewer3DRoom } from '@design/viewer3d';
 import { useTranslation } from '@/shared/i18n';
 import { furnitureColor, roomColor, roomPoints, toCm, toViewRotation } from '../models/plan';
 import { usePlanSession } from '../context/planSession';
 import { planningPaths } from '../paths';
 import { warningTexts } from './warningText';
 
-const WALL_HEIGHT = 0.12;
+const WALL_HEIGHT = 2.5;
+const planPoint = ({ x, y }: { x: number; y: number }): FloorPoint => [x, y];
 
 /** Aba 3D: cômodos e móveis como volumes; tocar num móvel mostra os detalhes. */
 export function useFloor3DViewModel() {
@@ -25,7 +26,11 @@ export function useFloor3DViewModel() {
         label: room.name,
         points: roomPoints(room),
         color: roomColor(room),
-        wallHeight: WALL_HEIGHT,
+        architecture: {
+          height: WALL_HEIGHT,
+          walls: room.walls?.map(({ a, b }) => ({ from: planPoint(a), to: planPoint(b) })),
+          wallFootprints: room.wallFootprints?.map((path) => path.map(planPoint)),
+        },
       })),
     [plan.rooms],
   );

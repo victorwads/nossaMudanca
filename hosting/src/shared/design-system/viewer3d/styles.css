@@ -18,13 +18,20 @@
 }
 .ds-scene3d__select,
 .ds-scene3d__control-group,
-.ds-scene3d__toolbar > .ds-scene3d__icon-control {
+.ds-scene3d__toolbar > .ds-scene3d__icon-control,
+.ds-scene3d__architecture-controls > .ds-scene3d__icon-control {
   display: inline-flex;
   align-items: center;
   min-width: 0;
   border: 1px solid var(--ds-color-border);
   border-radius: 0.625rem;
   background: var(--ds-color-surface);
+}
+.ds-scene3d__architecture-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
 }
 .ds-scene3d__select {
   min-height: 2.375rem;

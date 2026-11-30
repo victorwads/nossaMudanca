@@ -7,6 +7,9 @@ export default interface Viewer3DTranslation extends Translation {
   quality: string;
   modes: Record<'fast' | 'realistic' | 'raytracing', string>;
   visibility: Record<'names' | 'dimensions' | 'areaNames', string>;
+  wallMode: string;
+  wallModes: Record<'full' | 'half' | 'none', string>;
+  ceiling: string;
   fullscreen: string;
   exitFullscreen: string;
   loading: string;

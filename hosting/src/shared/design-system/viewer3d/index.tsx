@@ -6,6 +6,7 @@ import type {
   Viewer3DProps,
   Viewer3DQuality,
   Viewer3DVisibility,
+  Viewer3DWallMode,
 } from './types';
 import './styles.css';
 
@@ -27,6 +28,10 @@ export function Viewer3D({
   onVisibilityChange,
   environment: controlledEnvironment,
   onEnvironmentChange,
+  wallMode: controlledWallMode,
+  onWallModeChange,
+  ceiling: controlledCeiling,
+  onCeilingChange,
   loadingLabel,
   unavailableLabel,
   ...props
@@ -36,10 +41,17 @@ export function Viewer3D({
   const [quality, setQuality] = useState<Viewer3DQuality>('fast');
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY);
   const [environment, setEnvironment] = useState<Viewer3DEnvironment>('nature');
+  const [wallMode, setWallMode] = useState<Viewer3DWallMode>('half');
+  const [ceiling, setCeiling] = useState(false);
   const [full, setFull] = useState<'none' | 'native' | 'overlay'>('none');
   const currentQuality = controlledQuality ?? quality;
   const currentVisibility = { ...visibility, ...controlledVisibility };
   const currentEnvironment = controlledEnvironment ?? environment;
+  const currentWallMode = controlledWallMode ?? wallMode;
+  const currentCeiling = controlledCeiling ?? ceiling;
+  const sceneEnvironment =
+    controlledEnvironment ??
+    (controls !== false && controls?.environment !== false ? currentEnvironment : undefined);
 
   useEffect(() => {
     const onChange = () =>
@@ -102,6 +114,17 @@ export function Viewer3D({
           setEnvironment(next);
           onEnvironmentChange?.(next);
         }}
+        architecture={props.rooms?.some((room) => room.architecture !== undefined) ?? false}
+        wallMode={currentWallMode}
+        onWallMode={(next) => {
+          setWallMode(next);
+          onWallModeChange?.(next);
+        }}
+        ceiling={currentCeiling}
+        onCeiling={() => {
+          setCeiling(!currentCeiling);
+          onCeilingChange?.(!currentCeiling);
+        }}
         fullscreen={full !== 'none'}
         onFullscreen={() => void toggleFullscreen()}
       />
@@ -115,12 +138,9 @@ export function Viewer3D({
         >
           <SceneCanvas
             {...props}
-            environment={
-              controlledEnvironment ??
-              (controls !== false && controls?.environment !== false
-                ? currentEnvironment
-                : undefined)
-            }
+            {...(sceneEnvironment ? { environment: sceneEnvironment } : {})}
+            wallMode={currentWallMode}
+            ceiling={currentCeiling}
             quality={currentQuality}
             visibility={currentVisibility}
             unavailableLabel={unavailableLabel ?? t.unavailable}

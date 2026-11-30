@@ -1,14 +1,15 @@
-import type Viewer3DTranslation from './i18n/base';
 import type {
   Viewer3DEnvironment,
   Viewer3DProps,
   Viewer3DQuality,
   Viewer3DVisibility,
+  Viewer3DWallMode,
 } from './types';
 
 const QUALITIES = ['fast', 'realistic', 'raytracing'] as const;
 const TOGGLES = ['names', 'dimensions', 'areaNames'] as const;
 const ENVIRONMENTS = ['nature', 'urban'] as const;
+const WALL_MODES = ['full', 'half', 'none'] as const;
 
 /* eslint-disable i18n-jsx/no-untranslated-string -- SVG path coordinates, not user-facing text. */
 const ICONS = {
@@ -19,6 +20,8 @@ const ICONS = {
   areaNames: 'M3 3h18v18H3zM3 13h8V3m0 10h4m3 0h3',
   nature: 'M2 20 9 7l4 7 3-5 6 11H2Zm4.5-8.4 2.5 2 2.5-2M18 3h.01',
   urban: 'M2 21h20M4 21V8h6v13m0-17h10v17M13 8h4m-4 4h4m-4 4h4M7 12h.01M7 16h.01',
+  wallMode: 'M3 5h18v14H3zM3 10h18M3 15h18M9 5v5m6 0v5m-6 0v4',
+  ceiling: 'M3 19V9l9-5 9 5v10M3 10h18M8 19v-5m8 5v-5',
   fullscreen: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   exitFullscreen: 'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',
 };
@@ -67,7 +70,19 @@ function IconControl({
 }
 
 interface ControlsProps {
-  t: Viewer3DTranslation;
+  t: {
+    controls: string;
+    quality: string;
+    modes: Readonly<Record<Viewer3DQuality, string>>;
+    visibility: Readonly<Record<keyof Viewer3DVisibility, string>>;
+    environment: string;
+    environments: Readonly<Record<Viewer3DEnvironment, string>>;
+    wallMode: string;
+    wallModes: Readonly<Record<Viewer3DWallMode, string>>;
+    ceiling: string;
+    fullscreen: string;
+    exitFullscreen: string;
+  };
   controls: Viewer3DProps['controls'];
   quality: Viewer3DQuality;
   onQuality: (quality: Viewer3DQuality) => void;
@@ -75,6 +90,11 @@ interface ControlsProps {
   onVisibility: (visibility: Viewer3DVisibility) => void;
   environment: Viewer3DEnvironment;
   onEnvironment: (environment: Viewer3DEnvironment) => void;
+  architecture: boolean;
+  wallMode: Viewer3DWallMode;
+  onWallMode: (mode: Viewer3DWallMode) => void;
+  ceiling: boolean;
+  onCeiling: () => void;
   fullscreen: boolean;
   onFullscreen: () => void;
 }
@@ -88,13 +108,22 @@ export function ViewerControls({
   onVisibility,
   environment,
   onEnvironment,
+  architecture,
+  wallMode,
+  onWallMode,
+  ceiling,
+  onCeiling,
   fullscreen,
   onFullscreen,
 }: ControlsProps) {
   if (controls === false) return null;
   const toggles = TOGGLES.filter((key) => controls?.[key] !== false);
+  const hasWallMode = architecture && controls?.wallMode !== false;
+  const hasCeiling = architecture && controls?.ceiling !== false;
   if (
     !toggles.length &&
+    !hasWallMode &&
+    !hasCeiling &&
     controls?.quality === false &&
     controls.environment === false &&
     controls.fullscreen === false
@@ -149,6 +178,32 @@ export function ViewerControls({
               onClick={() => onEnvironment(mode)}
             />
           ))}
+        </div>
+      )}
+      {(hasWallMode || hasCeiling) && (
+        <div className="ds-scene3d__architecture-controls">
+          {hasWallMode && (
+            <label className="ds-scene3d__select" title={t.wallMode}>
+              <ViewerIcon name="wallMode" />
+              <select
+                aria-label={t.wallMode}
+                value={wallMode}
+                onChange={(event) => {
+                  const next = WALL_MODES.find((mode) => mode === event.target.value);
+                  if (next) onWallMode(next);
+                }}
+              >
+                {WALL_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {t.wallModes[mode]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {hasCeiling && (
+            <IconControl icon="ceiling" label={t.ceiling} pressed={ceiling} onClick={onCeiling} />
+          )}
         </div>
       )}
       {controls?.fullscreen !== false && (

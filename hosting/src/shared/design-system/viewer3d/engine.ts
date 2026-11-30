@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildArchitecture } from './architecture';
 import { SceneEnvironment } from './environment';
 import { contentBounds, framing, toRadians, wallSegments } from './geometry';
 import { labelSprite } from './labels';
@@ -17,6 +18,7 @@ import type {
   Viewer3DModel,
   Viewer3DQuality,
   Viewer3DVisibility,
+  Viewer3DWallMode,
 } from './types';
 
 const SELECT_KEY = 'dsSelectId';
@@ -35,6 +37,9 @@ export class SceneEngine {
   private readonly camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
   private readonly controls: OrbitControls;
   private readonly content = new THREE.Group();
+  private readonly architecture = new THREE.Group();
+  private wallMode: Viewer3DWallMode = 'half';
+  private ceiling = false;
   private readonly grid = new THREE.Group();
   private readonly ground = new THREE.Group();
   private readonly backdrop: SceneEnvironment;
@@ -80,6 +85,7 @@ export class SceneEngine {
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.normalBias = 0.025;
     this.scene.add(this.sun, this.sun.target, this.content, this.grid, this.ground);
+    this.scene.add(this.architecture);
     this.overlay.add(this.labels, this.selection, this.outlines);
     this.quality = new SceneQuality(
       this.renderer,
@@ -143,6 +149,21 @@ export class SceneEngine {
     this.quality.set(quality);
     this.ground.visible = this.environment !== undefined || quality !== 'fast';
     this.content.traverse(this.applyQualityToMesh);
+    this.architecture.traverse(this.applyQualityToMesh);
+  }
+
+  setArchitecture(mode: Viewer3DWallMode, ceiling: boolean) {
+    if (this.wallMode === mode && this.ceiling === ceiling) return;
+    this.wallMode = mode;
+    this.ceiling = ceiling;
+    this.rebuildArchitecture();
+  }
+
+  private rebuildArchitecture() {
+    disposeTree(this.architecture);
+    this.architecture.add(buildArchitecture(this.lastContent.rooms, this.wallMode, this.ceiling));
+    this.architecture.traverse(this.applyQualityToMesh);
+    this.quality.invalidateScene();
   }
 
   setContent(content: Scene3DContent) {
@@ -155,6 +176,7 @@ export class SceneEngine {
     this.setHover(null);
     this.lastContent = content;
     for (const room of content.rooms) this.addRoom(room);
+    this.rebuildArchitecture();
     for (const container of content.containers) this.addContainer(container);
     for (const box of content.boxes) this.addBox(box);
     for (const model of content.models ?? []) void this.addModel(model, revision);
@@ -230,6 +252,7 @@ export class SceneEngine {
     this.quality.dispose();
     disposeTree(this.content, this.ownedTextures);
     disposeTree(this.overlay);
+    disposeTree(this.architecture);
     disposeTree(this.grid);
     this.backdrop.disposeGround(this.ground);
     this.backdrop.dispose();
@@ -485,7 +508,7 @@ export class SceneEngine {
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = elevation;
     group.add(floor);
-    const wallHeight = room.wallHeight ?? 0;
+    const wallHeight = room.architecture ? 0 : (room.wallHeight ?? 0);
     if (wallHeight > 0) {
       const material = new THREE.MeshStandardMaterial({ color: room.wallColor ?? '#f4f1ea' });
       for (const segment of wallSegments(room.points)) {
@@ -540,8 +563,12 @@ export class SceneEngine {
     this.scene.updateMatrixWorld();
     this.camera.updateMatrixWorld();
     this.raycaster.setFromCamera(pointer, this.camera);
-    for (const hit of this.raycaster.intersectObjects([...this.targets.values()], true)) {
+    for (const hit of this.raycaster.intersectObjects(
+      [...this.targets.values(), this.architecture],
+      true,
+    )) {
       for (let object: THREE.Object3D | null = hit.object; object; object = object.parent) {
+        if (object === this.architecture) return null;
         const id: unknown = object.userData[SELECT_KEY];
         if (typeof id === 'string') return id;
       }

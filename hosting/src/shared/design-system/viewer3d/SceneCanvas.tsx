@@ -23,6 +23,8 @@ export default function SceneCanvas({
   onHover,
   grid = true,
   environment,
+  wallMode = 'half',
+  ceiling = false,
   background = '#f5f7f6',
   fitKey,
   unavailableLabel,
@@ -80,6 +82,9 @@ export default function SceneCanvas({
   useEffect(() => {
     engineRef.current?.setLabels({ names, dimensions, areaNames }, selectedId);
   }, [names, dimensions, areaNames, selectedId, boxes, models, rooms, containers, background]);
+  useEffect(() => {
+    engineRef.current?.setArchitecture(wallMode, ceiling);
+  }, [wallMode, ceiling, background]);
   useEffect(() => {
     engineRef.current?.setEnvironment(environment);
   }, [environment, background]);
