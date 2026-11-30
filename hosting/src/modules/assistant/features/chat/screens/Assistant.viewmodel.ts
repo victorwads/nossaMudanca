@@ -5,6 +5,7 @@ import { settingsPaths, useSession } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
 import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
+import { nanoNoticeKind } from '../../nano/services/nanoModel';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
@@ -51,6 +52,7 @@ export function useAssistantViewModel() {
   const session = useSession();
   const { current: move } = useMoves();
   const ai = useAiSettings();
+  const nanoText = useNanoStatus('text');
   const nanoImage = useNanoStatus('image');
   const user = session.status === 'signedIn' ? session.user : null;
   const uid = user?.uid ?? null;
@@ -390,7 +392,7 @@ export function useAssistantViewModel() {
   const number = new Intl.NumberFormat(language.locale);
   return {
     t,
-    showNanoNotice: nanoImage?.state === 'unavailable',
+    nanoNotice: nanoNoticeKind(nanoText, nanoImage),
     availability,
     settingsPath: settingsPaths.ai,
     serverSoon: server ? t.errors.serverSoon(providerLabels[server]) : null,

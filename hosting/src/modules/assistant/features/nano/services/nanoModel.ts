@@ -27,13 +27,35 @@ const optionsFor = (mode: NanoMode): LanguageModelCreateOptions => ({
   expectedOutputs: [{ type: 'text' }],
 });
 
+function isDesktopChrome(ua: string): boolean {
+  return (
+    /Chrome\/\d+/.test(ua) && !/Mobile|Android|Edg\/|OPR\/|Vivaldi\/|SamsungBrowser\//.test(ua)
+  );
+}
+
+export type NanoNoticeKind = 'desktop' | 'chrome-ai-settings';
+
+export function nanoNoticeKind(
+  text: NanoStatus | null,
+  image: NanoStatus | null,
+  userAgent: string = navigator.userAgent,
+): NanoNoticeKind | null {
+  const unavailable = [text, image].filter((status) => status?.state === 'unavailable');
+  if (unavailable.length === 0) return null;
+  return isDesktopChrome(userAgent) &&
+    unavailable.some(({ reason }) => reason === 'browser' || reason === 'model')
+    ? 'chrome-ai-settings'
+    : 'desktop';
+}
+
 export async function nanoStatus(mode: NanoMode): Promise<NanoStatus> {
   if (!globalThis.isSecureContext) return { state: 'unavailable', reason: 'secure' };
   const api = promptApi();
   if (!api) {
-    const ua = globalThis.navigator.userAgent;
-    const desktopChrome = /Chrome\/\d+/.test(ua) && !/Mobile|Android|Edg\/|OPR\//.test(ua);
-    return { state: 'unavailable', reason: desktopChrome ? 'browser' : 'desktop' };
+    return {
+      state: 'unavailable',
+      reason: isDesktopChrome(navigator.userAgent) ? 'browser' : 'desktop',
+    };
   }
   try {
     const state = await api.availability(optionsFor(mode));

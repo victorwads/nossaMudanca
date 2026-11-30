@@ -5,7 +5,6 @@ const en: ChatTranslation = {
   subtitle: 'Talk to the AI about your move.',
   beta: 'Beta',
   disclaimer: 'AI can make mistakes: double-check what matters.',
-  nanoNotice: 'Use Chrome on a computer to process images and use Gemini Nano on this device.',
   responseSource: (provider, model) => `${provider} · ${model}`,
   conversationLabel: 'Conversation with the assistant',
   you: 'You',

@@ -4,7 +4,7 @@ import { getFirebase } from '@/shared/config/firebase';
 import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
-import { downloadNano } from '../../nano/services/nanoModel';
+import { downloadNano, nanoNoticeKind } from '../../nano/services/nanoModel';
 import { usePhotoQueue } from '../../photo-queue/hooks/usePhotoQueue';
 import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
 import { EMBEDDING_MODEL } from '../../embeddings/models/embeddingModel';
@@ -155,7 +155,7 @@ export function useAiSettingsPanelViewModel() {
     t,
     nano: {
       line: nanoLine,
-      notice: nanoImage?.state === 'unavailable',
+      notice: nanoNoticeKind(nanoText, nanoImage),
       progress: downloading ? Math.round(download * 100) : null,
       canDownload:
         settings.enabled &&

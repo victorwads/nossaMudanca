@@ -1,6 +1,6 @@
 import { deleteApp, initializeApp } from 'firebase/app';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { downloadNano, generateWithNano, nanoStatus } from './nanoModel';
+import { downloadNano, generateWithNano, nanoNoticeKind, nanoStatus } from './nanoModel';
 
 const app = initializeApp(
   { projectId: 'demo-nano', apiKey: 'demo', appId: '1:123:web:abc' },
@@ -10,6 +10,22 @@ afterEach(() => vi.unstubAllGlobals());
 afterAll(() => deleteApp(app));
 
 describe('Gemini Nano availability and a mocked Chrome Prompt API', () => {
+  it('offers Chrome AI settings only when a modality is unavailable on desktop Chrome', () => {
+    const chrome = 'Mozilla/5.0 Chrome/158.0.0.0 Safari/537.36';
+    const available = { state: 'available' } as const;
+    const unavailable = { state: 'unavailable', reason: 'model' } as const;
+    expect(nanoNoticeKind(available, unavailable, chrome)).toBe('chrome-ai-settings');
+    expect(nanoNoticeKind({ state: 'unavailable', reason: 'browser' }, null, chrome)).toBe(
+      'chrome-ai-settings',
+    );
+    expect(nanoNoticeKind(available, unavailable, chrome + ' Mobile')).toBe('desktop');
+    expect(nanoNoticeKind(available, unavailable, chrome + ' Edg/158')).toBe('desktop');
+    expect(nanoNoticeKind(unavailable, available, 'Firefox/150')).toBe('desktop');
+    expect(nanoNoticeKind(available, available, chrome)).toBeNull();
+    expect(nanoNoticeKind({ state: 'downloadable' }, { state: 'downloading' }, chrome)).toBeNull();
+    expect(nanoNoticeKind(null, null, chrome)).toBeNull();
+  });
+
   it('reports missing desktop support and distinct availability by modality', async () => {
     vi.stubGlobal('isSecureContext', true);
     vi.stubGlobal('navigator', { userAgent: 'Mozilla Chrome/158 Mobile' });

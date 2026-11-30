@@ -12,6 +12,7 @@ import {
 import { Row, Screen } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
 import { Text } from '@design/typography';
+import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { useAssistantViewModel } from './Assistant.viewmodel';
 
 /** Aba Assistente (Beta): chat com a IA usando as ferramentas do app. */
@@ -25,7 +26,7 @@ export function AssistantPage() {
     </Row>
   );
 
-  const nanoNotice = vm.showNanoNotice && <Banner tone="info">{t.nanoNotice}</Banner>;
+  const nanoNotice = vm.nanoNotice && <NanoAvailabilityNotice kind={vm.nanoNotice} />;
 
   if (vm.availability !== 'ready') {
     const local = vm.availability === 'local';

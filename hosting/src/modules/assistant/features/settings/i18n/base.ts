@@ -25,7 +25,6 @@ export default interface AiSettingsTranslation extends Translation {
   providerVertex: string;
   providerNano: string;
   nano: {
-    notice: string;
     checking: string;
     ready: string;
     chatOnly: string;

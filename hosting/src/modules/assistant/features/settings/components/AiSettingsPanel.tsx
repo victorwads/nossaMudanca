@@ -3,6 +3,7 @@ import { Card, Row, Stack } from '@design/containers';
 import { Banner, Loading, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
 import { Text } from '@design/typography';
+import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
 
 /** Seção "IA" das configurações: interruptores, provedor, fila de embeddings e consumo. */
@@ -83,7 +84,7 @@ export function AiSettingsPanel() {
         />
         <Text variant="small">{vm.t.providerHint}</Text>
       </Stack>
-      {vm.nano.notice && <Banner tone="info">{vm.t.nano.notice}</Banner>}
+      {vm.nano.notice && <NanoAvailabilityNotice kind={vm.nano.notice} />}
       <Card>
         <Stack gap={2}>
           <Text variant="strong">{vm.t.providerNano}</Text>

@@ -5,7 +5,6 @@ const pt: ChatTranslation = {
   subtitle: 'Converse com a IA sobre a sua mudança.',
   beta: 'Beta',
   disclaimer: 'A IA pode errar: confira o que importa.',
-  nanoNotice: 'Use o Chrome no computador para processar imagens e usar o Gemini Nano no aparelho.',
   responseSource: (provider, model) => `${provider} · ${model}`,
   conversationLabel: 'Conversa com o assistente',
   you: 'Você',

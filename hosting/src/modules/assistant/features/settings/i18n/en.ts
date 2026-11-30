@@ -30,7 +30,6 @@ const en: AiSettingsTranslation = {
   providerVertex: 'Google · Vertex AI',
   providerNano: 'Gemini Nano (on this device)',
   nano: {
-    notice: 'Use Chrome on a computer to process images and use Gemini Nano on this device.',
     checking: 'Checking Gemini Nano…',
     ready: 'Available for chat and photos.',
     chatOnly: 'Available for chat. Images are unavailable in this Chrome browser.',
