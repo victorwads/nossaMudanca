@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarizeToolResult } from '../models/chatEntry';
+import { formatToolResult } from '../models/chatEntry';
 import { toToolResponse } from './chatTools';
 import { toGeminiContents } from './firebaseAiChatProvider';
 
@@ -23,10 +23,11 @@ describe('toToolResponse', () => {
     expect(image).toHaveProperty('note');
   });
 
-  it('resume resultados longos', () => {
-    const summary = summarizeToolResult({ result: { text: 'x'.repeat(2000) } });
-    expect(summary.length).toBeLessThanOrEqual(601);
-    expect(summarizeToolResult({ error: 'falhou' })).toBe('falhou');
+  it('formata JSON completo e limita somente payloads extremos', () => {
+    const result = { result: { text: 'x'.repeat(2000) } };
+    expect(JSON.parse(formatToolResult(result))).toEqual(result);
+    expect(formatToolResult({ result: 'x'.repeat(70_000) })).toHaveLength(64_001);
+    expect(JSON.parse(formatToolResult({ error: 'falhou' }))).toEqual({ error: 'falhou' });
   });
 });
 

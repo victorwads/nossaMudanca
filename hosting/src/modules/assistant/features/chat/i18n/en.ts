@@ -4,8 +4,8 @@ const en: ChatTranslation = {
   title: 'Assistant',
   subtitle: 'Talk to the AI about your move.',
   beta: 'Beta',
-  poweredBy: (model) =>
-    `Gemini (${model}) via Firebase AI Logic. AI can make mistakes: double-check what matters.`,
+  disclaimer: 'AI can make mistakes: double-check what matters.',
+  responseSource: (provider, model) => `${provider} · ${model}`,
   conversationLabel: 'Conversation with the assistant',
   you: 'You',
   assistant: 'Assistant',
@@ -32,8 +32,10 @@ const en: ChatTranslation = {
   tool: {
     args: 'Arguments',
     result: 'Result',
-    running: 'Running…',
-    awaiting: 'Waiting for your confirmation',
+    titles: {},
+    duration: (value) => `${value} ms`,
+    running: (name) => `Running ${name}…`,
+    awaiting: (name) => `${name} · Waiting for your confirmation`,
     done: 'Done',
     error: 'Failed',
     rejected: 'Declined',
@@ -49,8 +51,16 @@ const en: ChatTranslation = {
   },
   errors: {
     appCheck: 'The app failed the App Check verification. Reload the page and try again.',
-    quota: 'AI usage limit reached. Try again later.',
-    unavailable: 'The AI service is unavailable right now. Try again in a moment.',
+    quota: (provider) =>
+      `Usage limit reached in ${provider}. Check the project quota or try again later.`,
+    credits: (provider) =>
+      `Credits depleted or billing disabled in ${provider}. Check the project billing.`,
+    unavailable: (provider) =>
+      `${provider} is unavailable. Check that the service is enabled for the project or try again later.`,
+    serverSoon: (provider) =>
+      `${provider} is not available yet. Choose Automatic, AI Studio, or Vertex AI in settings.`,
+    openAiStudioBilling: 'Open AI Studio billing',
+    openVertex: 'Open Vertex AI in Google Cloud',
     unknown: 'Could not reach the AI. Check your connection and try again.',
     stopped: 'Response stopped.',
     history: 'Could not load the history on this device.',

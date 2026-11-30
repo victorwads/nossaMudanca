@@ -44,6 +44,19 @@
   background: var(--ds-color-danger-soft);
   border-color: var(--ds-color-danger);
 }
+.ds-chat__source,
+.ds-chat__error-actions {
+  margin-top: var(--ds-space-2);
+  font-size: 0.8125rem;
+}
+.ds-chat__source {
+  color: var(--ds-color-muted);
+}
+.ds-chat__error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1) var(--ds-space-3);
+}
 .ds-chat__typing {
   display: inline-flex;
   gap: var(--ds-space-1);
@@ -102,10 +115,14 @@
   align-items: center;
   gap: var(--ds-space-1) var(--ds-space-2);
 }
-.ds-chat__tool-name {
-  font-family: var(--ds-mono);
-  font-size: 0.75rem;
-  color: var(--ds-color-muted);
+.ds-chat__tool-step {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-1) var(--ds-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ds-chat__tool-status {
   margin-left: auto;

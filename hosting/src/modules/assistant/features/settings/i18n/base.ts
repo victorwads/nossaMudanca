@@ -21,10 +21,9 @@ export default interface AiSettingsTranslation extends Translation {
   providerAuto: string;
   providerOpenAi: string;
   providerAnthropic: string;
-  providerGoogle: string;
+  providerAiStudio: string;
+  providerVertex: string;
   providerLocal: string;
-  /** Rótulo do consumo do chat via Firebase AI Logic (provider "google-ai-logic"). */
-  providerGoogleAiLogic: string;
   queueTitle: string;
   queueProgress: (indexed: string, total: string) => string;
   statusOff: string;

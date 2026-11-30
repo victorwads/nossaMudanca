@@ -1,26 +1,30 @@
-import type {
-  AssistantMessage,
-  ChatMessage,
-  ChatProvider,
-  ChatToolCall,
-  ChatToolDeclaration,
-  ChatToolResult,
-  ChatUsage,
+import {
+  canFallback,
+  ChatProvidersError,
+  type AssistantMessage,
+  type ChatMessage,
+  type ChatProvider,
+  type ChatProviderFailure,
+  type ChatSource,
+  type ChatToolCall,
+  type ChatToolDeclaration,
+  type ChatToolResult,
+  type ChatUsage,
 } from './chatProvider';
 import { modelMessages } from './modelMessages';
 
 /** Ferramenta pronta para o chat: declaração + execução local + se pede confirmação. */
 export interface ChatTool {
   declaration: ChatToolDeclaration;
-  title: string;
   /** Altera dados (create/update/remove/change_code): o usuário confirma antes. */
   needsConfirmation: boolean;
   execute: (args: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 
 export type ChatTurnEvent =
-  | { type: 'text'; delta: string }
-  | { type: 'assistant-done' }
+  | { type: 'text'; delta: string; source: ChatSource }
+  | { type: 'assistant-retry' }
+  | { type: 'assistant-done'; message: AssistantMessage }
   | { type: 'tool-start'; call: ChatToolCall; awaiting: boolean }
   | { type: 'tool-running'; call: ChatToolCall }
   | {
@@ -28,11 +32,12 @@ export type ChatTurnEvent =
       call: ChatToolCall;
       status: 'done' | 'error' | 'rejected';
       response: Record<string, unknown>;
+      durationMs: number | null;
     }
-  | { type: 'usage'; usage: ChatUsage };
+  | { type: 'usage'; usage: ChatUsage; source: ChatSource };
 
 export interface ChatTurnOptions {
-  provider: ChatProvider;
+  providers: readonly ChatProvider[];
   system: string;
   /** Histórico até a pergunta nova (inclusive). */
   messages: readonly ChatMessage[];
@@ -52,26 +57,48 @@ const REJECTED = { error: modelMessages.rejected };
  * Devolve o transcript completo, incluindo as mensagens novas.
  */
 export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage[]> {
-  const { provider, system, tools, confirm, onEvent, signal, maxRounds = 8 } = options;
+  const { providers, system, tools, confirm, onEvent, signal, maxRounds = 8 } = options;
+  let providerIndex = 0;
   const messages: ChatMessage[] = [...options.messages];
   const byName = new Map(tools.map((tool) => [tool.declaration.name, tool]));
   const declarations = tools.map((tool) => tool.declaration);
 
   for (let round = 0; round < maxRounds; round += 1) {
     let final: AssistantMessage | null = null;
-    for await (const event of provider.send({
-      system,
-      messages,
-      tools: declarations,
-      ...(signal ? { signal } : {}),
-    })) {
-      if (event.type === 'text') onEvent({ type: 'text', delta: event.delta });
-      else if (event.type === 'usage') onEvent({ type: 'usage', usage: event.usage });
-      else final = event.message;
+    const failures: ChatProviderFailure[] = [];
+    // Reenvia apenas a rodada do modelo, nunca as ferramentas já executadas.
+    while (!final) {
+      signal?.throwIfAborted();
+      const provider = providers[providerIndex];
+      if (!provider) throw new ChatProvidersError(failures);
+      const source = { provider: provider.id, model: provider.model };
+      let reply: AssistantMessage | undefined;
+      try {
+        for await (const event of provider.send({
+          system,
+          messages,
+          tools: declarations,
+          ...(signal ? { signal } : {}),
+        })) {
+          signal?.throwIfAborted();
+          if (event.type === 'text') onEvent({ type: 'text', delta: event.delta, source });
+          else if (event.type === 'usage') onEvent({ type: 'usage', usage: event.usage, source });
+          else reply = event.message;
+        }
+        if (!reply) throw new Error('Provider completed without a message');
+      } catch (error) {
+        failures.push({ provider: provider.id, error });
+        if (signal?.aborted || !canFallback(error) || providerIndex + 1 >= providers.length) {
+          throw new ChatProvidersError(failures);
+        }
+        onEvent({ type: 'assistant-retry' });
+        providerIndex += 1;
+        continue;
+      }
+      final = { ...reply, source };
     }
-    final ??= { role: 'assistant', text: '', toolCalls: [] };
     messages.push(final);
-    onEvent({ type: 'assistant-done' });
+    onEvent({ type: 'assistant-done', message: final });
     if (final.toolCalls.length === 0) return messages;
 
     const results: ChatToolResult[] = [];
@@ -81,7 +108,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       if (!tool) {
         const response = { error: modelMessages.unknownTool(call.name) };
         onEvent({ type: 'tool-start', call, awaiting: false });
-        onEvent({ type: 'tool-end', call, status: 'error', response });
+        onEvent({ type: 'tool-end', call, status: 'error', response, durationMs: 0 });
         results.push({ id: call.id, name: call.name, response });
         continue;
       }
@@ -90,19 +117,32 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         const accepted = await confirm(call);
         signal?.throwIfAborted();
         if (!accepted) {
-          onEvent({ type: 'tool-end', call, status: 'rejected', response: REJECTED });
+          onEvent({
+            type: 'tool-end',
+            call,
+            status: 'rejected',
+            response: REJECTED,
+            durationMs: null,
+          });
           results.push({ id: call.id, name: call.name, response: REJECTED });
           continue;
         }
         onEvent({ type: 'tool-running', call });
       }
+      const startedAt = performance.now();
       let response: Record<string, unknown>;
       try {
         response = await tool.execute(call.args);
       } catch (error) {
         response = { error: error instanceof Error ? error.message : String(error) };
       }
-      onEvent({ type: 'tool-end', call, status: 'error' in response ? 'error' : 'done', response });
+      onEvent({
+        type: 'tool-end',
+        call,
+        status: 'error' in response ? 'error' : 'done',
+        response,
+        durationMs: Math.round(performance.now() - startedAt),
+      });
       results.push({ id: call.id, name: call.name, response });
     }
     messages.push({ role: 'tool', results });

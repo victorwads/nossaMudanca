@@ -1,11 +1,11 @@
-import type { ChatMessage } from './chatProvider';
+import type { ChatMessage, ChatSource } from './chatProvider';
 
 export type ToolEntryStatus = 'running' | 'awaiting' | 'done' | 'error' | 'rejected';
 
 /** O que a tela mostra (o transcript do provedor fica em Conversation.messages). */
 export type ChatEntry =
   | { id: string; kind: 'user'; text: string }
-  | { id: string; kind: 'assistant'; text: string }
+  | { id: string; kind: 'assistant'; text: string; source?: ChatSource }
   | {
       id: string;
       kind: 'tool';
@@ -13,10 +13,10 @@ export type ChatEntry =
       name: string;
       args: Record<string, unknown>;
       status: ToolEntryStatus;
-      /** Resumo do resultado (null enquanto roda/espera). */
       result: string | null;
+      durationMs?: number | null;
     }
-  | { id: string; kind: 'error'; text: string };
+  | { id: string; kind: 'error'; text: string; actions?: { label: string; url: string }[] };
 
 /** Uma conversa por usuário e mudança, guardada só no aparelho (IndexedDB). */
 export interface Conversation {
@@ -41,16 +41,9 @@ export function emptyConversation(uid: string, moveId: string, now: string): Con
   };
 }
 
-const RESULT_LIMIT = 600;
-
-/** Resumo do retorno de uma ferramenta para o cartão (JSON identado e cortado). */
-export function summarizeToolResult(response: Record<string, unknown>): string {
-  const value = 'error' in response ? response.error : response.result;
-  let text: string;
-  try {
-    text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  } catch {
-    text = String(value);
-  }
-  return text.length > RESULT_LIMIT ? text.slice(0, RESULT_LIMIT) + '…' : text;
+/** Limita payloads extremos (ex.: áudio em base64) no histórico visual. */
+export function formatToolResult(response: Record<string, unknown>): string {
+  const text = JSON.stringify(response, null, 2);
+  const limit = 64_000;
+  return text.length > limit ? text.slice(0, limit) + '…' : text;
 }

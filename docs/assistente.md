@@ -1,8 +1,10 @@
 # Assistente Beta
 
-O chat usa Gemini 3.8 Flash no [Firebase AI Logic](https://firebase.google.com/docs/ai-logic/models?api=dev), com Gemini Developer API. A pergunta e os resultados das ferramentas necessários para respondê-la são enviados ao modelo. A conversa fica no IndexedDB, por usuário e mudança. Em **Nova conversa**, o app apaga o histórico local daquela mudança.
+O chat usa Gemini 3.8 Flash no [Firebase AI Logic](https://firebase.google.com/docs/ai-logic/models), com Vertex AI (`global`) ou AI Studio (Gemini Developer API). A pergunta e os resultados das ferramentas necessários para respondê-la são enviados ao modelo. A conversa fica no IndexedDB, por usuário e mudança. Em **Nova conversa**, o app apaga o histórico local daquela mudança.
 
-O modo Automático começa pelo Google AI Logic. O fallback para Genkit fica preparado, mas não há provedor de chat no backend nesta versão. Quando disponível, o fallback por cota ou indisponibilidade deve tentar Gemini, OpenAI e Anthropic, nessa ordem, conforme as chaves disponíveis no servidor.
+No modo Automático, o chat começa pelo Vertex AI (faturamento do Google Cloud) e tenta AI Studio em caso de limite de cota, créditos ou indisponibilidade, sem repetir chamadas MCP já executadas. Também é possível escolher um dos serviços explicitamente. OpenAI e Anthropic dependem de uma integração de servidor e ainda não estão disponíveis. O chat identifica a origem de cada resposta, e o consumo mensal distingue `google-vertex` de `google-ai-studio`.
+
+As etapas MCP exibem nome da função, estado, duração e detalhes recolhíveis. Chamadas que alteram dados aguardam confirmação antes de executar.
 
 ## App Check e ambiente local
 

@@ -42,13 +42,14 @@ export function useAiSettingsPanelViewModel() {
     auto: t.providerAuto,
     openai: t.providerOpenAi,
     anthropic: t.providerAnthropic,
-    google: t.providerGoogle,
+    'google-ai-studio': t.providerAiStudio,
+    'google-vertex': t.providerVertex,
     local: t.providerLocal,
   };
   /** Provedores que só aparecem no consumo (não são opção de preferência). */
   const usageLabels: Record<string, string> = {
     ...providerLabels,
-    'google-ai-logic': t.providerGoogleAiLogic,
+    'google-ai-logic': t.providerAiStudio,
   };
   const providerOptions: SelectOption[] = AI_TEXT_PROVIDERS.map((value) => ({
     value,

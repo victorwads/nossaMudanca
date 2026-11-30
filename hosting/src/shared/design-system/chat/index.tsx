@@ -42,9 +42,10 @@ export interface ChatBubbleProps {
   author: string;
   children: ReactNode;
   tone?: 'normal' | 'error';
+  source?: string | undefined;
 }
 
-export function ChatBubble({ role, author, children, tone = 'normal' }: ChatBubbleProps) {
+export function ChatBubble({ role, author, children, tone = 'normal', source }: ChatBubbleProps) {
   return (
     <div className={`ds-chat__row ds-chat__row--${role}`}>
       <div
@@ -58,7 +59,20 @@ export function ChatBubble({ role, author, children, tone = 'normal' }: ChatBubb
       >
         <span className="ds-visually-hidden">{author}: </span>
         {children}
+        {source && <div className="ds-chat__source">{source}</div>}
       </div>
+    </div>
+  );
+}
+
+export function ChatErrorActions({ items }: { items: readonly { label: string; url: string }[] }) {
+  return (
+    <div className="ds-chat__error-actions">
+      {items.map(({ label, url }) => (
+        <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>
+      ))}
     </div>
   );
 }
@@ -80,17 +94,17 @@ export function TypingIndicator({ label }: { label: string }) {
 export type ToolCallStatus = 'running' | 'awaiting' | 'done' | 'error' | 'rejected';
 
 export interface ToolCallCardProps {
-  /** Título legível da ferramenta (ex.: "Listar caixas"). */
+  /** Cabeçalho da etapa, incluindo o nome da ferramenta. */
   title: string;
   /** Nome técnico (ex.: list_boxes). */
   name: string;
   status: ToolCallStatus;
-  statusLabel: string;
+  statusLabel: string | null;
   argsLabel: string;
   /** Argumentos já formatados (JSON). */
   args: string;
   resultLabel: string;
-  /** Resumo do resultado; null enquanto roda. */
+  /** Resultado formatado; null enquanto roda. */
   result: string | null;
   /** Botões de confirmação, quando a chamada espera o usuário. */
   actions?: ReactNode;
@@ -112,11 +126,10 @@ export function ToolCallCard(props: ToolCallCardProps) {
       <div className={`ds-chat__tool ds-chat__tool--${status}`}>
         <div className="ds-chat__tool-head">
           <span aria-hidden="true">{STATUS_ICON[status]}</span>
-          <strong>{title}</strong>
-          <code className="ds-chat__tool-name">{name}</code>
-          <span className="ds-chat__tool-status" role="status">
-            {statusLabel}
-          </span>
+          <div className="ds-chat__tool-step" role="status">
+            <strong title={name}>{title}</strong>
+            {statusLabel && <span className="ds-chat__tool-status">{statusLabel}</span>}
+          </div>
         </div>
         <details className="ds-chat__tool-details" open={status === 'awaiting'}>
           <summary>{argsLabel}</summary>

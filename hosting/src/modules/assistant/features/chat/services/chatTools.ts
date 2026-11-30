@@ -41,7 +41,6 @@ export function createChatTools(
     const takesMove = 'moveId' in properties;
     return {
       declaration: { name: tool.name, description: tool.description, parameters },
-      title: tool.title,
       needsConfirmation: tool.annotations.readOnlyHint !== true,
       execute: async (args) => {
         const input = takesMove && !args.moveId ? { ...args, moveId } : args;
@@ -53,8 +52,3 @@ export function createChatTools(
     };
   });
 }
-
-/** Títulos legíveis por nome técnico, para os cartões das chamadas. */
-export const chatToolTitles: Readonly<Record<string, string>> = Object.fromEntries(
-  appTools.map((tool) => [tool.name, tool.title]),
-);

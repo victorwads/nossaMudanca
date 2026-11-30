@@ -10,7 +10,8 @@ export default interface ChatTranslation extends Translation {
   title: string;
   subtitle: string;
   beta: string;
-  poweredBy: (model: string) => string;
+  disclaimer: string;
+  responseSource: (provider: string, model: string) => string;
   conversationLabel: string;
   you: string;
   assistant: string;
@@ -27,8 +28,10 @@ export default interface ChatTranslation extends Translation {
   tool: {
     args: string;
     result: string;
-    running: string;
-    awaiting: string;
+    titles: Record<string, string>;
+    duration: (value: string) => string;
+    running: (name: string) => string;
+    awaiting: (name: string) => string;
     done: string;
     error: string;
     rejected: string;
@@ -44,8 +47,12 @@ export default interface ChatTranslation extends Translation {
   };
   errors: {
     appCheck: string;
-    quota: string;
-    unavailable: string;
+    quota: (provider: string) => string;
+    credits: (provider: string) => string;
+    unavailable: (provider: string) => string;
+    serverSoon: (provider: string) => string;
+    openAiStudioBilling: string;
+    openVertex: string;
     unknown: string;
     stopped: string;
     history: string;

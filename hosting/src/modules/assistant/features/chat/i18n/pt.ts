@@ -4,8 +4,8 @@ const pt: ChatTranslation = {
   title: 'Assistente',
   subtitle: 'Converse com a IA sobre a sua mudança.',
   beta: 'Beta',
-  poweredBy: (model) =>
-    `Gemini (${model}) pelo Firebase AI Logic. A IA pode errar: confira o que importa.`,
+  disclaimer: 'A IA pode errar: confira o que importa.',
+  responseSource: (provider, model) => `${provider} · ${model}`,
   conversationLabel: 'Conversa com o assistente',
   you: 'Você',
   assistant: 'Assistente',
@@ -32,8 +32,10 @@ const pt: ChatTranslation = {
   tool: {
     args: 'Argumentos',
     result: 'Resultado',
-    running: 'Executando…',
-    awaiting: 'Aguardando sua confirmação',
+    titles: {},
+    duration: (value) => `${value} ms`,
+    running: (name) => `Executando ${name}…`,
+    awaiting: (name) => `${name} · Aguardando sua confirmação`,
     done: 'Concluído',
     error: 'Falhou',
     rejected: 'Recusado',
@@ -51,8 +53,16 @@ const pt: ChatTranslation = {
   },
   errors: {
     appCheck: 'O app não passou na verificação do App Check. Atualize a página e tente de novo.',
-    quota: 'Limite de uso da IA atingido. Tente de novo mais tarde.',
-    unavailable: 'O serviço de IA está indisponível agora. Tente de novo em instantes.',
+    quota: (provider) =>
+      `Limite de uso em ${provider} atingido. Confira a cota do projeto ou tente mais tarde.`,
+    credits: (provider) =>
+      `Créditos esgotados ou faturamento desativado em ${provider}. Confira o faturamento do projeto.`,
+    unavailable: (provider) =>
+      `${provider} está indisponível. Confira se o serviço está ativo no projeto ou tente mais tarde.`,
+    serverSoon: (provider) =>
+      `${provider} ainda não está disponível. Escolha Automático, AI Studio ou Vertex AI nas configurações.`,
+    openAiStudioBilling: 'Abrir faturamento do AI Studio',
+    openVertex: 'Abrir Vertex AI no Google Cloud',
     unknown: 'Não consegui falar com a IA. Verifique a conexão e tente de novo.',
     stopped: 'Resposta interrompida.',
     history: 'Não foi possível carregar o histórico deste aparelho.',

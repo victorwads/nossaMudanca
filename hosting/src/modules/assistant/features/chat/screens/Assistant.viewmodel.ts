@@ -11,21 +11,19 @@ import { createStorageMediaFiles } from '../../webmcp/services/webMediaFiles';
 import {
   conversationKey,
   emptyConversation,
-  summarizeToolResult,
+  formatToolResult,
   type ChatEntry,
   type Conversation,
 } from '../models/chatEntry';
-import { ChatProviderError, type ChatProvider, type ChatToolCall } from '../models/chatProvider';
+import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
 import { buildSystemPrompt } from '../models/systemPrompt';
 import { createChatHistoryStore } from '../services/chatHistoryStore';
-import { chatToolTitles, createChatTools } from '../services/chatTools';
-import {
-  createFirebaseAiChatProvider,
-  GEMINI_CHAT_MODEL,
-} from '../services/firebaseAiChatProvider';
+import { createChatProviders } from '../services/chatProviders';
+import { createChatTools } from '../services/chatTools';
+import { presentChatError } from './chatErrorPresentation';
 
-export type AssistantAvailability = 'local' | 'disabled' | 'ready';
+export type AssistantAvailability = 'local' | 'disabled' | 'server-soon' | 'ready';
 
 const historyStore = typeof indexedDB === 'undefined' ? null : createChatHistoryStore();
 let entryCounter = 0;
@@ -57,8 +55,26 @@ export function useAssistantViewModel() {
   const moveId = move && move.id !== LOCAL_MOVE_ID ? move.id : null;
   const firebase = getFirebase();
 
+  const { scoped: providerText } = useTranslation((translation) => translation.assistant.settings);
+  const providerLabels = useMemo<Record<ChatProviderId, string>>(
+    () => ({
+      'google-vertex': providerText.providerVertex,
+      'google-ai-studio': providerText.providerAiStudio,
+      openai: providerText.providerOpenAi,
+      anthropic: providerText.providerAnthropic,
+    }),
+    [providerText],
+  );
+  const selected = ai.settings.textProvider;
+  const server = selected === 'openai' || selected === 'anthropic' ? selected : null;
   const availability: AssistantAvailability =
-    !uid || !moveId || !firebase ? 'local' : ai.settings.enabled ? 'ready' : 'disabled';
+    !uid || !moveId || !firebase
+      ? 'local'
+      : !ai.settings.enabled
+        ? 'disabled'
+        : server
+          ? 'server-soon'
+          : 'ready';
   const key = uid && moveId ? conversationKey(uid, moveId) : null;
 
   const [loaded, setLoaded] = useState<LoadedConversation | null>(null);
@@ -93,15 +109,14 @@ export function useAssistantViewModel() {
       for (const resolve of confirmations.current.values()) resolve(false);
       confirmations.current.clear();
     },
-    [key, availability],
+    [key, availability, selected],
   );
 
   const conversation = loaded?.key === key ? loaded.conversation : null;
 
-  const provider = useMemo<ChatProvider | null>(
-    () =>
-      firebase && availability === 'ready' ? createFirebaseAiChatProvider(firebase.app) : null,
-    [firebase, availability],
+  const providers = useMemo(
+    () => (firebase && availability === 'ready' ? createChatProviders(firebase.app, selected) : []),
+    [firebase, availability, selected],
   );
   const name = user?.displayName ?? null;
   const photoURL = user?.photoURL ?? null;
@@ -143,7 +158,7 @@ export function useAssistantViewModel() {
         !question ||
         controller.current ||
         !conversation ||
-        !provider ||
+        !providers.length ||
         !firebase ||
         !uid ||
         !move
@@ -190,7 +205,10 @@ export function useAssistantViewModel() {
             setStreaming(true);
             if (!textEntryId) {
               textEntryId = newEntryId();
-              entries = [...entries, { id: textEntryId, kind: 'assistant', text: event.delta }];
+              entries = [
+                ...entries,
+                { id: textEntryId, kind: 'assistant', text: event.delta, source: event.source },
+              ];
             } else {
               const id = textEntryId;
               entries = entries.map((entry) =>
@@ -201,15 +219,28 @@ export function useAssistantViewModel() {
             }
             break;
           }
-          case 'assistant-done':
+          case 'assistant-retry':
+            entries = entries.filter((entry) => entry.id !== textEntryId);
             textEntryId = null;
             setStreaming(false);
             break;
+          case 'assistant-done': {
+            const { text, source } = event.message;
+            if (text && !textEntryId) {
+              entries = [
+                ...entries,
+                { id: newEntryId(), kind: 'assistant', text, ...(source ? { source } : {}) },
+              ];
+            }
+            textEntryId = null;
+            setStreaming(false);
+            break;
+          }
           case 'usage':
             usage.record(
               {
-                provider: provider.id,
-                model: provider.model,
+                provider: event.source.provider,
+                model: event.source.model,
                 kind: 'generate',
                 requests: 1,
                 inputTokens: event.usage.inputTokens,
@@ -241,7 +272,9 @@ export function useAssistantViewModel() {
           case 'tool-end':
             patchTool(event.call, {
               status: event.status,
-              result: summarizeToolResult(event.response),
+              result:
+                event.status === 'rejected' ? t.tool.rejected : formatToolResult(event.response),
+              durationMs: event.durationMs,
             });
             break;
         }
@@ -264,7 +297,7 @@ export function useAssistantViewModel() {
         today: new Date().toLocaleDateString(language.locale),
       });
       runChatTurn({
-        provider,
+        providers,
         system,
         messages: history,
         tools,
@@ -276,9 +309,7 @@ export function useAssistantViewModel() {
           persist(commit(messages));
         })
         .catch((error: unknown) => {
-          const aborted =
-            abort.signal.aborted ||
-            (error instanceof ChatProviderError && error.code === 'aborted');
+          const aborted = abort.signal.aborted;
           if (!aborted) console.error('assistant', error);
           entries = entries.map((entry) =>
             entry.kind === 'tool' && (entry.status === 'running' || entry.status === 'awaiting')
@@ -287,7 +318,17 @@ export function useAssistantViewModel() {
           );
           entries = [
             ...entries,
-            { id: newEntryId(), kind: 'error', text: errorText(error, aborted) },
+            {
+              id: newEntryId(),
+              kind: 'error',
+              ...presentChatError(
+                error,
+                aborted,
+                t.errors,
+                providerLabels,
+                firebase.app.options.projectId,
+              ),
+            },
           ];
           // Não coloque uma pergunta sem resposta no transcript da próxima interação.
           persist(commit(conversation.messages));
@@ -297,19 +338,11 @@ export function useAssistantViewModel() {
           setBusy(false);
           setStreaming(false);
         });
-
-      function errorText(error: unknown, aborted: boolean): string {
-        if (aborted) return t.errors.stopped;
-        if (!(error instanceof ChatProviderError)) return t.errors.unknown;
-        if (error.code === 'app-check') return t.errors.appCheck;
-        if (error.code === 'quota') return t.errors.quota;
-        if (error.code === 'unavailable') return t.errors.unavailable;
-        return t.errors.unknown;
-      }
     },
     [
       conversation,
-      provider,
+      providers,
+      providerLabels,
       firebase,
       uid,
       move,
@@ -350,21 +383,41 @@ export function useAssistantViewModel() {
 
   const entries = conversation?.entries ?? [];
   const lastEntry = entries.at(-1);
+  const number = new Intl.NumberFormat(language.locale);
   return {
     t,
     availability,
     settingsPath: SETTINGS_PATH,
-    model: provider?.model ?? GEMINI_CHAT_MODEL,
+    serverSoon: server ? t.errors.serverSoon(providerLabels[server]) : null,
+    responseSource: ({ provider, model }: ChatSource) =>
+      t.responseSource(providerLabels[provider], model),
     loading: availability === 'ready' && !conversation,
     historyError: loaded?.key === key && loaded.historyError,
     entries,
-    toolTitle: (name: string) => chatToolTitles[name] ?? name,
+    toolTitle: (entry: Extract<ChatEntry, { kind: 'tool' }>) => {
+      const name = t.tool.titles[entry.name] ?? entry.name;
+      if (entry.status === 'running') return t.tool.running(name);
+      if (entry.status === 'awaiting') return t.tool.awaiting(name);
+      return name;
+    },
+    toolStatus: (entry: Extract<ChatEntry, { kind: 'tool' }>) => {
+      if (entry.status === 'running' || entry.status === 'awaiting') return null;
+      return entry.durationMs == null
+        ? t.tool[entry.status]
+        : `${t.tool[entry.status]} · ${t.tool.duration(number.format(entry.durationMs))}`;
+    },
     formatArgs: (args: Record<string, unknown>) => JSON.stringify(args, null, 2),
     scrollKey: `${entries.length}:${lastEntry && 'text' in lastEntry ? lastEntry.text.length : 0}`,
     draft,
     setDraft,
     busy,
-    typing: busy && !streaming && !(lastEntry?.kind === 'tool' && lastEntry.status === 'awaiting'),
+    typing:
+      busy &&
+      !streaming &&
+      !(
+        lastEntry?.kind === 'tool' &&
+        (lastEntry.status === 'awaiting' || lastEntry.status === 'running')
+      ),
     send: () => {
       send(draft);
     },

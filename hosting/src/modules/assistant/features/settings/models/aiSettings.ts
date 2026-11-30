@@ -1,5 +1,10 @@
-/** Provedor preferido para os recursos de texto futuros (ainda não chamado). */
-export const AI_TEXT_PROVIDERS = ['auto', 'openai', 'anthropic', 'google'] as const;
+export const AI_TEXT_PROVIDERS = [
+  'auto',
+  'google-ai-studio',
+  'google-vertex',
+  'openai',
+  'anthropic',
+] as const;
 export type AiTextProvider = (typeof AI_TEXT_PROVIDERS)[number];
 
 /** users/{uid}.ai (docs/data-model.md, "IA por usuário"). */
@@ -27,7 +32,12 @@ export function parseAiSettings(value: unknown): AiSettings {
   return {
     enabled: raw.enabled === true,
     onDeviceEmbeddings: raw.onDeviceEmbeddings === true,
-    textProvider: isAiTextProvider(raw.textProvider) ? raw.textProvider : 'auto',
+    textProvider:
+      raw.textProvider === 'google'
+        ? 'google-ai-studio'
+        : isAiTextProvider(raw.textProvider)
+          ? raw.textProvider
+          : 'auto',
   };
 }
 

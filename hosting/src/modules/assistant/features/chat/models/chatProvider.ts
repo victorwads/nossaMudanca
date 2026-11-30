@@ -4,8 +4,13 @@
  * para o próprio formato.
  */
 
-/** Quem atende: 'google-ai-logic' (Gemini direto do app) ou 'backend' (Genkit, futuro). */
-export type ChatProviderId = 'google-ai-logic' | 'backend';
+export type GoogleChatProviderId = 'google-ai-studio' | 'google-vertex';
+export type ChatProviderId = GoogleChatProviderId | 'openai' | 'anthropic';
+
+export interface ChatSource {
+  provider: ChatProviderId;
+  model: string;
+}
 
 export interface ChatToolCall {
   /** ID da chamada (o Gemini Developer API não manda: geramos um local). */
@@ -26,6 +31,7 @@ export interface AssistantMessage {
   toolCalls: ChatToolCall[];
   /** Conteúdo cru do provedor (ex.: assinaturas de raciocínio do Gemini), reenviado como veio. */
   raw?: unknown;
+  source?: ChatSource;
 }
 
 export type ChatMessage =
@@ -63,7 +69,12 @@ export interface ChatProvider {
 }
 
 /** Erro conhecido do provedor, para a tela mostrar uma mensagem útil. */
-export type ChatProviderErrorCode = 'app-check' | 'quota' | 'unavailable' | 'aborted' | 'unknown';
+export type ChatProviderErrorCode =
+  'app-check' | 'quota' | 'credits' | 'unavailable' | 'aborted' | 'unknown';
+
+export const canFallback = (error: unknown): error is ChatProviderError =>
+  error instanceof ChatProviderError &&
+  (error.code === 'quota' || error.code === 'credits' || error.code === 'unavailable');
 
 export class ChatProviderError extends Error {
   constructor(
@@ -72,5 +83,17 @@ export class ChatProviderError extends Error {
   ) {
     super(message);
     this.name = 'ChatProviderError';
+  }
+}
+
+export interface ChatProviderFailure {
+  provider: ChatProviderId;
+  error: unknown;
+}
+
+export class ChatProvidersError extends Error {
+  constructor(readonly failures: readonly ChatProviderFailure[]) {
+    super('Chat provider failed', { cause: failures.at(-1)?.error });
+    this.name = 'ChatProvidersError';
   }
 }

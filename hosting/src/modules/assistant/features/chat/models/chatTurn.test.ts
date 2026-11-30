@@ -1,13 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ChatMessage, ChatProvider, ChatRequest, ChatStreamEvent } from './chatProvider';
+import {
+  ChatProviderError,
+  type ChatMessage,
+  type ChatProviderId,
+  type ChatProvider,
+  type ChatRequest,
+  type ChatStreamEvent,
+} from './chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from './chatTurn';
 
 function scriptedProvider(
-  replies: ChatStreamEvent[][],
+  replies: (ChatStreamEvent | Error)[][],
+  id: ChatProviderId = 'google-vertex',
 ): ChatProvider & { requests: ChatRequest[] } {
   const requests: ChatRequest[] = [];
   return {
-    id: 'google-ai-logic',
+    id,
     model: 'test',
     requests,
     async *send(request) {
@@ -15,6 +23,7 @@ function scriptedProvider(
       const reply = replies.shift() ?? [];
       for (const event of reply) {
         await Promise.resolve();
+        if (event instanceof Error) throw event;
         yield event;
       }
     },
@@ -23,7 +32,6 @@ function scriptedProvider(
 
 const tool = (name: string, needsConfirmation: boolean, result: unknown): ChatTool => ({
   declaration: { name, description: name, parameters: { type: 'object' } },
-  title: name,
   needsConfirmation,
   execute: vi.fn(() => Promise.resolve({ result })),
 });
@@ -53,7 +61,7 @@ describe('runChatTurn', () => {
     const events: ChatTurnEvent[] = [];
     const confirm = vi.fn(() => Promise.resolve(true));
     const messages = await runChatTurn({
-      provider,
+      providers: [provider],
       system: 's',
       messages: [user],
       tools: [overview],
@@ -78,8 +86,16 @@ describe('runChatTurn', () => {
         },
       ],
     });
-    expect(events).toContainEqual({ type: 'usage', usage: { inputTokens: 10, outputTokens: 3 } });
-    expect(events).toContainEqual({ type: 'text', delta: 'Na CX-001.' });
+    const source = { provider: 'google-vertex', model: 'test' };
+    expect(events).toContainEqual({
+      type: 'usage',
+      usage: { inputTokens: 10, outputTokens: 3 },
+      source,
+    });
+    expect(events).toContainEqual({ type: 'text', delta: 'Na CX-001.', source });
+    const toolEnd = events.find((event) => event.type === 'tool-end');
+    expect(toolEnd?.status).toBe('done');
+    expect(toolEnd?.durationMs).toBeGreaterThanOrEqual(0);
   });
 
   it('pede confirmação antes de alterar dados e não executa se o usuário recusar', async () => {
@@ -99,7 +115,7 @@ describe('runChatTurn', () => {
     ]);
     const events: ChatTurnEvent[] = [];
     await runChatTurn({
-      provider,
+      providers: [provider],
       system: 's',
       messages: [user],
       tools: [remove],
@@ -128,7 +144,7 @@ describe('runChatTurn', () => {
     ]);
     const events: ChatTurnEvent[] = [];
     await runChatTurn({
-      provider,
+      providers: [provider],
       system: 's',
       messages: [user],
       tools: [create],
@@ -137,5 +153,67 @@ describe('runChatTurn', () => {
     });
     expect(create.execute).toHaveBeenCalledTimes(1);
     expect(events.map((event) => event.type)).toContain('tool-running');
+  });
+
+  it('retoma com AI Studio sem repetir a ferramenta ou manter texto parcial do Vertex', async () => {
+    const overview = tool('get_move_overview', false, { boxes: ['CX-001'] });
+    const vertex = scriptedProvider([
+      [
+        {
+          type: 'message',
+          message: {
+            role: 'assistant',
+            text: '',
+            toolCalls: [{ id: 'c1', name: 'get_move_overview', args: {} }],
+          },
+        },
+      ],
+      [{ type: 'text', delta: 'parcial' }, new ChatProviderError('unavailable', '503')],
+    ]);
+    const studio = scriptedProvider(
+      [
+        [
+          { type: 'usage', usage: { inputTokens: 10, outputTokens: 3 } },
+          { type: 'message', message: { role: 'assistant', text: 'Na CX-001.', toolCalls: [] } },
+        ],
+      ],
+      'google-ai-studio',
+    );
+    const events: ChatTurnEvent[] = [];
+    const messages = await runChatTurn({
+      providers: [vertex, studio],
+      system: 's',
+      messages: [user],
+      tools: [overview],
+      confirm: () => Promise.resolve(true),
+      onEvent: (event) => events.push(event),
+    });
+    expect(overview.execute).toHaveBeenCalledTimes(1);
+    expect(studio.requests[0]?.messages.at(-1)?.role).toBe('tool');
+    expect(events).toContainEqual({ type: 'assistant-retry' });
+    const source = { provider: 'google-ai-studio', model: 'test' };
+    expect(messages.at(-1)).toMatchObject({ text: 'Na CX-001.', source });
+    expect(events).toContainEqual({
+      type: 'usage',
+      usage: { inputTokens: 10, outputTokens: 3 },
+      source,
+    });
+  });
+
+  it('não tenta outro provedor se falhar App Check', async () => {
+    const error = new ChatProviderError('app-check', 'invalid token');
+    const vertex = scriptedProvider([[error]]);
+    const studio = scriptedProvider([], 'google-ai-studio');
+    await expect(
+      runChatTurn({
+        providers: [vertex, studio],
+        system: 's',
+        messages: [user],
+        tools: [],
+        confirm: () => Promise.resolve(true),
+        onEvent: () => undefined,
+      }),
+    ).rejects.toMatchObject({ failures: [{ provider: 'google-vertex', error }] });
+    expect(studio.requests).toHaveLength(0);
   });
 });

@@ -10,6 +10,8 @@ describe('preferências de IA', () => {
     });
     expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('auto');
     expect(parseAiSettings({ textProvider: 'anthropic' }).textProvider).toBe('anthropic');
+    expect(parseAiSettings({ textProvider: 'google' }).textProvider).toBe('google-ai-studio');
+    expect(parseAiSettings({ textProvider: 'google-vertex' }).textProvider).toBe('google-vertex');
   });
 
   it('busca no aparelho só com a IA ligada', () => {

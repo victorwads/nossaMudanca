@@ -5,6 +5,7 @@ import {
   getAI,
   getGenerativeModel,
   GoogleAIBackend,
+  AgentPlatformBackend,
   type Content,
   type EnhancedGenerateContentResponse,
   type FunctionDeclaration,
@@ -18,11 +19,12 @@ import {
   type ChatProvider,
   type ChatStreamEvent,
   type ChatToolDeclaration,
+  type GoogleChatProviderId,
 } from '../models/chatProvider';
 import { toGeminiSchema } from '../models/geminiSchema';
 
 /**
- * Gemini Flash estável atual no Firebase AI Logic (Gemini Developer API). Ver
+ * Gemini Flash estável atual nos dois backends do Firebase AI Logic. Ver
  * https://firebase.google.com/docs/ai-logic/models — trocar aqui quando o modelo for aposentado.
  */
 export const GEMINI_CHAT_MODEL = 'gemini-3.8-flash';
@@ -78,8 +80,18 @@ function toProviderError(error: unknown): unknown {
   if (!(error instanceof AIError)) return error;
   const text = error.message;
   if (/app.?check/i.test(text)) return new ChatProviderError('app-check', text);
-  if (/429|quota|exhausted/i.test(text)) return new ChatProviderError('quota', text);
-  if (error.code === 'api-not-enabled' || /404|not found|503|unavailable/i.test(text)) {
+  if (
+    /prepayment|credits?.*(?:depleted|exhausted|insufficient)|billing.*(?:disabled|not enabled|required)/i.test(
+      text,
+    )
+  ) {
+    return new ChatProviderError('credits', text);
+  }
+  if (/\b429\b|quota|resource.exhausted/i.test(text)) return new ChatProviderError('quota', text);
+  if (
+    error.code === 'api-not-enabled' ||
+    /\b(?:404|500|502|503|504)\b|not found|unavailable|failed to fetch/i.test(text)
+  ) {
     return new ChatProviderError('unavailable', text);
   }
   return new ChatProviderError('unknown', text);
@@ -102,6 +114,7 @@ const localCallId = () => {
  */
 export function createFirebaseAiChatProvider(
   app: FirebaseApp,
+  id: GoogleChatProviderId,
   model: string = GEMINI_CHAT_MODEL,
 ): ChatProvider {
   const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY ?? DEFAULT_APP_CHECK_SITE_KEY;
@@ -117,9 +130,12 @@ export function createFirebaseAiChatProvider(
     });
     appCheckApps.add(app);
   }
-  const ai = getAI(app, { backend: new GoogleAIBackend() });
+  // Firebase SDK 13 renamed VertexAIBackend to AgentPlatformBackend.
+  const backend =
+    id === 'google-vertex' ? new AgentPlatformBackend('global') : new GoogleAIBackend();
+  const ai = getAI(app, { backend });
   return {
-    id: 'google-ai-logic',
+    id,
     model,
     async *send({ system, messages, tools, signal }): AsyncGenerator<ChatStreamEvent> {
       const generative = getGenerativeModel(ai, {
@@ -130,12 +146,15 @@ export function createFirebaseAiChatProvider(
           : {}),
       });
       let response: EnhancedGenerateContentResponse;
+      let streamedUsage: EnhancedGenerateContentResponse['usageMetadata'];
       try {
         const result = await generative.generateContentStream(
           { contents: toGeminiContents(messages) },
           signal ? { signal } : undefined,
         );
         for await (const chunk of result.stream) {
+          // Firebase 13 does not forward usageMetadata when it aggregates stream chunks.
+          streamedUsage = chunk.usageMetadata ?? streamedUsage;
           const delta = chunkText(chunk);
           if (delta) yield { type: 'text', delta };
         }
@@ -143,16 +162,16 @@ export function createFirebaseAiChatProvider(
       } catch (error) {
         throw toProviderError(error);
       }
-      const usage = response.usageMetadata;
-      if (usage) {
-        yield {
-          type: 'usage',
-          usage: {
-            inputTokens: usage.promptTokenCount,
-            outputTokens: usage.candidatesTokenCount + (usage.thoughtsTokenCount ?? 0),
-          },
-        };
-      }
+      // Streaming responses from the API can omit zero counts despite the SDK type.
+      const usage: Partial<NonNullable<typeof response.usageMetadata>> | undefined =
+        response.usageMetadata ?? streamedUsage;
+      yield {
+        type: 'usage',
+        usage: {
+          inputTokens: usage?.promptTokenCount ?? 0,
+          outputTokens: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
+        },
+      };
       const calls = response.functionCalls() ?? [];
       const message: AssistantMessage = {
         role: 'assistant',

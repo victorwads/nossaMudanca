@@ -2,6 +2,7 @@ import { Button, ButtonLink } from '@design/buttons';
 import {
   ChatBubble,
   ChatComposer,
+  ChatErrorActions,
   ChatLayout,
   ChatMessageList,
   QuickReplies,
@@ -31,7 +32,11 @@ export function AssistantPage() {
         <EmptyState
           icon="✨"
           title={local ? t.unavailable.localTitle : t.unavailable.disabledTitle}
-          description={local ? t.unavailable.localDescription : t.unavailable.disabledDescription}
+          description={
+            local
+              ? t.unavailable.localDescription
+              : (vm.serverSoon ?? t.unavailable.disabledDescription)
+          }
           action={
             local ? undefined : (
               <ButtonLink to={vm.settingsPath} variant="secondary">
@@ -89,7 +94,7 @@ export function AssistantPage() {
                 ) : undefined
               }
             />
-            <Text variant="muted">{t.poweredBy(vm.model)}</Text>
+            <Text variant="muted">{t.disclaimer}</Text>
           </>
         }
       >
@@ -104,10 +109,10 @@ export function AssistantPage() {
               return (
                 <ToolCallCard
                   key={entry.id}
-                  title={vm.toolTitle(entry.name)}
+                  title={vm.toolTitle(entry)}
                   name={entry.name}
                   status={entry.status}
-                  statusLabel={t.tool[entry.status]}
+                  statusLabel={vm.toolStatus(entry)}
                   argsLabel={t.tool.args}
                   args={vm.formatArgs(entry.args)}
                   resultLabel={t.tool.result}
@@ -137,8 +142,16 @@ export function AssistantPage() {
                 role={entry.kind === 'user' ? 'user' : 'assistant'}
                 author={entry.kind === 'user' ? t.you : t.assistant}
                 tone={entry.kind === 'error' ? 'error' : 'normal'}
+                source={
+                  entry.kind === 'assistant' && entry.source
+                    ? vm.responseSource(entry.source)
+                    : undefined
+                }
               >
                 {entry.text}
+                {entry.kind === 'error' && entry.actions?.length ? (
+                  <ChatErrorActions items={entry.actions} />
+                ) : null}
               </ChatBubble>
             );
           })}
