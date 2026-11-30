@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { Icon } from '../typography';
 import { Button } from '../buttons';
 import './styles.css';
 
@@ -93,13 +94,15 @@ export function TypingIndicator({ label }: { label: string }) {
 
 export type ToolCallStatus = 'running' | 'awaiting' | 'done' | 'error' | 'rejected';
 
-export interface ToolCallCardProps {
+export interface ToolActivityRowProps {
   /** Cabeçalho da etapa, incluindo o nome da ferramenta. */
   title: string;
   /** Nome técnico (ex.: boxes_list_boxes). */
   name: string;
   status: ToolCallStatus;
-  statusLabel: string | null;
+  icon: string;
+  duration: string | null;
+  statusLabel: string;
   argsLabel: string;
   /** Argumentos já formatados (JSON). */
   args: string;
@@ -111,38 +114,65 @@ export interface ToolCallCardProps {
 }
 
 const STATUS_ICON: Record<ToolCallStatus, string> = {
-  running: '⏳',
-  awaiting: '✋',
-  done: '✅',
-  error: '⚠️',
-  rejected: '🚫',
+  running: 'loader-circle',
+  awaiting: 'hand',
+  done: 'check',
+  error: 'circle-alert',
+  rejected: 'ban',
 };
 
-/** Cartão de uma chamada de ferramenta: nome, argumentos e resultado resumido. */
-export function ToolCallCard(props: ToolCallCardProps) {
-  const { title, name, status, statusLabel, argsLabel, args, resultLabel, result, actions } = props;
+/** One native disclosure per step; confirmations stay visible even when details are closed. */
+export function ToolActivityRow(props: ToolActivityRowProps) {
+  const {
+    title,
+    icon,
+    name,
+    status,
+    statusLabel,
+    duration,
+    argsLabel,
+    args,
+    resultLabel,
+    result,
+    actions,
+  } = props;
   return (
-    <div className="ds-chat__row ds-chat__row--assistant">
-      <div className={`ds-chat__tool ds-chat__tool--${status}`}>
-        <div className="ds-chat__tool-head">
-          <span aria-hidden="true">{STATUS_ICON[status]}</span>
-          <div className="ds-chat__tool-step" role="status">
-            <strong title={name}>{title}</strong>
-            {statusLabel && <span className="ds-chat__tool-status">{statusLabel}</span>}
-          </div>
+    <div className={`ds-chat__tool ds-chat__tool--${status}`}>
+      <details open={status === 'awaiting'}>
+        <summary className="ds-chat__tool-head" title={`${title} · ${statusLabel}`}>
+          <Icon name={icon} />
+          <span className="ds-chat__tool-label">{title}</span>
+          <span className="ds-chat__tool-status" role="status">
+            <Icon name={STATUS_ICON[status]} size={14} />
+            <span className="ds-visually-hidden">{statusLabel}</span>
+          </span>
+          {duration && <span className="ds-chat__tool-duration">{duration}</span>}
+          <Icon name="chevron-right" size={14} className="ds-chat__tool-chevron" />
+        </summary>
+        <div className="ds-chat__tool-details">
+          <code>{name}</code>
+          <dl>
+            <dt>{argsLabel}</dt>
+            <dd>
+              <pre>{args}</pre>
+            </dd>
+            {result !== null && (
+              <>
+                <dt>{resultLabel}</dt>
+                <dd>
+                  <pre>{result}</pre>
+                </dd>
+              </>
+            )}
+          </dl>
         </div>
-        <details className="ds-chat__tool-details" open={status === 'awaiting'}>
-          <summary>{argsLabel}</summary>
-          <pre className="ds-chat__tool-pre">{args}</pre>
-        </details>
-        {result !== null && (
-          <details className="ds-chat__tool-details">
-            <summary>{resultLabel}</summary>
-            <pre className="ds-chat__tool-pre">{result}</pre>
-          </details>
-        )}
-        {actions ? <div className="ds-chat__tool-actions">{actions}</div> : null}
-      </div>
+      </details>
+      {actions && (
+        <div className="ds-chat__tool-actions">
+          <span>{statusLabel}</span>
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
@@ -195,7 +225,7 @@ export function ChatComposer(props: ChatComposerProps) {
       />
       {props.secondaryAction}
       <Button type="submit" size="icon" disabled={!canSend} accessibleLabel={sendLabel}>
-        ➤
+        <Icon name="arrow-up" size={20} />
       </Button>
     </form>
   );

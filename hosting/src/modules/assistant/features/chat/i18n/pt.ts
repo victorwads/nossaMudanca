@@ -16,8 +16,7 @@ const pt: ChatTranslation = {
   stop: 'Parar',
   newConversation: 'Nova conversa',
   emptyTitle: 'Como posso ajudar?',
-  emptyDescription:
-    'Pergunte onde está alguma coisa, peça um resumo ou para criar caixas e itens. Antes de alterar dados eu peço a sua confirmação.',
+  emptyDescription: 'Encontre seus itens ou organize as caixas. Você confirma qualquer alteração.',
   suggestionsLabel: 'Sugestões',
   suggestions: [
     { id: 'hdmi', label: 'Onde está o cabo HDMI?', prompt: 'Quais caixas têm cabo HDMI?' },
@@ -32,10 +31,10 @@ const pt: ChatTranslation = {
   tool: {
     args: 'Argumentos',
     result: 'Resultado',
-    titles: {},
+    unknown: 'Atividade do assistente',
     duration: (value) => `${value} ms`,
-    running: (name) => `Executando ${name}…`,
-    awaiting: (name) => `${name} · Aguardando sua confirmação`,
+    running: 'Em andamento',
+    awaiting: 'Aguardando confirmação',
     done: 'Concluído',
     error: 'Falhou',
     rejected: 'Recusado',

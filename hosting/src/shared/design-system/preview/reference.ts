@@ -27,6 +27,7 @@ export const reference = {
     ProgressBar: 'value; max; valueText; label',
   },
   typography: {
+    Icon: 'name: Lucide identifier; size',
     Code: 'children',
     CodeTitle: 'code; name; marks',
     FragileGlassIcon: 'size; crackColor',
@@ -98,7 +99,7 @@ export const reference = {
     ChatLayout: 'children; composer',
     ChatMessageList: 'label; scrollKey; children',
     QuickReplies: 'items; label; onSelect',
-    ToolCallCard: 'status: running | awaiting | done | error | rejected; args; result; actions',
+    ToolActivityRow: 'status: running | awaiting | done | error | rejected; args; result; actions',
     TypingIndicator: 'label',
   },
   print: {

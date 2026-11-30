@@ -19,6 +19,7 @@ import {
 } from '../models/chatEntry';
 import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
+import { toolActivity } from '../models/toolActivity';
 import { buildSystemPrompt } from '../models/systemPrompt';
 import { createChatHistoryStore } from '../services/chatHistoryStore';
 import { createChatProviders } from '../services/chatProviders';
@@ -401,18 +402,11 @@ export function useAssistantViewModel() {
     loading: availability === 'ready' && !conversation,
     historyError: loaded?.key === key && loaded.historyError,
     entries,
-    toolTitle: (entry: Extract<ChatEntry, { kind: 'tool' }>) => {
-      const name = t.tool.titles[entry.name] ?? entry.name;
-      if (entry.status === 'running') return t.tool.running(name);
-      if (entry.status === 'awaiting') return t.tool.awaiting(name);
-      return name;
-    },
-    toolStatus: (entry: Extract<ChatEntry, { kind: 'tool' }>) => {
-      if (entry.status === 'running' || entry.status === 'awaiting') return null;
-      return entry.durationMs == null
-        ? t.tool[entry.status]
-        : `${t.tool[entry.status]} · ${t.tool.duration(number.format(entry.durationMs))}`;
-    },
+    toolPresentation: (entry: Extract<ChatEntry, { kind: 'tool' }>) => ({
+      ...toolActivity(entry.name, language.locale.startsWith('en') ? 'en' : 'pt', t.tool.unknown),
+      statusLabel: t.tool[entry.status],
+      duration: entry.durationMs == null ? null : t.tool.duration(number.format(entry.durationMs)),
+    }),
     formatArgs: (args: Record<string, unknown>) => JSON.stringify(args, null, 2),
     scrollKey: `${entries.length}:${lastEntry && 'text' in lastEntry ? lastEntry.text.length : 0}`,
     draft,

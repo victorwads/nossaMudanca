@@ -6,12 +6,12 @@ import {
   ChatLayout,
   ChatMessageList,
   QuickReplies,
-  ToolCallCard,
+  ToolActivityRow,
   TypingIndicator,
 } from '@design/chat';
 import { Row, Screen } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
-import { Text } from '@design/typography';
+import { Icon, Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { toolPaths } from '../../tools/paths';
@@ -41,7 +41,7 @@ export function AssistantPage() {
     return (
       <Screen title={title}>
         <EmptyState
-          icon="✨"
+          icon={<Icon name="message-circle" size={28} />}
           title={local ? t.unavailable.localTitle : t.unavailable.disabledTitle}
           description={
             local
@@ -61,9 +61,10 @@ export function AssistantPage() {
   }
 
   return (
-    <Screen title={title}>
-      {vm.entries.length > 0 && (
-        <Row justify="end">
+    <Screen
+      title={title}
+      actions={
+        vm.entries.length > 0 && (
           <Button
             variant="secondary"
             size="small"
@@ -72,8 +73,9 @@ export function AssistantPage() {
           >
             {t.newConversation}
           </Button>
-        </Row>
-      )}
+        )
+      }
+    >
       {vm.historyError && <Banner tone="warning">{t.errors.history}</Banner>}
       <ChatLayout
         composer={
@@ -109,18 +111,21 @@ export function AssistantPage() {
         {vm.loading ? (
           <Loading label={t.typing} />
         ) : vm.entries.length === 0 ? (
-          <EmptyState icon="✨" title={t.emptyTitle} description={t.emptyDescription} />
+          <EmptyState
+            icon={<Icon name="message-circle" size={28} />}
+            title={t.emptyTitle}
+            description={t.emptyDescription}
+          />
         ) : null}
         <ChatMessageList label={t.conversationLabel} scrollKey={vm.scrollKey}>
           {vm.entries.map((entry) => {
             if (entry.kind === 'tool') {
               return (
-                <ToolCallCard
+                <ToolActivityRow
                   key={entry.id}
-                  title={vm.toolTitle(entry)}
+                  {...vm.toolPresentation(entry)}
                   name={entry.name}
                   status={entry.status}
-                  statusLabel={vm.toolStatus(entry)}
                   argsLabel={t.tool.args}
                   args={vm.formatArgs(entry.args)}
                   resultLabel={t.tool.result}

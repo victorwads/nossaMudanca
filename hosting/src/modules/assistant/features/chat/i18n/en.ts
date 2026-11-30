@@ -16,8 +16,7 @@ const en: ChatTranslation = {
   stop: 'Stop',
   newConversation: 'New conversation',
   emptyTitle: 'How can I help?',
-  emptyDescription:
-    'Ask where something is, request a summary or ask me to create boxes and items. I ask for your confirmation before changing data.',
+  emptyDescription: 'Find your items or organize your boxes. You confirm any changes.',
   suggestionsLabel: 'Suggestions',
   suggestions: [
     { id: 'hdmi', label: 'Where is the HDMI cable?', prompt: 'Which boxes have an HDMI cable?' },
@@ -32,10 +31,10 @@ const en: ChatTranslation = {
   tool: {
     args: 'Arguments',
     result: 'Result',
-    titles: {},
+    unknown: 'Assistant activity',
     duration: (value) => `${value} ms`,
-    running: (name) => `Running ${name}…`,
-    awaiting: (name) => `${name} · Waiting for your confirmation`,
+    running: 'In progress',
+    awaiting: 'Awaiting confirmation',
     done: 'Done',
     error: 'Failed',
     rejected: 'Declined',

@@ -105,67 +105,109 @@
   }
 }
 .ds-chat__tool {
-  width: min(100%, 560px);
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  border: 1px dashed var(--ds-color-border);
-  background: var(--ds-color-neutral-soft);
-  font-size: 0.875rem;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
-}
-.ds-chat__tool--awaiting {
-  border-style: solid;
-  border-color: var(--ds-color-alert);
-  background: var(--ds-color-warning-soft);
-}
-.ds-chat__tool--error {
-  border-color: var(--ds-color-danger);
-}
-.ds-chat__tool-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ds-space-1) var(--ds-space-2);
-}
-.ds-chat__tool-step {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ds-space-1) var(--ds-space-2);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ds-chat__tool-status {
-  margin-left: auto;
-  color: var(--ds-color-muted);
-  font-size: 0.75rem;
-}
-.ds-chat__tool-details {
-  margin-top: var(--ds-space-1);
-}
-.ds-chat__tool-details > summary {
-  cursor: pointer;
   color: var(--ds-color-muted);
   font-size: 0.8125rem;
 }
-.ds-chat__tool-pre {
-  margin: var(--ds-space-1) 0 0;
-  padding: var(--ds-space-2);
-  max-height: 200px;
-  overflow: auto;
+.ds-chat__tool + .ds-chat__tool {
+  margin-top: calc(-1 * var(--ds-space-2));
+}
+.ds-chat__tool:has(details[open]) {
+  width: min(100%, 36rem);
+}
+.ds-chat__tool-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 var(--ds-space-2);
   border-radius: var(--ds-radius-sm);
-  background: var(--ds-color-surface);
-  font-family: var(--ds-mono);
+  cursor: pointer;
+  list-style: none;
+}
+.ds-chat__tool-head::-webkit-details-marker {
+  display: none;
+}
+.ds-chat__tool-head svg {
+  flex-shrink: 0;
+}
+.ds-chat__tool-head:hover {
+  color: var(--ds-color-text);
+  background: var(--ds-color-neutral-soft);
+}
+.ds-chat__tool-head:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+}
+.ds-chat__tool-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ds-chat__tool-duration {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   font-size: 0.75rem;
-  white-space: pre-wrap;
+}
+.ds-chat__tool-status {
+  display: inline-flex;
+}
+.ds-chat__tool--done .ds-chat__tool-status {
+  color: var(--ds-color-success);
+}
+.ds-chat__tool--error .ds-chat__tool-status {
+  color: var(--ds-color-danger);
+}
+.ds-chat__tool--awaiting .ds-chat__tool-status {
+  color: var(--ds-color-warning-text);
+}
+.ds-chat__tool details[open] .ds-chat__tool-chevron {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-chat__tool--running .ds-chat__tool-status svg {
+    animation: ds-chat-spin 1s linear infinite;
+  }
+}
+@keyframes ds-chat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ds-chat__tool-details {
+  border-inline-start: 2px solid var(--ds-color-border);
+  padding-inline: var(--ds-space-3);
+  margin-inline-start: var(--ds-space-4);
   overflow-wrap: anywhere;
 }
+.ds-chat__tool-details code,
+.ds-chat__tool-details pre {
+  font: 0.75rem/1.5 var(--ds-mono);
+}
+.ds-chat__tool-details dl,
+.ds-chat__tool-details dd {
+  margin: 0;
+}
+.ds-chat__tool-details dt {
+  margin-top: var(--ds-space-2);
+  font-weight: 600;
+  color: var(--ds-color-text);
+}
+.ds-chat__tool-details pre {
+  margin: 0;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
 .ds-chat__tool-actions {
+  margin: var(--ds-space-2) var(--ds-space-4);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--ds-space-2);
-  margin-top: var(--ds-space-2);
 }
 .ds-chat__composer {
   position: sticky;
@@ -182,7 +224,16 @@
   align-items: flex-end;
   gap: var(--ds-space-2);
 }
+.ds-chat__form .ds-button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.ds-chat__tool-actions .ds-button,
+.ds-screen:has(.ds-chat) .ds-screen__actions .ds-button {
+  min-height: 44px;
+}
 .ds-chat__input {
+  padding-block: var(--ds-space-2);
   flex: 1;
   min-width: 0;
   min-height: 44px;

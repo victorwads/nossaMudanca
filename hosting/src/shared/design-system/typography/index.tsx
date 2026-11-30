@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ElapsedTime } from '../feedback/ElapsedTime';
 import { FRAGILE_GLASS_PATHS } from './fragileGlass';
 
+export { Icon } from './Icon';
 export { FRAGILE_GLASS_PATHS } from './fragileGlass';
 
 export function Title({ level = 2, children }: { level?: 1 | 2 | 3; children: ReactNode }) {

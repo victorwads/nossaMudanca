@@ -28,10 +28,10 @@ export default interface ChatTranslation extends Translation {
   tool: {
     args: string;
     result: string;
-    titles: Record<string, string>;
+    unknown: string;
     duration: (value: string) => string;
-    running: (name: string) => string;
-    awaiting: (name: string) => string;
+    running: string;
+    awaiting: string;
     done: string;
     error: string;
     rejected: string;

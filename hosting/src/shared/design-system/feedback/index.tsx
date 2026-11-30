@@ -13,7 +13,7 @@ export function Loading({ label }: { label: string }) {
 }
 
 export interface EmptyStateProps {
-  icon?: string;
+  icon?: ReactNode;
   title: string;
   description?: string;
   action?: ReactNode;

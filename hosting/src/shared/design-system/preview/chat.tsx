@@ -8,7 +8,7 @@ import {
   ChatLayout,
   ChatMessageList,
   QuickReplies,
-  ToolCallCard,
+  ToolActivityRow,
   TypingIndicator,
 } from '../chat';
 
@@ -85,11 +85,13 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
           <output>{value}</output>
         </>
       );
-    case 'ToolCallCard':
+    case 'ToolActivityRow':
       return (
         <>
-          <ToolCallCard
-            title="List boxes"
+          <ToolActivityRow
+            icon="package"
+            duration="235 ms"
+            title="Listing boxes"
             name="list_boxes"
             status="done"
             statusLabel="Done"
@@ -98,8 +100,10 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
             resultLabel="Result"
             result={'{ "count": 3 }'}
           />
-          <ToolCallCard
-            title="Confirm update"
+          <ToolActivityRow
+            icon="package"
+            duration={null}
+            title="Updating the box"
             name="update_box"
             status="awaiting"
             statusLabel="Waiting"

@@ -1,6 +1,7 @@
 import type { ComponentName } from './reference';
 import {
   Code,
+  Icon,
   CodeTitle,
   FragileGlassIcon,
   StatusMark,
@@ -11,6 +12,8 @@ import {
 
 export function TypographyPreview({ name }: { name: ComponentName<'typography'> }) {
   switch (name) {
+    case 'Icon':
+      return <Icon name="package" />;
     case 'Code':
       return <Code>CX-001</Code>;
     case 'CodeTitle':
