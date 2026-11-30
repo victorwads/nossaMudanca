@@ -41,7 +41,10 @@ export default {
         const rest = bare.slice(DS.length + 1);
         const isGroup = /^[\w-]+$/.test(rest) && source.startsWith('@design/');
         const isTokenCss = /^tokens\/[\w.-]+\.css$/.test(rest);
-        if (!isGroup && !isTokenCss)
+        const isViewerCatalog =
+          file.startsWith('src/shared/i18n/') &&
+          /^@design\/viewer3d\/i18n\/(base|pt|en)$/.test(source);
+        if (!isGroup && !isTokenCss && !isViewerCatalog)
           context.report({ node, messageId: 'designSurface', data: { source } });
       }
 

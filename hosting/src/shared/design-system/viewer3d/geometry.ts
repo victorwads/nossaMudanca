@@ -38,7 +38,7 @@ export function contentBounds(content: Scene3DContent): Bounds3 | null {
     max[1] = Math.max(max[1] ?? y, y);
     max[2] = Math.max(max[2] ?? z, z);
   };
-  for (const volume of [...content.boxes, ...content.containers]) {
+  for (const volume of [...content.boxes, ...(content.models ?? []), ...content.containers]) {
     const [, y] = volume.position;
     for (const [x, z] of footprint(volume.position, volume.size, volume.rotation)) {
       add(x, y, z);

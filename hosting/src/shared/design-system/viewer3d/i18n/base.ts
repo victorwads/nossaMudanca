@@ -1,0 +1,13 @@
+import type { Translation } from '@wads.dev/i18n-ts';
+
+export default interface Viewer3DTranslation extends Translation {
+  quality: string;
+  modes: Record<'fast' | 'realistic' | 'raytracing', string>;
+  visibility: Record<'names' | 'dimensions' | 'areaNames', string>;
+  fullscreen: string;
+  exitFullscreen: string;
+  loading: string;
+  unavailable: string;
+  preparingRaytracing: string;
+  raytracingUnavailable: string;
+}

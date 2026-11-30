@@ -1,7 +1,7 @@
 import { ButtonLink } from '@design/buttons';
 import { Card, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
-import { Scene3D } from '@design/scene3d';
+import { Viewer3D } from '@design/viewer3d';
 import { Text } from '@design/typography';
 import { useFloor3DViewModel } from './Floor3D.viewmodel';
 
@@ -9,7 +9,7 @@ export function Floor3DPage() {
   const vm = useFloor3DViewModel();
   return (
     <Stack gap={3}>
-      <Scene3D
+      <Viewer3D
         label={vm.t.scene3d.label}
         loadingLabel={vm.t.scene3d.loading}
         unavailableLabel={vm.t.scene3d.unavailable}

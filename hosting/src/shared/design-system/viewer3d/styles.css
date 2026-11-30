@@ -1,0 +1,82 @@
+.ds-scene3d {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-bg);
+  color: var(--ds-color-text);
+}
+.ds-scene3d__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem;
+}
+.ds-scene3d__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  min-height: 2rem;
+}
+.ds-scene3d__control select {
+  color: inherit;
+  font: inherit;
+  padding: 0.25rem;
+  background: var(--ds-color-bg);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+}
+.ds-scene3d:fullscreen,
+.ds-scene3d[data-fullscreen='overlay'] {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  border: 0;
+}
+.ds-scene3d[data-fullscreen='overlay'] {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+}
+.ds-scene3d:fullscreen .ds-scene3d__stage,
+.ds-scene3d[data-fullscreen='overlay'] .ds-scene3d__stage {
+  flex: 1;
+  min-height: 0;
+}
+.ds-scene3d__stage {
+  position: relative;
+}
+.ds-scene3d__host {
+  position: absolute;
+  inset: 0;
+}
+.ds-scene3d__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.ds-scene3d__status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ds-color-muted);
+  padding: 0.5rem;
+}
+.ds-scene3d__progress {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  right: 0.5rem;
+  margin: 0;
+  pointer-events: none;
+  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--ds-color-bg);
+  border-radius: var(--ds-radius-md);
+}

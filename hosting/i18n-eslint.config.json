@@ -3,7 +3,7 @@
     "allowedImportPatterns": [
       "^@/modules/[\\w-]+/(features/[\\w-]+/)?i18n/(base|pt|en)$",
       "^@/shared/i18n/(base|pt|en)$",
-      "^@design/i18n/(base|pt|en)$",
+      "^@design/(viewer3d/)?i18n/(base|pt|en)$",
       "^\\./(base|pt|en)$"
     ]
   },

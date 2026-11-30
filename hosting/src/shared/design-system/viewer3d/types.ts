@@ -21,6 +21,11 @@ export interface Scene3DBox {
   color?: string;
   /** Texto exibido acima da caixa. */
   label?: string;
+  /** Medidas já formatadas pelo ViewModel. */
+  dimensionsLabel?: string;
+  /** Difere de label apenas para manter o nome visível quando selecionado. */
+  selectedLabel?: string;
+  material?: Viewer3DMaterial;
   selectable?: boolean;
   /** 0..1; abaixo de 1 a caixa fica translúcida. */
   opacity?: number;
@@ -30,6 +35,8 @@ export interface Scene3DRoom {
   id: string;
   /** Contorno do piso no plano (x, z), em ordem. */
   points: readonly FloorPoint[];
+  label?: string;
+  dimensionsLabel?: string;
   color?: string;
   /** Altura das paredes baixas; omitido ou 0 = sem paredes. */
   wallHeight?: number;
@@ -47,10 +54,14 @@ export interface Scene3DContainer {
   size: Size3;
   rotation?: number;
   color?: string;
+  label?: string;
+  dimensionsLabel?: string;
+  selectable?: boolean;
 }
 
 export interface Scene3DContent {
   boxes: readonly Scene3DBox[];
+  models?: readonly Viewer3DModel[];
   rooms: readonly Scene3DRoom[];
   containers: readonly Scene3DContainer[];
 }
@@ -59,6 +70,7 @@ export interface Scene3DProps {
   /** Descrição acessível da cena (já traduzida). */
   label: string;
   boxes?: readonly Scene3DBox[];
+  models?: readonly Viewer3DModel[];
   rooms?: readonly Scene3DRoom[];
   containers?: readonly Scene3DContainer[];
   selectedId?: string | null;
@@ -76,3 +88,56 @@ export interface Scene3DProps {
   /** Texto quando WebGL não está disponível (já traduzido). */
   unavailableLabel?: string;
 }
+
+export interface Viewer3DMaterial {
+  color?: string;
+  roughness?: number;
+  metalness?: number;
+  transmission?: number;
+  ior?: number;
+  sheen?: number;
+  clearcoat?: number;
+  /** URLs resolvidas pelo consumidor (não caminhos de Storage). */
+  maps?: Partial<Record<'map' | 'normalMap' | 'roughnessMap', string>>;
+}
+
+export type Viewer3DModelSource =
+  { type: 'glb'; url: string } | { type: 'procedural'; parts: readonly Viewer3DPart[] };
+
+/** Medidas, centro e raios relativos à caixa envolvente unitária do modelo, base y=0. */
+export interface Viewer3DPart {
+  center: Vec3;
+  size: Size3;
+  slot: string;
+  radius?: number;
+}
+
+export interface Viewer3DModel extends Scene3DBox {
+  source: Viewer3DModelSource;
+  /** Chave = nome do material no GLB ou slot da parte procedural. */
+  materialSlots?: Readonly<Record<string, Viewer3DMaterial>>;
+}
+
+export type Viewer3DQuality = 'fast' | 'realistic' | 'raytracing';
+
+export interface Viewer3DVisibility {
+  names: boolean;
+  dimensions: boolean;
+  areaNames: boolean;
+}
+
+export interface Viewer3DProps extends Scene3DProps {
+  /** Estado controlado quando informado. */
+  quality?: Viewer3DQuality;
+  onQualityChange?: (quality: Viewer3DQuality) => void;
+  visibility?: Partial<Viewer3DVisibility>;
+  onVisibilityChange?: (visibility: Viewer3DVisibility) => void;
+  onHover?: (id: string | null) => void;
+  /** false esconde a barra inteira; o objeto permite esconder controles individuais. */
+  controls?: false | Partial<Record<keyof Viewer3DVisibility | 'fullscreen' | 'quality', boolean>>;
+}
+
+export type Viewer3DBox = Scene3DBox;
+export type Viewer3DRoom = Scene3DRoom;
+export type Viewer3DContainer = Scene3DContainer;
+export type Viewer3DContent = Scene3DContent;

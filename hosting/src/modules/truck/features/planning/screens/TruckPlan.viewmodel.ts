@@ -39,6 +39,12 @@ const boxInput = (b: TruckConfig['defaultBoxCm']): MeasureInput => ({
   c: String(b.depth),
 });
 
+const fmt = (n: number, digits = 2) =>
+  n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+const sizeCm = (l: number, w: number, h: number) => `${cm(l)} × ${cm(w)} × ${cm(h)} cm`;
+const sizeM = (truck: Truck) =>
+  `${fmt(truck.length)} × ${fmt(truck.width)} × ${fmt(truck.height)} m`;
+
 export function useTruckPlanViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.truck.planning);
   const repository = useTruckPlanRepository();
@@ -135,11 +141,6 @@ export function useTruckPlanViewModel() {
     }
   }
 
-  const fmt = (n: number, digits = 2) =>
-    n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
-  const sizeCm = (l: number, w: number, h: number) => `${cm(l)} × ${cm(w)} × ${cm(h)} cm`;
-  const sizeM = (truck: Truck) =>
-    `${fmt(truck.length)} × ${fmt(truck.width)} × ${fmt(truck.height)} m`;
   const kindLabel = (p: Placement['item']) => t.kinds[itemKind(p)];
 
   const stats = load ? loadStats(load) : null;
@@ -151,20 +152,25 @@ export function useTruckPlanViewModel() {
     () =>
       load
         ? {
-            containers: [truckToScene(load.truck)],
+            containers: [
+              {
+                ...truckToScene(load.truck),
+                label: t.truck.title,
+                dimensionsLabel: sizeM(load.truck),
+              },
+            ],
             boxes: load.placements.map((p) => ({
               ...placementToScene(p),
               selectable: true,
-              ...(p.item.id === selectedId
-                ? { label: `${p.order}. ${p.item.name}` }
-                : selectedId
-                  ? { opacity: 0.25 }
-                  : {}),
+              label: `${p.order}. ${p.item.name}`,
+              selectedLabel: `${p.order}. ${p.item.name}`,
+              dimensionsLabel: sizeCm(p.dx, p.dy, p.dz),
+              ...(selectedId && p.item.id !== selectedId ? { opacity: 0.25 } : {}),
             })),
             fitKey: load.computedAt,
           }
         : null,
-    [load, selectedId],
+    [load, selectedId, t.truck.title],
   );
 
   return {

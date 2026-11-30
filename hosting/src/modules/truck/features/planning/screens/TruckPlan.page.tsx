@@ -3,7 +3,7 @@ import { Card, Row, Screen, Section, Stack } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
 import { TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
-import { Scene3D } from '@design/scene3d';
+import { Viewer3D } from '@design/viewer3d';
 import { Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
 import { useTruckPlanViewModel } from './TruckPlan.viewmodel';
@@ -171,7 +171,7 @@ export function TruckPlanPage() {
                   ))}
                 </Row>
                 <Text variant="small">{vm.result.computedAt}</Text>
-                <Scene3D
+                <Viewer3D
                   label={t.result.sceneLabel}
                   loadingLabel={t.result.sceneLoading}
                   unavailableLabel={t.result.sceneUnavailable}

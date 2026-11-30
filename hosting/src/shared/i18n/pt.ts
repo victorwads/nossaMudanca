@@ -7,7 +7,10 @@ import moves from '@/modules/moves/i18n/pt';
 import shell from '@/modules/shell/i18n/pt';
 import truck from '@/modules/truck/i18n/pt';
 
+import viewer3d from '@design/viewer3d/i18n/pt';
+
 const pt: AppTranslation = {
+  viewer3d,
   commons: { retry: 'Tentar novamente' },
   shell,
   boxes,
