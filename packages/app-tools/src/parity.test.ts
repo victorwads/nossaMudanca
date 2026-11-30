@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { appToolNames, diffRegisteredTools, missingToolHandlers, toolPortMethods } from './index.js';
+import { appToolNames, appTools, diffRegisteredTools, missingToolHandlers, toolPortMethods } from './index.js';
+
+describe('tool documentation', () => {
+  it.each(appTools)('$name has a readable title and a valid example', (tool) => {
+    expect(tool.title).toMatch(/^[A-Z][A-Za-z0-9]*( [A-Za-z0-9]+)+$/);
+    expect(tool.description.trim()).not.toBe('');
+    expect(tool.input.safeParse(JSON.parse(JSON.stringify(tool.example))).success).toBe(true);
+  });
+});
 
 describe('guarda de paridade', () => {
   it('cada ferramenta chama um método próprio da porta', () => {

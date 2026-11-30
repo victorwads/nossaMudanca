@@ -6,76 +6,76 @@ import { TRUCK_PRESET_IDS } from './truck.js';
 import { BOX_TRANSPORTS, PENDING_KINDS } from './types.js';
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/, 'Identificador inválido.');
-const moveId = id.describe('ID da mudança (de list_moves).');
+const moveId = id.describe('Move ID returned by list_moves.');
 const boxCode = z
   .string()
   .regex(BOX_CODE_PATTERN, 'Código de caixa no formato CX-001 (prefixos CX, CR ou CI).')
-  .describe('Código da caixa, ex.: CX-001 (CR-001 = carro, CI-001 = interna).');
+  .describe('Box code, e.g. CX-001 (CR-001 for car, CI-001 for nested box).');
 const boxPrefix = z
   .enum(BOX_PREFIXES)
-  .describe('Prefixo do código: CX = vai no caminhão (padrão), CR = vai no carro, CI = caixa interna (dentro de outra).');
-const transport = z.enum(BOX_TRANSPORTS).describe('Como a caixa vai: truck (caminhão) ou car (carro).');
-const itemId = id.describe('ID do item (de get_box).');
-const roomId = id.describe('ID do cômodo (de get_apartment_plan).');
-const furnitureId = id.describe('ID do móvel (de get_apartment_plan).');
+  .describe('Box code prefix: CX for truck (default), CR for car, CI for a box inside another box.');
+const transport = z.enum(BOX_TRANSPORTS).describe('Whether the box travels by truck or car.');
+const itemId = id.describe('Item ID returned by get_box.');
+const roomId = id.describe('Room ID returned by get_apartment_plan.');
+const furnitureId = id.describe('Furniture ID returned by get_apartment_plan.');
 const photoPath = z
   .string()
   .max(600)
   .refine((value) => parsePhotoPath(value) !== null, 'Caminho de foto inválido.')
-  .describe('Caminho do documento da foto (campo path de list_photos/get_box).');
+  .describe('Photo document path returned by list_photos or get_box.');
 const audioPath = z
   .string()
   .max(600)
   .refine((value) => parseAudioPath(value) !== null, 'Caminho de áudio inválido.')
-  .describe('Caminho do documento do áudio (campo path de list_audios).');
+  .describe('Audio document path returned by list_audios.');
 const centimeters = z.number().positive().max(1000);
 export const dimensionsSchema = z
   .object({ widthCm: centimeters, heightCm: centimeters, depthCm: centimeters })
-  .describe('Dimensões externas em centímetros.');
-const category = z.string().trim().max(80).describe('Categoria/cômodo, ex.: Cozinha.');
-const boxName = z.string().trim().max(80).describe('Nome livre da caixa, ex.: Panelas (não altera o código; para trocar o prefixo use change_box_code).');
+  .describe('Outer dimensions in centimeters.');
+const category = z.string().trim().max(80).describe('Category or room, e.g. Kitchen.');
+const boxName = z.string().trim().max(80).describe('Display name, e.g. Cookware. Use change_box_code to change the prefix.');
 const itemName = z.string().trim().min(1).max(120);
 const quantity = z.number().int().min(1).max(9999);
 const description = z.string().trim().max(2000);
-const notes = z.string().trim().max(4000).describe('Notas livres descrevendo a mudança.');
+const notes = z.string().trim().max(4000).describe('Free-form notes about the move.');
 const location = z
   .object({
     address: z.string().trim().max(300).optional(),
-    scheduledAt: z.string().trim().max(40).optional().describe('Data/hora local, ex.: 2025-03-01T09:00 (vazio limpa).'),
+    scheduledAt: z.string().trim().max(40).optional().describe('Local date and time, e.g. 2026-11-30T09:00. An empty string clears it.'),
   })
-  .describe('Endereço e horário agendado; só os campos informados mudam.');
+  .describe('Address and scheduled time. Only supplied fields change.');
 const meters = (max: number) => z.number().positive().max(max);
 const coordinate = z.number().min(-1000).max(1000);
 const roomFields = {
   name: z.string().trim().min(1).max(80),
   kind: z.enum(ROOM_KINDS),
-  x: coordinate.describe('Canto superior esquerdo na planta (m).'),
-  y: coordinate.describe('Canto superior esquerdo na planta (m, y para baixo).'),
-  width: meters(100).describe('Largura (m).'),
-  depth: meters(100).describe('Profundidade (m).'),
+  x: coordinate.describe('Top-left corner on the plan (meters).'),
+  y: coordinate.describe('Top-left corner on the plan (meters, y increases downward).'),
+  width: meters(100).describe('Width in meters.'),
+  depth: meters(100).describe('Depth in meters.'),
 };
 const furnitureFields = {
   name: z.string().trim().min(1).max(120),
   kind: z.enum(FURNITURE_KINDS),
-  w: meters(20).describe('Largura (m).'),
-  d: meters(20).describe('Profundidade (m).'),
-  h: meters(20).describe('Altura (m).'),
-  x: coordinate.describe('Centro na planta (m).'),
-  z: coordinate.describe('Centro na planta (m; corresponde ao y da planta).'),
-  rotation: z.number().min(-360).max(360).describe('Graus em torno do eixo vertical.'),
-  transport: z.enum(FURNITURE_TRANSPORTS).describe('Destino do móvel: none (nenhum), truck (caminhão) ou car (carro).'),
-  goesInTruck: z.boolean().describe('Legado: prefira transport; transport prevalece quando informado.'),
-  modelId: id.describe('ID de modelo no catálogo público.'),
-  materialId: id.describe('ID de material no catálogo público, padrão do móvel.'),
-  materialOverrides: z.array(z.object({ slot: id, materialId: id })).max(64).describe('Materiais por slot; substitui a lista anterior.'),
+  w: meters(20).describe('Width in meters.'),
+  d: meters(20).describe('Depth in meters.'),
+  h: meters(20).describe('Height in meters.'),
+  x: coordinate.describe('Center on the plan (meters).'),
+  z: coordinate.describe('Center on the plan (meters, corresponds to the plan’s y axis).'),
+  rotation: z.number().min(-360).max(360).describe('Rotation in degrees around the vertical axis.'),
+  transport: z.enum(FURNITURE_TRANSPORTS).describe('Furniture transport: none, truck, or car.'),
+  goesInTruck: z.boolean().describe('Legacy field. Prefer transport, which takes precedence when supplied.'),
+  modelId: id.describe('Model ID from the public catalog.'),
+  materialId: id.describe('Default material ID from the public catalog.'),
+  materialOverrides: z.array(z.object({ slot: id, materialId: id })).max(64).describe('Materials by slot. Replaces the previous list.'),
   weightKg: z.number().nonnegative().max(2000),
-  elevation: z.number().nonnegative().max(20).describe('Altura da base acima do piso (m).'),
+  elevation: z.number().nonnegative().max(20).describe('Height of the base above the floor, in meters.'),
   color: z.string().trim().max(40),
   notes: z.string().trim().max(2000),
 };
 const truckSize = z
   .object({ length: meters(20), width: meters(5), height: meters(5) })
-  .describe('Medidas internas do baú em metros.');
+  .describe('Interior truck cargo area dimensions in meters.');
 const boxCm = z.number().positive().max(300);
 
 export const schemas = {
@@ -100,40 +100,40 @@ export const schemas = {
     name: boxName.optional(),
     category: category.optional(),
     dimensions: dimensionsSchema.optional(),
-    prefix: boxPrefix.optional().describe('Prefixo do código (padrão CX). CR já nasce com transport car.'),
+    prefix: boxPrefix.optional().describe('Box prefix (CX by default). CR sets transport to car at creation.'),
   }),
   update_box: z.object({
     moveId,
     boxCode,
     name: boxName.optional(),
     category: category.optional(),
-    dimensions: dimensionsSchema.nullable().optional().describe('null remove as dimensões.'),
+    dimensions: dimensionsSchema.nullable().optional().describe('Use null to clear the dimensions.'),
     parentBoxCode: boxCode
       .nullable()
       .optional()
-      .describe('Caixa mãe (esta caixa está dentro dela), mesma mudança; null tira de dentro. Não aceita a própria caixa nem ciclos.'),
-    fragile: z.boolean().optional().describe('Caixa frágil (vidro, louça, eletrônico sensível): a etiqueta ganha o selo FRÁGIL.'),
+      .describe('Parent box in the same move. Use null to unnest. Self-reference and cycles are not allowed.'),
+    fragile: z.boolean().optional().describe('Marks the box as fragile so its label includes a fragile stamp.'),
     fragileNote: z
       .string()
       .trim()
       .max(80)
       .nullable()
       .optional()
-      .describe('Observação curta da caixa frágil (ex.: "Contém vidro"); null ou vazio remove.'),
+      .describe('Short fragility note, e.g. "Contains glass". Use null or an empty string to clear it.'),
     transport: transport
       .optional()
-      .describe('Como a caixa vai: truck (caminhão) ou car (carro). Não muda o código; para CR use change_box_code.'),
+      .describe('Whether the box travels by truck or car. Does not change the box code; use change_box_code for CR.'),
   }),
   change_box_code: z.object({
     moveId,
     boxCode,
-    prefix: boxPrefix.describe('Novo prefixo (diferente do atual): CX caminhão, CR carro, CI interna.'),
+    prefix: boxPrefix.describe('New prefix (different from the current one): CX for truck, CR for car, CI for nested.'),
   }),
   remove_box: z.object({ moveId, boxCode }),
   add_item: z.object({
     moveId,
     boxCode,
-    name: itemName.describe('Nome do item.'),
+    name: itemName.describe('Item name.'),
     quantity: quantity.default(1),
     description: description.optional(),
   }),
@@ -149,16 +149,16 @@ export const schemas = {
   list_photos: z
     .object({
       moveId,
-      boxCode: boxCode.optional().describe('Filtra por caixa.'),
-      itemId: itemId.optional().describe('Filtra por item (exige boxCode).'),
-      onlyWithoutDescription: z.boolean().default(false).describe('Só fotos sem descrição.'),
+      boxCode: boxCode.optional().describe('Filter by box.'),
+      itemId: itemId.optional().describe('Filter by item (requires boxCode).'),
+      onlyWithoutDescription: z.boolean().default(false).describe('Only photos without a description.'),
     })
     .refine((input) => !input.itemId || input.boxCode, { message: 'itemId exige boxCode.', path: ['itemId'] }),
   get_photo_image: z.object({ path: photoPath }),
   set_photo_description: z.object({ path: photoPath, description: description.min(1) }),
   set_photo_extracted_text: z.object({
     path: photoPath,
-    text: z.string().trim().max(20000).describe('Texto visível na imagem (OCR). String vazia = sem texto.'),
+    text: z.string().trim().max(20000).describe('Text visible in the image (OCR). Use an empty string for no text.'),
   }),
   list_pending_media: z.object({
     moveId,
@@ -166,7 +166,7 @@ export const schemas = {
       .array(z.enum(PENDING_KINDS))
       .min(1)
       .optional()
-      .describe('Pendências a buscar; padrão: todas (photo_description, photo_text, audio_transcript).'),
+      .describe('Pending work to find. Defaults to all kinds: photo_description, photo_text, and audio_transcript.'),
   }),
   get_move_overview: z.object({ moveId }),
   list_boxes_needing_review: z.object({ moveId }),
@@ -177,25 +177,25 @@ export const schemas = {
       .string()
       .max(40)
       .optional()
-      .describe('aiReview.contentChangedAt lido em list_boxes_needing_review; recusa se a caixa mudou depois.'),
+      .describe('aiReview.contentChangedAt returned by list_boxes_needing_review. Rejects the operation if the box changed since then.'),
   }),
   upload_photo: z.object({
     moveId,
     boxCode,
-    itemId: itemId.optional().describe('Se informado, a foto é do item; senão, da caixa.'),
-    base64: z.string().min(1).max(14_000_000).describe('Conteúdo da imagem em base64 (até 10 MB).'),
+    itemId: itemId.optional().describe('If supplied, attaches the photo to the item instead of to the box.'),
+    base64: z.string().min(1).max(14_000_000).describe('Base64-encoded image content (up to 10 MB).'),
     contentType: z.enum(PHOTO_CONTENT_TYPES),
-    description: description.optional().describe('Descrição gerada pela IA (describedBy = ai).'),
+    description: description.optional().describe('AI-generated description (describedBy = ai).'),
   }),
   remove_photo: z.object({ path: photoPath }),
   list_audios: z.object({
     moveId,
-    boxCode: boxCode.optional().describe('Filtra por caixa.'),
-    onlyWithoutTranscript: z.boolean().default(false).describe('Só áudios sem transcrição.'),
+    boxCode: boxCode.optional().describe('Filter by box.'),
+    onlyWithoutTranscript: z.boolean().default(false).describe('Only recordings without a transcript.'),
   }),
   get_audio: z.object({
     path: audioPath,
-    includeContent: z.boolean().default(false).describe('Inclui o áudio em base64 (até 20 MB) além da URL temporária.'),
+    includeContent: z.boolean().default(false).describe('Includes base64 audio (up to 20 MB) in addition to the temporary URL.'),
   }),
   set_audio_transcript: z.object({ path: audioPath, transcript: z.string().trim().min(1).max(20000) }),
   remove_audio: z.object({ path: audioPath }),
@@ -220,7 +220,7 @@ export const schemas = {
     w: furnitureFields.w,
     d: furnitureFields.d,
     h: furnitureFields.h,
-    roomId: roomId.optional().describe('Cômodo do móvel; sem x/z, o móvel vai para o centro dele.'),
+    roomId: roomId.optional().describe('Room for the furniture. If x and z are omitted, places it at the room center.'),
     x: furnitureFields.x.optional(),
     z: furnitureFields.z.optional(),
     rotation: furnitureFields.rotation.default(0),
@@ -242,15 +242,15 @@ export const schemas = {
     w: furnitureFields.w.optional(),
     d: furnitureFields.d.optional(),
     h: furnitureFields.h.optional(),
-    roomId: roomId.nullable().optional().describe('null tira o móvel do cômodo.'),
+    roomId: roomId.nullable().optional().describe('Use null to remove the furniture from the room.'),
     x: furnitureFields.x.optional(),
     z: furnitureFields.z.optional(),
     rotation: furnitureFields.rotation.optional(),
     transport: furnitureFields.transport.optional(),
     goesInTruck: furnitureFields.goesInTruck.optional(),
-    modelId: furnitureFields.modelId.nullable().optional().describe('null remove o modelo.'),
-    materialId: furnitureFields.materialId.nullable().optional().describe('null remove o material geral.'),
-    materialOverrides: furnitureFields.materialOverrides.nullable().optional().describe('null remove todos os materiais por slot.'),
+    modelId: furnitureFields.modelId.nullable().optional().describe('Use null to clear the model.'),
+    materialId: furnitureFields.materialId.nullable().optional().describe('Use null to clear the default material.'),
+    materialOverrides: furnitureFields.materialOverrides.nullable().optional().describe('Use null to clear all slot materials.'),
     weightKg: furnitureFields.weightKg.optional(),
     elevation: furnitureFields.elevation.optional(),
     color: furnitureFields.color.optional(),
@@ -261,12 +261,12 @@ export const schemas = {
   update_truck_config: z
     .object({
       moveId,
-      preset: z.enum(TRUCK_PRESET_IDS).optional().describe('Tamanho pronto do baú; ignorado se truck for informado.'),
+      preset: z.enum(TRUCK_PRESET_IDS).optional().describe('Preset cargo area size. Ignored if truck is supplied.'),
       truck: truckSize.optional(),
       defaultBoxCm: z
         .object({ width: boxCm, height: boxCm, depth: boxCm })
         .optional()
-        .describe('Medida (cm) usada para caixas sem dimensões.'),
+        .describe('Default dimensions in centimeters for boxes without dimensions.'),
     })
     .refine((input) => input.preset || input.truck || input.defaultBoxCm, 'Informe preset, truck ou defaultBoxCm.'),
 } as const;
@@ -285,6 +285,8 @@ export interface AppToolDefinition<N extends ToolName = ToolName> {
   name: N;
   title: string;
   description: string;
+  /** Valid sample input for documentation only. Never used to execute the tool. */
+  example: z.input<(typeof schemas)[NoInfer<N>]>;
   input: (typeof schemas)[N];
   annotations: ToolAnnotations;
   /** 'image' devolve um bloco de imagem; 'json' devolve o resultado serializado. */
@@ -298,117 +300,152 @@ const edit: ToolAnnotations = { idempotentHint: true };
 /** Remoções são lógicas (deletedAt/deletedBy), mas somem das listagens do app e do MCP. */
 const softDelete: ToolAnnotations = { destructiveHint: true, idempotentHint: true };
 
+const exampleMove = { moveId: 'move-id' };
+const exampleBox = { ...exampleMove, boxCode: 'CX-001' };
+const exampleItem = { ...exampleBox, itemId: 'item-id' };
+const examplePhotoPath = 'moves/move-id/boxes/CX-001/photos/photo-id';
+const exampleAudioPath = 'moves/move-id/boxes/CX-001/audios/audio-id';
+
 export const appTools = [
-  define({ name: 'list_moves', title: 'Listar mudanças', annotations: read, result: 'json', input: schemas.list_moves,
-    description: 'Lista as mudanças em que o usuário autenticado é membro.',
+  define({ name: 'list_moves', title: 'List moves', annotations: read, result: 'json', input: schemas.list_moves,
+    description: 'Lists moves the authenticated user belongs to.',
+    example: {},
     run: (port, ctx) => port.listMoves(ctx) }),
-  define({ name: 'create_move', title: 'Criar mudança', annotations: {}, result: 'json', input: schemas.create_move,
-    description: 'Cria uma mudança; o usuário autenticado entra como membro e criador. Mudanças não podem ser excluídas.',
+  define({ name: 'create_move', title: 'Create move', annotations: {}, result: 'json', input: schemas.create_move,
+    description: 'Creates a move and adds the authenticated user as a member and creator. Moves cannot be deleted.',
+    example: { name: 'Summer move' },
     run: (port, ctx, input) => port.createMove(ctx, input) }),
-  define({ name: 'update_move', title: 'Editar mudança', annotations: edit, result: 'json', input: schemas.update_move,
-    description: 'Altera nome, origem/destino (endereço e horário) e notas da mudança. Só os campos informados mudam.',
+  define({ name: 'update_move', title: 'Update move', annotations: edit, result: 'json', input: schemas.update_move,
+    description: 'Updates the move name, origin and destination (address and time), or notes. Only supplied fields change.',
+    example: { ...exampleMove, notes: 'Reserve the service elevator' },
     run: (port, ctx, input) => port.updateMove(ctx, input) }),
-  define({ name: 'list_boxes', title: 'Listar caixas', annotations: read, result: 'json', input: schemas.list_boxes,
-    description: 'Lista as caixas de uma mudança (sem itens; use get_box para detalhes), com contributors (uids de quem escreveu na caixa; nomes em memberProfiles da mudança) e fragile/fragileNote (caixa frágil).',
+  define({ name: 'list_boxes', title: 'List boxes', annotations: read, result: 'json', input: schemas.list_boxes,
+    description: 'Lists boxes in a move without their items. Use get_box for details. Includes contributor user IDs (names are in the move’s memberProfiles), fragile, and fragileNote.',
+    example: exampleMove,
     run: (port, ctx, input) => port.listBoxes(ctx, input) }),
-  define({ name: 'get_box', title: 'Ver caixa', annotations: read, result: 'json', input: schemas.get_box,
-    description: 'Detalha uma caixa com seus itens, as fotos (da caixa e de cada item), a caixa mãe (parentBoxCode), as caixas dentro dela (childBoxes) e contributors (uids de quem escreveu na caixa ou no conteúdo; nomes em memberProfiles).',
+  define({ name: 'get_box', title: 'Get box', annotations: read, result: 'json', input: schemas.get_box,
+    description: 'Gets a box with its items, box and item photos, parentBoxCode, childBoxes, and contributor user IDs. Contributor names are in the move’s memberProfiles.',
+    example: exampleBox,
     run: (port, ctx, input) => port.getBox(ctx, input) }),
-  define({ name: 'create_box', title: 'Criar caixa', annotations: {}, result: 'json', input: schemas.create_box,
-    description:
-      'Cria a próxima caixa da mudança. O código é sequencial por prefixo, gerado pelo servidor: CX-NNN (caminhão, padrão), CR-NNN (carro) ou CI-NNN (caixa interna).',
+  define({ name: 'create_box', title: 'Create box', annotations: {}, result: 'json', input: schemas.create_box,
+    description: 'Creates the next box in a move. The server assigns a sequential code per prefix: CX-NNN (truck, default), CR-NNN (car), or CI-NNN (nested box).',
+    example: { ...exampleMove, name: 'Cookware', prefix: 'CX' },
     run: (port, ctx, input) => port.createBox(ctx, input) }),
-  define({ name: 'update_box', title: 'Editar caixa', annotations: edit, result: 'json', input: schemas.update_box,
-    description: 'Altera nome, categoria, dimensões, a caixa mãe (parentBoxCode: caixa dentro de caixa), se é frágil (fragile, fragileNote) e/ou o transporte (transport: truck/car) de uma caixa. Caixa no carro deve usar CR e caixa dentro de outra, CI: troque com change_box_code.',
+  define({ name: 'update_box', title: 'Update box', annotations: edit, result: 'json', input: schemas.update_box,
+    description: 'Updates the box name, category, dimensions, parent box, fragile flag and note, or transport. Use change_box_code to give a car box the CR prefix or a nested box the CI prefix.',
+    example: { ...exampleBox, fragile: true, fragileNote: 'Contains glass' },
     run: (port, ctx, input) => port.updateBox(ctx, input) }),
-  define({ name: 'change_box_code', title: 'Trocar código da caixa', annotations: { idempotentHint: true }, result: 'json', input: schemas.change_box_code,
-    description:
-      'Troca o prefixo do código da caixa (CX caminhão, CR carro, CI interna): gera o próximo código do prefixo, copia a caixa com itens, fotos e áudios para o novo código, atualiza as caixas filhas e o plano do caminhão, e deixa o código antigo como lápide (renamedTo). Retomável: repetir a chamada conclui uma troca interrompida. Devolve a caixa com o novo código (renamedFrom = código antigo).',
+  define({ name: 'change_box_code', title: 'Change box code', annotations: { idempotentHint: true }, result: 'json', input: schemas.change_box_code,
+    description: 'Changes the box prefix (CX for truck, CR for car, CI for nested box). Assigns the next code, copies items, photos, and audio, updates child boxes and the truck plan, and marks the old code with renamedTo. Repeating an interrupted request resumes it. Returns the new box with renamedFrom.',
+    example: { ...exampleBox, prefix: 'CR' },
     run: (port, ctx, input) => port.changeBoxCode(ctx, input) }),
-  define({ name: 'remove_box', title: 'Remover caixa', annotations: softDelete, result: 'json', input: schemas.remove_box,
-    description: 'Remove a caixa (exclusão lógica: some do app e do MCP com seus itens e fotos; o código não é reutilizado).',
+  define({ name: 'remove_box', title: 'Remove box', annotations: softDelete, result: 'json', input: schemas.remove_box,
+    description: 'Soft-deletes a box, hiding it and its items and photos from the app and MCP. Its code is not reused.',
+    example: exampleBox,
     run: (port, ctx, input) => port.removeBox(ctx, input) }),
-  define({ name: 'add_item', title: 'Adicionar item', annotations: {}, result: 'json', input: schemas.add_item,
-    description: 'Adiciona um item à caixa. Se já existir item com o mesmo nome (ignorando maiúsculas/acentos), soma a quantidade.',
+  define({ name: 'add_item', title: 'Add item', annotations: {}, result: 'json', input: schemas.add_item,
+    description: 'Adds an item to a box. If an item with the same name already exists (ignoring case and accents), adds to its quantity.',
+    example: { ...exampleBox, name: 'Dinner plates', quantity: 4 },
     run: (port, ctx, input) => port.addItem(ctx, input) }),
-  define({ name: 'update_item', title: 'Editar item', annotations: edit, result: 'json', input: schemas.update_item,
-    description: 'Altera nome, quantidade ou descrição de um item.',
+  define({ name: 'update_item', title: 'Update item', annotations: edit, result: 'json', input: schemas.update_item,
+    description: 'Updates the name, quantity, or description of an item.',
+    example: { ...exampleItem, quantity: 6 },
     run: (port, ctx, input) => port.updateItem(ctx, input) }),
-  define({ name: 'remove_item', title: 'Remover item', annotations: softDelete, result: 'json', input: schemas.remove_item,
-    description: 'Remove um item da caixa (exclusão lógica; as fotos dele somem junto).',
+  define({ name: 'remove_item', title: 'Remove item', annotations: softDelete, result: 'json', input: schemas.remove_item,
+    description: 'Soft-deletes an item and hides its photos.',
+    example: exampleItem,
     run: (port, ctx, input) => port.removeItem(ctx, input) }),
-  define({ name: 'list_photos', title: 'Listar fotos', annotations: read, result: 'json', input: schemas.list_photos,
-    description:
-      'Lista fotos da mudança (filtros opcionais por caixa, item e sem descrição), cada uma com URL temporária para visualizar a imagem.',
+  define({ name: 'list_photos', title: 'List photos', annotations: read, result: 'json', input: schemas.list_photos,
+    description: 'Lists photos in a move with temporary image URLs. Filter by box, item, or missing description.',
+    example: { ...exampleBox, onlyWithoutDescription: true },
     run: (port, ctx, input) => port.listPhotos(ctx, input) }),
-  define({ name: 'get_photo_image', title: 'Ver foto', annotations: read, result: 'image', input: schemas.get_photo_image,
-    description: 'Devolve a imagem de uma foto (bloco de imagem), para quem não consegue abrir a URL.',
+  define({ name: 'get_photo_image', title: 'Get photo image', annotations: read, result: 'image', input: schemas.get_photo_image,
+    description: 'Returns the photo as an image block for clients that cannot open the URL.',
+    example: { path: examplePhotoPath },
     run: (port, ctx, input) => port.getPhotoImage(ctx, input) }),
-  define({ name: 'set_photo_description', title: 'Descrever foto', annotations: edit, result: 'json', input: schemas.set_photo_description,
-    description: 'Grava a descrição de uma foto, marcando describedBy = ai.',
+  define({ name: 'set_photo_description', title: 'Set photo description', annotations: edit, result: 'json', input: schemas.set_photo_description,
+    description: 'Saves a photo description and sets describedBy to ai.',
+    example: { path: examplePhotoPath, description: 'Four plates stacked in a box' },
     run: (port, ctx, input) => port.setPhotoDescription(ctx, input) }),
-  define({ name: 'set_photo_extracted_text', title: 'Gravar texto da foto', annotations: edit, result: 'json', input: schemas.set_photo_extracted_text,
-    description: 'Grava o texto lido na imagem (OCR), marcando extractedBy = ai. Use string vazia quando não houver texto.',
+  define({ name: 'set_photo_extracted_text', title: 'Set photo extracted text', annotations: edit, result: 'json', input: schemas.set_photo_extracted_text,
+    description: 'Saves text read from a photo (OCR) and sets extractedBy to ai. Use an empty string when there is no visible text.',
+    example: { path: examplePhotoPath, text: 'FRAGILE' },
     run: (port, ctx, input) => port.setPhotoExtractedText(ctx, input) }),
-  define({ name: 'list_pending_media', title: 'Mídias pendentes', annotations: read, result: 'json', input: schemas.list_pending_media,
-    description:
-      'Varre a mudança inteira (todas as caixas, fotos de caixa e de item, áudios) e lista o que falta processar: descrição e texto das fotos, transcrição dos áudios. Cada pendência vem com caminho, caixa, item, campos faltantes e URL temporária.',
+  define({ name: 'list_pending_media', title: 'List pending media', annotations: read, result: 'json', input: schemas.list_pending_media,
+    description: 'Finds missing photo descriptions, OCR text, and audio transcripts across the entire move. Returns the document path, box, item, missing fields, and temporary URL for each entry.',
+    example: { ...exampleMove, kinds: ['photo_text'] },
     run: (port, ctx, input) => port.listPendingMedia(ctx, input) }),
-  define({ name: 'get_move_overview', title: 'Resumo da mudança', annotations: read, result: 'json', input: schemas.get_move_overview,
-    description: 'Resumo da mudança inteira: dados, caixas com itens, contributors e updatedAt, contagens de fotos/áudios, pendências de IA, planta e caminhão.',
+  define({ name: 'get_move_overview', title: 'Get move overview', annotations: read, result: 'json', input: schemas.get_move_overview,
+    description: 'Summarizes the move, including boxes and items, contributors, timestamps, photo and audio counts, pending AI work, floor plan, and truck.',
+    example: exampleMove,
     run: (port, ctx, input) => port.getMoveOverview(ctx, input) }),
-  define({ name: 'list_boxes_needing_review', title: 'Caixas para revisar', annotations: read, result: 'json', input: schemas.list_boxes_needing_review,
-    description:
-      'Caixas com revisão de itens pendente (mídia nova ou removida), com itens atuais, transcrições dos áudios e descrições/textos das fotos, para a IA reconciliar os itens.',
+  define({ name: 'list_boxes_needing_review', title: 'List boxes needing review', annotations: read, result: 'json', input: schemas.list_boxes_needing_review,
+    description: 'Lists boxes whose items need review after media changed. Includes current items, audio transcripts, photo descriptions, and OCR text.',
+    example: exampleMove,
     run: (port, ctx, input) => port.listBoxesNeedingReview(ctx, input) }),
-  define({ name: 'mark_box_ai_validated', title: 'Validar caixa (IA)', annotations: edit, result: 'json', input: schemas.mark_box_ai_validated,
-    description:
-      'Marca a revisão dos itens da caixa como concluída pela IA (aiReview.status = validated). Informe expectedContentChangedAt para recusar se chegou mídia nova no meio.',
+  define({ name: 'mark_box_ai_validated', title: 'Mark box AI validated', annotations: edit, result: 'json', input: schemas.mark_box_ai_validated,
+    description: 'Marks a box item review as completed by AI (aiReview.status = validated). Supply expectedContentChangedAt to reject the update if the box content has since changed.',
+    example: { ...exampleBox, expectedContentChangedAt: '2026-11-30T14:00:00.000Z' },
     run: (port, ctx, input) => port.markBoxAiValidated(ctx, input) }),
-  define({ name: 'upload_photo', title: 'Enviar foto', annotations: {}, result: 'json', input: schemas.upload_photo,
-    description: 'Envia uma foto (base64) para a caixa ou para um item da caixa.',
+  define({ name: 'upload_photo', title: 'Upload photo', annotations: {}, result: 'json', input: schemas.upload_photo,
+    description: 'Uploads a base64 image to a box or an item.',
+    example: { ...exampleBox, base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=', contentType: 'image/png' },
     run: (port, ctx, input) => port.uploadPhoto(ctx, input) }),
-  define({ name: 'remove_photo', title: 'Remover foto', annotations: softDelete, result: 'json', input: schemas.remove_photo,
-    description: 'Remove uma foto da caixa ou do item (exclusão lógica).',
+  define({ name: 'remove_photo', title: 'Remove photo', annotations: softDelete, result: 'json', input: schemas.remove_photo,
+    description: 'Soft-deletes a photo from a box or item.',
+    example: { path: examplePhotoPath },
     run: (port, ctx, input) => port.removePhoto(ctx, input) }),
-  define({ name: 'list_audios', title: 'Listar áudios', annotations: read, result: 'json', input: schemas.list_audios,
-    description: 'Lista os áudios gravados nas caixas (filtros por caixa e sem transcrição), com URL temporária de download.',
+  define({ name: 'list_audios', title: 'List audio recordings', annotations: read, result: 'json', input: schemas.list_audios,
+    description: 'Lists audio recordings with temporary download URLs. Filter by box or missing transcript.',
+    example: exampleBox,
     run: (port, ctx, input) => port.listAudios(ctx, input) }),
-  define({ name: 'get_audio', title: 'Baixar áudio', annotations: read, result: 'json', input: schemas.get_audio,
-    description: 'Devolve um áudio com URL temporária e, se includeContent, o conteúdo em base64 para transcrever.',
+  define({ name: 'get_audio', title: 'Get audio', annotations: read, result: 'json', input: schemas.get_audio,
+    description: 'Returns a recording with a temporary URL and, when includeContent is true, base64 audio for transcription.',
+    example: { path: exampleAudioPath, includeContent: true },
     run: (port, ctx, input) => port.getAudio(ctx, input) }),
-  define({ name: 'set_audio_transcript', title: 'Transcrever áudio', annotations: edit, result: 'json', input: schemas.set_audio_transcript,
-    description: 'Grava a transcrição de um áudio, marcando transcribedBy = ai.',
+  define({ name: 'set_audio_transcript', title: 'Set audio transcript', annotations: edit, result: 'json', input: schemas.set_audio_transcript,
+    description: 'Saves a transcript and sets transcribedBy to ai.',
+    example: { path: exampleAudioPath, transcript: 'Four dinner plates and two mugs.' },
     run: (port, ctx, input) => port.setAudioTranscript(ctx, input) }),
-  define({ name: 'remove_audio', title: 'Remover áudio', annotations: softDelete, result: 'json', input: schemas.remove_audio,
-    description: 'Remove um áudio da caixa (exclusão lógica).',
+  define({ name: 'remove_audio', title: 'Remove audio', annotations: softDelete, result: 'json', input: schemas.remove_audio,
+    description: 'Soft-deletes an audio recording from its box.',
+    example: { path: exampleAudioPath },
     run: (port, ctx, input) => port.removeAudio(ctx, input) }),
-  define({ name: 'get_apartment_plan', title: 'Ver planta do apartamento', annotations: read, result: 'json', input: schemas.get_apartment_plan,
-    description: 'Planta do apartamento novo: cômodos (sem a geometria detalhada) e móveis com nome do cômodo, medidas em cm, transporte e aparência.',
+  define({ name: 'get_apartment_plan', title: 'Get apartment plan', annotations: read, result: 'json', input: schemas.get_apartment_plan,
+    description: 'Gets the destination apartment plan: rooms (without detailed geometry) and furniture with room names, dimensions in centimeters, transport, and appearance.',
+    example: exampleMove,
     run: (port, ctx, input) => port.getApartmentPlan(ctx, input) }),
-  define({ name: 'search_furniture', title: 'Buscar móveis', annotations: read, result: 'json', input: schemas.search_furniture,
-    description: 'Encontra móveis por nome, tipo, cômodo, transporte, modelo ou medidas. Use para perguntas como “onde está o sofá?” e “o que vai no caminhão?”. Devolve o nome do cômodo, dimensões em centímetros e transporte (none/truck/car).',
+  define({ name: 'search_furniture', title: 'Search furniture', annotations: read, result: 'json', input: schemas.search_furniture,
+    description: 'Finds furniture by name, kind, room, transport, model, or dimensions. Returns room names, dimensions in centimeters, and transport (none, truck, or car).',
+    example: { ...exampleMove, query: 'living room sofa' },
     run: (port, ctx, input) => port.searchFurniture(ctx, input) }),
-  define({ name: 'add_room', title: 'Adicionar cômodo', annotations: {}, result: 'json', input: schemas.add_room,
-    description: 'Adiciona um cômodo retangular à planta (cria a planta manual se ainda não existir). Medidas em metros.',
+  define({ name: 'add_room', title: 'Add room', annotations: {}, result: 'json', input: schemas.add_room,
+    description: 'Adds a rectangular room to the floor plan, creating a manual plan if needed. All measurements are in meters.',
+    example: { ...exampleMove, name: 'Living room', kind: 'living', x: 0, y: 0, width: 5, depth: 4 },
     run: (port, ctx, input) => port.addRoom(ctx, input) }),
-  define({ name: 'update_room', title: 'Editar cômodo', annotations: edit, result: 'json', input: schemas.update_room,
-    description: 'Altera nome, tipo, posição, medidas (m) ou se o cômodo está ativo.',
+  define({ name: 'update_room', title: 'Update room', annotations: edit, result: 'json', input: schemas.update_room,
+    description: 'Updates the room name, kind, position, dimensions in meters, or whether it is enabled.',
+    example: { ...exampleMove, roomId: 'room-id', width: 5.5 },
     run: (port, ctx, input) => port.updateRoom(ctx, input) }),
-  define({ name: 'add_furniture', title: 'Adicionar móvel', annotations: {}, result: 'json', input: schemas.add_furniture,
-    description: 'Adiciona um móvel à planta (medidas em metros). Transporte padrão truck.',
+  define({ name: 'add_furniture', title: 'Add furniture', annotations: {}, result: 'json', input: schemas.add_furniture,
+    description: 'Adds furniture to the floor plan. Dimensions are in meters, and transport defaults to truck.',
+    example: { ...exampleMove, name: 'Sofa', w: 2, d: 0.85, h: 0.8 },
     run: (port, ctx, input) => port.addFurniture(ctx, input) }),
-  define({ name: 'update_furniture', title: 'Editar móvel', annotations: edit, result: 'json', input: schemas.update_furniture,
-    description: 'Altera qualquer campo de um móvel: nome, tipo, medidas, posição, cômodo, transporte, modelo, materiais, peso e notas.',
+  define({ name: 'update_furniture', title: 'Update furniture', annotations: edit, result: 'json', input: schemas.update_furniture,
+    description: 'Updates furniture fields such as name, kind, dimensions, position, room, transport, model, materials, weight, and notes.',
+    example: { ...exampleMove, furnitureId: 'furniture-id', transport: 'car' },
     run: (port, ctx, input) => port.updateFurniture(ctx, input) }),
-  define({ name: 'remove_furniture', title: 'Remover móvel', annotations: softDelete, result: 'json', input: schemas.remove_furniture,
-    description: 'Remove um móvel da planta (exclusão lógica).',
+  define({ name: 'remove_furniture', title: 'Remove furniture', annotations: softDelete, result: 'json', input: schemas.remove_furniture,
+    description: 'Soft-deletes furniture from the floor plan.',
+    example: { ...exampleMove, furnitureId: 'furniture-id' },
     run: (port, ctx, input) => port.removeFurniture(ctx, input) }),
-  define({ name: 'get_truck_plan', title: 'Ver caminhão', annotations: read, result: 'json', input: schemas.get_truck_plan,
-    description: 'Configuração do caminhão (baú, preset, medida padrão de caixa) e o último resultado de carga salvo pelo app.',
+  define({ name: 'get_truck_plan', title: 'Get truck plan', annotations: read, result: 'json', input: schemas.get_truck_plan,
+    description: 'Gets the truck configuration (cargo area, preset, default box size) and the most recent load plan saved by the app.',
+    example: exampleMove,
     run: (port, ctx, input) => port.getTruckPlan(ctx, input) }),
-  define({ name: 'update_truck_config', title: 'Configurar caminhão', annotations: edit, result: 'json', input: schemas.update_truck_config,
-    description: 'Altera o baú (preset ou medidas em m) e/ou a medida padrão de caixa (cm). O cálculo da carga é feito no app.',
+  define({ name: 'update_truck_config', title: 'Update truck config', annotations: edit, result: 'json', input: schemas.update_truck_config,
+    description: 'Updates the truck preset or cargo area dimensions in meters, and/or default box dimensions in centimeters. The app calculates the load plan.',
+    example: { ...exampleMove, preset: 'medium' },
     run: (port, ctx, input) => port.updateTruckConfig(ctx, input) }),
 ] as const;
 
