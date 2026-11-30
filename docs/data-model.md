@@ -53,7 +53,7 @@ Lógica pura (sem React/Firebase) fica em `packages/planner-core`: geometria de 
 moves/{moveId}/plans/apartment
   version: 1, name, updatedAt, updatedBy,
   rooms: Room[]                 # metros; id, name, kind, x, y, width, depth, outline?, walls?, openings?, fixtures?, wallHeight?, ceilingHeight? ...
-  furniture: Furniture[]        # { id, name, kind, roomId?, w, d, h (m), x, z, rotation (graus), transport: 'none' | 'truck' | 'car', weightKg?, modelId? }
+  furniture: Furniture[]        # armazenado: { id, name, kind, roomId?, w, d, h (m), x, z, rotation (graus), transport: 'none' | 'truck' | 'car', weightKg?, modelId? } (formato interno; arquivos e ferramentas usam dimensions/rotationDegrees, ver "Contrato público v2")
   source?: 'manual' | 'appinterface-json'  # proveniência legada; não define formato de importação
   material?, materials?          # detalhes opcionais de piso (preservados mesmo sem uso no app)
   # Furniture opcionais: elevation (m, base acima do piso), color, notes. kind: furniture | appliance |
@@ -224,7 +224,7 @@ Embeddings no aparelho (hosting/src/modules/assistant/features/embeddings):
 - Busca: listas de caixas e móveis têm rankings separados em "Resultados por significado" — embed da consulta
   no aparelho e cosseno local sobre os vetores em cache (melhor trecho por entidade, corte 0,3, até 8).
   A lista de móveis também filtra por texto sem IA. `home_get_plan` e `home_search_furniture(moveId, query)`
-  devolvem `roomName` e `dimensionsCm` além das dimensões originais em metros. A ferramenta usa a mesma
+  devolvem `roomName` e `dimensions: { width, depth, height }` em metros (não há mais `dimensionsCm`; a busca textual ainda entende medidas em cm). A ferramenta usa a mesma
   busca textual nos dois transportes; no navegador, quando não há resultado textual, o assistente pode
   consultar o índice consentido para a mudança atual, devolvendo os dados atuais da planta.
 
@@ -259,16 +259,32 @@ Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, a
 - Móvel (furniture no plano do apartamento): `transport: 'none'|'truck'|'car'` (valor explícito prevalece; legado `goesInTruck: true` → `'truck'`, falso ou ausente → `'none'`), `modelId?`, `materialId?` e `materialOverrides?: { [slot]: materialId }`. Por slot, prevalece a substituição individual, depois o material geral, depois o padrão do catálogo. Sem modelo = caixa (paralelepípedo) com as dimensões do item, opcionalmente com material. As DIMENSÕES do item são a verdade: o modelo é escalado para caber nelas; remover o modelo nunca quebra o plano.
 - Materiais e modelos seguem o contrato versionado abaixo. A coleção pública `catalog` e seu seed foram desativados; o catálogo de exemplo foi removido do Firestore e do Storage.
 - Caminhão: só móveis com `transport: 'truck'` e caixas CX de primeiro nível destinadas ao caminhão entram no cálculo. Móveis `car` e caixas CR de primeiro nível têm área, contagem e volume próprios (não representam capacidade do carro).
-- `home_add_furniture` e `home_update_furniture` (MCP/WebMCP) recebem `transport`, `modelId` e `materialId`; `home_get_plan` devolve os campos canônicos. Atualizações aceitam `null` para limpar modelo, material geral ou materiais por slot. Adições sem destino explícito usam `'truck'`.
+- `home_add_furniture` e `home_update_furniture` (MCP/WebMCP) recebem `transport`, `modelId` e `materialId`; `home_get_plan` devolve o móvel no formato v2 (`dimensions`, `rotationDegrees`). Na entrada, `w`/`d`/`h` e `rotation` continuam aceitos como legado. Atualizações aceitam `null` para limpar modelo, material geral ou materiais por slot. Adições sem destino explícito usam `'truck'`.
 - Visualizador 3D único (DS `@design/viewer3d`): tela cheia, órbita/zoom/pan, alternâncias (nomes, dimensões, nomes das áreas), qualidade (rápido / realista / ray tracing progressivo), destaque ao passar o mouse; o conteúdo vem de um ViewModel por tela (apartamento, caminhão).
 
 ## Materiais, modelos e importação (revisão de 30/11 — substitui o catálogo de materiais no Firestore)
 
 - **Materiais = código**, não banco: registro versionado em `packages/materials` (TS, usado por app, MCP e docs) + assets de textura em `hosting/public/materials/**` (vão para o git). Inclui vidros, madeiras, plástico bolha translúcido, papelão, tecidos e metais (pisos fora).
-  - Tipos: `textured` (mapas: albedo/normal/roughness…) e `tintable` (cor escolhível + parâmetros PBR; pode ter textura base, ex. plástico bolha com cor). Campos PBR: color, roughness, metalness, transmission, ior, thickness, clearcoat, opacity… (o que o ray tracing usa).
+  - Tipos: `textured` (mapas: albedo/normal/roughness…) e `tintable` (cor escolhível + parâmetros PBR; pode ter textura base, ex. plástico bolha com cor). Campos PBR: color, roughness, metalness, transmission, ior (exposto como `indexOfRefraction`), thickness (exposto como `thicknessMeters`), clearcoat, opacity… (o que o ray tracing usa).
   - Prévia de material: esfera, cubo, cone/pirâmide e toro sobre um domo selecionável.
 - **Modelos**: sem modelos padrão de exemplo, exceto **Caixa** (papelão `tintable` + fita), usada para caixas no apartamento e no caminhão. Modelos da mudança: `moves/{moveId}/models/{modelId}`, onde o ID é o nome normalizado ao criar (minúsculas, sem acentos, palavras separadas por hífen). O móvel guarda apenas `modelId`; `cardboard-box` é reservado ao modelo padrão. Um modelo contém `parts` procedurais ou `file` relativo a `moves/{moveId}/models/**` no Storage. Só membros da mudança podem ler e escrever; todo modelo referencia materiais do registro (`materialId` + cor opcional se tintable). Lista de modelos separada: "Padrão" (só Caixa por enquanto) e "Desta mudança".
 - **Plano/objetos**: o plano guarda os cômodos, incluindo `wallHeight` e `ceilingHeight` opcionais em metros (`null` = sem teto), e os objetos em `furniture`. `modelId` é opcional; sem um modelo resolvível, o objeto continua como bloco. O app não inclui uma planta pré-configurada.
-- **Pacote Novo lar**: JSON `{ format: "nossa-mudanca/home", version: 1, plan, models }`, validado por `homeBundleSchema` em `planner-core`. `plan` usa `apartmentPlanSchema`; `models` contém definições `moveModelSchema` com `id` opcional (na ausência, usa o slug do nome) e, para modelos GLB portáveis, `glbBase64`. Materiais são referenciados por ID e não são duplicados no pacote. No `/home`, importe o pacote ou selecione uma pasta com JSONs de planta e modelos. Confira a prévia; o app grava os modelos antes da planta e baixa backup antes de substituir uma planta existente. **Exportar pacote** baixa a planta com os modelos da mudança.
+- **Pacote Novo lar**: JSON `{ format: "nossa-mudanca/home", version: 2, units: "meters", plan, models }` (v1 continua legível), gerado por `createHomeFile` e validado por `homeFileSchema` em `planner-core`. `plan` usa o formato portátil (ver abaixo); `models` contém definições com `id` opcional (na ausência, usa o slug do nome), `defaultDimensions: { width, depth, height }` e, para modelos GLB portáveis, `glbBase64`. Materiais são referenciados por ID e não são duplicados no pacote. No `/home`, importe o pacote ou selecione uma pasta com JSONs de planta e modelos. Confira a prévia; o app grava os modelos antes da planta e baixa backup antes de substituir uma planta existente. **Exportar pacote** baixa a planta com os modelos da mudança.
 - **Viewer3D**: domos Natureza (céu + grama, chão de grama) e Urbano (camadas de prédios nos 4 lados, efeito parallax); modos de parede (inteira, meia parede, sem paredes) e teto; barra de controles compacta com ícones.
 - **MCP**: `home_list_materials` e `home_get_material` consultam o registro de materiais; `home_list_models`, `home_create_model` e `home_update_model` recebem `moveId` e exigem associação à mudança. As ferramentas têm paridade front/back.
+
+## Contrato público v2 (arquivos portáteis e ferramentas MCP/WebMCP)
+
+Os arquivos exportados/importados e as ferramentas `home_*` falam o mesmo vocabulário; o Firestore mantém o formato interno (`w/d/h`, `rotation`, `defaultDims`, `ior`) e a conversão fica em `packages/planner-core/src/import/portable.ts` (`encodeFurniture`, `encodeModelDefinition`, `encodeRoom`) e `encodeMaterial` (`packages/materials`).
+
+| Entidade | Público (v2) | Interno / legado |
+| --- | --- | --- |
+| Arquivos | `format` (`nossa-mudanca/plan`, `/model`, `/home`), `version: 2`, `units: "meters"` | v1 sem `units` (leitura) |
+| Móvel | `dimensions: { width, depth, height }` (m), `rotationDegrees` | `w`, `d`, `h`, `rotation` |
+| Modelo | `defaultDimensions: { width, depth, height }` (m) | `defaultDims: { w, d, h }` |
+| Cômodo | `publishedAreaSquareMeters`, `exteriorEdges`, fixture `barbecue` | `publishedArea`, `externalFaces`, `bbq` |
+| Material (`home_list_materials`/`home_get_material`) | `indexOfRefraction`, `thicknessMeters`, `maps: { color, normal, roughness }` | `ior`, `thickness`, `maps.map/normalMap/roughnessMap` |
+
+- Entrada das ferramentas aceita os dois formatos (`dimensions` ou `w/d/h`; `rotationDegrees` ou `rotation`; `defaultDimensions` ou `defaultDims`; `materialOverrides` como objeto `{ slot: materialId }` ou lista `[{ slot, materialId }]`). Se ambos vierem, o formato novo prevalece. `home_add_furniture` exige as três medidas. Em `home_update_furniture`, `dimensions` aceita qualquer subconjunto de eixos.
+- Saída das ferramentas (`home_get_plan`, `home_search_furniture`, `home_add/update_furniture`, `home_list/create/update_model`, materiais) só usa o formato novo. `home_get_plan` é um resumo: cômodos sem geometria detalhada (sem `hasOutline`, `source`, `updatedAt`, `updatedBy`; área publicada vira `publishedAreaSquareMeters`).
+- Arquivos públicos nunca contêm estado do cálculo de piso, proveniência (`source`), auditoria do Firestore nem campos legados. Exemplos da página `/docs` são gerados por `createPlanFile`/`createHomeFile`/`createModelFile` e validados em `planner-docs/examples.test.ts`.

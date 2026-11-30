@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import {
   detectHomeImport,
   importApartmentJson,
-  moveModelSchema,
+  modelFileSchema,
 } from '@nossa-mudanca/planner-core';
 import { plannerExamples } from './examples';
 
@@ -30,9 +30,19 @@ it('builds copyable snippets and imports the complete plan through the app impor
     kind: 'bundle',
     bundle: { version: 1, models: [{ id: 'sofa' }] },
   });
-  expect(examples.furniture).not.toContain('modelOwner');
-  expect(moveModelSchema.parse(JSON.parse(examples.procedural)).parts).toHaveLength(1);
-  expect(moveModelSchema.parse(JSON.parse(examples.glb)).file).toBe('furniture/sofa.glb');
+  expect(detectHomeImport(JSON.parse(examples.minimal))).toMatchObject({
+    kind: 'plan',
+    plan: { furniture: [] },
+  });
+  expect(JSON.parse(examples.bundle)).toMatchObject({
+    format: 'nossa-mudanca/home',
+    version: 2,
+    units: 'meters',
+  });
+  expect(JSON.parse(examples.material)).toHaveProperty('indexOfRefraction');
+  expect(JSON.parse(examples.furniture)).toHaveProperty('dimensions.width', 2.25);
+  expect(modelFileSchema.parse(JSON.parse(examples.procedural)).parts).toHaveLength(1);
+  expect(modelFileSchema.parse(JSON.parse(examples.glb)).file).toBe('furniture/sofa.glb');
   expect(examples.material).toContain('"type": "textured"');
 });
 

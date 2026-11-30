@@ -1,14 +1,17 @@
 import {
   apartmentPlanSchema,
-  homeBundleSchema,
-  HOME_BUNDLE_FORMAT,
-  HOME_BUNDLE_VERSION,
+  createHomeFile,
+  createModelFile,
+  createPlanFile,
+  FILE_VERSION,
+  PLAN_FORMAT,
+  planFileSchema,
   furnitureSchema,
   modelSlug,
   moveModelSchema,
   roomSchema,
 } from '@nossa-mudanca/planner-core';
-import { materials } from '@nossa-mudanca/materials';
+import { materials, encodeMaterial } from '@nossa-mudanca/materials';
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
@@ -104,20 +107,24 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
   });
   const glb = moveModelSchema.parse({ ...model, file: 'furniture/sofa.glb' });
   const material = materials.find(({ type }) => type === 'textured');
+  const portable = createPlanFile(plan);
+  const minimal = {
+    format: PLAN_FORMAT,
+    version: FILE_VERSION,
+    units: 'meters',
+    name: names.plan,
+    rooms: [{ id: 'living', name: names.room, width: 4, depth: 3 }],
+  };
+  planFileSchema.parse(minimal);
+  const id = modelSlug(names.sofa) ?? 'sofa';
   return {
-    bundle: json(
-      homeBundleSchema.parse({
-        format: HOME_BUNDLE_FORMAT,
-        version: HOME_BUNDLE_VERSION,
-        plan,
-        models: [procedural],
-      }),
-    ),
-    plan: json(plan),
-    room: json(room),
-    furniture: json(furniture),
-    procedural: json(procedural),
-    glb: json(glb),
-    material: json(material),
+    minimal: json(minimal),
+    bundle: json(createHomeFile(plan, [{ ...procedural, id }])),
+    plan: json(portable),
+    room: json(portable.rooms[0]),
+    furniture: json(portable.furniture[0]),
+    procedural: json(createModelFile({ ...procedural, id })),
+    glb: json(createModelFile({ ...glb, id })),
+    material: json(material && encodeMaterial(material)),
   };
 }

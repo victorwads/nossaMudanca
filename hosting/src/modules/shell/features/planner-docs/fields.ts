@@ -2,9 +2,12 @@ import type { DocAttribute } from '@design/docs';
 
 const fields = {
   plan: {
-    version: ['1', true],
+    format: ['nossa-mudanca/plan', true],
+    version: ['2', true],
+    units: ['meters', false],
     name: ['string', true],
-    'rooms / furniture': ['object[]', true],
+    rooms: ['object[]', true],
+    furniture: ['object[]', false],
   },
   unloading: {
     defaultBoxRoomId: ['string', false],
@@ -12,8 +15,10 @@ const fields = {
     placement: ['object', false],
   },
   rooms: {
-    'id / name / kind': ['string', true],
-    'x / y / width / depth': ['number', true],
+    'id / name': ['string', true],
+    kind: ['string', false],
+    'width / depth': ['number', true],
+    'x / y': ['number', false],
     outline: ['object[]', false],
     walls: ['object[]', false],
     openings: ['object[]', false],
@@ -21,17 +26,18 @@ const fields = {
     'wallHeight / ceilingHeight': ['number / number | null', false],
   },
   furniture: {
-    'id / name / kind': ['string', true],
+    'id / name': ['string', true],
+    kind: ['string', false],
     roomId: ['string', false],
-    'w / d / h': ['number', true],
-    'x / z / rotation': ['number', true],
+    dimensions: ['object', true],
+    'x / z / rotationDegrees': ['number', false],
     transport: ['none | truck | car', false],
     modelId: ['string', false],
     'materialId / materialOverrides': ['string / object', false],
   },
   models: {
     name: ['string', true],
-    defaultDims: ['object', true],
+    defaultDimensions: ['object', true],
     materialSlots: ['object[]', true],
     parts: ['object[]', null],
     file: ['string', null],
@@ -39,7 +45,7 @@ const fields = {
   materials: {
     'id / type / category': ['string', true],
     'color / roughness / metalness': ['string / number / number', true],
-    'transmission / ior': ['number', true],
+    'transmission / indexOfRefraction': ['number', true],
     maps: ['object', false],
   },
 } as const;

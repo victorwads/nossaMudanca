@@ -31,7 +31,12 @@ export function PlannerDocsPage() {
       id: 'plan',
       ...t.plan,
       rows: plannerFields('plan', t.plan.fields),
-      children: <CodeBlock language="json" title={t.completePlan} code={examples.plan} {...copy} />,
+      children: (
+        <Stack gap={4}>
+          <CodeBlock language="json" title={t.minimalPlan} code={examples.minimal} {...copy} />
+          <CodeBlock language="json" title={t.completePlan} code={examples.plan} {...copy} />
+        </Stack>
+      ),
     },
     {
       id: 'unloading',
