@@ -83,7 +83,7 @@ export function useBoxDetailViewModel() {
   const box = state.status === 'ready' ? state.box : null;
   const allBoxes = boxes?.code === code ? boxes.list : null;
 
-  // Link antigo (/caixas/CX-012/...) de caixa com código trocado: o repositório segue renamedTo
+  // Link antigo (/boxes/CX-012/...) de caixa com código trocado: o repositório segue renamedTo
   // e a URL passa para o código novo, na mesma aba.
   const redirectTo =
     box && box.code !== code

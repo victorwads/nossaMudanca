@@ -1,8 +1,16 @@
-export type ApartmentTab = 'planta' | '3d' | 'moveis';
+export const APARTMENT_TAB_SEGMENTS = {
+  planta: 'floor-plan',
+  '3d': '3d',
+  moveis: 'furniture',
+} as const;
+export type ApartmentTab = keyof typeof APARTMENT_TAB_SEGMENTS;
+
+const root = '/home';
 
 export const planningPaths = {
-  root: '/apartamento',
-  tab: (tab: ApartmentTab) => `/apartamento/${tab}`,
+  root,
+  tab: (tab: ApartmentTab) => `${root}/${APARTMENT_TAB_SEGMENTS[tab]}`,
   /** Aba Móveis com o editor do móvel aberto. */
-  editFurniture: (id: string) => `/apartamento/moveis?movel=${encodeURIComponent(id)}`,
+  editFurniture: (id: string) =>
+    `${root}/${APARTMENT_TAB_SEGMENTS.moveis}?movel=${encodeURIComponent(id)}`,
 };

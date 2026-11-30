@@ -35,6 +35,28 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      { "source": "/caixas", "destination": "/boxes", "type": 301 },
+      { "source": "/caixas/etiquetas", "destination": "/boxes/labels", "type": 301 },
+      { "source": "/caixas/:code", "destination": "/boxes/:code/details", "type": 301 },
+      { "source": "/caixas/:code/detalhes", "destination": "/boxes/:code/details", "type": 301 },
+      { "source": "/caixas/:code/itens", "destination": "/boxes/:code/items", "type": 301 },
+      { "source": "/caixas/:code/itens/:itemId", "destination": "/boxes/:code/items/:itemId", "type": 301 },
+      { "source": "/caixas/:code/fotos", "destination": "/boxes/:code/photos", "type": 301 },
+      { "source": "/caixas/:code/audios", "destination": "/boxes/:code/audios", "type": 301 },
+      { "source": "/caixas/:code/etiqueta", "destination": "/boxes/:code/label", "type": 301 },
+      { "source": "/apartamento", "destination": "/home/floor-plan", "type": 301 },
+      { "source": "/apartamento/planta", "destination": "/home/floor-plan", "type": 301 },
+      { "source": "/apartamento/3d", "destination": "/home/3d", "type": 301 },
+      { "source": "/apartamento/moveis", "destination": "/home/furniture", "type": 301 },
+      { "source": "/caminhao", "destination": "/truck", "type": 301 },
+      { "source": "/mudanca", "destination": "/move", "type": 301 },
+      { "source": "/mudanca/nova", "destination": "/move/new", "type": 301 },
+      { "source": "/configuracoes", "destination": "/settings/appearance", "type": 301 },
+      { "source": "/entrar/telefone", "destination": "/login/phone", "type": 301 },
+      { "source": "/assistente", "destination": "/assistant", "type": 301 },
+      { "source": "/fases", "destination": "/", "type": 301 }
+    ],
     "rewrites": [
       {
         "source": "/mcp",

@@ -9,9 +9,11 @@ import { movesRoutes } from '@/modules/moves/router';
 import { createShellRoutes } from '@/modules/shell/router';
 import { truckRoutes } from '@/modules/truck/router';
 import { AppShell } from './AppShell';
+import { legacyRoutes } from './legacyRoutes';
 
-export const router = createBrowserRouter(
-  createShellRoutes({
+export const router = createBrowserRouter([
+  ...legacyRoutes,
+  ...createShellRoutes({
     layout: <AppShell />,
     guard: <RequireMove />,
     routes: [
@@ -30,4 +32,4 @@ export const router = createBrowserRouter(
     ),
     aiContent: <AiSettingsPanel />,
   }),
-);
+]);

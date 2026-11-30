@@ -2,6 +2,8 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
+import { matchLegacyPath } from './src/app/legacyPaths';
 
 /** Rotas servidas pelas Functions (MCP/OAuth) e pelo Firebase Auth: nunca cair no app shell. */
 const SERVER_ROUTES = [
@@ -11,8 +13,26 @@ const SERVER_ROUTES = [
   /^\/__\//,
 ];
 
+const APP_ENTRY = '/';
+const APP_SHELL = '/index.html';
+
+const legacyRedirectPlugin: Plugin = {
+  name: 'legacy-route-redirects',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (!req.url || !['GET', 'HEAD'].includes(req.method ?? '')) return next();
+      const url = new URL(req.url, 'http://localhost');
+      const target = matchLegacyPath(url.pathname);
+      if (!target) return next();
+      res.writeHead(target.type, { Location: target.pathname + url.search });
+      res.end();
+    });
+  },
+};
+
 export default defineConfig({
   plugins: [
+    legacyRedirectPlugin,
     react(),
     VitePWA({
       // Nova versão fica esperando e o app oferece recarregar (UpdateBanner), sem reload surpresa.
@@ -25,7 +45,7 @@ export default defineConfig({
         short_name: 'Mudança',
         description: 'Organize caixas, planta e caminhão da sua mudança.',
         lang: 'pt-BR',
-        start_url: '/',
+        start_url: APP_ENTRY,
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
@@ -40,7 +60,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        navigateFallback: '/index.html',
+        // Mantém o shell disponível para links antigos quando a PWA estiver offline.
+        navigateFallback: APP_SHELL,
         navigateFallbackDenylist: SERVER_ROUTES,
         cleanupOutdatedCaches: true,
         // Só o download de arquivos do Storage é cacheado; Firestore, Auth, uploads (POST) e

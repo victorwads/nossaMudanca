@@ -1,1 +1,1 @@
-export const membershipPaths = { settings: '/mudanca', newMove: '/mudanca/nova' };
+export const membershipPaths = { settings: '/move', newMove: '/move/new' };

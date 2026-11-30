@@ -209,7 +209,7 @@ export function createFirestoreBoxRepository(
       return sortBoxes(loaded);
     },
     get: async (code) => {
-      // Código trocado: segue renamedTo (links antigos /caixas/CX-012 abrem a caixa nova).
+      // Código trocado: segue renamedTo (links antigos /boxes/CX-012 abrem a caixa nova).
       let current = code;
       for (let hops = 0; hops < 5; hops += 1) {
         const snapshot = await getDoc(boxRef(current));

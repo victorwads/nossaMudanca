@@ -60,7 +60,7 @@ export default interface PackingTranslation extends Translation {
     newBoxInternal: string;
     cancelOther: string;
   };
-  /** Tela de impressão de etiquetas em lote (/caixas/etiquetas). */
+  /** Tela de impressão de etiquetas em lote (/boxes/labels). */
   batchLabels: {
     title: string;
     subtitle: (count: number) => string;
