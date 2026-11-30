@@ -4,7 +4,7 @@ const pt: PlannerDocsTranslation = {
   link: 'Guia do planejador',
   title: 'Guia do planejador',
   subtitle:
-    'Da planta ao caminhão: entenda os arquivos JSON que descrevem o apartamento, os móveis e a aparência em 3D.',
+    'Da planta ao caminhão: entenda os arquivos JSON que descrevem a planta do novo lar, os móveis e a aparência em 3D.',
   eyebrow: 'REFERÊNCIA · JSON V1',
   index: 'Nesta página',
   copy: 'Copiar JSON',
@@ -19,7 +19,7 @@ const pt: PlannerDocsTranslation = {
     no: 'Não',
   },
   names: {
-    plan: 'Apartamento novo',
+    plan: 'Novo lar',
     room: 'Sala de estar',
     sofa: 'Sofá',
   },
@@ -29,7 +29,7 @@ const pt: PlannerDocsTranslation = {
       'O arquivo da planta reúne os cômodos e os móveis. O exemplo completo abaixo pode ser importado no app; os demais blocos são trechos ou documentos de catálogo.',
     fields: {
       version: 'Use 1 para o formato atual.',
-      name: 'Nome do plano, como “Apartamento novo”.',
+      name: 'Nome do plano, como “Novo lar”.',
       'rooms / furniture':
         'Inclua pelo menos um cômodo. A lista de móveis pode ficar vazia. Cada lista deve ter IDs únicos.',
     },
@@ -102,22 +102,22 @@ const pt: PlannerDocsTranslation = {
       'Comece pelo exemplo completo ou exporte seu plano para editar uma cópia. A planta pode referenciar modelos e materiais por ID, mas importá-la não cria esses registros.',
     fields: {
       '01 · Importar':
-        'Copie o exemplo completo, salve como apartamento.json e escolha Importar → Importar planta JSON no Apartamento. Arquivos brutos do Encaixe (appinterface) importam somente a planta.',
+        'Copie o exemplo completo, salve como novo-lar.json e escolha Importar → Importar planta JSON em Novo lar. Arquivos brutos do Encaixe (appinterface) importam somente a planta.',
       '02 · Migrar do appinterface':
         'Com o checkout appinterface ao lado do workspace e as dependências dos dois instaladas, rode pnpm export:appinterface na raiz. O exportador lê a planta salva e grava plan.json, furniture.json e models/*.json em ../exports-appinterface/, fora do Git. Geometria e materiais são aproximados.',
       '03 · Importar modelos e depois a planta':
         'Em /home, escolha Importar, selecione todos os JSONs de models/ em Importar modelos JSON e depois importe plan.json. Ele já inclui os objetos; furniture.json é só para conferência. Se já houver planta, importe os modelos em Modelos e materiais → Desta mudança antes de trocar a planta.',
       '04 · Exportar':
-        'Com a planta aberta em Apartamento, selecione Exportar JSON para baixar o plano atual. Guarde a cópia antes de substituir uma planta: essa ação remove a planta atual.',
+        'Com a planta aberta em Novo lar, selecione Exportar JSON para baixar o plano atual. Guarde a cópia antes de substituir uma planta: essa ação remove a planta atual.',
     },
   },
-  completePlan: 'Plano completo · apartamento.json',
+  completePlan: 'Plano completo · novo-lar.json',
   roomExample: 'Um objeto em rooms',
   furnitureExample: 'Um objeto em furniture',
   procedural: 'Modelo procedural',
   glb: 'Modelo GLB',
   materialExample: 'Material texturizado do registro',
-  openApartment: 'Abrir Apartamento',
+  openApartment: 'Abrir Novo lar',
 };
 
 export default pt;

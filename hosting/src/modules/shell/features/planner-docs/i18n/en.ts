@@ -4,7 +4,7 @@ const en: PlannerDocsTranslation = {
   link: 'Planner guide',
   title: 'Planner guide',
   subtitle:
-    'From the floor plan to the truck: understand the JSON files that describe your apartment, furniture, and 3D finishes.',
+    'From the floor plan to the truck: understand the JSON files that describe your new home’s floor plan, furniture, and 3D finishes.',
   eyebrow: 'REFERENCE · JSON V1',
   index: 'On this page',
   copy: 'Copy JSON',
@@ -19,7 +19,7 @@ const en: PlannerDocsTranslation = {
     no: 'No',
   },
   names: {
-    plan: 'New apartment',
+    plan: 'New home',
     room: 'Living room',
     sofa: 'Sofa',
   },
@@ -29,7 +29,7 @@ const en: PlannerDocsTranslation = {
       'The floor plan file contains rooms and furniture. You can import the complete example below; the other blocks are snippets or catalog documents.',
     fields: {
       version: 'Use 1 for the current format.',
-      name: 'The plan’s display name, such as “New apartment”.',
+      name: 'The plan’s display name, such as “New home”.',
       'rooms / furniture':
         'Include at least one room. The furniture list can be empty. IDs must be unique within each list.',
     },
@@ -101,22 +101,22 @@ const en: PlannerDocsTranslation = {
       'Start from the complete example or export your plan and edit a copy. A plan can reference models and materials by ID, but importing it does not create those records.',
     fields: {
       '01 · Import':
-        'Copy the full example, save it as apartment.json, then choose Import → Import floor plan JSON in Apartment. Raw Encaixe (appinterface) files import the floor plan only.',
+        'Copy the full example, save it as new-home.json, then choose Import → Import floor plan JSON in New home. Raw Encaixe (appinterface) files import the floor plan only.',
       '02 · Migrate from appinterface':
         'With appinterface next to the workspace and dependencies installed in both, run pnpm export:appinterface from the workspace root. It reads the saved plan and writes plan.json, furniture.json, and models/*.json to ../exports-appinterface/, outside Git. Geometry and materials are approximations.',
       '03 · Import models before the floor plan':
         'At /home, choose Import, select all model JSON files together, then import plan.json. It already contains the furniture; furniture.json is for reference only. If a plan already exists, import the models under Models and materials → This move before replacing the plan.',
       '04 · Export':
-        'With the plan open in Apartment, select Export JSON to download the current plan. Keep a copy before replacing a plan: this removes the current one.',
+        'With the plan open in New home, select Export JSON to download the current plan. Keep a copy before replacing a plan: this removes the current one.',
     },
   },
-  completePlan: 'Complete plan · apartment.json',
+  completePlan: 'Complete plan · new-home.json',
   roomExample: 'One object in rooms',
   furnitureExample: 'One object in furniture',
   procedural: 'Procedural model',
   glb: 'GLB model',
   materialExample: 'Textured material from the registry',
-  openApartment: 'Open Apartment',
+  openApartment: 'Open New home',
 };
 
 export default en;
