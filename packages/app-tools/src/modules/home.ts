@@ -4,8 +4,10 @@ import {
   FURNITURE_KINDS,
   FURNITURE_TRANSPORTS,
   ROOM_KINDS,
+  dimensionsSchema,
   modelKeySchema,
   moveModelSchema,
+  portableModelDefinitionSchema,
   registeredMaterialIdSchema,
 } from "@nossa-mudanca/planner-core";
 import { defineTool, edit, read, softDelete } from "../declaration.js";
@@ -24,21 +26,28 @@ const roomFields = {
   width: meters(100).describe("Width in meters."),
   depth: meters(100).describe("Depth in meters."),
 };
+const dimension = meters(20);
+const furnitureDimensions = dimensionsSchema.extend({
+  width: dimension,
+  depth: dimension,
+  height: dimension,
+});
+const legacyDimensions = {
+  w: dimension.optional().describe("Legacy width in meters. Prefer dimensions.width."),
+  d: dimension.optional().describe("Legacy depth in meters. Prefer dimensions.depth."),
+  h: dimension.optional().describe("Legacy height in meters. Prefer dimensions.height."),
+};
+const rotationDegrees = z.number().min(-360).max(360);
+const modelDefinition = z.union([portableModelDefinitionSchema, moveModelSchema]);
 const furnitureFields = {
   name: z.string().trim().min(1).max(120),
   kind: z.enum(FURNITURE_KINDS),
-  w: meters(20).describe("Width in meters."),
-  d: meters(20).describe("Depth in meters."),
-  h: meters(20).describe("Height in meters."),
   x: coordinate.describe("Center on the plan (meters)."),
   z: coordinate.describe(
     "Center on the plan (meters, corresponds to the plan’s y axis).",
   ),
-  rotation: z
-    .number()
-    .min(-360)
-    .max(360)
-    .describe("Rotation in degrees around the vertical axis."),
+  rotationDegrees: rotationDegrees.describe("Rotation around the vertical axis, in degrees."),
+  rotation: rotationDegrees.describe("Legacy rotation in degrees. Prefer rotationDegrees."),
   transport: z
     .enum(FURNITURE_TRANSPORTS)
     .describe("Furniture transport: none, truck, or car."),
@@ -50,9 +59,11 @@ const furnitureFields = {
   modelId: modelKeySchema.describe("Model slug from home_list_models."),
   materialId: registeredMaterialIdSchema,
   materialOverrides: z
-    .array(z.object({ slot: id, materialId: registeredMaterialIdSchema }))
-    .max(64)
-    .describe("Materials by slot. Replaces the previous list."),
+    .union([
+      z.record(id, registeredMaterialIdSchema).refine((slots) => Object.keys(slots).length <= 64, "Use at most 64 material slots."),
+      z.array(z.object({ slot: id, materialId: registeredMaterialIdSchema })).max(64),
+    ])
+    .describe("Object mapping slot names to material IDs. Replaces previous overrides. The legacy list of {slot, materialId} also works."),
   weightKg: z.number().nonnegative().max(2000),
   elevation: z
     .number()
@@ -65,7 +76,7 @@ const furnitureFields = {
 
 const exampleModel = {
   name: "Storage bin",
-  defaultDims: { w: 0.4, d: 0.3, h: 0.2 },
+  defaultDimensions: { width: 0.4, depth: 0.3, height: 0.2 },
   materialSlots: [
     { slot: "body", materialId: "matte-plastic", color: "#558899" },
   ],
@@ -83,11 +94,11 @@ export const homeModule = {
   title: "Home",
   tools: [
     defineTool("get_plan", z.object({ moveId }), {
-      title: "Get floor plan",
+      title: "Get home plan summary",
       annotations: read,
       result: "json",
       description:
-        "Gets the new home’s floor plan: rooms (without detailed geometry) and furniture with room names, dimensions in centimeters, transport, and appearance.",
+        "Returns a summary of the new home’s rooms and furniture, without detailed floor or wall geometry. Furniture has room names, dimensions {width, depth, height} in meters, rotationDegrees, transport, and appearance.",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> =>
         port.getApartmentPlan(ctx, input),
@@ -100,7 +111,7 @@ export const homeModule = {
         annotations: read,
         result: "json",
         description:
-          "Finds furniture by name, kind, room, transport, model, or dimensions. Returns room names, dimensions in centimeters, and transport (none, truck, or car).",
+          "Finds furniture by name, kind, room, transport, model, or size. Returns the same furniture fields as home_get_plan, including dimensions in meters and room names.",
         example: { ...exampleMove, query: "living room sofa" },
         run: (port, ctx, input): Promise<unknown> =>
           port.searchFurniture(ctx, input),
@@ -153,9 +164,8 @@ export const homeModule = {
         moveId,
         name: furnitureFields.name,
         kind: furnitureFields.kind.default("furniture"),
-        w: furnitureFields.w,
-        d: furnitureFields.d,
-        h: furnitureFields.h,
+        dimensions: furnitureDimensions.optional().describe("Width, depth and height in meters. Required unless all legacy w, d and h are supplied."),
+        ...legacyDimensions,
         roomId: roomId
           .optional()
           .describe(
@@ -163,7 +173,8 @@ export const homeModule = {
           ),
         x: furnitureFields.x.optional(),
         z: furnitureFields.z.optional(),
-        rotation: furnitureFields.rotation.default(0),
+        rotationDegrees: furnitureFields.rotationDegrees.optional(),
+        rotation: furnitureFields.rotation.optional(),
         transport: furnitureFields.transport.optional(),
         goesInTruck: furnitureFields.goesInTruck.optional(),
         modelId: furnitureFields.modelId.optional(),
@@ -173,14 +184,17 @@ export const homeModule = {
         elevation: furnitureFields.elevation.optional(),
         color: furnitureFields.color.optional(),
         notes: furnitureFields.notes.optional(),
-      }),
+      }).refine(
+        ({ dimensions, w, d, h }) => dimensions !== undefined || (w !== undefined && d !== undefined && h !== undefined),
+        { path: ["dimensions"], message: "Provide dimensions {width, depth, height} in meters or all legacy fields w, d and h." },
+      ),
       {
         title: "Add furniture",
         annotations: {},
         result: "json",
         description:
-          "Adds furniture to the floor plan. Dimensions are in meters, and transport defaults to truck.",
-        example: { ...exampleMove, name: "Sofa", w: 2, d: 0.85, h: 0.8 },
+          "Adds furniture and returns it with dimensions {width, depth, height} in meters. Prefer dimensions over legacy w, d and h. Rotation defaults to 0 degrees and transport to truck.",
+        example: { ...exampleMove, name: "Sofa", dimensions: { width: 2, depth: 0.85, height: 0.8 } },
         run: (port, ctx, input): Promise<unknown> =>
           port.addFurniture(ctx, input),
       },
@@ -192,15 +206,15 @@ export const homeModule = {
         furnitureId,
         name: furnitureFields.name.optional(),
         kind: furnitureFields.kind.optional(),
-        w: furnitureFields.w.optional(),
-        d: furnitureFields.d.optional(),
-        h: furnitureFields.h.optional(),
+        dimensions: furnitureDimensions.partial().optional().describe("Width, depth and/or height in meters. Omitted axes stay unchanged. Values here take precedence over legacy w, d and h."),
+        ...legacyDimensions,
         roomId: roomId
           .nullable()
           .optional()
           .describe("Use null to remove the furniture from the room."),
         x: furnitureFields.x.optional(),
         z: furnitureFields.z.optional(),
+        rotationDegrees: furnitureFields.rotationDegrees.optional(),
         rotation: furnitureFields.rotation.optional(),
         transport: furnitureFields.transport.optional(),
         goesInTruck: furnitureFields.goesInTruck.optional(),
@@ -226,10 +240,11 @@ export const homeModule = {
         annotations: edit,
         result: "json",
         description:
-          "Updates furniture fields such as name, kind, dimensions, position, room, transport, model, materials, weight, and notes.",
+          "Updates only the supplied fields and returns the full furniture item. Use dimensions {width, depth, height} in meters, with any subset of axes; legacy w, d and h also work.",
         example: {
           ...exampleMove,
           furnitureId: "furniture-id",
+          dimensions: { depth: 0.9 },
           transport: "car",
         },
         run: (port, ctx, input): Promise<unknown> =>
@@ -283,7 +298,7 @@ export const homeModule = {
       annotations: read,
       result: "json",
       description:
-        "Lists standard models and models shared by members of the move. Use id as modelId in its plan.",
+        "Lists built-in and move-specific models with defaultDimensions {width, depth, height} in meters. Use their id as modelId for furniture.",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> => port.listModels(ctx, input),
     }),
@@ -291,14 +306,14 @@ export const homeModule = {
       "create_model",
       z.object({
         moveId,
-        model: moveModelSchema.describe("Model to create for this move."),
+        model: modelDefinition.describe("Procedural or GLB definition. Use defaultDimensions {width, depth, height} in meters. Legacy defaultDims {w, d, h} also works."),
       }),
       {
         title: "Create model",
         annotations: {},
         result: "json",
         description:
-          "Creates a procedural or GLB model for the move. Use registered materials for all slots.",
+          "Creates a procedural or GLB model for the move and returns it with defaultDimensions in meters. Use registered materials for all slots.",
         example: { ...exampleMove, model: exampleModel },
         run: (port, ctx, input): Promise<unknown> =>
           port.createModel(ctx, input),
@@ -311,14 +326,14 @@ export const homeModule = {
         modelId: modelKeySchema.describe(
           "Model document ID from home_list_models.",
         ),
-        model: moveModelSchema.describe("Full replacement definition."),
+        model: modelDefinition.describe("Full replacement definition. Use defaultDimensions {width, depth, height} in meters. Legacy defaultDims {w, d, h} also works."),
       }),
       {
         title: "Update model",
         annotations: edit,
         result: "json",
         description:
-          "Replaces the full definition of an existing model in the move. Standard models cannot be edited.",
+          "Replaces a move model and returns it with defaultDimensions in meters. Built-in models cannot be edited.",
         example: {
           ...exampleMove,
           modelId: "storage-bin",

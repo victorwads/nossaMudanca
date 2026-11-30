@@ -244,7 +244,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id, transport: 'truck', modelId: 'sofa' });
     const query = 'onde está o sofa?';
     await expectNotFound(port.searchFurniture(bob, { moveId, query }));
-    const furniture = { id: sofa.id, roomName: 'Sala', dimensionsCm: { width: 200, depth: 90, height: 80 }, transport: 'truck' };
+    const furniture = { id: sofa.id, roomName: 'Sala', dimensions: { width: 2, depth: 0.9, height: 0.8 }, transport: 'truck' };
     expect((await port.getApartmentPlan(alice, { moveId })).furniture).toMatchObject([furniture]);
     expect(await port.searchFurniture(alice, { moveId, query })).toMatchObject({ furniture: [furniture] });
     await port.updateFurniture(alice, { moveId, furnitureId: sofa.id, transport: 'car', materialId: 'linen', roomId: null });

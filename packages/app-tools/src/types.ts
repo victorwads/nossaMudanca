@@ -1,5 +1,5 @@
 /** Tipos compartilhados entre front e back. Espelham docs/data-model.md. */
-import type { HomeBox } from '@nossa-mudanca/planner-core';
+import type { encodeFurniture, encodeModelDefinition, HomeBox } from '@nossa-mudanca/planner-core';
 import type { BoxPrefix } from './paths.js';
 
 export interface MoveLocation {
@@ -143,21 +143,16 @@ export interface RoomSummary {
   width: number;
   depth: number;
   enabled?: boolean;
-  publishedArea?: number;
-  hasOutline: boolean;
+  publishedAreaSquareMeters?: number;
 }
 
-export type FurnitureSearchEntry = import('@nossa-mudanca/planner-core').Furniture & {
-  roomName: string | null;
-  dimensionsCm: { width: number; depth: number; height: number };
-};
+export type FurnitureView = ReturnType<typeof encodeFurniture>;
+export type ModelView = ReturnType<typeof encodeModelDefinition> & { id: string };
+export type FurnitureSearchEntry = FurnitureView & { roomName: string | null };
 
 export interface ApartmentPlanView {
   exists: boolean;
   name: string;
-  source?: string;
-  updatedAt?: string;
-  updatedBy?: string;
   rooms: RoomSummary[];
   furniture: FurnitureSearchEntry[];
 }

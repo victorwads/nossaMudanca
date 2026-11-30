@@ -267,7 +267,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     await rejectsWith(b.port.searchFurniture(bob, { moveId, query }), 'not_found');
     expect(await a.port.searchFurniture(alice, { moveId, query })).toMatchObject({
       furniture: [
-        { id: sofa.id, dimensionsCm: { width: 200, depth: 90, height: 80 }, transport: 'truck' },
+        { id: sofa.id, dimensions: { width: 2, depth: 0.9, height: 0.8 }, transport: 'truck' },
       ],
     });
     await a.port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });

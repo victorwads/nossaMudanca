@@ -79,6 +79,7 @@ import {
   listMaterials,
   getRegisteredMaterial,
   modelLists,
+  modelView,
   AppToolError,
 } from '@nossa-mudanca/app-tools';
 import { adminBoxCodeStore } from './box-code-store.js';
@@ -141,7 +142,7 @@ export class FirestoreAppTools implements AppToolsPort {
       if ((await tx.get(ref)).exists) throw new AppToolError('conflict', 'Já existe um modelo com este nome.');
       tx.create(ref, model);
     });
-    return registeredModel(ref.id, model);
+    return modelView(registeredModel(ref.id, model));
   }
   async updateModel(ctx: ToolContext, { moveId, modelId, model }: ToolInput<'home_update_model'>) {
     const ref = this.db.collection(moveModelsPath(moveId)).doc(modelId);
@@ -150,7 +151,7 @@ export class FirestoreAppTools implements AppToolsPort {
       if (modelId === BOX_MODEL_ID || !(await tx.get(ref)).exists) throw new AppToolError('not_found', 'Modelo não encontrado nesta mudança.');
       tx.set(ref, model);
     });
-    return registeredModel(modelId, model);
+    return modelView(registeredModel(modelId, model));
   }
 
   private moveRef(moveId: string) {

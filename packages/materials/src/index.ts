@@ -330,6 +330,13 @@ export const materials: readonly RegisteredMaterial[] = [
   ),
 ];
 const byId = new Map(materials.map((entry) => [entry.id, entry]));
+/** Public registry view: scene lengths are meters; optical ratios are dimensionless. */
+export function encodeMaterial(material: RegisteredMaterial) {
+  const { ior, thickness, maps, ...properties } = material;
+  return { ...properties, indexOfRefraction: ior, thicknessMeters: thickness,
+    ...(maps ? { maps: { ...(maps.map ? { color: maps.map } : {}), ...(maps.normalMap ? { normal: maps.normalMap } : {}), ...(maps.roughnessMap ? { roughness: maps.roughnessMap } : {}) } } : {}),
+  };
+}
 export function getMaterial(id: string) {
   return byId.get(id);
 }

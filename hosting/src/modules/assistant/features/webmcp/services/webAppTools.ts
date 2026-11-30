@@ -63,6 +63,7 @@ import {
   listMaterials,
   getRegisteredMaterial,
   modelLists,
+  modelView,
 } from '@nossa-mudanca/app-tools';
 import {
   arrayUnion,
@@ -340,13 +341,13 @@ export function createWebAppTools({
           'conflict',
           'Já existe um modelo com este nome ou o ID é reservado.',
         );
-      return created;
+      return modelView(created);
     },
     async updateModel(ctx, { moveId, modelId, model }) {
       await requireMember(ctx, moveId);
       const updated = await modelsStore.replace(moveId, modelId, model);
       if (!updated) throw new AppToolError('not_found', 'Modelo não encontrado nesta mudança.');
-      return updated;
+      return modelView(updated);
     },
 
     // ---- Mudanças (nunca excluídas) ----

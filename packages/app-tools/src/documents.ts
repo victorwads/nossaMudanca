@@ -3,12 +3,12 @@
  * (Admin SDK) e no front (Firestore Web): os adaptadores só leem/gravam e delegam aqui.
  * Espelha docs/data-model.md.
  */
-import { boxPlacementSchema, DEFAULT_BOX_CM, DEFAULT_TRUCK, furnitureTransportOf, parseApartmentPlan } from '@nossa-mudanca/planner-core';
+import { boxPlacementSchema, DEFAULT_BOX_CM, DEFAULT_TRUCK, encodeFurniture, furnitureTransportOf, parseApartmentPlan } from '@nossa-mudanca/planner-core';
 import { conflict, invalid, notFound } from './errors.js';
 import { BOX_PREFIXES, boxCodePrefix, parseAudioPath, parsePhotoPath, type BoxPrefix } from './paths.js';
 import { furnitureSearchEntry } from './furnitureSearch.js';
 import { normalizeName } from './text.js';
-import type { RoomSummary } from './types.js';
+import type { FurnitureView, RoomSummary } from './types.js';
 import type { ToolInput } from './tools.js';
 import { TRUCK_PRESETS, truckPresetOf } from './truck.js';
 import {
@@ -645,8 +645,7 @@ export function roomSummary(room: DocData): RoomSummary {
     width: num(room.width),
     depth: num(room.depth),
     ...(typeof room.enabled === 'boolean' ? { enabled: room.enabled } : {}),
-    ...(typeof room.publishedArea === 'number' ? { publishedArea: room.publishedArea } : {}),
-    hasOutline: Array.isArray(room.outline),
+    ...(typeof room.publishedArea === 'number' ? { publishedAreaSquareMeters: room.publishedArea } : {}),
   };
 }
 
@@ -683,9 +682,6 @@ export function apartmentPlanView(exists: boolean, data: DocData | undefined): A
   return {
     exists: true,
     name: str(data.name),
-    ...(typeof data.source === 'string' ? { source: data.source } : {}),
-    ...(typeof data.updatedAt === 'string' ? { updatedAt: data.updatedAt } : {}),
-    ...(typeof data.updatedBy === 'string' ? { updatedBy: data.updatedBy } : {}),
     rooms,
     furniture: furniture.filter((f) => !isDeleted(f)).map((raw) => {
       const item = toFurniture(raw);
@@ -695,6 +691,25 @@ export function apartmentPlanView(exists: boolean, data: DocData | undefined): A
 }
 
 export type PlanEdit<T> = (plan: RawPlan | null) => { plan: RawPlan; result: T };
+
+type FurnitureFields = Pick<ToolInput<'home_update_furniture'>, 'dimensions' | 'rotationDegrees' | 'w' | 'd' | 'h' | 'rotation'>;
+
+/** Traduz aliases públicos para os campos que o Firestore usa. */
+function furniturePatch({ dimensions, rotationDegrees, w, d, h, rotation }: FurnitureFields) {
+  return {
+    w: dimensions?.width ?? w,
+    d: dimensions?.depth ?? d,
+    h: dimensions?.height ?? h,
+    rotation: rotationDegrees ?? rotation,
+  };
+}
+
+type MaterialOverrides = NonNullable<ToolInput<'home_update_furniture'>['materialOverrides']>;
+function materialOverridesMap(overrides: MaterialOverrides) {
+  return Array.isArray(overrides)
+    ? Object.fromEntries(overrides.map(({ slot, materialId }) => [slot, materialId]))
+    : overrides;
+}
 
 /** Edições puras da planta; o adaptador lê, aplica, valida (validatePlan) e grava na transação. */
 export const planEdits = {
@@ -715,37 +730,43 @@ export const planEdits = {
       return { plan: { ...current, rooms: current.rooms.map((r) => (r === room ? updated : r)) }, result: roomSummary(updated) };
     };
   },
-  addFurniture(input: ToolInput<'home_add_furniture'>, furnitureId: string): PlanEdit<Furniture> {
+  addFurniture(input: ToolInput<'home_add_furniture'>, furnitureId: string): PlanEdit<FurnitureView> {
     return (current) => {
       if (!current) throw toolErrors.noPlan();
       const room = input.roomId ? current.rooms.find((r) => r.id === input.roomId) : undefined;
       if (input.roomId && !room) throw toolErrors.roomNotFound();
-      const { moveId: _moveId, goesInTruck, transport, materialOverrides, ...fields } = input;
+      const { moveId: _moveId, goesInTruck, transport, materialOverrides, dimensions, rotationDegrees, w, d, h, rotation, ...fields } = input;
+      const patch = furniturePatch({ dimensions, rotationDegrees, w, d, h, rotation });
+      if (patch.w === undefined || patch.d === undefined || patch.h === undefined)
+        throw invalid('Informe largura, profundidade e altura em metros.');
       const furniture = {
         transport: furnitureTransportOf({ transport, goesInTruck: goesInTruck ?? true }),
-        ...(materialOverrides ? { materialOverrides: Object.fromEntries(materialOverrides.map(({ slot, materialId }) => [slot, materialId])) } : {}),
+        ...(materialOverrides ? { materialOverrides: materialOverridesMap(materialOverrides) } : {}),
         id: furnitureId,
         ...defined(fields),
+        ...patch,
+        rotation: patch.rotation ?? 0,
         x: input.x ?? (room ? num(room.x) + num(room.width) / 2 : 0),
         z: input.z ?? (room ? num(room.y) + num(room.depth) / 2 : 0),
       };
-      return { plan: { ...current, furniture: [...current.furniture, furniture] }, result: toFurniture(furniture) };
+      return { plan: { ...current, furniture: [...current.furniture, furniture] }, result: encodeFurniture(toFurniture(furniture)) };
     };
   },
-  updateFurniture(input: ToolInput<'home_update_furniture'>): PlanEdit<Furniture> {
+  updateFurniture(input: ToolInput<'home_update_furniture'>): PlanEdit<FurnitureView> {
     return (current) => {
       const { plan, furniture } = findFurniture(current, input.furnitureId);
-      const { moveId: _moveId, furnitureId: _id, goesInTruck, transport, materialOverrides, ...patch } = input;
+      const { moveId: _moveId, furnitureId: _id, goesInTruck, transport, materialOverrides, dimensions, rotationDegrees, w, d, h, rotation, ...fields } = input;
+      const patch = { ...fields, ...furniturePatch({ dimensions, rotationDegrees, w, d, h, rotation }) };
       const { goesInTruck: _legacy, ...previous } = furniture;
       const updated: DocData = { ...previous, ...defined(patch), transport: transport ?? (goesInTruck === undefined ? furnitureTransportOf(furniture) : furnitureTransportOf({ goesInTruck })) };
-      if (materialOverrides) updated.materialOverrides = Object.fromEntries(materialOverrides.map(({ slot, materialId }) => [slot, materialId]));
+      if (materialOverrides) updated.materialOverrides = materialOverridesMap(materialOverrides);
       else if (materialOverrides === null || (patch.modelId !== undefined && patch.modelId !== furniture.modelId)) delete updated.materialOverrides;
       for (const field of ['roomId', 'modelId', 'materialId'] as const) {
         if (patch[field] === null) delete updated[field];
       }
       return {
         plan: { ...plan, furniture: plan.furniture.map((f) => (f === furniture ? updated : f)) },
-        result: toFurniture(updated),
+        result: encodeFurniture(toFurniture(updated)),
       };
     };
   },

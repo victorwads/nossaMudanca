@@ -7,7 +7,8 @@ import type {
   Box,
   BoxDetails,
   BoxForReview,
-  Furniture,
+  FurnitureView,
+  ModelView,
   FurnitureSearchEntry,
   Item,
   Move,
@@ -20,8 +21,9 @@ import type {
   TruckPlanView,
 } from './types.js';
 import type { ToolInput } from './tools.js';
-import type { RegisteredModel } from '@nossa-mudanca/planner-core';
-import type { RegisteredMaterial } from '@nossa-mudanca/materials';
+import type { encodeMaterial } from '@nossa-mudanca/materials';
+
+type MaterialView = ReturnType<typeof encodeMaterial>;
 
 /** Quem chama: o usuário autenticado. Toda implementação deve checar members. */
 export interface ToolContext {
@@ -89,8 +91,8 @@ export interface ApartmentPort {
   searchFurniture(ctx: ToolContext, input: ToolInput<'home_search_furniture'>): Promise<{ furniture: FurnitureSearchEntry[] }>;
   addRoom(ctx: ToolContext, input: ToolInput<'home_add_room'>): Promise<RoomSummary>;
   updateRoom(ctx: ToolContext, input: ToolInput<'home_update_room'>): Promise<RoomSummary>;
-  addFurniture(ctx: ToolContext, input: ToolInput<'home_add_furniture'>): Promise<Furniture>;
-  updateFurniture(ctx: ToolContext, input: ToolInput<'home_update_furniture'>): Promise<Furniture>;
+  addFurniture(ctx: ToolContext, input: ToolInput<'home_add_furniture'>): Promise<FurnitureView>;
+  updateFurniture(ctx: ToolContext, input: ToolInput<'home_update_furniture'>): Promise<FurnitureView>;
   removeFurniture(ctx: ToolContext, input: ToolInput<'home_remove_furniture'>): Promise<Removed & { furnitureId: string }>;
 }
 
@@ -103,20 +105,20 @@ export interface ModelsPort {
   listMaterials(
     ctx: ToolContext,
     input: ToolInput<'home_list_materials'>,
-  ): Promise<{ materials: RegisteredMaterial[] }>;
+  ): Promise<{ materials: MaterialView[] }>;
   getMaterial(
     ctx: ToolContext,
     input: ToolInput<'home_get_material'>,
-  ): Promise<{ material: RegisteredMaterial }>;
-  listModels(ctx: ToolContext, input: ToolInput<'home_list_models'>): Promise<{ standard: readonly RegisteredModel[]; models: RegisteredModel[] }>;
+  ): Promise<{ material: MaterialView }>;
+  listModels(ctx: ToolContext, input: ToolInput<'home_list_models'>): Promise<{ standard: readonly ModelView[]; models: ModelView[] }>;
   createModel(
     ctx: ToolContext,
     input: ToolInput<'home_create_model'>,
-  ): Promise<RegisteredModel>;
+  ): Promise<ModelView>;
   updateModel(
     ctx: ToolContext,
     input: ToolInput<'home_update_model'>,
-  ): Promise<RegisteredModel>;
+  ): Promise<ModelView>;
 }
 
 /** Porta completa: o backend implementa com Admin SDK, o front com Firestore Web. Não há exclusão de mudança. */
