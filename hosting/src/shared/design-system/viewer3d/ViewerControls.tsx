@@ -163,6 +163,13 @@ export function ViewerControls({
           ))}
         </div>
       )}
+      {controls?.fullscreen !== false && (
+        <IconControl
+          icon={fullscreen ? 'exitFullscreen' : 'fullscreen'}
+          label={fullscreen ? t.exitFullscreen : t.fullscreen}
+          onClick={onFullscreen}
+        />
+      )}
       {controls?.environment !== false && (
         <div
           className="ds-scene3d__control-group ds-scene3d__environment"
@@ -205,13 +212,6 @@ export function ViewerControls({
             <IconControl icon="ceiling" label={t.ceiling} pressed={ceiling} onClick={onCeiling} />
           )}
         </div>
-      )}
-      {controls?.fullscreen !== false && (
-        <IconControl
-          icon={fullscreen ? 'exitFullscreen' : 'fullscreen'}
-          label={fullscreen ? t.exitFullscreen : t.fullscreen}
-          onClick={onFullscreen}
-        />
       )}
     </div>
   );
