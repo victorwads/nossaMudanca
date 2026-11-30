@@ -35,6 +35,7 @@ const en: PackingTranslation = {
     loading: 'Loading boxes…',
     emptyTitle: 'No boxes yet',
     emptyDescription: 'Create the first box with one tap. The code is generated automatically.',
+    clearSearch: 'Clear search',
     noResults: 'No boxes match this search.',
     itemsSummary: (units, kinds) =>
       units === 0

@@ -35,6 +35,7 @@ const pt: PackingTranslation = {
     loading: 'Carregando caixas…',
     emptyTitle: 'Nenhuma caixa ainda',
     emptyDescription: 'Crie a primeira caixa com um toque. O código é gerado automaticamente.',
+    clearSearch: 'Limpar busca',
     noResults: 'Nenhuma caixa encontrada para esta busca.',
     itemsSummary: (units, kinds) =>
       units === 0

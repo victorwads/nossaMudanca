@@ -36,6 +36,7 @@ export default interface PackingTranslation extends Translation {
     loading: string;
     emptyTitle: string;
     emptyDescription: string;
+    clearSearch: string;
     noResults: string;
     itemsSummary: (units: number, kinds: number) => string;
     noCategory: string;

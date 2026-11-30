@@ -1,7 +1,6 @@
-import { Button } from '@design/buttons';
+import { Button, ButtonLink } from '@design/buttons';
 import { Row, Screen, Section, Stack } from '@design/containers';
 import { Banner, EmptyState, Loading } from '@design/feedback';
-import { ButtonLink } from '@design/buttons';
 import { TextField } from '@design/forms';
 import { TabBar } from '@design/navigation';
 import { List, ListItem } from '@design/lists';
@@ -71,7 +70,7 @@ export function BoxListPage({
           action={newBoxButton}
         />
       )}
-      {vm.status === 'ready' && otherTypes}
+      {vm.status === 'ready' && vm.total === 0 && otherTypes}
       {vm.status === 'ready' && vm.total > 0 && (
         <>
           {vm.scope && <TabBar {...vm.scope} />}
@@ -110,7 +109,16 @@ export function BoxListPage({
               )}
             </List>
           ) : (
-            <Text variant="muted">{vm.noResultsText}</Text>
+            <Stack gap={1}>
+              <Text variant="muted">{vm.noResultsText}</Text>
+              {vm.query && (
+                <Row>
+                  <Button variant="subtle" onClick={() => vm.setQuery('')}>
+                    {vm.t.clearSearch}
+                  </Button>
+                </Row>
+              )}
+            </Stack>
           )}
           {vm.semantic.visible && (
             <Section title={vm.t.semanticTitle}>
@@ -132,7 +140,8 @@ export function BoxListPage({
               )}
             </Section>
           )}
-          <Row justify="end">
+          <Row justify="between">
+            {otherTypes}
             <ButtonLink variant="subtle" size="small" to={vm.printBatchTo}>
               {vm.t.printBatch}
             </ButtonLink>
