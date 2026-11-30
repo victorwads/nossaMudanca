@@ -22,7 +22,6 @@ const en: PlannerDocsTranslation = {
     plan: 'New apartment',
     room: 'Living room',
     sofa: 'Sofa',
-    wood: 'Natural wood',
   },
   plan: {
     title: 'Floor plan file',
@@ -63,42 +62,43 @@ const en: PlannerDocsTranslation = {
       transport:
         'none: left out of the load plan; truck: goes in the truck; car: goes in the car. Older files still accept goesInTruck; prefer transport.',
       modelId:
-        'Model document ID. If the model is unavailable, the furniture appears as a box of the same dimensions.',
+        'Model ID from list_models. Use ownerId:modelId for a personal model. If the model is unavailable, furniture is rendered as a block with the same dimensions.',
       'materialId / materialOverrides':
         'materialId applies one material overall; materialOverrides maps slot names to material IDs. For each slot, priority is override, overall material, then model default.',
     },
   },
   models: {
-    title: 'Model catalog',
+    title: 'Standard and personal models',
     intro:
-      'The catalog is publicly readable. Models live at catalog/models/items/{modelId}; the ID is the document key, not a JSON field.',
+      'Box (cardboard-box) is the only built-in model. Personal models live at users/{uid}/models/{modelId}. Their owner can edit them; signed-in users can view models used in shared plans.',
     fields: {
-      defaultDims: 'Catalog reference dimensions in meters: width, depth, and height.',
+      name: 'Display name. Optionally provide nameEn for English and kind to classify the model.',
+      defaultDims: 'Reference dimensions in meters: width, depth, and height.',
       materialSlots:
-        'Each slot maps a procedural part or GLB material name to a defaultMaterialId from the catalog.',
+        'Each part slot or GLB material name points to a materialId from the registry. A slot can include a hex color only for a tintable material.',
       parts:
-        'Procedural geometry: boxes with a center [x, y, z], size, and slot relative to the unit bounding box (the base is at y = 0). Radius rounds the corners.',
-      file: 'GLB model: a Storage path under catalog/. Use file or parts, never both. The example path is illustrative.',
+        'Procedural box parts with a center [x, y, z], size, and slot. Y is up and the viewer scales the geometry to the furniture dimensions. Radius rounds the corners. Provide either parts or file.',
+      file: 'GLB file path relative to the owner’s users/{uid}/models/ Storage directory. Provide either file or parts. This example path is illustrative.',
     },
   },
   materials: {
-    title: 'Material catalog',
+    title: 'Versioned material registry',
     intro:
-      'Materials live at catalog/materials/items/{materialId}. PBR stands for physically based rendering: the surface responds to light according to its properties.',
+      'Materials are registered in @nossa-mudanca/materials, not in Firestore. PBR stands for physically based rendering: the surface responds to light according to its properties.',
     fields: {
-      'type / category':
-        'Use type pbr and a category such as wood, fabric, glass, metal, or other.',
+      'id / type / category':
+        'Stable material ID, kind (textured or tintable), and category such as wood, fabric, glass, or metal. Look up materials with list_materials or get_material.',
       'color / roughness / metalness':
         'Base color, roughness (0 = smooth), and metallic appearance (1 = metal). Roughness and metalness range from 0 to 1.',
       'transmission / ior':
-        'Optional light transmission and index of refraction, useful for glass.',
-      maps: 'Color (map), apparent texture (normalMap), and roughness (roughnessMap) maps, stored under catalog/. The example path is illustrative.',
+        'Light transmission and index of refraction; for example, glass uses high transmission.',
+      maps: 'Optional color (map), surface detail (normalMap), and roughness (roughnessMap) textures served under /materials/.',
     },
   },
   transfer: {
     title: 'Import and export',
     intro:
-      'Start from the complete example or export your own plan and edit a copy. Plan files do not create models or materials; they only reference catalog IDs.',
+      'Start from the complete example or export your plan and edit a copy. A plan can reference models and materials by ID, but importing it does not create those records.',
     fields: {
       '01 · Import':
         'Copy the full example, save it as apartment.json, then choose Import JSON in Apartment. Encaixe (appinterface) files are supported too.',
@@ -111,7 +111,7 @@ const en: PlannerDocsTranslation = {
   furnitureExample: 'One object in furniture',
   procedural: 'Procedural model',
   glb: 'GLB model',
-  materialExample: 'PBR material',
+  materialExample: 'Textured material from the registry',
   openApartment: 'Open Apartment',
 };
 

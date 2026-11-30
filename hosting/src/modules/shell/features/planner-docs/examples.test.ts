@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { importApartmentJson } from '@nossa-mudanca/planner-core';
+import { importApartmentJson, personalModelSchema } from '@nossa-mudanca/planner-core';
 import { plannerExamples } from './examples';
 
 it('builds copyable snippets and imports the complete plan through the app importer', () => {
@@ -7,13 +7,12 @@ it('builds copyable snippets and imports the complete plan through the app impor
     plan: 'New home',
     room: 'Living room',
     sofa: 'Sofa',
-    wood: 'Wood',
   });
   expect(importApartmentJson(examples.plan)).toMatchObject({
     ok: true,
     plan: { rooms: [{ id: 'living' }], furniture: [{ roomId: 'living', transport: 'truck' }] },
   });
-  expect(examples.procedural).toContain('"parts"');
-  expect(examples.glb).toContain('"file"');
-  expect(examples.material).toContain('"type": "pbr"');
+  expect(personalModelSchema.parse(JSON.parse(examples.procedural)).parts).toHaveLength(1);
+  expect(personalModelSchema.parse(JSON.parse(examples.glb)).file).toBe('furniture/sofa.glb');
+  expect(examples.material).toContain('"type": "textured"');
 });

@@ -22,15 +22,16 @@ const fields = {
     'materialId / materialOverrides': ['string / object', false],
   },
   models: {
+    name: ['string', true],
     defaultDims: ['object', true],
     materialSlots: ['object[]', true],
     parts: ['object[]', null],
     file: ['string', null],
   },
   materials: {
-    'type / category': ['string', true],
+    'id / type / category': ['string', true],
     'color / roughness / metalness': ['string / number / number', true],
-    'transmission / ior': ['number', false],
+    'transmission / ior': ['number', true],
     maps: ['object', false],
   },
 } as const;

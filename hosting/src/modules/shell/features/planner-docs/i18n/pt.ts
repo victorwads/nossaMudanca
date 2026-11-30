@@ -22,7 +22,6 @@ const pt: PlannerDocsTranslation = {
     plan: 'Apartamento novo',
     room: 'Sala de estar',
     sofa: 'Sofá',
-    wood: 'Madeira natural',
   },
   plan: {
     title: 'Arquivo da planta',
@@ -64,41 +63,43 @@ const pt: PlannerDocsTranslation = {
       transport:
         'none: não entra no plano de carga; truck: vai no caminhão; car: vai no carro. Arquivos antigos ainda aceitam goesInTruck; prefira transport.',
       modelId:
-        'ID do documento do modelo. Sem modelo disponível, o móvel aparece como uma caixa com as mesmas dimensões.',
+        'ID do modelo retornado por list_models. Para um modelo pessoal, use ownerId:modelId. Se o modelo não estiver disponível, o móvel vira um bloco com as mesmas dimensões.',
       'materialId / materialOverrides':
         'materialId aplica um material geral; materialOverrides associa nomes de slots a IDs de materiais. Por slot, a ordem é: substituição, material geral, material padrão do modelo.',
     },
   },
   models: {
-    title: 'Catálogo de modelos',
+    title: 'Modelos padrão e pessoais',
     intro:
-      'O catálogo é público para leitura. Os modelos ficam em catalog/models/items/{modelId}; o ID é a chave do documento, não um campo do JSON.',
+      'Caixa (cardboard-box) é o único modelo padrão. Os modelos pessoais ficam em users/{uid}/models/{modelId}. Só o dono pode editá-los; usuários autenticados podem ver modelos usados em plantas compartilhadas.',
     fields: {
-      defaultDims:
-        'Dimensões de referência do catálogo em metros, na ordem largura, profundidade e altura.',
+      name: 'Nome exibido. Você também pode informar nameEn para inglês e kind para classificar o modelo.',
+      defaultDims: 'Dimensões de referência em metros, na ordem largura, profundidade e altura.',
       materialSlots:
-        'Cada slot associa uma parte procedural ou o nome de um material do GLB a um defaultMaterialId do catálogo.',
+        'Cada slot de uma peça ou nome de material do GLB aponta para um materialId do registro. Um slot só aceita cor hexadecimal se o material for tintable.',
       parts:
-        'Geometria procedural: caixas com centro [x, y, z], tamanho e slot em relação ao volume unitário (a base fica em y = 0). O raio arredonda as quinas.',
-      file: 'Modelo GLB: caminho do arquivo no Storage, sob catalog/. Use file ou parts, nunca os dois. O caminho do exemplo é ilustrativo.',
+        'Peças procedurais em forma de caixa, com centro [x, y, z], tamanho e slot. Y aponta para cima, e o visualizador ajusta a geometria às dimensões do móvel. Radius arredonda as quinas. Informe parts ou file.',
+      file: 'Caminho do arquivo GLB relativo à pasta users/{uid}/models/ do dono no Storage. Informe file ou parts. O caminho do exemplo é ilustrativo.',
     },
   },
   materials: {
-    title: 'Catálogo de materiais',
+    title: 'Registro versionado de materiais',
     intro:
-      'Materiais ficam em catalog/materials/items/{materialId}. PBR significa renderização baseada em física: a superfície reage à luz de acordo com suas propriedades.',
+      'Os materiais ficam registrados no pacote @nossa-mudanca/materials, não no Firestore. PBR significa renderização baseada em física: a superfície reage à luz de acordo com suas propriedades.',
     fields: {
-      'type / category': 'Use type pbr e uma categoria como wood, fabric, glass, metal ou other.',
+      'id / type / category':
+        'ID estável, tipo (textured ou tintable) e categoria, como wood, fabric, glass ou metal. Consulte os materiais com list_materials ou get_material.',
       'color / roughness / metalness':
         'Cor base, rugosidade (0 = liso) e aparência metálica (1 = metal). Rugosidade e metalness vão de 0 a 1.',
-      'transmission / ior': 'Opcionais. Transmissão de luz e índice de refração, úteis para vidro.',
-      maps: 'Mapas de cor (map), relevo aparente (normalMap) e rugosidade (roughnessMap), com caminhos no Storage sob catalog/. O caminho no exemplo é ilustrativo.',
+      'transmission / ior':
+        'Transmissão de luz e índice de refração; o vidro, por exemplo, tem transmissão alta.',
+      maps: 'Texturas opcionais de cor (map), relevo aparente (normalMap) e rugosidade (roughnessMap), servidas em /materials/.',
     },
   },
   transfer: {
     title: 'Importar e exportar',
     intro:
-      'Comece pelo exemplo completo ou exporte seu plano para editar uma cópia. Arquivos de planta não criam modelos nem materiais: apenas referenciam IDs do catálogo.',
+      'Comece pelo exemplo completo ou exporte seu plano para editar uma cópia. A planta pode referenciar modelos e materiais por ID, mas importá-la não cria esses registros.',
     fields: {
       '01 · Importar':
         'Copie o exemplo completo, salve como apartamento.json e escolha Importar JSON no Apartamento. O formato do Encaixe (appinterface) também é aceito.',
@@ -111,7 +112,7 @@ const pt: PlannerDocsTranslation = {
   furnitureExample: 'Um objeto em furniture',
   procedural: 'Modelo procedural',
   glb: 'Modelo GLB',
-  materialExample: 'Material PBR',
+  materialExample: 'Material texturizado do registro',
   openApartment: 'Abrir Apartamento',
 };
 

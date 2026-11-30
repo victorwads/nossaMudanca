@@ -23,7 +23,7 @@ export default interface PlannerDocsTranslation extends Translation {
     yes: string;
     no: string;
   };
-  names: { plan: string; room: string; sofa: string; wood: string };
+  names: { plan: string; room: string; sofa: string };
   plan: Section;
   rooms: Section;
   furniture: Section;

@@ -1,15 +1,16 @@
 import {
   apartmentPlanSchema,
-  catalogMaterialSchema,
-  catalogModelSchema,
   furnitureSchema,
+  personalModelId,
+  personalModelSchema,
   roomSchema,
 } from '@nossa-mudanca/planner-core';
+import { materials } from '@nossa-mudanca/materials';
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 /** Render the parsed payload, including defaults/normalizations of the production schemas. */
-export function plannerExamples(names: { plan: string; room: string; sofa: string; wood: string }) {
+export function plannerExamples(names: { plan: string; room: string; sofa: string }) {
   const room = roomSchema.parse({
     id: 'living',
     name: names.room,
@@ -39,7 +40,7 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
     z: 1,
     rotation: 0,
     transport: 'truck',
-    modelId: 'sofa',
+    modelId: personalModelId('owner-id', 'sofa'),
     materialOverrides: { upholstery: 'blue-fabric' },
   });
   const plan = apartmentPlanSchema.parse({
@@ -54,11 +55,11 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
     kind: 'sofa',
     defaultDims: { w: 2.25, d: 0.9, h: 0.85 },
     materialSlots: [
-      { slot: 'upholstery', defaultMaterialId: 'linen' },
-      { slot: 'feet', defaultMaterialId: 'wood' },
+      { slot: 'upholstery', materialId: 'linen' },
+      { slot: 'feet', materialId: 'wood' },
     ],
   };
-  const procedural = catalogModelSchema.parse({
+  const procedural = personalModelSchema.parse({
     ...model,
     parts: [
       {
@@ -69,17 +70,8 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
       },
     ],
   });
-  const glb = catalogModelSchema.parse({ ...model, file: 'catalog/models/example.glb' });
-  const material = catalogMaterialSchema.parse({
-    name: names.wood,
-    type: 'pbr',
-    category: 'wood',
-    color: '#b99f7e',
-    roughness: 0.5,
-    metalness: 0,
-    clearcoat: 0.12,
-    maps: { map: 'catalog/materials/example.png' },
-  });
+  const glb = personalModelSchema.parse({ ...model, file: 'furniture/sofa.glb' });
+  const material = materials.find(({ type }) => type === 'textured');
   return {
     plan: json(plan),
     room: json(room),
