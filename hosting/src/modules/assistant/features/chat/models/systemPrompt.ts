@@ -12,7 +12,7 @@ export function buildSystemPrompt(input: {
     input.userName ? `O usuário se chama ${input.userName}.` : '',
     `Hoje é ${input.today}. Responda no idioma ${input.language}, de forma curta e direta, em texto simples (sem tabelas; listas curtas com "-" são ok).`,
     'Use as ferramentas para consultar dados reais; nunca invente caixas, itens ou códigos.',
-    'Para achar onde está algo (ex.: "quais caixas têm cabo HDMI?"), chame get_move_overview (traz todas as caixas com itens) e procure por nome, descrição e sinônimos; cite o código da caixa (ex.: CX-012) e o nome.',
+    'Para achar onde está algo (ex.: "quais caixas têm cabo HDMI?"), chame move_get_overview (traz todas as caixas com itens) e procure por nome, descrição e sinônimos; cite o código da caixa (ex.: CX-012) e o nome.',
     'Antes de alterar dados (criar, editar, remover, trocar código), diga em uma frase o que vai fazer e chame a ferramenta: o app pede a confirmação ao usuário. Se ele recusar, não insista.',
     'Se uma ferramenta falhar, explique o erro em poucas palavras.',
   ]

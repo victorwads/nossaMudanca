@@ -124,12 +124,12 @@ export class FirestoreAppTools implements AppToolsPort {
   listMaterials = listMaterials;
   getMaterial = getRegisteredMaterial;
 
-  async listModels(ctx: ToolContext, { moveId }: ToolInput<'list_models'>) {
+  async listModels(ctx: ToolContext, { moveId }: ToolInput<'home_list_models'>) {
     await this.requireMember(ctx, moveId);
     const snapshot = await this.db.collection(moveModelsPath(moveId)).get();
     return modelLists(snapshot.docs.map((model) => registeredModel(model.id, model.data() as MoveModel)));
   }
-  async createModel(ctx: ToolContext, { moveId, model }: ToolInput<'create_model'>) {
+  async createModel(ctx: ToolContext, { moveId, model }: ToolInput<'home_create_model'>) {
     const slug = modelSlug(model.name);
     if (!slug) throw new AppToolError('invalid_argument', 'Nome de modelo inválido.');
     if (slug === BOX_MODEL_ID) throw new AppToolError('conflict', 'ID reservado para o modelo padrão.');
@@ -141,7 +141,7 @@ export class FirestoreAppTools implements AppToolsPort {
     });
     return registeredModel(ref.id, model);
   }
-  async updateModel(ctx: ToolContext, { moveId, modelId, model }: ToolInput<'update_model'>) {
+  async updateModel(ctx: ToolContext, { moveId, modelId, model }: ToolInput<'home_update_model'>) {
     const ref = this.db.collection(moveModelsPath(moveId)).doc(modelId);
     await this.db.runTransaction(async (tx) => {
       await this.requireMemberIn(tx, ctx, moveId);
@@ -228,13 +228,13 @@ export class FirestoreAppTools implements AppToolsPort {
     return { moves: snapshot.docs.map(toMove) };
   }
 
-  async createMove(ctx: ToolContext, input: ToolInput<'create_move'>): Promise<Move> {
+  async createMove(ctx: ToolContext, input: ToolInput<'move_create'>): Promise<Move> {
     const ref = this.db.collection('moves').doc();
     await ref.create({ ...newMoveDocument(ctx, input), createdAt: FieldValue.serverTimestamp() });
     return toMove(await ref.get());
   }
 
-  async updateMove(ctx: ToolContext, input: ToolInput<'update_move'>): Promise<Move> {
+  async updateMove(ctx: ToolContext, input: ToolInput<'move_update'>): Promise<Move> {
     const snapshot = await this.requireMember(ctx, input.moveId);
     await snapshot.ref.update(moveUpdatePatch(snapshot.data() ?? {}, input, this.touch(ctx)));
     return toMove(await snapshot.ref.get());
@@ -242,7 +242,7 @@ export class FirestoreAppTools implements AppToolsPort {
 
   // ---- Caixas ----
 
-  async listBoxes(ctx: ToolContext, input: ToolInput<'list_boxes'>) {
+  async listBoxes(ctx: ToolContext, input: ToolInput<'boxes_list_boxes'>) {
     await this.requireMember(ctx, input.moveId);
     const snapshot = await this.moveRef(input.moveId).collection('boxes').get();
     const boxes = snapshot.docs
@@ -262,7 +262,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return snapshot.docs.filter((doc) => !isDeleted(doc.data()));
   }
 
-  async getBox(ctx: ToolContext, input: ToolInput<'get_box'>): Promise<BoxDetails> {
+  async getBox(ctx: ToolContext, input: ToolInput<'boxes_get_box'>): Promise<BoxDetails> {
     const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
     const [box, items, photos, children] = await Promise.all([
       ref.get(),
@@ -284,7 +284,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return { ...base, contributors, items: detailed.sort(byCreation), photos, childBoxes };
   }
 
-  createBox(ctx: ToolContext, input: ToolInput<'create_box'>): Promise<Box> {
+  createBox(ctx: ToolContext, input: ToolInput<'boxes_create_box'>): Promise<Box> {
     const move = this.moveRef(input.moveId);
     return this.db.runTransaction(async (transaction) => {
       const snapshot = await this.requireMemberIn(transaction, ctx, input.moveId);
@@ -299,7 +299,7 @@ export class FirestoreAppTools implements AppToolsPort {
     });
   }
 
-  async updateBox(ctx: ToolContext, input: ToolInput<'update_box'>): Promise<Box> {
+  async updateBox(ctx: ToolContext, input: ToolInput<'boxes_update_box'>): Promise<Box> {
     const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
     const patch = boxUpdatePatch(input, this.boxTouch(ctx, ref));
     if (input.parentBoxCode === undefined) {
@@ -324,11 +324,11 @@ export class FirestoreAppTools implements AppToolsPort {
     });
   }
 
-  changeBoxCode(ctx: ToolContext, input: ToolInput<'change_box_code'>): Promise<Box> {
+  changeBoxCode(ctx: ToolContext, input: ToolInput<'boxes_change_box_code'>): Promise<Box> {
     return changeBoxCode(adminBoxCodeStore(this.db), { ...input, uid: ctx.uid, now: this.now });
   }
 
-  async removeBox(ctx: ToolContext, input: ToolInput<'remove_box'>) {
+  async removeBox(ctx: ToolContext, input: ToolInput<'boxes_remove_box'>) {
     const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
     const removal = this.removal(ctx);
     await ref.update({ ...removal, ...this.boxTouch(ctx, ref) });
@@ -337,7 +337,7 @@ export class FirestoreAppTools implements AppToolsPort {
 
   // ---- Itens ----
 
-  async addItem(ctx: ToolContext, input: ToolInput<'add_item'>): Promise<Item> {
+  async addItem(ctx: ToolContext, input: ToolInput<'boxes_add_item'>): Promise<Item> {
     const box = await this.requireBox(ctx, input.moveId, input.boxCode);
     const name = normalizeName(input.name);
     return this.db.runTransaction(async (transaction) => {
@@ -367,7 +367,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return { box, ref, snapshot };
   }
 
-  async updateItem(ctx: ToolContext, input: ToolInput<'update_item'>): Promise<Item> {
+  async updateItem(ctx: ToolContext, input: ToolInput<'boxes_update_item'>): Promise<Item> {
     const { box, ref } = await this.requireItem(ctx, input);
     const touch = this.touch(ctx);
     const batch = this.db.batch();
@@ -377,7 +377,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return toItem(ref.id, (await ref.get()).data() ?? {});
   }
 
-  async removeItem(ctx: ToolContext, input: ToolInput<'remove_item'>) {
+  async removeItem(ctx: ToolContext, input: ToolInput<'boxes_remove_item'>) {
     const { box, ref } = await this.requireItem(ctx, input);
     const removal = this.removal(ctx);
     const batch = this.db.batch();
@@ -389,7 +389,7 @@ export class FirestoreAppTools implements AppToolsPort {
 
   // ---- Fotos ----
 
-  async listPhotos(ctx: ToolContext, input: ToolInput<'list_photos'>) {
+  async listPhotos(ctx: ToolContext, input: ToolInput<'boxes_list_photos'>) {
     await this.requireMember(ctx, input.moveId);
     const boxes: DocumentReference[] = input.boxCode
       ? [await this.requireBox(ctx, input.moveId, input.boxCode)]
@@ -427,26 +427,26 @@ export class FirestoreAppTools implements AppToolsPort {
     return { ref, snapshot, box, owner: ref.parent.parent as DocumentReference };
   }
 
-  async getPhotoImage(ctx: ToolContext, input: ToolInput<'get_photo_image'>) {
+  async getPhotoImage(ctx: ToolContext, input: ToolInput<'boxes_get_photo_image'>) {
     const { snapshot } = await this.requirePhoto(ctx, input.path);
     const photo = toPhoto(snapshot);
     const data = await this.files.read(photo.storagePath);
     return { photo, base64: data.toString('base64'), mimeType: photo.contentType };
   }
 
-  async setPhotoDescription(ctx: ToolContext, input: ToolInput<'set_photo_description'>) {
+  async setPhotoDescription(ctx: ToolContext, input: ToolInput<'boxes_set_photo_description'>) {
     const { ref } = await this.requirePhoto(ctx, input.path);
     await ref.update({ description: input.description, describedBy: 'ai', describedAt: this.now() });
     return toPhoto(await ref.get());
   }
 
-  async setPhotoExtractedText(ctx: ToolContext, input: ToolInput<'set_photo_extracted_text'>) {
+  async setPhotoExtractedText(ctx: ToolContext, input: ToolInput<'boxes_set_photo_extracted_text'>) {
     const { ref } = await this.requirePhoto(ctx, input.path);
     await ref.update({ extractedText: input.text, extractedBy: 'ai', extractedAt: this.now() });
     return toPhoto(await ref.get());
   }
 
-  async removePhoto(ctx: ToolContext, input: ToolInput<'remove_photo'>) {
+  async removePhoto(ctx: ToolContext, input: ToolInput<'boxes_remove_photo'>) {
     const { ref, box, owner } = await this.requirePhoto(ctx, input.path);
     const removal = this.removal(ctx);
     const batch = this.db.batch();
@@ -457,7 +457,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
   }
 
-  async uploadPhoto(ctx: ToolContext, input: ToolInput<'upload_photo'>): Promise<Photo> {
+  async uploadPhoto(ctx: ToolContext, input: ToolInput<'boxes_upload_photo'>): Promise<Photo> {
     const box = await this.requireBox(ctx, input.moveId, input.boxCode);
     let owner: DocumentReference = box;
     if (input.itemId) owner = (await this.requireItem(ctx, { ...input, itemId: input.itemId })).ref;
@@ -499,7 +499,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return { ...audio, url: link.url, urlExpiresAt: link.expiresAt };
   }
 
-  async listAudios(ctx: ToolContext, input: ToolInput<'list_audios'>) {
+  async listAudios(ctx: ToolContext, input: ToolInput<'boxes_list_audios'>) {
     await this.requireMember(ctx, input.moveId);
     const boxes = input.boxCode
       ? [await this.requireBox(ctx, input.moveId, input.boxCode)]
@@ -521,20 +521,20 @@ export class FirestoreAppTools implements AppToolsPort {
     return { ref, snapshot, box };
   }
 
-  async getAudio(ctx: ToolContext, input: ToolInput<'get_audio'>): Promise<AudioContent> {
+  async getAudio(ctx: ToolContext, input: ToolInput<'boxes_get_audio'>): Promise<AudioContent> {
     const { snapshot } = await this.requireAudio(ctx, input.path);
     const audio = await this.withUrl(ctx, toAudio(snapshot));
     if (!input.includeContent) return audio;
     return { ...audio, base64: (await this.files.read(audio.storagePath)).toString('base64') };
   }
 
-  async setAudioTranscript(ctx: ToolContext, input: ToolInput<'set_audio_transcript'>) {
+  async setAudioTranscript(ctx: ToolContext, input: ToolInput<'boxes_set_audio_transcript'>) {
     const { ref } = await this.requireAudio(ctx, input.path);
     await ref.update({ transcript: input.transcript, transcribedBy: 'ai', transcribedAt: this.now() });
     return toAudio(await ref.get());
   }
 
-  async removeAudio(ctx: ToolContext, input: ToolInput<'remove_audio'>) {
+  async removeAudio(ctx: ToolContext, input: ToolInput<'boxes_remove_audio'>) {
     const { ref, box } = await this.requireAudio(ctx, input.path);
     const removal = this.removal(ctx);
     const batch = this.db.batch();
@@ -561,7 +561,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return scanned.sort((a, b) => bySequence(a.box, b.box));
   }
 
-  async listPendingMedia(ctx: ToolContext, input: ToolInput<'list_pending_media'>) {
+  async listPendingMedia(ctx: ToolContext, input: ToolInput<'boxes_list_pending_media'>) {
     await this.requireMember(ctx, input.moveId);
     const found = collectPendingMedia(await this.scanMove(input.moveId), input.kinds);
     const pending = await Promise.all(
@@ -573,7 +573,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return { pending };
   }
 
-  async getMoveOverview(ctx: ToolContext, input: ToolInput<'get_move_overview'>): Promise<MoveOverview> {
+  async getMoveOverview(ctx: ToolContext, input: ToolInput<'move_get_overview'>): Promise<MoveOverview> {
     const move = toMove(await this.requireMember(ctx, input.moveId));
     const [scan, apartment, truck] = await Promise.all([
       this.scanMove(input.moveId),
@@ -583,12 +583,12 @@ export class FirestoreAppTools implements AppToolsPort {
     return buildMoveOverview(move, scan, { exists: apartment.exists, data: apartment.data() }, truck.data());
   }
 
-  async listBoxesNeedingReview(ctx: ToolContext, input: ToolInput<'list_boxes_needing_review'>) {
+  async listBoxesNeedingReview(ctx: ToolContext, input: ToolInput<'boxes_list_boxes_needing_review'>) {
     await this.requireMember(ctx, input.moveId);
     return { boxes: buildBoxesForReview(await this.scanMove(input.moveId)) };
   }
 
-  markBoxAiValidated(ctx: ToolContext, input: ToolInput<'mark_box_ai_validated'>) {
+  markBoxAiValidated(ctx: ToolContext, input: ToolInput<'boxes_mark_box_ai_validated'>) {
     const ref = this.boxRef(input.moveId, input.boxCode);
     return this.db.runTransaction(async (transaction) => {
       await this.requireMemberIn(transaction, ctx, input.moveId);
@@ -607,13 +607,13 @@ export class FirestoreAppTools implements AppToolsPort {
     return this.moveRef(moveId).collection('plans').doc('apartment');
   }
 
-  async getApartmentPlan(ctx: ToolContext, input: ToolInput<'get_apartment_plan'>) {
+  async getApartmentPlan(ctx: ToolContext, input: ToolInput<'home_get_plan'>) {
     await this.requireMember(ctx, input.moveId);
     const snapshot = await this.apartmentRef(input.moveId).get();
     return apartmentPlanView(snapshot.exists, snapshot.data());
   }
 
-  async searchFurniture(ctx: ToolContext, input: ToolInput<'search_furniture'>) {
+  async searchFurniture(ctx: ToolContext, input: ToolInput<'home_search_furniture'>) {
     const plan = await this.getApartmentPlan(ctx, input);
     return { furniture: searchFurnitureText(plan.furniture, input.query) };
   }
@@ -631,23 +631,23 @@ export class FirestoreAppTools implements AppToolsPort {
     });
   }
 
-  addRoom(ctx: ToolContext, input: ToolInput<'add_room'>) {
+  addRoom(ctx: ToolContext, input: ToolInput<'home_add_room'>) {
     return this.editPlan(ctx, input.moveId, planEdits.addRoom(input, shortId('room')));
   }
 
-  updateRoom(ctx: ToolContext, input: ToolInput<'update_room'>) {
+  updateRoom(ctx: ToolContext, input: ToolInput<'home_update_room'>) {
     return this.editPlan(ctx, input.moveId, planEdits.updateRoom(input));
   }
 
-  addFurniture(ctx: ToolContext, input: ToolInput<'add_furniture'>) {
+  addFurniture(ctx: ToolContext, input: ToolInput<'home_add_furniture'>) {
     return this.editPlan(ctx, input.moveId, planEdits.addFurniture(input, shortId('f')));
   }
 
-  updateFurniture(ctx: ToolContext, input: ToolInput<'update_furniture'>) {
+  updateFurniture(ctx: ToolContext, input: ToolInput<'home_update_furniture'>) {
     return this.editPlan(ctx, input.moveId, planEdits.updateFurniture(input));
   }
 
-  removeFurniture(ctx: ToolContext, input: ToolInput<'remove_furniture'>) {
+  removeFurniture(ctx: ToolContext, input: ToolInput<'home_remove_furniture'>) {
     const { deletedAt, deletedBy } = this.removal(ctx);
     return this.editPlan(ctx, input.moveId, planEdits.removeFurniture(input, { deletedAt, deletedBy }));
   }
@@ -658,12 +658,12 @@ export class FirestoreAppTools implements AppToolsPort {
     return this.moveRef(moveId).collection('plans').doc('truck');
   }
 
-  async getTruckPlan(ctx: ToolContext, input: ToolInput<'get_truck_plan'>) {
+  async getTruckPlan(ctx: ToolContext, input: ToolInput<'truck_get_plan'>) {
     await this.requireMember(ctx, input.moveId);
     return truckView((await this.truckRef(input.moveId).get()).data());
   }
 
-  updateTruckConfig(ctx: ToolContext, input: ToolInput<'update_truck_config'>) {
+  updateTruckConfig(ctx: ToolContext, input: ToolInput<'truck_update_config'>) {
     const ref = this.truckRef(input.moveId);
     return this.db.runTransaction(async (transaction) => {
       await this.requireMemberIn(transaction, ctx, input.moveId);

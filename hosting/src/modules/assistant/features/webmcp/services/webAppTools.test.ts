@@ -303,7 +303,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     expect(overview.totals.boxes).toBe(overview.boxes.length);
   });
 
-  it('change_box_code com as rules: copia subcoleções, referências, lápide e é idempotente', async () => {
+  it('boxes_change_box_code com as rules: copia subcoleções, referências, lápide e é idempotente', async () => {
     const other = (await a.port.createMove(alice, { name: 'Códigos' })).id;
     const box = await a.port.createBox(alice, { moveId: other, name: 'Panelas' });
     const ref = { moveId: other, boxCode: box.code };

@@ -78,8 +78,8 @@ describe('prefixos e sequências', () => {
     expect(parseBoxCode('ci-010')).toEqual({ prefix: 'CI', sequence: 10 });
     expect(parseBoxCode('XX-001')).toBeNull();
     expect(parsePhotoPath('moves/m/boxes/CI-001/photos/p')).toMatchObject({ boxCode: 'CI-001' });
-    expect(schemas.get_box.safeParse({ moveId: 'm', boxCode: 'CR-001' }).success).toBe(true);
-    expect(schemas.get_box.safeParse({ moveId: 'm', boxCode: 'ZZ-001' }).success).toBe(false);
+    expect(schemas.boxes_get_box.safeParse({ moveId: 'm', boxCode: 'CR-001' }).success).toBe(true);
+    expect(schemas.boxes_get_box.safeParse({ moveId: 'm', boxCode: 'ZZ-001' }).success).toBe(false);
   });
 
   it('migra lastBoxSequence para boxSequences.CX de forma transparente', () => {

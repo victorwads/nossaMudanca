@@ -11,30 +11,36 @@ Aqui ficam só a implementação da porta com o Admin SDK (`src/data`) e o trans
 
 ## Ferramentas
 
-| Domínio | Ferramentas |
+Cada nome é gerado como `<module>_<nome-local>`. **Sem aliases**: clientes devem redescobrir `tools/list`
+e atualizar chamadas salvas. Isso evita expor operações duplicadas.
+
+| Módulo · domínio | Ferramentas |
 | --- | --- |
-| Mudanças | `list_moves`, `create_move` (o criador entra em `members` e `memberProfiles`), `update_move` (nome, origem/destino `{address, scheduledAt}`, `notes`). Não há exclusão de mudança. |
-| Caixas | `list_boxes`, `get_box` (itens + fotos), `create_box` (CX/CR/CI-NNN, `prefix`), `update_box` (nome, categoria, dimensões, mãe, frágil, `transport`), `change_box_code` (troca o prefixo, retomável), `remove_box` |
-| Itens | `add_item`, `update_item` (nome, quantidade, descrição), `remove_item` |
-| Fotos | `list_photos` (com URL temporária de 15 min), `get_photo_image` (bloco de imagem), `set_photo_description` (`describedBy: 'ai'`), `set_photo_extracted_text` (OCR, `extractedBy: 'ai'`; `''` = sem texto), `upload_photo` (base64, até 10 MB), `remove_photo` |
-| Áudios | `list_audios` (com URL temporária), `get_audio` (URL e, se pedido, base64), `set_audio_transcript` (`transcribedBy: 'ai'`), `remove_audio` |
-| Apartamento | `get_apartment_plan`, `add_room`, `update_room`, `add_furniture`, `update_furniture` (inclui `goesInTruck`), `remove_furniture` |
-| Visão geral | `get_move_overview` (mudança, caixas com itens, contagens, pendências, planta e caminhão), `list_pending_media` (varre a mudança inteira; pendências de descrição, texto e transcrição com URL temporária) |
-| Revisão de itens | `list_boxes_needing_review` (caixas com `aiReview` pendente: itens, transcrições, descrições/textos das fotos), `mark_box_ai_validated` (com `expectedContentChangedAt` contra corrida). Upload/remoção de foto ou áudio marca a caixa como pendente. |
-| Caminhão | `get_truck_plan` (configuração e último resultado), `update_truck_config` (preset ou medidas do baú, `defaultBoxCm`) |
+| `move` · Mudanças | `move_list`, `move_create` (o criador entra em `members` e `memberProfiles`), `move_update` (nome, origem/destino `{address, scheduledAt}`, `notes`). Não há exclusão de mudança. |
+| `boxes` · Caixas | `boxes_list_boxes`, `boxes_get_box` (itens + fotos), `boxes_create_box` (CX/CR/CI-NNN, `prefix`), `boxes_update_box` (nome, categoria, dimensões, mãe, frágil, `transport`), `boxes_change_box_code` (troca o prefixo, retomável), `boxes_remove_box` |
+| `boxes` · Itens | `boxes_add_item`, `boxes_update_item` (nome, quantidade, descrição), `boxes_remove_item` |
+| `boxes` · Fotos | `boxes_list_photos` (com URL temporária de 15 min), `boxes_get_photo_image` (bloco de imagem), `boxes_set_photo_description` (`describedBy: 'ai'`), `boxes_set_photo_extracted_text` (OCR, `extractedBy: 'ai'`; `''` = sem texto), `boxes_upload_photo` (base64, até 10 MB), `boxes_remove_photo` |
+| `boxes` · Áudios | `boxes_list_audios` (com URL temporária), `boxes_get_audio` (URL e, se pedido, base64), `boxes_set_audio_transcript` (`transcribedBy: 'ai'`), `boxes_remove_audio` |
+| `home` · Planta e móveis | `home_get_plan`, `home_search_furniture`, `home_add_room`, `home_update_room`, `home_add_furniture`, `home_update_furniture` (inclui `transport`), `home_remove_furniture` |
+| `home` · Materiais e modelos | `home_list_materials`, `home_get_material`, `home_list_models`, `home_create_model`, `home_update_model` |
+| `move` · Visão geral | `move_get_overview` (mudança, caixas com itens, contagens, pendências, planta e caminhão) |
+| `boxes` · Mídias pendentes | `boxes_list_pending_media` (varre a mudança inteira; pendências de descrição, texto e transcrição com URL temporária) |
+| `boxes` · Revisão de itens | `boxes_list_boxes_needing_review` (caixas com `aiReview` pendente: itens, transcrições, descrições/textos das fotos), `boxes_mark_box_ai_validated` (com `expectedContentChangedAt` contra corrida). Upload/remoção de foto ou áudio marca a caixa como pendente. |
+| `truck` · Caminhão | `truck_get_plan` (configuração e último resultado), `truck_update_config` (preset ou medidas do baú, `defaultBoxCm`) |
 
 Prompt MCP (`prompts/list`): `processar_midias_pendentes(moveId)` instrui a IA a chamar
-`list_pending_media`, baixar cada mídia, descrever a foto, extrair o texto visível e transcrever os
-áudios, gravando tudo com as ferramentas (marcado como `ai`).
+`boxes_list_pending_media`, baixar cada mídia, descrever a foto, extrair o texto visível e transcrever os
+áudios, gravando tudo com as ferramentas (marcado como `ai`). Depois usa
+`boxes_list_boxes_needing_review` e reconcilia os itens antes de `boxes_mark_box_ai_validated`.
 
-Os dados seguem [docs/data-model.md](../docs/data-model.md). Todo `remove_*` é exclusão lógica
+Os dados seguem [docs/data-model.md](../docs/data-model.md). Toda ferramenta com sufixo `remove_*` é exclusão lógica
 (`deletedAt`/`deletedBy`), e o app e o MCP ignoram o que foi removido. Edições da planta são
 validadas com `parseApartmentPlan` (`@nossa-mudanca/planner-core`) antes de gravar.
 
 **Autorização.** O Admin SDK ignora as rules, então toda ferramenta lê `moves/{id}` e exige
 `uid ∈ members` antes de ler ou escrever. Mudança inexistente e mudança sem acesso dão o mesmo
-`not_found`, para não revelar IDs. `create_box` gera `CX-NNN` numa transação sobre
-`moves/{id}.lastBoxSequence`, pulando códigos que já existam.
+`not_found`, para não revelar IDs. `boxes_create_box` gera `CX-NNN` numa transação sobre
+`moves/{id}.boxSequences`, pulando códigos que já existam.
 
 ## IA (Genkit)
 

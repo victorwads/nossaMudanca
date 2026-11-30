@@ -1,0 +1,496 @@
+import { z } from "zod";
+import { defineTool, edit, read, softDelete } from "../declaration.js";
+import {
+  BOX_CODE_PATTERN,
+  BOX_PREFIXES,
+  PHOTO_CONTENT_TYPES,
+  parseAudioPath,
+  parsePhotoPath,
+} from "../paths.js";
+import { BOX_TRANSPORTS, PENDING_KINDS } from "../types.js";
+import { exampleMove, id, moveId } from "./shared.js";
+
+const boxCode = z
+  .string()
+  .regex(
+    BOX_CODE_PATTERN,
+    "Código de caixa no formato CX-001 (prefixos CX, CR ou CI).",
+  )
+  .describe("Box code, e.g. CX-001 (CR-001 for car, CI-001 for nested box).");
+const boxPrefix = z
+  .enum(BOX_PREFIXES)
+  .describe(
+    "Box code prefix: CX for truck (default), CR for car, CI for a box inside another box.",
+  );
+const transport = z
+  .enum(BOX_TRANSPORTS)
+  .describe("Whether the box travels by truck or car.");
+const itemId = id.describe("Item ID returned by boxes_get_box.");
+const photoPath = z
+  .string()
+  .max(600)
+  .refine(
+    (value) => parsePhotoPath(value) !== null,
+    "Caminho de foto inválido.",
+  )
+  .describe(
+    "Photo document path returned by boxes_list_photos or boxes_get_box.",
+  );
+const audioPath = z
+  .string()
+  .max(600)
+  .refine(
+    (value) => parseAudioPath(value) !== null,
+    "Caminho de áudio inválido.",
+  )
+  .describe("Audio document path returned by boxes_list_audios.");
+const centimeters = z.number().positive().max(1000);
+export const dimensionsSchema = z
+  .object({ widthCm: centimeters, heightCm: centimeters, depthCm: centimeters })
+  .describe("Outer dimensions in centimeters.");
+const category = z
+  .string()
+  .trim()
+  .max(80)
+  .describe("Category or room, e.g. Kitchen.");
+const boxName = z
+  .string()
+  .trim()
+  .max(80)
+  .describe(
+    "Display name, e.g. Cookware. Use boxes_change_box_code to change the prefix.",
+  );
+const itemName = z.string().trim().min(1).max(120);
+const quantity = z.number().int().min(1).max(9999);
+const description = z.string().trim().max(2000);
+
+const exampleBox = { ...exampleMove, boxCode: "CX-001" };
+const exampleItem = { ...exampleBox, itemId: "item-id" };
+const examplePhotoPath = "moves/move-id/boxes/CX-001/photos/photo-id";
+const exampleAudioPath = "moves/move-id/boxes/CX-001/audios/audio-id";
+
+export const boxesModule = {
+  name: "boxes",
+  title: "Boxes",
+  tools: [
+    defineTool("list_boxes", z.object({ moveId }), {
+      title: "List boxes",
+      annotations: read,
+      result: "json",
+      description:
+        "Lists boxes in a move without their items. Use boxes_get_box for details. Includes contributor user IDs (names are in the move’s memberProfiles), fragile, and fragileNote.",
+      example: exampleMove,
+      run: (port, ctx, input): Promise<unknown> => port.listBoxes(ctx, input),
+    }),
+    defineTool("get_box", z.object({ moveId, boxCode }), {
+      title: "Get box",
+      annotations: read,
+      result: "json",
+      description:
+        "Gets a box with its items, box and item photos, parentBoxCode, childBoxes, and contributor user IDs. Contributor names are in the move’s memberProfiles.",
+      example: exampleBox,
+      run: (port, ctx, input): Promise<unknown> => port.getBox(ctx, input),
+    }),
+    defineTool(
+      "create_box",
+      z.object({
+        moveId,
+        name: boxName.optional(),
+        category: category.optional(),
+        dimensions: dimensionsSchema.optional(),
+        prefix: boxPrefix
+          .optional()
+          .describe(
+            "Box prefix (CX by default). CR sets transport to car at creation.",
+          ),
+      }),
+      {
+        title: "Create box",
+        annotations: {},
+        result: "json",
+        description:
+          "Creates the next box in a move. The server assigns a sequential code per prefix: CX-NNN (truck, default), CR-NNN (car), or CI-NNN (nested box).",
+        example: { ...exampleMove, name: "Cookware", prefix: "CX" },
+        run: (port, ctx, input): Promise<unknown> => port.createBox(ctx, input),
+      },
+    ),
+    defineTool(
+      "update_box",
+      z.object({
+        moveId,
+        boxCode,
+        name: boxName.optional(),
+        category: category.optional(),
+        dimensions: dimensionsSchema
+          .nullable()
+          .optional()
+          .describe("Use null to clear the dimensions."),
+        parentBoxCode: boxCode
+          .nullable()
+          .optional()
+          .describe(
+            "Parent box in the same move. Use null to unnest. Self-reference and cycles are not allowed.",
+          ),
+        fragile: z
+          .boolean()
+          .optional()
+          .describe(
+            "Marks the box as fragile so its label includes a fragile stamp.",
+          ),
+        fragileNote: z
+          .string()
+          .trim()
+          .max(80)
+          .nullable()
+          .optional()
+          .describe(
+            'Short fragility note, e.g. "Contains glass". Use null or an empty string to clear it.',
+          ),
+        transport: transport
+          .optional()
+          .describe(
+            "Whether the box travels by truck or car. Does not change the box code; use boxes_change_box_code for CR.",
+          ),
+      }),
+      {
+        title: "Update box",
+        annotations: edit,
+        result: "json",
+        description:
+          "Updates the box name, category, dimensions, parent box, fragile flag and note, or transport. Use boxes_change_box_code to give a car box the CR prefix or a nested box the CI prefix.",
+        example: {
+          ...exampleBox,
+          fragile: true,
+          fragileNote: "Contains glass",
+        },
+        run: (port, ctx, input): Promise<unknown> => port.updateBox(ctx, input),
+      },
+    ),
+    defineTool(
+      "change_box_code",
+      z.object({
+        moveId,
+        boxCode,
+        prefix: boxPrefix.describe(
+          "New prefix (different from the current one): CX for truck, CR for car, CI for nested.",
+        ),
+      }),
+      {
+        title: "Change box code",
+        annotations: { idempotentHint: true },
+        result: "json",
+        description:
+          "Changes the box prefix (CX for truck, CR for car, CI for nested box). Assigns the next code, copies items, photos, and audio, updates child boxes and the truck plan, and marks the old code with renamedTo. Repeating an interrupted request resumes it. Returns the new box with renamedFrom.",
+        example: { ...exampleBox, prefix: "CR" },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.changeBoxCode(ctx, input),
+      },
+    ),
+    defineTool("remove_box", z.object({ moveId, boxCode }), {
+      title: "Remove box",
+      annotations: softDelete,
+      result: "json",
+      description:
+        "Soft-deletes a box, hiding it and its items and photos from the app and MCP. Its code is not reused.",
+      example: exampleBox,
+      run: (port, ctx, input): Promise<unknown> => port.removeBox(ctx, input),
+    }),
+    defineTool(
+      "add_item",
+      z.object({
+        moveId,
+        boxCode,
+        name: itemName.describe("Item name."),
+        quantity: quantity.default(1),
+        description: description.optional(),
+      }),
+      {
+        title: "Add item",
+        annotations: {},
+        result: "json",
+        description:
+          "Adds an item to a box. If an item with the same name already exists (ignoring case and accents), adds to its quantity.",
+        example: { ...exampleBox, name: "Dinner plates", quantity: 4 },
+        run: (port, ctx, input): Promise<unknown> => port.addItem(ctx, input),
+      },
+    ),
+    defineTool(
+      "update_item",
+      z.object({
+        moveId,
+        boxCode,
+        itemId,
+        name: itemName.optional(),
+        quantity: quantity.optional(),
+        description: description.optional(),
+      }),
+      {
+        title: "Update item",
+        annotations: edit,
+        result: "json",
+        description: "Updates the name, quantity, or description of an item.",
+        example: { ...exampleItem, quantity: 6 },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.updateItem(ctx, input),
+      },
+    ),
+    defineTool("remove_item", z.object({ moveId, boxCode, itemId }), {
+      title: "Remove item",
+      annotations: softDelete,
+      result: "json",
+      description: "Soft-deletes an item and hides its photos.",
+      example: exampleItem,
+      run: (port, ctx, input): Promise<unknown> => port.removeItem(ctx, input),
+    }),
+    defineTool(
+      "list_photos",
+      z
+        .object({
+          moveId,
+          boxCode: boxCode.optional().describe("Filter by box."),
+          itemId: itemId
+            .optional()
+            .describe("Filter by item (requires boxCode)."),
+          onlyWithoutDescription: z
+            .boolean()
+            .default(false)
+            .describe("Only photos without a description."),
+        })
+        .refine((input) => !input.itemId || input.boxCode, {
+          message: "itemId exige boxCode.",
+          path: ["itemId"],
+        }),
+      {
+        title: "List photos",
+        annotations: read,
+        result: "json",
+        description:
+          "Lists photos in a move with temporary image URLs. Filter by box, item, or missing description.",
+        example: { ...exampleBox, onlyWithoutDescription: true },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.listPhotos(ctx, input),
+      },
+    ),
+    defineTool("get_photo_image", z.object({ path: photoPath }), {
+      title: "Get photo image",
+      annotations: read,
+      result: "image",
+      description:
+        "Returns the photo as an image block for clients that cannot open the URL.",
+      example: { path: examplePhotoPath },
+      run: (port, ctx, input): Promise<unknown> =>
+        port.getPhotoImage(ctx, input),
+    }),
+    defineTool(
+      "set_photo_description",
+      z.object({ path: photoPath, description: description.min(1) }),
+      {
+        title: "Set photo description",
+        annotations: edit,
+        result: "json",
+        description: "Saves a photo description and sets describedBy to ai.",
+        example: {
+          path: examplePhotoPath,
+          description: "Four plates stacked in a box",
+        },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.setPhotoDescription(ctx, input),
+      },
+    ),
+    defineTool(
+      "set_photo_extracted_text",
+      z.object({
+        path: photoPath,
+        text: z
+          .string()
+          .trim()
+          .max(20000)
+          .describe(
+            "Text visible in the image (OCR). Use an empty string for no text.",
+          ),
+      }),
+      {
+        title: "Set photo extracted text",
+        annotations: edit,
+        result: "json",
+        description:
+          "Saves text read from a photo (OCR) and sets extractedBy to ai. Use an empty string when there is no visible text.",
+        example: { path: examplePhotoPath, text: "FRAGILE" },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.setPhotoExtractedText(ctx, input),
+      },
+    ),
+    defineTool(
+      "list_pending_media",
+      z.object({
+        moveId,
+        kinds: z
+          .array(z.enum(PENDING_KINDS))
+          .min(1)
+          .optional()
+          .describe(
+            "Pending work to find. Defaults to all kinds: photo_description, photo_text, and audio_transcript.",
+          ),
+      }),
+      {
+        title: "List pending media",
+        annotations: read,
+        result: "json",
+        description:
+          "Finds missing photo descriptions, OCR text, and audio transcripts across the entire move. Returns the document path, box, item, missing fields, and temporary URL for each entry.",
+        example: { ...exampleMove, kinds: ["photo_text"] },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.listPendingMedia(ctx, input),
+      },
+    ),
+    defineTool("list_boxes_needing_review", z.object({ moveId }), {
+      title: "List boxes needing review",
+      annotations: read,
+      result: "json",
+      description:
+        "Lists boxes whose items need review after media changed. Includes current items, audio transcripts, photo descriptions, and OCR text.",
+      example: exampleMove,
+      run: (port, ctx, input): Promise<unknown> =>
+        port.listBoxesNeedingReview(ctx, input),
+    }),
+    defineTool(
+      "mark_box_ai_validated",
+      z.object({
+        moveId,
+        boxCode,
+        expectedContentChangedAt: z
+          .string()
+          .max(40)
+          .optional()
+          .describe(
+            "aiReview.contentChangedAt returned by boxes_list_boxes_needing_review. Rejects the operation if the box changed since then.",
+          ),
+      }),
+      {
+        title: "Mark box AI validated",
+        annotations: edit,
+        result: "json",
+        description:
+          "Marks a box item review as completed by AI (aiReview.status = validated). Supply expectedContentChangedAt to reject the update if the box content has since changed.",
+        example: {
+          ...exampleBox,
+          expectedContentChangedAt: "2026-11-30T14:00:00.000Z",
+        },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.markBoxAiValidated(ctx, input),
+      },
+    ),
+    defineTool(
+      "upload_photo",
+      z.object({
+        moveId,
+        boxCode,
+        itemId: itemId
+          .optional()
+          .describe(
+            "If supplied, attaches the photo to the item instead of to the box.",
+          ),
+        base64: z
+          .string()
+          .min(1)
+          .max(14_000_000)
+          .describe("Base64-encoded image content (up to 10 MB)."),
+        contentType: z.enum(PHOTO_CONTENT_TYPES),
+        description: description
+          .optional()
+          .describe("AI-generated description (describedBy = ai)."),
+      }),
+      {
+        title: "Upload photo",
+        annotations: {},
+        result: "json",
+        description: "Uploads a base64 image to a box or an item.",
+        example: {
+          ...exampleBox,
+          base64:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=",
+          contentType: "image/png",
+        },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.uploadPhoto(ctx, input),
+      },
+    ),
+    defineTool("remove_photo", z.object({ path: photoPath }), {
+      title: "Remove photo",
+      annotations: softDelete,
+      result: "json",
+      description: "Soft-deletes a photo from a box or item.",
+      example: { path: examplePhotoPath },
+      run: (port, ctx, input): Promise<unknown> => port.removePhoto(ctx, input),
+    }),
+    defineTool(
+      "list_audios",
+      z.object({
+        moveId,
+        boxCode: boxCode.optional().describe("Filter by box."),
+        onlyWithoutTranscript: z
+          .boolean()
+          .default(false)
+          .describe("Only recordings without a transcript."),
+      }),
+      {
+        title: "List audio recordings",
+        annotations: read,
+        result: "json",
+        description:
+          "Lists audio recordings with temporary download URLs. Filter by box or missing transcript.",
+        example: exampleBox,
+        run: (port, ctx, input): Promise<unknown> =>
+          port.listAudios(ctx, input),
+      },
+    ),
+    defineTool(
+      "get_audio",
+      z.object({
+        path: audioPath,
+        includeContent: z
+          .boolean()
+          .default(false)
+          .describe(
+            "Includes base64 audio (up to 20 MB) in addition to the temporary URL.",
+          ),
+      }),
+      {
+        title: "Get audio",
+        annotations: read,
+        result: "json",
+        description:
+          "Returns a recording with a temporary URL and, when includeContent is true, base64 audio for transcription.",
+        example: { path: exampleAudioPath, includeContent: true },
+        run: (port, ctx, input): Promise<unknown> => port.getAudio(ctx, input),
+      },
+    ),
+    defineTool(
+      "set_audio_transcript",
+      z.object({
+        path: audioPath,
+        transcript: z.string().trim().min(1).max(20000),
+      }),
+      {
+        title: "Set audio transcript",
+        annotations: edit,
+        result: "json",
+        description: "Saves a transcript and sets transcribedBy to ai.",
+        example: {
+          path: exampleAudioPath,
+          transcript: "Four dinner plates and two mugs.",
+        },
+        run: (port, ctx, input): Promise<unknown> =>
+          port.setAudioTranscript(ctx, input),
+      },
+    ),
+    defineTool("remove_audio", z.object({ path: audioPath }), {
+      title: "Remove audio",
+      annotations: softDelete,
+      result: "json",
+      description: "Soft-deletes an audio recording from its box.",
+      example: { path: exampleAudioPath },
+      run: (port, ctx, input): Promise<unknown> => port.removeAudio(ctx, input),
+    }),
+  ],
+} as const;

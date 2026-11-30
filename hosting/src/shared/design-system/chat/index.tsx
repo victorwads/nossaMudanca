@@ -96,7 +96,7 @@ export type ToolCallStatus = 'running' | 'awaiting' | 'done' | 'error' | 'reject
 export interface ToolCallCardProps {
   /** Cabeçalho da etapa, incluindo o nome da ferramenta. */
   title: string;
-  /** Nome técnico (ex.: list_boxes). */
+  /** Nome técnico (ex.: boxes_list_boxes). */
   name: string;
   status: ToolCallStatus;
   statusLabel: string | null;

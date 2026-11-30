@@ -40,7 +40,7 @@ const user: ChatMessage = { role: 'user', text: 'quais caixas têm cabo HDMI?' }
 
 describe('runChatTurn', () => {
   it('executa ferramentas de leitura sem confirmar e devolve o resultado ao modelo', async () => {
-    const overview = tool('get_move_overview', false, { boxes: [{ code: 'CX-001' }] });
+    const overview = tool('move_get_overview', false, { boxes: [{ code: 'CX-001' }] });
     const provider = scriptedProvider([
       [
         {
@@ -48,7 +48,7 @@ describe('runChatTurn', () => {
           message: {
             role: 'assistant',
             text: '',
-            toolCalls: [{ id: 'c1', name: 'get_move_overview', args: {} }],
+            toolCalls: [{ id: 'c1', name: 'move_get_overview', args: {} }],
           },
         },
       ],
@@ -81,7 +81,7 @@ describe('runChatTurn', () => {
       results: [
         {
           id: 'c1',
-          name: 'get_move_overview',
+          name: 'move_get_overview',
           response: { result: { boxes: [{ code: 'CX-001' }] } },
         },
       ],
@@ -99,7 +99,7 @@ describe('runChatTurn', () => {
   });
 
   it('pede confirmação antes de alterar dados e não executa se o usuário recusar', async () => {
-    const remove = tool('remove_box', true, { ok: true });
+    const remove = tool('boxes_remove_box', true, { ok: true });
     const provider = scriptedProvider([
       [
         {
@@ -107,7 +107,7 @@ describe('runChatTurn', () => {
           message: {
             role: 'assistant',
             text: 'Vou remover.',
-            toolCalls: [{ id: 'c1', name: 'remove_box', args: { boxCode: 'CX-001' } }],
+            toolCalls: [{ id: 'c1', name: 'boxes_remove_box', args: { boxCode: 'CX-001' } }],
           },
         },
       ],
@@ -128,7 +128,7 @@ describe('runChatTurn', () => {
   });
 
   it('executa a ação confirmada', async () => {
-    const create = tool('create_box', true, { code: 'CX-002' });
+    const create = tool('boxes_create_box', true, { code: 'CX-002' });
     const provider = scriptedProvider([
       [
         {
@@ -136,7 +136,7 @@ describe('runChatTurn', () => {
           message: {
             role: 'assistant',
             text: '',
-            toolCalls: [{ id: 'c1', name: 'create_box', args: {} }],
+            toolCalls: [{ id: 'c1', name: 'boxes_create_box', args: {} }],
           },
         },
       ],
@@ -156,7 +156,7 @@ describe('runChatTurn', () => {
   });
 
   it('retoma com AI Studio sem repetir a ferramenta ou manter texto parcial do Vertex', async () => {
-    const overview = tool('get_move_overview', false, { boxes: ['CX-001'] });
+    const overview = tool('move_get_overview', false, { boxes: ['CX-001'] });
     const vertex = scriptedProvider([
       [
         {
@@ -164,7 +164,7 @@ describe('runChatTurn', () => {
           message: {
             role: 'assistant',
             text: '',
-            toolCalls: [{ id: 'c1', name: 'get_move_overview', args: {} }],
+            toolCalls: [{ id: 'c1', name: 'move_get_overview', args: {} }],
           },
         },
       ],

@@ -1,5 +1,10 @@
 /** Guarda de paridade (pnpm check:tools-parity): o front implementa e registra todas as ferramentas. */
-import { appToolNames, diffRegisteredTools, missingToolHandlers } from '@nossa-mudanca/app-tools';
+import {
+  appToolMetadata,
+  appToolNames,
+  diffRegisteredTools,
+  missingToolHandlers,
+} from '@nossa-mudanca/app-tools';
 import type { Firestore } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
 import { registerWebMcpTools, type ModelContextLike } from './modelContext';
@@ -20,7 +25,13 @@ describe('paridade de ferramentas no front (WebMCP)', () => {
   it('o WebMCP registra exatamente as ferramentas declaradas', async () => {
     const registered: string[] = [];
     const modelContext: ModelContextLike = {
-      registerTool: (tool) => void registered.push(tool.name),
+      registerTool: (tool) => {
+        registered.push(tool.name);
+        const metadata = appToolMetadata.find(({ name }) => name === tool.name)!;
+        expect(tool.module).toBe(metadata.module);
+        expect(tool.title).toBe(`${metadata.moduleTitle}: ${metadata.title}`);
+        expect(tool.inputSchema).toEqual(metadata.inputSchema);
+      },
     };
     await registerWebMcpTools(
       modelContext,

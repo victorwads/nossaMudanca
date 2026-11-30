@@ -20,8 +20,8 @@ describe("caixa frágil", () => {
     });
   });
 
-  it("update_box grava fragile e limpa a nota com null ou vazio", () => {
-    const input = schemas.update_box.parse({
+  it("boxes_update_box grava fragile e limpa a nota com null ou vazio", () => {
+    const input = schemas.boxes_update_box.parse({
       moveId: "m",
       boxCode: "CX-001",
       fragile: true,
@@ -31,7 +31,7 @@ describe("caixa frágil", () => {
       fragile: true,
       fragileNote: "Louça",
     });
-    const clear = schemas.update_box.parse({
+    const clear = schemas.boxes_update_box.parse({
       moveId: "m",
       boxCode: "CX-001",
       fragileNote: "",
@@ -39,7 +39,7 @@ describe("caixa frágil", () => {
     expect(boxUpdatePatch(clear, {})).toEqual({ fragileNote: null });
     expect(
       boxUpdatePatch(
-        schemas.update_box.parse({ moveId: "m", boxCode: "CX-001" }),
+        schemas.boxes_update_box.parse({ moveId: "m", boxCode: "CX-001" }),
         {},
       ),
     ).toEqual({});

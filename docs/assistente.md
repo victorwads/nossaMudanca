@@ -14,4 +14,4 @@ As etapas MCP exibem nome da função, estado, duração e detalhes recolhíveis
 
 ## Smoke test
 
-Em uma mudança de teste com um item “Cabo HDMI”, ligue **Serviços de IA** em Configurações, abra **Assistente** e pergunte “Quais caixas têm cabo HDMI?”. Confira a chamada `get_move_overview` e o código da caixa na resposta. Recarregue a página para verificar o histórico. Para testar ações de escrita, peça a criação de uma caixa e confira que recusar não grava nada, enquanto confirmar grava.
+Em uma mudança de teste com um item “Cabo HDMI”, ligue **Serviços de IA** em Configurações, abra **Assistente** e pergunte “Quais caixas têm cabo HDMI?”. Confira a chamada `move_get_overview` e o código da caixa na resposta. Recarregue a página para verificar o histórico. Para testar ações de escrita, peça a criação de uma caixa e confira que recusar não grava nada, enquanto confirmar grava.

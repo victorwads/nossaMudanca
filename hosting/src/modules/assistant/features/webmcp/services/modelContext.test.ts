@@ -62,7 +62,7 @@ describe('registerWebMcpTools', () => {
       move,
       new AbortController().signal,
     );
-    const tool = modelContext.tools.get('list_boxes');
+    const tool = modelContext.tools.get('boxes_list_boxes');
     const schema = tool?.inputSchema as {
       required: string[];
       properties: Record<string, { default?: string; description?: string }>;
@@ -75,8 +75,8 @@ describe('registerWebMcpTools', () => {
     expect(result?.content).toEqual([
       { type: 'text', text: JSON.stringify({ boxes: [], moveId: 'm1' }) },
     ]);
-    // Ferramentas sem moveId (list_moves) ficam intactas.
-    expect(modelContext.tools.get('list_moves')?.inputSchema).not.toHaveProperty(
+    // Ferramentas sem moveId (move_list) ficam intactas.
+    expect(modelContext.tools.get('move_list')?.inputSchema).not.toHaveProperty(
       'properties.moveId',
     );
   });
@@ -90,7 +90,7 @@ describe('registerWebMcpTools', () => {
       null,
       new AbortController().signal,
     );
-    const tool = modelContext.tools.get('list_boxes');
+    const tool = modelContext.tools.get('boxes_list_boxes');
     expect(tool?.inputSchema.required).toContain('moveId');
     expect((await tool?.execute({}))?.isError).toBe(true);
   });
@@ -116,7 +116,7 @@ describe('registerWebMcpTools', () => {
     const registered: string[] = [];
     const modelContext: ModelContextLike = {
       registerTool: (tool) => {
-        if (tool.name === 'get_box') throw new Error('duplicada');
+        if (tool.name === 'boxes_get_box') throw new Error('duplicada');
         registered.push(tool.name);
       },
     };
@@ -128,8 +128,8 @@ describe('registerWebMcpTools', () => {
       new AbortController().signal,
       onError,
     );
-    expect(names).not.toContain('get_box');
+    expect(names).not.toContain('boxes_get_box');
     expect(names).toEqual(registered);
-    expect(onError).toHaveBeenCalledWith('get_box', expect.any(Error));
+    expect(onError).toHaveBeenCalledWith('boxes_get_box', expect.any(Error));
   });
 });

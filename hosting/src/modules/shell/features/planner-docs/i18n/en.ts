@@ -62,7 +62,7 @@ const en: PlannerDocsTranslation = {
       transport:
         'none: left out of the load plan; truck: goes in the truck; car: goes in the car. Older files still accept goesInTruck; prefer transport.',
       modelId:
-        'Model ID from list_models for the current move, such as sofa or the built-in cardboard-box. If the model is unavailable, furniture is rendered as a block with the same dimensions.',
+        'Model ID from home_list_models for the current move, such as sofa or the built-in cardboard-box. If the model is unavailable, furniture is rendered as a block with the same dimensions.',
       'materialId / materialOverrides':
         'materialId applies one material overall; materialOverrides maps slot names to material IDs. For each slot, priority is override, overall material, then model default.',
     },
@@ -87,7 +87,7 @@ const en: PlannerDocsTranslation = {
       'Materials are registered in @nossa-mudanca/materials, not in Firestore. PBR stands for physically based rendering: the surface responds to light according to its properties.',
     fields: {
       'id / type / category':
-        'Stable material ID, kind (textured or tintable), and category such as wood, fabric, glass, or metal. Look up materials with list_materials or get_material.',
+        'Stable material ID, kind (textured or tintable), and category such as wood, fabric, glass, or metal. Look up materials with home_list_materials or home_get_material.',
       'color / roughness / metalness':
         'Base color, roughness (0 = smooth), and metallic appearance (1 = metal). Roughness and metalness range from 0 to 1.',
       'transmission / ior':

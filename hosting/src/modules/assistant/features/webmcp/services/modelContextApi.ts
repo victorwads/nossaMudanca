@@ -4,6 +4,7 @@ import type { JsonSchemaTool, ToolCallResult } from '@nossa-mudanca/app-tools';
 export interface ModelContextTool {
   name: string;
   title?: string;
+  module: JsonSchemaTool['module'];
   description: string;
   inputSchema: Record<string, unknown>;
   annotations?: JsonSchemaTool['annotations'];

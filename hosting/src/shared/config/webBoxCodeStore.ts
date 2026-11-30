@@ -14,7 +14,7 @@ import type { BoxCodeStore } from '@nossa-mudanca/app-tools';
 
 /**
  * BoxCodeStore (troca de código da caixa, @nossa-mudanca/app-tools/boxCodes) com o Firestore
- * Web: usado pelo app (aba Detalhes) e pelo WebMCP (change_box_code), agindo como o usuário.
+ * Web: usado pelo app (aba Detalhes) e pelo WebMCP (boxes_change_box_code), agindo como o usuário.
  */
 export function createWebBoxCodeStore(db: Firestore): BoxCodeStore {
   return {

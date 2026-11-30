@@ -21,6 +21,7 @@ export function withCurrentMove(
   const base = {
     name: tool.name,
     title: tool.title,
+    module: tool.module,
     description: tool.description,
     annotations: tool.annotations,
   };

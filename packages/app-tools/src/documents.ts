@@ -58,7 +58,7 @@ export const toolErrors = {
   reviewOutdated: () => conflict('A caixa recebeu mídia nova depois da sua leitura; revise de novo.'),
   roomNotFound: () => notFound('Cômodo não encontrado.'),
   furnitureNotFound: () => notFound('Móvel não encontrado.'),
-  noPlan: () => invalid('Ainda não há planta: crie um cômodo com add_room ou importe a planta no app.'),
+  noPlan: () => invalid('Ainda não há planta: crie um cômodo com home_add_room ou importe a planta no app.'),
   invalidPlan: (errors: string[]) => invalid('Planta inválida: ' + errors.join('; ')),
 };
 
@@ -114,7 +114,7 @@ export function mergeLocation(current: unknown, patch?: LocationInput) {
 /** Documento de uma nova mudança (createdAt fica por conta do adaptador). */
 export function newMoveDocument(
   ctx: { uid: string; name?: string; photoURL?: string },
-  input: ToolInput<'create_move'>,
+  input: ToolInput<'move_create'>,
 ): DocData {
   const location = (value?: LocationInput) => ({ address: value?.address ?? '', scheduledAt: value?.scheduledAt ?? '' });
   const profile = { name: ctx.name || 'Membro', ...(ctx.photoURL ? { photoURL: ctx.photoURL } : {}) };
@@ -131,8 +131,8 @@ export function newMoveDocument(
   };
 }
 
-/** Patch de update_move: members, memberProfiles e createdBy nunca mudam por aqui. */
-export function moveUpdatePatch(current: DocData, input: ToolInput<'update_move'>, touch: DocData): DocData {
+/** Patch de move_update: members, memberProfiles e createdBy nunca mudam por aqui. */
+export function moveUpdatePatch(current: DocData, input: ToolInput<'move_update'>, touch: DocData): DocData {
   const patch: DocData = { ...touch };
   if (input.name !== undefined) patch.name = normalizeName(input.name);
   if (input.origin) patch.origin = mergeLocation(current.origin, input.origin);
@@ -264,7 +264,7 @@ export function goesInCar(data: DocData = {}): boolean {
 }
 
 /** Documento de uma nova caixa (aiReview só é gravado quando entra mídia ou a IA valida). */
-export function newBox(sequence: number, code: string, input: ToolInput<'create_box'>, now: string, uid: string) {
+export function newBox(sequence: number, code: string, input: ToolInput<'boxes_create_box'>, now: string, uid: string) {
   const box: Box = {
     code,
     sequence,
@@ -298,8 +298,8 @@ export function newBox(sequence: number, code: string, input: ToolInput<'create_
   return { box, document: { ...fields, createdBy: uid } };
 }
 
-/** Patch de update_box sem parentBoxCode (tratado à parte, com validação de ciclos). */
-export function boxUpdatePatch(input: ToolInput<'update_box'>, touch: DocData): DocData {
+/** Patch de boxes_update_box sem parentBoxCode (tratado à parte, com validação de ciclos). */
+export function boxUpdatePatch(input: ToolInput<'boxes_update_box'>, touch: DocData): DocData {
   const patch: DocData = { ...touch };
   if (input.name !== undefined) patch.name = normalizeName(input.name);
   if (input.category !== undefined) patch.category = normalizeName(input.category);
@@ -339,8 +339,8 @@ export function toItem(id: string, data: DocData = {}, fallbackDate = ''): Item 
   };
 }
 
-/** Patch de update_item. */
-export function itemUpdatePatch(input: ToolInput<'update_item'>, touch: DocData): DocData {
+/** Patch de boxes_update_item. */
+export function itemUpdatePatch(input: ToolInput<'boxes_update_item'>, touch: DocData): DocData {
   const patch: DocData = { ...touch };
   if (input.name !== undefined) patch.name = normalizeName(input.name);
   if (input.quantity !== undefined) patch.quantity = input.quantity;
@@ -348,8 +348,8 @@ export function itemUpdatePatch(input: ToolInput<'update_item'>, touch: DocData)
   return patch;
 }
 
-/** Item novo de add_item (sem o id no documento). */
-export function newItem(id: string, input: ToolInput<'add_item'>, touch: { updatedAt: string; updatedBy: string }) {
+/** Item novo de boxes_add_item (sem o id no documento). */
+export function newItem(id: string, input: ToolInput<'boxes_add_item'>, touch: { updatedAt: string; updatedBy: string }) {
   const item: Item = {
     id,
     name: normalizeName(input.name),
@@ -363,8 +363,8 @@ export function newItem(id: string, input: ToolInput<'add_item'>, touch: { updat
   return { item, document };
 }
 
-/** add_item com item de mesmo nome: soma a quantidade. */
-export function mergedItemPatch(current: Item, input: ToolInput<'add_item'>, touch: DocData) {
+/** boxes_add_item com item de mesmo nome: soma a quantidade. */
+export function mergedItemPatch(current: Item, input: ToolInput<'boxes_add_item'>, touch: DocData) {
   return {
     quantity: current.quantity + input.quantity,
     ...(input.description ? { description: input.description } : {}),
@@ -397,9 +397,9 @@ export function toPhoto(path: string, id: string, data: DocData = {}): Photo {
   };
 }
 
-/** Documento de foto enviada pela IA (upload_photo). */
+/** Documento de foto enviada pela IA (boxes_upload_photo). */
 export function newPhotoDocument(
-  input: Pick<ToolInput<'upload_photo'>, 'contentType' | 'description'>,
+  input: Pick<ToolInput<'boxes_upload_photo'>, 'contentType' | 'description'>,
   storagePath: string,
   sizeBytes: number,
   uid: string,
@@ -673,7 +673,7 @@ export type PlanEdit<T> = (plan: RawPlan | null) => { plan: RawPlan; result: T }
 
 /** Edições puras da planta; o adaptador lê, aplica, valida (validatePlan) e grava na transação. */
 export const planEdits = {
-  addRoom(input: ToolInput<'add_room'>, roomId: string): PlanEdit<RoomSummary> {
+  addRoom(input: ToolInput<'home_add_room'>, roomId: string): PlanEdit<RoomSummary> {
     return (current) => {
       const plan: RawPlan = current ?? { version: 1, name: 'Apartamento novo', source: 'manual', rooms: [], furniture: [] };
       const { moveId: _moveId, ...fields } = input;
@@ -681,7 +681,7 @@ export const planEdits = {
       return { plan: { ...plan, rooms: [...plan.rooms, room] }, result: roomSummary(room) };
     };
   },
-  updateRoom(input: ToolInput<'update_room'>): PlanEdit<RoomSummary> {
+  updateRoom(input: ToolInput<'home_update_room'>): PlanEdit<RoomSummary> {
     return (current) => {
       const room = current?.rooms.find((r) => r.id === input.roomId);
       if (!current || !room) throw toolErrors.roomNotFound();
@@ -690,7 +690,7 @@ export const planEdits = {
       return { plan: { ...current, rooms: current.rooms.map((r) => (r === room ? updated : r)) }, result: roomSummary(updated) };
     };
   },
-  addFurniture(input: ToolInput<'add_furniture'>, furnitureId: string): PlanEdit<Furniture> {
+  addFurniture(input: ToolInput<'home_add_furniture'>, furnitureId: string): PlanEdit<Furniture> {
     return (current) => {
       if (!current) throw toolErrors.noPlan();
       const room = input.roomId ? current.rooms.find((r) => r.id === input.roomId) : undefined;
@@ -707,7 +707,7 @@ export const planEdits = {
       return { plan: { ...current, furniture: [...current.furniture, furniture] }, result: toFurniture(furniture) };
     };
   },
-  updateFurniture(input: ToolInput<'update_furniture'>): PlanEdit<Furniture> {
+  updateFurniture(input: ToolInput<'home_update_furniture'>): PlanEdit<Furniture> {
     return (current) => {
       const { plan, furniture } = findFurniture(current, input.furnitureId);
       const { moveId: _moveId, furnitureId: _id, goesInTruck, transport, materialOverrides, ...patch } = input;
@@ -725,7 +725,7 @@ export const planEdits = {
     };
   },
   removeFurniture(
-    input: ToolInput<'remove_furniture'>,
+    input: ToolInput<'home_remove_furniture'>,
     removal: { deletedAt: string; deletedBy: string },
   ): PlanEdit<{ removed: true; deletedAt: string; furnitureId: string }> {
     return (current) => {
@@ -769,8 +769,8 @@ export function truckView(data: DocData | undefined): TruckPlanView {
   };
 }
 
-/** Patch (merge) de update_truck_config; o resultado salvo (placements) é mantido. */
-export function truckConfigPatch(data: DocData | undefined, input: ToolInput<'update_truck_config'>, touch: DocData) {
+/** Patch (merge) de truck_update_config; o resultado salvo (placements) é mantido. */
+export function truckConfigPatch(data: DocData | undefined, input: ToolInput<'truck_update_config'>, touch: DocData) {
   const { config } = truckView(data);
   const fromPreset = input.preset && input.preset !== 'custom' ? TRUCK_PRESETS[input.preset] : undefined;
   const truck = input.truck ?? fromPreset ?? config.truck;

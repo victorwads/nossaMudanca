@@ -57,7 +57,7 @@ export interface Box {
   fragileNote: string | null;
   /** Como a caixa vai: caminhão (padrão) ou carro (código CR). */
   transport: BoxTransport;
-  /** Código anterior, quando o código foi trocado (change_box_code); null = código original. */
+  /** Código anterior, quando o código foi trocado (boxes_change_box_code); null = código original. */
   renamedFrom: string | null;
   /** Só em lápides: o código novo desta caixa (o antigo some das listas). */
   renamedTo: string | null;
@@ -211,7 +211,7 @@ export type PendingKind = (typeof PENDING_KINDS)[number];
 
 export interface PendingMedia {
   kind: 'photo' | 'audio';
-  /** Caminho do documento (use em get_photo_image/get_audio e nas tools de gravação). */
+  /** Caminho do documento (use em boxes_get_photo_image/boxes_get_audio e nas tools de gravação). */
   path: string;
   boxCode: string;
   boxName: string;

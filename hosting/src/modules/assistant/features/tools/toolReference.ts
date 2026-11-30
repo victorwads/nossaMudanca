@@ -1,4 +1,4 @@
-import { appTools, toolInputJsonSchema, type AnyAppTool } from '@nossa-mudanca/app-tools';
+import { appToolMetadata } from '@nossa-mudanca/app-tools';
 import type { DocAttribute } from '@design/docs';
 
 function record(value: unknown): Record<string, unknown> {
@@ -40,15 +40,9 @@ export function toolAttributes(schema: Record<string, unknown>): DocAttribute[] 
   });
 }
 
-function toReference(tool: AnyAppTool) {
-  return {
-    name: tool.name,
-    title: tool.title,
-    description: tool.description,
-    fields: toolAttributes(toolInputJsonSchema(tool)),
-    example: JSON.stringify(tool.example, null, 2),
-  };
-}
-
 // Read-only documentation: does not instantiate adapters, fetch data, or execute tools.
-export const toolReference = appTools.map(toReference);
+export const toolReference = appToolMetadata.map((tool) => ({
+  ...tool,
+  fields: toolAttributes(tool.inputSchema),
+  example: JSON.stringify(tool.example, null, 2),
+}));

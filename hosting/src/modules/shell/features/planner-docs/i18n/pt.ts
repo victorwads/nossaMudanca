@@ -63,7 +63,7 @@ const pt: PlannerDocsTranslation = {
       transport:
         'none: não entra no plano de carga; truck: vai no caminhão; car: vai no carro. Arquivos antigos ainda aceitam goesInTruck; prefira transport.',
       modelId:
-        'ID do modelo retornado por list_models para a mudança atual, como sofa ou o modelo padrão cardboard-box. Se o modelo não estiver disponível, o móvel vira um bloco com as mesmas dimensões.',
+        'ID do modelo retornado por home_list_models para a mudança atual, como sofa ou o modelo padrão cardboard-box. Se o modelo não estiver disponível, o móvel vira um bloco com as mesmas dimensões.',
       'materialId / materialOverrides':
         'materialId aplica um material geral; materialOverrides associa nomes de slots a IDs de materiais. Por slot, a ordem é: substituição, material geral, material padrão do modelo.',
     },
@@ -88,7 +88,7 @@ const pt: PlannerDocsTranslation = {
       'Os materiais ficam registrados no pacote @nossa-mudanca/materials, não no Firestore. PBR significa renderização baseada em física: a superfície reage à luz de acordo com suas propriedades.',
     fields: {
       'id / type / category':
-        'ID estável, tipo (textured ou tintable) e categoria, como wood, fabric, glass ou metal. Consulte os materiais com list_materials ou get_material.',
+        'ID estável, tipo (textured ou tintable) e categoria, como wood, fabric, glass ou metal. Consulte os materiais com home_list_materials ou home_get_material.',
       'color / roughness / metalness':
         'Cor base, rugosidade (0 = liso) e aparência metálica (1 = metal). Rugosidade e metalness vão de 0 a 1.',
       'transmission / ior':

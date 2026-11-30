@@ -31,6 +31,20 @@ Storage: `moves/{moveId}/boxes/{boxCode}/photos/{photoId}.{ext}` e
 Fotos de caixa e de item são coleções diferentes: não misturar.
 Itens não ficam mais em array no documento da caixa (migrar o que existir).
 
+## Ferramentas MCP e WebMCP
+
+O nome exposto é `<module>_<nome-local>` nos dois transportes. O registro de [app-tools](../packages/app-tools/README.md) é a única fonte:
+
+| Módulo | Escopo | Exemplos |
+| --- | --- | --- |
+| `move` | Mudanças do usuário, membros e visão geral | `move_list`, `move_get_overview` |
+| `boxes` | Caixas, itens, códigos, fotos, áudios e revisão por IA | `boxes_create_box`, `boxes_list_pending_media` |
+| `home` | Planta do apartamento, cômodos, móveis, materiais e modelos | `home_get_plan`, `home_list_materials` |
+| `truck` | Carga e configuração do caminhão | `truck_get_plan`, `truck_update_config` |
+
+Os nomes anteriores não são aliases. Atualize chamadas salvas e redescubra as ferramentas; o prompt
+`processar_midias_pendentes` manteve o nome e já usa o novo catálogo. Nenhum caminho de dados foi renomeado.
+
 ## Planejamento (apartamento e caminhão)
 
 Lógica pura (sem React/Firebase) fica em `packages/planner-core` (portada do appinterface: geometria de cômodos, móveis, carga do caminhão). Front e MCP usam o mesmo pacote.
@@ -93,7 +107,7 @@ A fila **Configurações > IA** percorre fotos vivas da mudança compartilhada e
 Campos na caixa (moves/{moveId}/boxes/{boxCode}):
 - `aiReview`: { status: 'pending' | 'validated', validatedAt?, validatedBy? ('ai'), contentChangedAt }
 - Qualquer upload/remoção de foto (caixa ou item) ou áudio, no app ou no MCP, grava `aiReview.status = 'pending'` e `contentChangedAt = now`.
-- A IA (tarefa recorrente via MCP) lê transcrições e descrições/textos das fotos, atualiza os itens da caixa e chama `mark_box_ai_validated`, que grava status 'validated' e validatedAt.
+- A IA (tarefa recorrente via MCP) lê transcrições e descrições/textos das fotos, atualiza os itens da caixa e chama `boxes_mark_box_ai_validated`, que grava status 'validated' e validatedAt.
 - Caixas sem `aiReview` e com fotos/áudios contam como 'pending'.
 - App: ícone de check verde ao lado do nome (lista e detalhe) quando status = 'validated'.
 
@@ -121,21 +135,21 @@ Campo na caixa: `fragile?: boolean` (+ opcional `fragileNote?: string`, ex.: "Co
 - App: toggle "Frágil" na aba Detalhes; ícone de frágil (taça) na lista e no cabeçalho.
 - Etiqueta normal da caixa frágil: faixa "FRÁGIL" visível.
 - Etiqueta separada de frágil: página inteira com "FRÁGIL" bem grande + ícone de taça + "Cuidado — contém vidro / pode quebrar" (ou fragileNote) + código da caixa pequeno; quantidade própria (padrão 2) impressa junto.
-- MCP/WebMCP: update_box aceita fragile e fragileNote; leituras devolvem os campos.
+- MCP/WebMCP: `boxes_update_box` aceita `fragile` e `fragileNote`; leituras devolvem os campos.
 
 ## Prefixos e troca de código da caixa
 
 O ID do documento continua sendo o código (moves/{moveId}/boxes/{code}).
 - Prefixos e sequências independentes por mudança: `CX` (vai no caminhão, padrão), `CR` (vai no carro), `CI` (caixa interna, dentro de outra caixa). Contadores em `moves/{moveId}.boxSequences: { CX, CR, CI }` (migrar `lastBoxSequence` → `boxSequences.CX`).
 - Campo `transport: 'truck' | 'car'` (CR = car). Caixa com `parentBoxCode` deve usar `CI`.
-- **Trocar código** (`change_box_code(moveId, boxCode, prefix)`): gera o próximo código do prefixo; copia o doc da caixa e TODAS as subcoleções (items, items/*/photos, photos, audios) para o novo ID (sem mover arquivos do Storage — storagePath continua válido); atualiza referências (parentBoxCode das filhas, planos do caminhão); o doc antigo vira lápide: `deletedAt`, `renamedTo: novoCódigo` (subcoleções antigas apagadas). Links antigos (/caixas/CX-012) redirecionam para o novo código. Operação em lotes/transação com verificação de conflito.
+- **Trocar código** (`boxes_change_box_code(moveId, boxCode, prefix)`): gera o próximo código do prefixo; copia o doc da caixa e TODAS as subcoleções (items, items/*/photos, photos, audios) para o novo ID (sem mover arquivos do Storage — storagePath continua válido); atualiza referências (parentBoxCode das filhas, planos do caminhão); o doc antigo vira lápide: `deletedAt`, `renamedTo: novoCódigo` (subcoleções antigas apagadas). Links antigos (/caixas/CX-012) redirecionam para o novo código. Operação em lotes/transação com verificação de conflito.
 - Sugestão automática: ao marcar "dentro da caixa…", oferecer trocar para CI; ao marcar transporte carro, oferecer CR.
 - Caixas internas e de carro normalmente não são etiquetadas (identificação por foto/descrição).
 - Implementação única em `packages/app-tools/src/boxCodes.ts` (MCP, WebMCP e app). Estado da troca: no antigo,
   `codeChange: { to, startedAt, by }` enquanto copia; no novo, `renamedFrom` e `codeMigration: { from, state:
   'copying' | 'cleaning' | 'done', startedAt, by, finishedAt? }`. Enquanto `copying`, o novo fica oculto (`deletedAt`);
   a troca final (transação) só acontece se o `updatedAt` do antigo não mudou durante a cópia (senão copia de novo).
-  Repetir `change_box_code` com o mesmo prefixo retoma/conclui; leituras do código antigo apontam o novo (`renamedTo`).
+  Repetir `boxes_change_box_code` com o mesmo prefixo retoma/conclui; leituras do código antigo apontam o novo (`renamedTo`).
 - Caminhão: só entram caixas de primeiro nível (sem `parentBoxCode`), com prefixo CX e `transport` caminhão.
 
 ## IA por usuário, consumo e embeddings no aparelho (implementado)
@@ -183,7 +197,7 @@ Embeddings no aparelho (hosting/src/modules/assistant/features/embeddings):
   Qualquer aparelho grava; os outros reaproveitam. Escritas não esperam o servidor (funciona offline).
 - Busca: listas de caixas e móveis têm rankings separados em "Resultados por significado" — embed da consulta
   no aparelho e cosseno local sobre os vetores em cache (melhor trecho por entidade, corte 0,3, até 8).
-  A lista de móveis também filtra por texto sem IA. `get_apartment_plan` e `search_furniture(moveId, query)`
+  A lista de móveis também filtra por texto sem IA. `home_get_plan` e `home_search_furniture(moveId, query)`
   devolvem `roomName` e `dimensionsCm` além das dimensões originais em metros. A ferramenta usa a mesma
   busca textual nos dois transportes; no navegador, quando não há resultado textual, o assistente pode
   consultar o índice consentido para a mudança atual, devolvendo os dados atuais da planta.
@@ -219,7 +233,7 @@ Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, a
 - Móvel (furniture no plano do apartamento): `transport: 'none'|'truck'|'car'` (valor explícito prevalece; legado `goesInTruck: true` → `'truck'`, falso ou ausente → `'none'`), `modelId?`, `materialId?` e `materialOverrides?: { [slot]: materialId }`. Por slot, prevalece a substituição individual, depois o material geral, depois o padrão do catálogo. Sem modelo = caixa (paralelepípedo) com as dimensões do item, opcionalmente com material. As DIMENSÕES do item são a verdade: o modelo é escalado para caber nelas; remover o modelo nunca quebra o plano.
 - Materiais e modelos seguem o contrato versionado abaixo. A coleção pública `catalog` e seu seed foram desativados; o catálogo de exemplo foi removido do Firestore e do Storage.
 - Caminhão: só móveis com `transport: 'truck'` e caixas CX de primeiro nível destinadas ao caminhão entram no cálculo. Móveis `car` e caixas CR de primeiro nível têm área, contagem e volume próprios (não representam capacidade do carro).
-- `add_furniture` e `update_furniture` (MCP/WebMCP) recebem `transport`, `modelId` e `materialId`; `get_apartment_plan` devolve os campos canônicos. Atualizações aceitam `null` para limpar modelo, material geral ou materiais por slot. Adições sem destino explícito usam `'truck'`.
+- `home_add_furniture` e `home_update_furniture` (MCP/WebMCP) recebem `transport`, `modelId` e `materialId`; `home_get_plan` devolve os campos canônicos. Atualizações aceitam `null` para limpar modelo, material geral ou materiais por slot. Adições sem destino explícito usam `'truck'`.
 - Visualizador 3D único (DS `@design/viewer3d`): tela cheia, órbita/zoom/pan, alternâncias (nomes, dimensões, nomes das áreas), qualidade (rápido / realista / ray tracing progressivo), destaque ao passar o mouse; o conteúdo vem de um ViewModel por tela (apartamento, caminhão).
 
 ## Materiais, modelos e importação (revisão de 30/11 — substitui o catálogo de materiais no Firestore)
@@ -231,4 +245,4 @@ Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, a
 - **Plano/objetos**: o plano guarda os cômodos, incluindo `wallHeight` e `ceilingHeight` opcionais em metros (`null` = sem teto), e os objetos em `furniture`. `modelId` é opcional; sem um modelo resolvível, o objeto continua como bloco. O app não inclui uma planta pré-configurada.
 - **Exportação local do appinterface**: com `appinterface` no diretório irmão e ambos os projetos instalados, rode `pnpm export:appinterface` na raiz. O código em `scripts/export-appinterface/` lê os dados e geometrias da referência sem escrevê-la. A saída fica em `../exports-appinterface/`, fora do Git. No `/home` da mudança, abra **Importar**, selecione todos os JSONs de `models/` em **Importar modelos JSON** e depois importe `plan.json`, que já inclui os objetos. `furniture.json` é só para conferência. Se já houver planta, importe modelos em **Modelos e materiais → Desta mudança** e faça backup antes de trocar a planta.
 - **Viewer3D**: domos Natureza (céu + grama, chão de grama) e Urbano (camadas de prédios nos 4 lados, efeito parallax como no appinterface); modos de parede (inteira, meia parede, sem paredes) e teto, como no appinterface; barra de controles compacta com ícones.
-- **MCP**: list_materials, get_material, list_models, create_model/update_model (recebem `moveId` e exigem associação à mudança), com paridade front/back.
+- **MCP**: `home_list_materials` e `home_get_material` consultam o registro de materiais; `home_list_models`, `home_create_model` e `home_update_model` recebem `moveId` e exigem associação à mudança. As ferramentas têm paridade front/back.

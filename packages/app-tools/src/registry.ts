@@ -1,12 +1,18 @@
-import { z } from 'zod';
-import { AppToolError } from './errors.js';
-import type { AppToolsPort, ToolContext } from './port.js';
-import { appTools, type AnyAppTool, type ToolAnnotations } from './tools.js';
-import type { PhotoImage } from './types.js';
+import { z } from "zod";
+import { AppToolError } from "./errors.js";
+import type { AppToolsPort, ToolContext } from "./port.js";
+import {
+  appTools,
+  type AnyAppTool,
+  type ToolAnnotations,
+  type ToolModule,
+  type ToolName,
+} from "./tools.js";
+import type { PhotoImage } from "./types.js";
 
 export type ToolContent =
-  | { type: 'text'; text: string }
-  | { type: 'image'; data: string; mimeType: string };
+  | { type: "text"; text: string }
+  | { type: "image"; data: string; mimeType: string };
 
 export interface ToolCallResult {
   [key: string]: unknown;
@@ -19,7 +25,7 @@ export interface CallOptions {
   onUnexpectedError?: (tool: string, error: unknown) => void;
 }
 
-const text = (value: string): ToolContent => ({ type: 'text', text: value });
+const text = (value: string): ToolContent => ({ type: "text", text: value });
 
 /** Valida a entrada, chama a porta e converte o resultado no formato MCP/WebMCP. */
 export async function callAppTool(
@@ -31,22 +37,40 @@ export async function callAppTool(
 ): Promise<ToolCallResult> {
   const parsed = tool.input.safeParse(args ?? {});
   if (!parsed.success) {
-    return { isError: true, content: [text('Entrada inválida: ' + z.prettifyError(parsed.error))] };
+    return {
+      isError: true,
+      content: [text("Entrada inválida: " + z.prettifyError(parsed.error))],
+    };
   }
   try {
-    const run = tool.run as (port: AppToolsPort, ctx: ToolContext, input: unknown) => Promise<unknown>;
+    const run = tool.run as (
+      port: AppToolsPort,
+      ctx: ToolContext,
+      input: unknown,
+    ) => Promise<unknown>;
     const result = await run(port, ctx, parsed.data);
-    if (tool.result === 'image') {
+    if (tool.result === "image") {
       const { photo, base64, mimeType } = result as PhotoImage;
-      return { content: [{ type: 'image', data: base64, mimeType }, text(JSON.stringify(photo))] };
+      return {
+        content: [
+          { type: "image", data: base64, mimeType },
+          text(JSON.stringify(photo)),
+        ],
+      };
     }
     return { content: [text(JSON.stringify(result))] };
   } catch (error) {
     if (error instanceof AppToolError) {
-      return { isError: true, content: [text(`${error.code}: ${error.message}`)] };
+      return {
+        isError: true,
+        content: [text(`${error.code}: ${error.message}`)],
+      };
     }
     options.onUnexpectedError?.(tool.name, error);
-    return { isError: true, content: [text('Erro interno ao executar a ferramenta.')] };
+    return {
+      isError: true,
+      content: [text("Erro interno ao executar a ferramenta.")],
+    };
   }
 }
 
@@ -57,7 +81,13 @@ export async function callAppTool(
 export interface ToolRegistrar {
   registerTool(
     name: string,
-    config: { title?: string; description?: string; inputSchema?: z.ZodRawShape; annotations?: ToolAnnotations },
+    config: {
+      title?: string;
+      description?: string;
+      inputSchema?: z.ZodRawShape;
+      annotations?: ToolAnnotations;
+      _meta?: { "nossamudanca.web.app/module": ToolModule };
+    },
     handler: (args: Record<string, unknown>) => Promise<ToolCallResult>,
   ): unknown;
 }
@@ -73,10 +103,11 @@ export function registerAppTools(
     server.registerTool(
       tool.name,
       {
-        title: tool.title,
+        title: groupedTitle(tool),
         description: tool.description,
         inputSchema: tool.input.shape,
         annotations: tool.annotations,
+        _meta: { "nossamudanca.web.app/module": tool.module },
       },
       // A validação completa (inclusive refinements) acontece em callAppTool.
       (args) => callAppTool(tool, port, ctx, args, options),
@@ -86,7 +117,9 @@ export function registerAppTools(
 
 /** Ferramenta no formato JSON Schema, pronto para WebMCP (navigator.modelContext). */
 export interface JsonSchemaTool {
-  name: string;
+  name: ToolName;
+  module: ToolModule;
+  moduleTitle: string;
   title: string;
   description: string;
   inputSchema: Record<string, unknown>;
@@ -95,8 +128,40 @@ export interface JsonSchemaTool {
 }
 
 export function toolInputJsonSchema(tool: AnyAppTool): Record<string, unknown> {
-  return z.toJSONSchema(tool.input, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>;
+  return z.toJSONSchema(tool.input, {
+    io: "input",
+    unrepresentable: "any",
+  }) as Record<string, unknown>;
 }
+
+function groupedTitle({ moduleTitle, title }: AnyAppTool): string {
+  return `${moduleTitle}: ${title}`;
+}
+
+function toolMetadata(tool: AnyAppTool) {
+  const {
+    name,
+    module,
+    moduleTitle,
+    title,
+    description,
+    example,
+    annotations,
+  } = tool;
+  return {
+    name,
+    module,
+    moduleTitle,
+    title,
+    description,
+    example,
+    annotations,
+    inputSchema: toolInputJsonSchema(tool),
+  };
+}
+
+/** Metadados para as UIs, sem porta, autenticação ou handlers. */
+export const appToolMetadata = appTools.map(toolMetadata);
 
 /** Ferramentas com JSON Schema + execute, para expor via WebMCP no navegador. */
 export function createJsonSchemaTools(
@@ -104,12 +169,18 @@ export function createJsonSchemaTools(
   ctx: ToolContext,
   options: CallOptions = {},
 ): JsonSchemaTool[] {
-  return appTools.map((tool) => ({
-    name: tool.name,
-    title: tool.title,
-    description: tool.description,
-    inputSchema: toolInputJsonSchema(tool),
-    annotations: tool.annotations,
-    execute: (args: unknown) => callAppTool(tool, port, ctx, args, options),
-  }));
+  return appTools.map((tool) => {
+    const { name, module, moduleTitle, description, annotations, inputSchema } =
+      toolMetadata(tool);
+    return {
+      name,
+      module,
+      moduleTitle,
+      title: groupedTitle(tool),
+      description,
+      annotations,
+      inputSchema,
+      execute: (args: unknown) => callAppTool(tool, port, ctx, args, options),
+    };
+  });
 }

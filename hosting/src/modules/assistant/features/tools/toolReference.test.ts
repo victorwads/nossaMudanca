@@ -6,19 +6,22 @@ describe('assistant tool reference', () => {
   it('includes every registered tool and renders its sample as valid JSON input', () => {
     expect(toolReference.map(({ name }) => name)).toEqual(appTools.map(({ name }) => name));
     for (const [index, tool] of appTools.entries()) {
-      expect(tool.input.safeParse(JSON.parse(toolReference[index]!.example)).success).toBe(true);
+      const reference = toolReference[index]!;
+      expect(reference).toMatchObject({ module: tool.module, moduleTitle: tool.moduleTitle });
+      expect(reference.inputSchema.type).toBe('object');
+      expect(tool.input.safeParse(JSON.parse(reference.example)).success).toBe(true);
     }
   });
 
   it('reads descriptions, enum types, nullability and optionality from the input schemas', () => {
-    const fields = toolReference.find(({ name }) => name === 'update_box')?.fields;
+    const fields = toolReference.find(({ name }) => name === 'boxes_update_box')?.fields;
     expect(fields).toEqual(
       expect.arrayContaining([
         {
           name: 'moveId',
           type: 'string',
           required: true,
-          description: 'Move ID returned by list_moves.',
+          description: 'Move ID returned by move_list.',
         },
         {
           name: 'dimensions',
@@ -29,7 +32,7 @@ describe('assistant tool reference', () => {
         expect.objectContaining({ name: 'transport', type: '"truck" | "car"', required: false }),
       ]),
     );
-    const addItem = toolReference.find(({ name }) => name === 'add_item');
+    const addItem = toolReference.find(({ name }) => name === 'boxes_add_item');
     expect(addItem?.fields).toContainEqual({ name: 'quantity', type: 'integer', required: false });
   });
 });

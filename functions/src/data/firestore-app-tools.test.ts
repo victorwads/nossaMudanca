@@ -170,7 +170,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     await expectNotFound(port.getPhotoImage(alice, { path: itemPhoto.path }));
   });
 
-  it('remove_box é lógico: some da lista, mantém o doc e não reutiliza o código', async () => {
+  it('boxes_remove_box é lógico: some da lista, mantém o doc e não reutiliza o código', async () => {
     const created = await port.createBox(alice, { moveId, name: 'Panelas' });
     expect(created.name).toBe('Panelas');
     await port.addItem(alice, { moveId, boxCode: created.code, name: 'Wok', quantity: 1 });
@@ -183,7 +183,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect(next.sequence).toBe(created.sequence + 1);
   });
 
-  it('caixa dentro de caixa: parentBoxCode validado, filhas no get_box e no resumo', async () => {
+  it('caixa dentro de caixa: parentBoxCode validado, filhas no boxes_get_box e no resumo', async () => {
     const expectInvalid = (promise: Promise<unknown>) =>
       expect(promise).rejects.toSatisfy((error) => error instanceof AppToolError && error.code === 'invalid_argument');
     const a = await port.createBox(alice, { moveId, name: 'Mãe' });
@@ -400,7 +400,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     }
   });
 
-  it('prefixos CX/CR/CI e change_box_code: copia subcoleções, referências, lápide e idempotência', async () => {
+  it('prefixos CX/CR/CI e boxes_change_box_code: copia subcoleções, referências, lápide e idempotência', async () => {
     const move = 'test-' + randomUUID();
     await db.doc(`moves/${move}`).set({ name: 'Códigos', members: [alice.uid], createdBy: alice.uid, lastBoxSequence: 3 });
     try {

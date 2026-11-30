@@ -5,7 +5,7 @@
 - Timeout: 30000 ms
 - Sem autenticação; só funciona nesta máquina (loopback).
 
-Uso (áudio baixado pela URL temporária de get_audio):
+Uso (áudio baixado pela URL temporária de boxes_get_audio):
 
 ```sh
 curl -s -o /tmp/audio.webm "$URL"
