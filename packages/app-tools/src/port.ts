@@ -20,6 +20,8 @@ import type {
   TruckPlanView,
 } from './types.js';
 import type { ToolInput } from './tools.js';
+import type { RegisteredModel } from '@nossa-mudanca/planner-core';
+import type { RegisteredMaterial } from '@nossa-mudanca/materials';
 
 /** Quem chama: o usuário autenticado. Toda implementação deve checar members. */
 export interface ToolContext {
@@ -97,6 +99,31 @@ export interface TruckPort {
   updateTruckConfig(ctx: ToolContext, input: ToolInput<'update_truck_config'>): Promise<TruckPlanView>;
 }
 
+export interface ModelsPort {
+  listMaterials(
+    ctx: ToolContext,
+    input: ToolInput<'list_materials'>,
+  ): Promise<{ materials: RegisteredMaterial[] }>;
+  getMaterial(
+    ctx: ToolContext,
+    input: ToolInput<'get_material'>,
+  ): Promise<{ material: RegisteredMaterial }>;
+  listModels(
+    ctx: ToolContext,
+  ): Promise<{
+    standard: readonly RegisteredModel[];
+    personal: RegisteredModel[];
+  }>;
+  createModel(
+    ctx: ToolContext,
+    input: ToolInput<'create_model'>,
+  ): Promise<RegisteredModel>;
+  updateModel(
+    ctx: ToolContext,
+    input: ToolInput<'update_model'>,
+  ): Promise<RegisteredModel>;
+}
+
 /** Porta completa: o backend implementa com Admin SDK, o front com Firestore Web. Não há exclusão de mudança. */
 export type AppToolsPort = MovesPort &
   BoxesPort &
@@ -105,4 +132,4 @@ export type AppToolsPort = MovesPort &
   AudiosPort &
   OverviewPort &
   ApartmentPort &
-  TruckPort;
+  TruckPort & ModelsPort;

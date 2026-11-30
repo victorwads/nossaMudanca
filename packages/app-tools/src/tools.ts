@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { materialCategories } from '@nossa-mudanca/materials';
+import { modelKeySchema, modelReferenceSchema, personalModelSchema, registeredMaterialIdSchema } from '@nossa-mudanca/planner-core';
 import { FURNITURE_KINDS, FURNITURE_TRANSPORTS, ROOM_KINDS } from '@nossa-mudanca/planner-core';
 import { BOX_CODE_PATTERN, BOX_PREFIXES, PHOTO_CONTENT_TYPES, parseAudioPath, parsePhotoPath } from './paths.js';
 import type { AppToolsPort, ToolContext } from './port.js';
@@ -65,9 +67,9 @@ const furnitureFields = {
   rotation: z.number().min(-360).max(360).describe('Rotation in degrees around the vertical axis.'),
   transport: z.enum(FURNITURE_TRANSPORTS).describe('Furniture transport: none, truck, or car.'),
   goesInTruck: z.boolean().describe('Legacy field. Prefer transport, which takes precedence when supplied.'),
-  modelId: id.describe('Model ID from the public catalog.'),
-  materialId: id.describe('Default material ID from the public catalog.'),
-  materialOverrides: z.array(z.object({ slot: id, materialId: id })).max(64).describe('Materials by slot. Replaces the previous list.'),
+  modelId: modelReferenceSchema,
+  materialId: registeredMaterialIdSchema,
+  materialOverrides: z.array(z.object({ slot: id, materialId: registeredMaterialIdSchema })).max(64).describe('Materials by slot. Replaces the previous list.'),
   weightKg: z.number().nonnegative().max(2000),
   elevation: z.number().nonnegative().max(20).describe('Height of the base above the floor, in meters.'),
   color: z.string().trim().max(40),
@@ -79,6 +81,23 @@ const truckSize = z
 const boxCm = z.number().positive().max(300);
 
 export const schemas = {
+  list_materials: z.object({
+    category: z
+      .enum(materialCategories)
+      .optional()
+      .describe('Filter by material category.'),
+  }),
+  get_material: z.object({ materialId: registeredMaterialIdSchema }),
+  list_models: z.object({}),
+  create_model: z.object({
+    model: personalModelSchema.describe('Personal model to create.'),
+  }),
+  update_model: z.object({
+    modelId: modelKeySchema.describe(
+      'Your personal model document ID (modelId in list_models).',
+    ),
+    model: personalModelSchema.describe('Full replacement definition.'),
+  }),
   list_moves: z.object({}),
   create_move: z.object({
     name: z.string().trim().min(1).max(120),
@@ -306,7 +325,76 @@ const exampleItem = { ...exampleBox, itemId: 'item-id' };
 const examplePhotoPath = 'moves/move-id/boxes/CX-001/photos/photo-id';
 const exampleAudioPath = 'moves/move-id/boxes/CX-001/audios/audio-id';
 
+const exampleModel = {
+  name: 'Storage bin',
+  defaultDims: { w: 0.4, d: 0.3, h: 0.2 },
+  materialSlots: [
+    { slot: 'body', materialId: 'matte-plastic', color: '#558899' },
+  ],
+  parts: [
+    {
+      slot: 'body',
+      center: [0, 0.5, 0] as const,
+      size: { width: 1, height: 1, depth: 1 },
+    },
+  ],
+};
 export const appTools = [
+  define({
+    name: 'list_materials',
+    title: 'List materials',
+    annotations: read,
+    result: 'json',
+    input: schemas.list_materials,
+    description:
+      'Lists versioned PBR materials, optionally filtered by category. Tintable materials accept an RGB color.',
+    example: { category: 'wood' },
+    run: (port, ctx, input) => port.listMaterials(ctx, input),
+  }),
+  define({
+    name: 'get_material',
+    title: 'Get material',
+    annotations: read,
+    result: 'json',
+    input: schemas.get_material,
+    description:
+      'Returns physical parameters and texture maps for a registered material.',
+    example: { materialId: 'cardboard' },
+    run: (port, ctx, input) => port.getMaterial(ctx, input),
+  }),
+  define({
+    name: 'list_models',
+    title: 'List models',
+    annotations: read,
+    result: 'json',
+    input: schemas.list_models,
+    description:
+      'Lists standard models and personal models owned by the authenticated user. Use id to reference a model on a plan.',
+    example: {},
+    run: (port, ctx) => port.listModels(ctx),
+  }),
+  define({
+    name: 'create_model',
+    title: 'Create model',
+    annotations: {},
+    result: 'json',
+    input: schemas.create_model,
+    description:
+      'Creates a personal procedural or GLB model for the authenticated user. Use registered materials for all slots.',
+    example: { model: exampleModel },
+    run: (port, ctx, input) => port.createModel(ctx, input),
+  }),
+  define({
+    name: 'update_model',
+    title: 'Update model',
+    annotations: edit,
+    result: 'json',
+    input: schemas.update_model,
+    description:
+      'Replaces the full definition of an existing personal model. Standard models cannot be edited.',
+    example: { modelId: 'model-id', model: exampleModel },
+    run: (port, ctx, input) => port.updateModel(ctx, input),
+  }),
   define({ name: 'list_moves', title: 'List moves', annotations: read, result: 'json', input: schemas.list_moves,
     description: 'Lists moves the authenticated user belongs to.',
     example: {},

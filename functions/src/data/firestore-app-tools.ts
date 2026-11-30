@@ -1,3 +1,4 @@
+import { personalModelEntry, userModelsPath, type PersonalModel } from '@nossa-mudanca/planner-core';
 import { randomUUID } from 'node:crypto';
 import {
   FieldValue,
@@ -73,6 +74,10 @@ import {
   type ScannedBox,
   type ToolContext,
   type ToolInput,
+  listMaterials,
+  getRegisteredMaterial,
+  modelLists,
+  AppToolError,
 } from '@nossa-mudanca/app-tools';
 import { adminBoxCodeStore } from './box-code-store.js';
 
@@ -115,6 +120,35 @@ export class FirestoreAppTools implements AppToolsPort {
     private readonly links: PhotoLinkIssuer,
     private readonly now: () => string = () => new Date().toISOString(),
   ) {}
+
+  listMaterials = listMaterials;
+  getMaterial = getRegisteredMaterial;
+
+  async listModels(ctx: ToolContext) {
+    const snapshot = await this.db.collection(userModelsPath(ctx.uid)).get();
+    return modelLists(
+      snapshot.docs.map((model) =>
+        personalModelEntry(ctx.uid, model.id, model.data() as PersonalModel),
+      ),
+    );
+  }
+  async createModel(ctx: ToolContext, { model }: ToolInput<'create_model'>) {
+    const ref = this.db.collection(userModelsPath(ctx.uid)).doc();
+    await ref.create(model);
+    return personalModelEntry(ctx.uid, ref.id, model);
+  }
+  async updateModel(
+    ctx: ToolContext,
+    { modelId, model }: ToolInput<'update_model'>,
+  ) {
+    const ref = this.db.collection(userModelsPath(ctx.uid)).doc(modelId);
+    await this.db.runTransaction(async (tx) => {
+      if (!(await tx.get(ref)).exists)
+        throw new AppToolError('not_found', 'Modelo pessoal não encontrado.');
+      tx.set(ref, model);
+    });
+    return personalModelEntry(ctx.uid, modelId, model);
+  }
 
   private moveRef(moveId: string) {
     return this.db.collection('moves').doc(moveId);

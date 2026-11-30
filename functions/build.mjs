@@ -21,6 +21,7 @@ const options = {
   alias: {
     '@nossa-mudanca/app-tools': '../packages/app-tools/src/index.ts',
     '@nossa-mudanca/planner-core': '../packages/planner-core/src/index.ts',
+    '@nossa-mudanca/materials': '../packages/materials/src/index.ts',
   },
   logLevel: 'info',
 };

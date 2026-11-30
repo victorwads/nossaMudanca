@@ -12,3 +12,4 @@ export * from './parity.js';
 export * from './documents.js';
 export * from './furnitureSearch.js';
 export * from './boxCodes.js';
+export * from './modelRegistry.js';

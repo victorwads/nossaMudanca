@@ -50,16 +50,6 @@ service cloud.firestore {
       }
     }
 
-    // Firestore alterna coleção/documento; só estas subcoleções são públicas.
-    match /catalog/models/items/{modelId} {
-      allow read: if true;
-      allow write: if false;
-    }
-    match /catalog/materials/items/{materialId} {
-      allow read: if true;
-      allow write: if false;
-    }
-
     // Qualquer outro caminho é negado.
     match /{document=**} {
       allow read, write: if false;
