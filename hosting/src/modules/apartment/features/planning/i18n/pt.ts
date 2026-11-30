@@ -29,6 +29,8 @@ const pt: PlanningTranslation = {
     importDescription:
       'Envie um arquivo exportado por este app ou um projeto salvo no Encaixe (appinterface).',
     importAction: 'Importar planta JSON',
+    confirmImportReplacement:
+      'Substituir a planta e os móveis atuais pelos do arquivo importado? Exporte o JSON antes se quiser guardar uma cópia.',
     working: 'Salvando a planta…',
     close: 'Fechar',
     modelsFirst:

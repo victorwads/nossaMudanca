@@ -35,94 +35,97 @@ export function ApartmentPlanPage() {
     );
   }
 
-  if (!vm.session) {
-    return (
-      <Screen title={vm.t.title} subtitle={vm.subtitle} actions={guide}>
-        {vm.storedErrors.length > 0 && (
-          <Banner tone="warning">
-            <Stack gap={1}>
-              <Text variant="strong">{vm.t.setup.storedInvalidTitle}</Text>
-              {vm.storedErrors.slice(0, 8).map((error) => (
-                <Text key={error} variant="small">
-                  {error}
-                </Text>
-              ))}
-            </Stack>
-          </Banner>
-        )}
-        <Card>
-          <Button variant="primary" onClick={() => vm.setImportOpen(true)}>
-            {vm.t.setup.importTitle}
-          </Button>
-        </Card>
-        <Sheet
-          open={vm.importOpen}
-          onClose={() => vm.setImportOpen(false)}
-          title={vm.t.setup.importTitle}
-          closeLabel={vm.t.setup.close}
-        >
-          <Stack gap={3}>
-            {vm.modelImport.allowed && (
-              <Stack gap={2}>
-                <Text variant="small">{vm.t.setup.modelsFirst}</Text>
-                <MoveModelImport state={vm.modelImport} />
-              </Stack>
-            )}
-            <Text variant="small">{vm.t.setup.importDescription}</Text>
-            <FileButton
-              accept="application/json,.json"
-              onSelect={vm.importFile}
-              variant="primary"
-              disabled={vm.working || vm.modelImport.pending}
-            >
-              {vm.t.setup.importAction}
-            </FileButton>
-            {vm.working && <Loading label={vm.t.setup.working} />}
-            {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
-            {vm.importErrors.length > 0 && (
-              <Banner tone="error">
-                <Stack gap={1}>
-                  <Text variant="strong">{vm.t.setup.importErrorsTitle}</Text>
-                  {vm.importErrors.map((error) => (
-                    <Text key={error} variant="small">
-                      {error}
-                    </Text>
-                  ))}
-                </Stack>
-              </Banner>
-            )}
-          </Stack>
-        </Sheet>
-      </Screen>
-    );
-  }
-
   return (
     <Screen title={vm.t.title} subtitle={vm.subtitle} actions={guide}>
-      <TabBar items={vm.tabs} label={vm.t.tabsLabel} />
-      {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
-      {vm.importWarnings.length > 0 && (
-        <Banner tone="info">
-          <Stack gap={1}>
-            <Text variant="strong">{vm.t.importWarningsTitle}</Text>
-            {vm.importWarnings.map((warning) => (
-              <Text key={warning} variant="small">
-                {warning}
-              </Text>
-            ))}
-          </Stack>
-        </Banner>
+      {vm.session ? (
+        <>
+          <TabBar items={vm.tabs} label={vm.t.tabsLabel} />
+          {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
+          {vm.importWarnings.length > 0 && (
+            <Banner tone="info">
+              <Stack gap={1}>
+                <Text variant="strong">{vm.t.importWarningsTitle}</Text>
+                {vm.importWarnings.map((warning) => (
+                  <Text key={warning} variant="small">
+                    {warning}
+                  </Text>
+                ))}
+              </Stack>
+            </Banner>
+          )}
+          {vm.warningsSummary && <Banner tone="warning">{vm.warningsSummary}</Banner>}
+          <Outlet context={vm.session} />
+          <Row gap={2} wrap>
+            <Button variant="secondary" size="small" onClick={() => vm.setImportOpen(true)}>
+              {vm.t.setup.importTitle}
+            </Button>
+            <Button variant="secondary" size="small" onClick={vm.exportJson}>
+              {vm.t.exportJson}
+            </Button>
+            <Button variant="danger" size="small" onClick={vm.replacePlan}>
+              {vm.t.replacePlan}
+            </Button>
+          </Row>
+        </>
+      ) : (
+        <>
+          {vm.storedErrors.length > 0 && (
+            <Banner tone="warning">
+              <Stack gap={1}>
+                <Text variant="strong">{vm.t.setup.storedInvalidTitle}</Text>
+                {vm.storedErrors.slice(0, 8).map((error) => (
+                  <Text key={error} variant="small">
+                    {error}
+                  </Text>
+                ))}
+              </Stack>
+            </Banner>
+          )}
+          <Card>
+            <Button variant="primary" onClick={() => vm.setImportOpen(true)}>
+              {vm.t.setup.importTitle}
+            </Button>
+          </Card>
+        </>
       )}
-      {vm.warningsSummary && <Banner tone="warning">{vm.warningsSummary}</Banner>}
-      <Outlet context={vm.session} />
-      <Row gap={2}>
-        <Button variant="secondary" size="small" onClick={vm.exportJson}>
-          {vm.t.exportJson}
-        </Button>
-        <Button variant="danger" size="small" onClick={vm.replacePlan}>
-          {vm.t.replacePlan}
-        </Button>
-      </Row>
+      <Sheet
+        open={vm.importOpen}
+        onClose={() => vm.setImportOpen(false)}
+        title={vm.t.setup.importTitle}
+        closeLabel={vm.t.setup.close}
+      >
+        <Stack gap={3}>
+          {vm.modelImport.allowed && (
+            <Stack gap={2}>
+              <Text variant="small">{vm.t.setup.modelsFirst}</Text>
+              <MoveModelImport state={vm.modelImport} />
+            </Stack>
+          )}
+          <Text variant="small">{vm.t.setup.importDescription}</Text>
+          <FileButton
+            accept="application/json,.json"
+            onSelect={vm.importFile}
+            variant="primary"
+            disabled={vm.working || vm.modelImport.pending}
+          >
+            {vm.t.setup.importAction}
+          </FileButton>
+          {vm.working && <Loading label={vm.t.setup.working} />}
+          {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
+          {vm.importErrors.length > 0 && (
+            <Banner tone="error">
+              <Stack gap={1}>
+                <Text variant="strong">{vm.t.setup.importErrorsTitle}</Text>
+                {vm.importErrors.map((error) => (
+                  <Text key={error} variant="small">
+                    {error}
+                  </Text>
+                ))}
+              </Stack>
+            </Banner>
+          )}
+        </Stack>
+      </Sheet>
     </Screen>
   );
 }

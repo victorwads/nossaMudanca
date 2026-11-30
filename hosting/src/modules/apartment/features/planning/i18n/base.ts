@@ -23,6 +23,7 @@ export default interface PlanningTranslation extends Translation {
     importTitle: string;
     importDescription: string;
     importAction: string;
+    confirmImportReplacement: string;
     working: string;
     close: string;
     modelsFirst: string;

@@ -31,6 +31,8 @@ const en: PlanningTranslation = {
     importDescription:
       'Upload a file exported by this app or a project saved in Encaixe (appinterface).',
     importAction: 'Import floor plan JSON',
+    confirmImportReplacement:
+      'Replace the current floor plan and furniture with those in the imported file? Export the JSON first if you want to keep a copy.',
     working: 'Saving the floor plan…',
     close: 'Close',
     modelsFirst:

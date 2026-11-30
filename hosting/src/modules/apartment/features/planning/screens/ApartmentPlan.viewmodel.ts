@@ -78,6 +78,8 @@ export function useApartmentPlanViewModel() {
   }
 
   async function importFile(file: File) {
+    setImportErrors([]);
+    setSaveError(null);
     setWorking(true);
     const result = await readPlanFile(file);
     setWorking(false);
@@ -85,6 +87,7 @@ export function useApartmentPlanViewModel() {
       setImportErrors(result.errors);
       return;
     }
+    if (state.status === 'ready' && !window.confirm(t.setup.confirmImportReplacement)) return;
     await start(result.plan, result.warnings);
   }
 
