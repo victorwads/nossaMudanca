@@ -19,6 +19,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@nossa-mudanca/materials": "workspace:*",
     "@huggingface/transformers": "^4.3.2",
     "@nossa-mudanca/app-tools": "workspace:*",
     "@nossa-mudanca/planner-core": "workspace:*",

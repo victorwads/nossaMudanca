@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@nossa-mudanca/materials": "workspace:*",
     "zod": "^4.6.7",
     "@nossa-mudanca/planner-core": "workspace:*"
   },

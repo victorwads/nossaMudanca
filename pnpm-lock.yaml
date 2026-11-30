@@ -232,6 +232,9 @@ importers:
       '@nossa-mudanca/app-tools':
         specifier: workspace:*
         version: link:../packages/app-tools
+      '@nossa-mudanca/materials':
+        specifier: workspace:*
+        version: link:../packages/materials
       '@nossa-mudanca/planner-core':
         specifier: workspace:*
         version: link:../packages/planner-core
@@ -335,6 +338,9 @@ importers:
 
   packages/app-tools:
     dependencies:
+      '@nossa-mudanca/materials':
+        specifier: workspace:*
+        version: link:../materials
       '@nossa-mudanca/planner-core':
         specifier: workspace:*
         version: link:../planner-core
@@ -349,8 +355,13 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/materials: {}
+
   packages/planner-core:
     dependencies:
+      '@nossa-mudanca/materials':
+        specifier: workspace:*
+        version: link:../materials
       zod:
         specifier: ^4.6.7
         version: 4.6.7

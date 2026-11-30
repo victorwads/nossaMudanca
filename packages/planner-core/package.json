@@ -19,6 +19,7 @@
     "sample": "pnpm run build && node scripts/write-sample.mjs"
   },
   "dependencies": {
+    "@nossa-mudanca/materials": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
