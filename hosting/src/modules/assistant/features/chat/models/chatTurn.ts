@@ -47,6 +47,8 @@ export interface ChatTurnOptions {
   signal?: AbortSignal;
   /** Limite de idas e voltas com ferramentas numa mesma pergunta. */
   maxRounds?: number;
+  /** Built-in suggestions already known to require app data. */
+  forceTools?: boolean;
 }
 
 const REJECTED = { error: modelMessages.rejected };
@@ -78,6 +80,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
           system,
           messages,
           tools: declarations,
+          ...(options.forceTools ? { forceTools: true } : {}),
           ...(signal ? { signal } : {}),
         })) {
           signal?.throwIfAborted();

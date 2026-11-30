@@ -26,6 +26,18 @@ docker compose up -d
 - Emulator UI: http://localhost:4000 (Auth 9099, Firestore 8080). Dados persistem em `./firebase/emulators`.
 - O build de produção ignora os emuladores e usa o projeto `nossamudanca`.
 
+### Gemini Nano no Chrome
+
+1. Use o Chrome para computador atualizado e abra o app via HTTPS (ou `localhost`). Veja os [requisitos da Prompt API](https://developer.chrome.com/docs/ai/prompt-api): pelo menos 22 GB livres no perfil, GPU com mais de 4 GB de VRAM **ou** CPU com pelo menos 4 núcleos e 16 GB de RAM, e rede sem limite de dados para o download inicial.
+2. Se a multimodalidade não estiver ativa, habilite `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` **se a flag existir** na sua versão e reinicie o Chrome, conforme a [documentação do Firebase](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started). A Prompt API web estável (Chrome 148+) não exige token de origin trial para o uso básico; versões anteriores podem exigir flags/recursos experimentais. Se necessário, consulte `chrome://on-device-internals` para diagnosticar a elegibilidade e o download.
+3. Em **Configurações > IA** (`/settings/ai`), ligue **Serviços de IA** e, se indicado, clique **Baixar Gemini Nano**. Aguarde o status de disponibilidade. A fila de fotos funciona somente enquanto a aba está aberta e o modelo aceita imagens; pode ser pausada sem parar a fila de embeddings.
+
+O [Firebase AI Logic híbrido](https://firebase.google.com/docs/ai-logic/hybrid/web/configuration-options) oferece `PREFER_ON_DEVICE`, `ONLY_ON_DEVICE` e `PREFER_IN_CLOUD`. O app usa `ONLY_ON_DEVICE` e faz o roteamento explicitamente: **Automático** tenta o Nano para texto geral, e usa Vertex AI → AI Studio quando o Nano não está pronto, falha ou sinaliza que precisa de ferramentas. Sugestões que consultam a mudança vão direto à nuvem. **Gemini Nano (no aparelho)** não faz fallback para a nuvem: não consulta nem altera dados por ferramentas. Cada resposta identifica o provedor e o modelo.
+
+O adaptador local do Firebase não suporta function calling, sessão de chat multi-turn, áudio, vídeo ou PDF. Para contexto textual, o app monta um prompt único com o histórico recente, sem resultados brutos de ferramentas. A Prompt API do Chrome também oferece áudio em dispositivos compatíveis com GPU, mas o app não o usa. O SDK recebe imagens JPEG/PNG inline (outros formatos decodificáveis são convertidos no navegador). A disponibilidade é consultada separadamente para texto e imagem; não enviamos as fotos a um modelo na nuvem.
+
+**QA:** no Chrome 158 desktop de teste, em `localhost`, `LanguageModel` estava presente, mas `availability()` retornou `unavailable` para texto e imagem. O navegador não informou a causa específica; a página interna de diagnóstico estava desativada nesse perfil. Com a Prompt API simulada em uma aba isolada e o Firebase Emulator Suite, o adaptador web do Firebase respondeu no chat com selo Nano, sinalizou necessidade de ferramentas e concluiu descrição/OCR de 3 fotos, mostrando o progresso e o consumo. Isso não valida a qualidade do modelo nativo.
+
 ### IA local (Genkit)
 
 O Emulator Suite **não** emula Firebase AI Logic nem Genkit. Os flows de IA (`functions/src/ai`) rodam

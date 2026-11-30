@@ -1,5 +1,6 @@
 export const AI_TEXT_PROVIDERS = [
   'auto',
+  'gemini-nano-local',
   'google-ai-studio',
   'google-vertex',
   'openai',

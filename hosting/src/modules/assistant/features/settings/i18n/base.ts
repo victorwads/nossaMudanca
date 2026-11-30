@@ -23,6 +23,28 @@ export default interface AiSettingsTranslation extends Translation {
   providerAnthropic: string;
   providerAiStudio: string;
   providerVertex: string;
+  providerNano: string;
+  nano: {
+    notice: string;
+    checking: string;
+    ready: string;
+    chatOnly: string;
+    imageOnly: string;
+    download: string;
+    downloadable: string;
+    downloading: string;
+    downloadPercent: (percent: string) => string;
+    downloadError: string;
+    unavailable: Record<'desktop' | 'secure' | 'browser' | 'model', string>;
+    photosTitle: string;
+    photosHint: string;
+    photosProgress: (done: string, total: string) => string;
+    photosNoMove: string;
+    photosWaiting: string;
+    photosProcessing: string;
+    photosDone: string;
+    photosError: string;
+  };
   providerLocal: string;
   queueTitle: string;
   queueProgress: (indexed: string, total: string) => string;

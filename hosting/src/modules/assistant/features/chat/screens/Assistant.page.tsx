@@ -25,10 +25,13 @@ export function AssistantPage() {
     </Row>
   );
 
+  const nanoNotice = vm.showNanoNotice && <Banner tone="info">{t.nanoNotice}</Banner>;
+
   if (vm.availability !== 'ready') {
     const local = vm.availability === 'local';
     return (
       <Screen title={title} subtitle={t.subtitle}>
+        {nanoNotice}
         <EmptyState
           icon="✨"
           title={local ? t.unavailable.localTitle : t.unavailable.disabledTitle}
@@ -66,6 +69,7 @@ export function AssistantPage() {
         ) : undefined
       }
     >
+      {nanoNotice}
       {vm.historyError && <Banner tone="warning">{t.errors.history}</Banner>}
       <ChatLayout
         composer={

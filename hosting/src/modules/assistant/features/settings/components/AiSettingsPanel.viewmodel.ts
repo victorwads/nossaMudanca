@@ -3,6 +3,9 @@ import type { SelectOption } from '@design/forms';
 import { getFirebase } from '@/shared/config/firebase';
 import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
+import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
+import { downloadNano } from '../../nano/services/nanoModel';
+import { usePhotoQueue } from '../../photo-queue/hooks/usePhotoQueue';
 import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
 import { EMBEDDING_MODEL } from '../../embeddings/models/embeddingModel';
 import { usagePeriod, usageTokens, type AiUsage } from '../../usage/models/aiUsage';
@@ -18,6 +21,15 @@ export function useAiSettingsPanelViewModel() {
   const ai = useAiSettings();
   const embeddings = useEmbeddings();
   const { settings } = ai;
+  const nanoText = useNanoStatus('text');
+  const nanoImage = useNanoStatus('image');
+  const photoQueue = usePhotoQueue(
+    ai.uid,
+    settings.enabled,
+    nanoImage?.state === 'available',
+    current.locale,
+  );
+  const [download, setDownload] = useState<number | 'error' | null>(null);
   const megabytes = EMBEDDING_MODEL.downloadMegabytes;
   const period = usagePeriod(new Date());
   const usageKey = `${ai.uid ?? ''}|${period}`;
@@ -44,6 +56,7 @@ export function useAiSettingsPanelViewModel() {
     anthropic: t.providerAnthropic,
     'google-ai-studio': t.providerAiStudio,
     'google-vertex': t.providerVertex,
+    'gemini-nano-local': t.providerNano,
     local: t.providerLocal,
   };
   /** Provedores que só aparecem no consumo (não são opção de preferência). */
@@ -109,8 +122,68 @@ export function useAiSettingsPanelViewModel() {
 
   const embeddingsOn = settings.enabled && settings.onDeviceEmbeddings;
 
+  const downloadMode =
+    nanoImage?.state === 'downloadable' || nanoImage?.state === 'downloading' ? 'image' : 'text';
+  const chosen = downloadMode === 'image' ? nanoImage : nanoText;
+  const downloading = typeof download === 'number';
+  let nanoLine = t.nano.checking;
+  if (downloading) nanoLine = t.nano.downloadPercent(number.format(Math.round(download * 100)));
+  else if (nanoText?.state === 'available' && nanoImage?.state === 'available')
+    nanoLine = t.nano.ready;
+  else if (chosen?.state === 'downloading') nanoLine = t.nano.downloading;
+  else if (chosen?.state === 'downloadable') nanoLine = t.nano.downloadable;
+  else if (nanoText?.state === 'available') nanoLine = t.nano.chatOnly;
+  else if (nanoImage?.state === 'available') nanoLine = t.nano.imageOnly;
+  else if (chosen?.state === 'unavailable') nanoLine = t.nano.unavailable[chosen.reason];
+
+  const photoProgress = photoQueue.progress;
+  const photoStatus = !photoQueue.hasMove
+    ? t.nano.photosNoMove
+    : !photoQueue.canControl
+      ? t.nano.photosWaiting
+      : photoQueue.paused
+        ? t.statusPaused
+        : photoProgress?.phase === 'processing'
+          ? t.nano.photosProcessing
+          : photoProgress?.phase === 'done'
+            ? t.nano.photosDone
+            : photoProgress?.phase === 'error'
+              ? t.nano.photosError
+              : t.statusScanning;
+
   return {
     t,
+    nano: {
+      line: nanoLine,
+      notice: nanoImage?.state === 'unavailable',
+      progress: downloading ? Math.round(download * 100) : null,
+      canDownload:
+        settings.enabled &&
+        !downloading &&
+        (chosen?.state === 'downloadable' || chosen?.state === 'downloading'),
+      error: download === 'error' && chosen?.state !== 'available',
+      download: () => {
+        setDownload(0);
+        void downloadNano(downloadMode, (value) =>
+          setDownload(Math.max(0, Math.min(1, value))),
+        ).then(
+          () => setDownload(null),
+          () => setDownload('error'),
+        );
+      },
+    },
+    photos: {
+      statusLine: photoStatus,
+      value: photoProgress?.processed ?? 0,
+      max: photoProgress?.total ?? 0,
+      progressText: t.nano.photosProgress(
+        number.format(photoProgress?.processed ?? 0),
+        number.format(photoProgress?.total ?? 0),
+      ),
+      canControl: photoQueue.canControl,
+      toggle: photoQueue.toggle,
+      toggleLabel: photoQueue.paused ? t.resume : t.pause,
+    },
     available: ai.available,
     enabled: settings.enabled,
     setEnabled: (value: boolean) => {

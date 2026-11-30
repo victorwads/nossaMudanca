@@ -1,9 +1,10 @@
 import type { ToolContext } from '@nossa-mudanca/app-tools';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LOCAL_MOVE_ID, useMoves } from '@/modules/moves';
-import { SETTINGS_PATH, useSession } from '@/modules/shell';
+import { settingsPaths, useSession } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
 import { useTranslation } from '@/shared/i18n';
+import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
@@ -50,6 +51,7 @@ export function useAssistantViewModel() {
   const session = useSession();
   const { current: move } = useMoves();
   const ai = useAiSettings();
+  const nanoImage = useNanoStatus('image');
   const user = session.status === 'signedIn' ? session.user : null;
   const uid = user?.uid ?? null;
   const moveId = move && move.id !== LOCAL_MOVE_ID ? move.id : null;
@@ -58,6 +60,7 @@ export function useAssistantViewModel() {
   const { scoped: providerText } = useTranslation((translation) => translation.assistant.settings);
   const providerLabels = useMemo<Record<ChatProviderId, string>>(
     () => ({
+      'gemini-nano-local': providerText.providerNano,
       'google-vertex': providerText.providerVertex,
       'google-ai-studio': providerText.providerAiStudio,
       openai: providerText.providerOpenAi,
@@ -152,7 +155,7 @@ export function useAssistantViewModel() {
   }, []);
 
   const send = useCallback(
-    (text: string) => {
+    (text: string, forceTools = false) => {
       const question = text.trim();
       if (
         !question ||
@@ -304,6 +307,7 @@ export function useAssistantViewModel() {
         confirm,
         onEvent,
         signal: abort.signal,
+        forceTools,
       })
         .then((messages) => {
           persist(commit(messages));
@@ -376,7 +380,7 @@ export function useAssistantViewModel() {
   const suggestion = useCallback(
     (id: string) => {
       const found = t.suggestions.find((item) => item.id === id);
-      if (found) send(found.prompt);
+      if (found) send(found.prompt, true);
     },
     [send, t.suggestions],
   );
@@ -386,8 +390,9 @@ export function useAssistantViewModel() {
   const number = new Intl.NumberFormat(language.locale);
   return {
     t,
+    showNanoNotice: nanoImage?.state === 'unavailable',
     availability,
-    settingsPath: SETTINGS_PATH,
+    settingsPath: settingsPaths.ai,
     serverSoon: server ? t.errors.serverSoon(providerLabels[server]) : null,
     responseSource: ({ provider, model }: ChatSource) =>
       t.responseSource(providerLabels[provider], model),

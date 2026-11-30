@@ -83,6 +83,43 @@ export function AiSettingsPanel() {
         />
         <Text variant="small">{vm.t.providerHint}</Text>
       </Stack>
+      {vm.nano.notice && <Banner tone="info">{vm.t.nano.notice}</Banner>}
+      <Card>
+        <Stack gap={2}>
+          <Text variant="strong">{vm.t.providerNano}</Text>
+          <Text variant="small">{vm.nano.line}</Text>
+          {vm.nano.error && <Banner tone="warning">{vm.t.nano.downloadError}</Banner>}
+          {vm.nano.progress !== null && (
+            <ProgressBar label={vm.t.providerNano} value={vm.nano.progress} max={100} />
+          )}
+          {vm.nano.canDownload && (
+            <Button variant="secondary" size="small" onClick={vm.nano.download}>
+              {vm.t.nano.download}
+            </Button>
+          )}
+        </Stack>
+      </Card>
+      <Card>
+        <Stack gap={2}>
+          <Text variant="strong">{vm.t.nano.photosTitle}</Text>
+          <Text variant="small">{vm.t.nano.photosHint}</Text>
+          <ProgressBar
+            label={vm.t.nano.photosTitle}
+            value={vm.photos.value}
+            max={vm.photos.max}
+            valueText={vm.photos.progressText}
+          />
+          <Text variant="small">{vm.photos.statusLine}</Text>
+          <Button
+            variant="secondary"
+            size="small"
+            disabled={!vm.photos.canControl}
+            onClick={vm.photos.toggle}
+          >
+            {vm.photos.toggleLabel}
+          </Button>
+        </Stack>
+      </Card>
       <Card>
         <Stack gap={2}>
           <Text variant="strong">{vm.usage.title}</Text>

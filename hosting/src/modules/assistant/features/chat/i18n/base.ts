@@ -11,6 +11,7 @@ export default interface ChatTranslation extends Translation {
   subtitle: string;
   beta: string;
   disclaimer: string;
+  nanoNotice: string;
   responseSource: (provider: string, model: string) => string;
   conversationLabel: string;
   you: string;
@@ -47,6 +48,8 @@ export default interface ChatTranslation extends Translation {
   };
   errors: {
     appCheck: string;
+    nanoUnavailable: string;
+    nanoNeedsTools: string;
     quota: (provider: string) => string;
     credits: (provider: string) => string;
     unavailable: (provider: string) => string;

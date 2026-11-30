@@ -5,6 +5,7 @@ const en: ChatTranslation = {
   subtitle: 'Talk to the AI about your move.',
   beta: 'Beta',
   disclaimer: 'AI can make mistakes: double-check what matters.',
+  nanoNotice: 'Use Chrome on a computer to process images and use Gemini Nano on this device.',
   responseSource: (provider, model) => `${provider} · ${model}`,
   conversationLabel: 'Conversation with the assistant',
   you: 'You',
@@ -50,6 +51,9 @@ const en: ChatTranslation = {
     openSettings: 'Open settings',
   },
   errors: {
+    nanoUnavailable: 'Gemini Nano is not ready on this device. Check its status in Settings > AI.',
+    nanoNeedsTools:
+      'This request needs tools. Select Automatic, Vertex AI, or AI Studio in settings.',
     appCheck: 'The app failed the App Check verification. Reload the page and try again.',
     quota: (provider) =>
       `Usage limit reached in ${provider}. Check the project quota or try again later.`,

@@ -19,7 +19,9 @@ export function presentChatError(
   const messages: string[] = [];
   const actions: { label: string; url: string }[] = [];
   for (const { provider, error: cause } of error.failures) {
-    if (canFallback(cause)) {
+    if (provider === 'gemini-nano-local' && canFallback(cause)) {
+      messages.push(cause.code === 'requires-tools' ? t.nanoNeedsTools : t.nanoUnavailable);
+    } else if (canFallback(cause)) {
       const text =
         cause.code === 'quota' ? t.quota : cause.code === 'credits' ? t.credits : t.unavailable;
       messages.push(text(labels[provider]));

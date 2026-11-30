@@ -86,6 +86,8 @@ Fotos (de caixa e de item) têm dois campos independentes preenchidos pela IA ou
 Áudios têm `transcript` (+ transcribedBy, transcribedAt).
 Pendente = campo ausente ou null.
 
+A fila **Configurações > IA** percorre fotos vivas da mudança compartilhada enquanto a aba está aberta, com IA ligada e Gemini Nano multimodal disponível. Faz descrição e OCR sem enviar pixels a um provedor de inferência: lê o arquivo do Storage e grava os resultados no Firestore. A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, seus carimbos de tempo e `model: gemini-nano`; não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura, sem apagar o índice manualmente. A pausa é por aparelho e independente da de embeddings. Áudio não entra nesta fila.
+
 ## Revisão de itens pela IA
 
 Campos na caixa (moves/{moveId}/boxes/{boxCode}):
@@ -142,7 +144,7 @@ O ID do documento continua sendo o código (moves/{moveId}/boxes/{code}).
 users/{uid}
   ai: { enabled: boolean,                 # interruptor "Serviços de IA"
         onDeviceEmbeddings: boolean,      # "Busca inteligente no aparelho" (só vale com enabled)
-        textProvider: 'auto'|'openai'|'anthropic'|'google',   # preferência futura; ainda não chamado
+        textProvider: 'auto'|'gemini-nano-local'|'google-vertex'|'google-ai-studio'|'openai'|'anthropic',
         updatedAt }
 
 users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só FieldValue.increment
@@ -150,6 +152,8 @@ users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só Fi
   requests, inputTokens, outputTokens?, embeddingTokens (kind embedding), updatedAt
   # embedding local: provider 'local', model 'embeddinggemma-300m'; requests = trechos/consultas embedados,
   # tokens = contagem real do tokenizer. O aparelho soma em memória e grava a cada ~20 s.
+  # geração local (chat e OCR): provider gemini-nano-local, model gemini-nano, kind generate.
+  # Conta requisições; a Prompt API via SDK não entrega contagem de tokens (0).
 
 moves/{moveId}/embeddings/{entity}__{id}__{chunk}       # índice vetorial compartilhado da mudança
   entity: 'box'|'item'|'photo'|'audio', path (doc de origem), boxCode, itemId? (item e foto de item),
