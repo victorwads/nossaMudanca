@@ -139,6 +139,22 @@ body {
   gap: var(--ds-space-2);
   flex-shrink: 0;
 }
+.ds-scene-layout,
+.ds-scene-layout__controls,
+.ds-scene-layout__panel,
+.ds-split--settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+}
+.ds-scene-layout > *,
+.ds-split > * {
+  min-width: 0;
+}
+.ds-split--master-detail[data-detail] > .ds-split__leading,
+.ds-split--master-detail:not([data-detail]) > .ds-split__body {
+  display: none;
+}
 .ds-card {
   background: var(--ds-color-surface);
   border: 1px solid var(--ds-color-border);
@@ -1224,6 +1240,132 @@ select.ds-input {
 }
 .ds-print-sheet {
   display: none;
+}
+
+@media screen and (width > 768px) {
+  .ds-frame {
+    --ds-frame-header: calc(60px + env(safe-area-inset-top));
+    --ds-frame-gutter: clamp(20px, 2vw, 32px);
+    display: grid;
+    grid-template:
+      'header header' auto
+      'navigation content' 1fr / auto minmax(0, 1fr);
+  }
+  .ds-frame > .ds-topbar {
+    grid-area: header;
+    min-height: var(--ds-frame-header);
+    padding-inline: var(--ds-frame-gutter);
+  }
+  .ds-frame__content {
+    grid-area: content;
+    max-width: 1440px;
+    padding: var(--ds-frame-gutter);
+  }
+  .ds-frame__navigation {
+    grid-area: navigation;
+    position: sticky;
+    top: var(--ds-frame-header);
+    align-self: start;
+    height: calc(100dvh - var(--ds-frame-header));
+    z-index: 9;
+    background: var(--ds-color-surface);
+    border-right: 1px solid var(--ds-color-border);
+  }
+  .ds-frame__navigation > .ds-nav {
+    position: static;
+    flex-direction: column;
+    justify-content: flex-start;
+    height: 100%;
+    overflow-y: auto;
+    padding: var(--ds-space-3) var(--ds-space-2);
+    border: 0;
+  }
+  .ds-frame__navigation .ds-nav__link {
+    flex: 0 0 auto;
+    max-width: none;
+    padding: var(--ds-space-2);
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .ds-frame__navigation > .ds-nav {
+    width: clamp(144px, 12vw, 176px);
+    padding-inline: var(--ds-space-3);
+  }
+  .ds-frame__navigation .ds-nav__link {
+    flex-direction: row;
+    gap: var(--ds-space-2);
+    min-height: 44px;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .ds-split,
+  .ds-scene-layout {
+    display: grid;
+    align-items: start;
+    gap: var(--ds-space-5);
+  }
+  .ds-split--settings {
+    grid-template-columns: minmax(144px, 200px) minmax(0, 1fr);
+  }
+  .ds-split--master-detail {
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  }
+  .ds-split--master-detail[data-detail] > .ds-split__leading,
+  .ds-split--master-detail:not([data-detail]) > .ds-split__body {
+    display: block;
+  }
+  .ds-split--master-detail > .ds-split__leading {
+    position: sticky;
+    top: calc(var(--ds-frame-header) + var(--ds-frame-gutter));
+    max-height: calc(100dvh - var(--ds-frame-header) - 2 * var(--ds-frame-gutter));
+    overflow-y: auto;
+    padding: var(--ds-space-1);
+    scrollbar-gutter: stable;
+  }
+  .ds-split--master-detail .ds-list-item:is([aria-current='page'], [data-current]) {
+    border-color: var(--ds-color-primary);
+    background: var(--ds-color-primary-soft);
+  }
+  .ds-split--master-detail > .ds-split__body {
+    background: var(--ds-color-surface);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-lg);
+    padding: var(--ds-space-4);
+  }
+  .ds-tabs--vertical-desktop {
+    flex-direction: column;
+    border: 0;
+    overflow: visible;
+  }
+  .ds-tabs--vertical-desktop .ds-tabs__tab {
+    text-align: start;
+    white-space: normal;
+    border: 0;
+    border-radius: var(--ds-radius-sm);
+  }
+  .ds-tabs--vertical-desktop .ds-tabs__tab:is([aria-current='page'], [aria-pressed='true']) {
+    background: var(--ds-color-primary-soft);
+  }
+  .ds-scene-layout {
+    --ds-planner-stage-height: clamp(460px, 65dvh, 760px);
+    grid-template:
+      'stage controls' auto
+      'stage panel' 1fr / minmax(0, 1fr) minmax(288px, 28%);
+    gap: var(--ds-space-4) var(--ds-space-5);
+  }
+  .ds-scene-layout__controls {
+    grid-area: controls;
+  }
+  .ds-scene-layout__stage {
+    grid-area: stage;
+  }
+  .ds-scene-layout__panel {
+    grid-area: panel;
+  }
+  .ds-scene-layout:not(:has(> .ds-scene-layout__controls)) {
+    grid-template: 'stage panel' / minmax(0, 1fr) minmax(288px, 28%);
+  }
 }
 
 @media print {

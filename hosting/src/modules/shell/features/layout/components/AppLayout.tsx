@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router';
 import { AppFrame } from '@design/containers';
-import { BottomNav, TopBar, type NavItem } from '@design/navigation';
+import { AppNavigation, TopBar, type NavItem } from '@design/navigation';
 import type { ModuleNavigation } from '@/shared/navigation/contribution';
 import { useTranslation } from '@/shared/i18n';
 import { UserMenu } from '../../auth';
@@ -38,7 +38,7 @@ export function AppLayout({ navigation, headerAccessory, accountContent }: AppLa
             }
           />
         }
-        navigation={<BottomNav items={items} label={t.navigationLabel} />}
+        navigation={<AppNavigation items={items} label={t.navigationLabel} />}
       >
         <UpdateBanner />
         <InstallBanner />

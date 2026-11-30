@@ -29,7 +29,8 @@ export function TopBar({
   );
 }
 
-export function BottomNav({ items, label }: { items: readonly NavItem[]; label: string }) {
+/** Barra inferior no mobile, navegação lateral no desktop (mesmos links). */
+export function AppNavigation({ items, label }: { items: readonly NavItem[]; label: string }) {
   return (
     <nav className="ds-nav" aria-label={label}>
       {items.map((item) => (
@@ -94,16 +95,18 @@ export interface TabItem {
   end?: boolean;
 }
 
-type TabBarProps = { label: string } & (
+type TabBarProps = { label: string; orientation?: 'horizontal' | 'vertical-desktop' } & (
   | { items: readonly TabItem[] }
   | { items: readonly { id: string; label: string; selected: boolean; onSelect: () => void }[] }
 );
 
 /** Abas de navegação (links) ou de um filtro local (botões). */
-export function TabBar({ items, label }: TabBarProps) {
+export function TabBar({ items, label, orientation = 'horizontal' }: TabBarProps) {
+  const className =
+    orientation === 'vertical-desktop' ? 'ds-tabs ds-tabs--vertical-desktop' : 'ds-tabs';
   if (items.every((item): item is TabItem => 'to' in item)) {
     return (
-      <nav className="ds-tabs" aria-label={label}>
+      <nav className={className} aria-label={label}>
         {items.map((item) => (
           <NavLink key={item.id} className="ds-tabs__tab" to={item.to} end={item.end ?? false}>
             {item.label}
@@ -113,7 +116,7 @@ export function TabBar({ items, label }: TabBarProps) {
     );
   }
   return (
-    <div className="ds-tabs" role="group" aria-label={label}>
+    <div className={className} role="group" aria-label={label}>
       {items.map(
         (item) =>
           'onSelect' in item && (

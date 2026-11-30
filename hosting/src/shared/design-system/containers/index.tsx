@@ -9,12 +9,15 @@ export interface ScreenProps {
   back?: { to: string; label: string };
   actions?: ReactNode;
   children: ReactNode;
+  embedded?: boolean;
 }
 
 /** Conteúdo de uma tela dentro do shell persistente (o shell possui cabeçalho e navegação). */
-export function Screen({ title, subtitle, back, actions, children }: ScreenProps) {
+export function Screen({ title, subtitle, back, actions, children, embedded }: ScreenProps) {
+  const Container = embedded ? 'section' : 'main';
+  const Heading = embedded ? 'h2' : 'h1';
   return (
-    <main className="ds-screen">
+    <Container className="ds-screen">
       {back && (
         <Link className="ds-back" to={back.to}>
           ← {back.label}
@@ -22,13 +25,13 @@ export function Screen({ title, subtitle, back, actions, children }: ScreenProps
       )}
       <header className="ds-screen__header">
         <div className="ds-screen__heading">
-          <h1 className="ds-title ds-title--1">{title}</h1>
+          <Heading className="ds-title ds-title--1">{title}</Heading>
           {subtitle && <p className="ds-text ds-text--muted">{subtitle}</p>}
         </div>
         {actions && <div className="ds-screen__actions">{actions}</div>}
       </header>
       {children}
-    </main>
+    </Container>
   );
 }
 
@@ -38,13 +41,53 @@ export interface AppFrameProps {
   children: ReactNode;
 }
 
-/** Estrutura persistente da aplicação: cabeçalho, conteúdo e navegação inferior. */
+/** Estrutura persistente: cabeçalho, conteúdo e navegação inferior ou lateral. */
 export function AppFrame({ header, navigation, children }: AppFrameProps) {
   return (
     <div className="ds-frame">
       {header}
+      {navigation && <div className="ds-frame__navigation">{navigation}</div>}
       <div className="ds-frame__content">{children}</div>
-      {navigation}
+    </div>
+  );
+}
+
+/** Painéis lado a lado no desktop; no mobile permanecem na ordem de leitura. */
+export function SplitLayout({
+  variant,
+  leading,
+  showDetail,
+  children,
+}: {
+  variant: 'master-detail' | 'settings';
+  leading: ReactNode;
+  /** No master-detail, exibe a seleção no mobile; sem seleção, exibe a lista. */
+  showDetail?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`ds-split ds-split--${variant}`} data-detail={showDetail ? '' : undefined}>
+      <div className="ds-split__leading">{leading}</div>
+      <div className="ds-split__body">{children}</div>
+    </div>
+  );
+}
+
+/** Cena em destaque no desktop; no mobile os controles precedem a cena. */
+export function SceneLayout({
+  controls,
+  scene,
+  panel,
+}: {
+  controls?: ReactNode;
+  scene: ReactNode;
+  panel: ReactNode;
+}) {
+  return (
+    <div className="ds-scene-layout">
+      {controls && <div className="ds-scene-layout__controls">{controls}</div>}
+      <div className="ds-scene-layout__stage">{scene}</div>
+      <div className="ds-scene-layout__panel">{panel}</div>
     </div>
   );
 }
