@@ -75,7 +75,9 @@ export function PlannerDocsPage() {
     >
       {sections.map(({ id, title, intro, rows, children }, index) => (
         <DocSection key={id} id={id} title={title} number={index + 1} intro={intro}>
-          {rows.length > 0 && <AttributeTable rows={rows} labels={t.attributes} />}
+          {rows.length > 0 && (
+            <AttributeTable rows={rows} labels={t.attributes} compact caption={title} />
+          )}
           {children}
         </DocSection>
       ))}
