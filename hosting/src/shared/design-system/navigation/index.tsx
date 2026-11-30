@@ -57,9 +57,11 @@ export interface PhaseTileItem {
 export function PhaseTiles({
   items,
   unavailableLabel,
+  children,
 }: {
   items: readonly PhaseTileItem[];
   unavailableLabel: string;
+  children?: ReactNode;
 }) {
   return (
     <div className="ds-tiles">
@@ -83,6 +85,7 @@ export function PhaseTiles({
           )}
         </Link>
       ))}
+      {children}
     </div>
   );
 }

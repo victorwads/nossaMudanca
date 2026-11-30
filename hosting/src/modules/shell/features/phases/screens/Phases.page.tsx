@@ -9,32 +9,35 @@ export function PhasesPage() {
   const vm = usePhasesViewModel();
   return (
     <Screen title={vm.t.title} subtitle={vm.t.subtitle}>
-      {vm.shortcuts.map((shortcut) => (
-        <Card key={shortcut.id}>
+      <PhaseTiles items={vm.phases} unavailableLabel={vm.t.unavailable}>
+        <Card>
           <Stack gap={2}>
-            <Text variant="strong">{shortcut.title}</Text>
-            <Text variant="small">{shortcut.description}</Text>
-            <ButtonLink to={shortcut.to} variant="secondary" block>
-              {shortcut.actionLabel}
-            </ButtonLink>
+            <Title>
+              {vm.unpack.step}. {vm.unpack.title}
+            </Title>
+            <Text variant="muted">{vm.unpack.description}</Text>
+            <Row>
+              <ButtonLink to={vm.unpack.assistant.to}>{vm.unpack.assistant.label}</ButtonLink>
+              <ButtonLink to={vm.unpack.newHome.to} variant="secondary">
+                {vm.unpack.newHome.label}
+              </ButtonLink>
+            </Row>
           </Stack>
         </Card>
-      ))}
-      <PhaseTiles items={vm.phases} unavailableLabel={vm.t.unavailable} />
-      <Card>
-        <Stack gap={2}>
-          <Title>
-            {vm.unpack.step}. {vm.unpack.title}
-          </Title>
-          <Text variant="muted">{vm.unpack.description}</Text>
-          <Row>
-            <ButtonLink to={vm.unpack.assistant.to}>{vm.unpack.assistant.label}</ButtonLink>
-            <ButtonLink to={vm.unpack.newHome.to} variant="secondary">
-              {vm.unpack.newHome.label}
+      </PhaseTiles>
+      {vm.shortcuts.map((shortcut) => (
+        <Card key={shortcut.id}>
+          <Row justify="between">
+            <Stack gap={1}>
+              <Text variant="strong">{shortcut.title}</Text>
+              <Text variant="small">{shortcut.description}</Text>
+            </Stack>
+            <ButtonLink to={shortcut.to} variant="secondary">
+              {shortcut.actionLabel}
             </ButtonLink>
           </Row>
-        </Stack>
-      </Card>
+        </Card>
+      ))}
       {vm.localMode && <Banner tone="warning">{vm.t.localModeNotice}</Banner>}
     </Screen>
   );
