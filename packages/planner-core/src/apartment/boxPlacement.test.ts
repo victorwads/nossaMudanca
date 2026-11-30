@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Furniture, Room } from '../schemas.js';
 import { defaultBoxRoom, homeBoxSize, placeHomeBoxes, type HomeBox } from './boxPlacement.js';
 import { rotatedFootprint } from './furniture.js';
-import { intersectionArea, outlineOf } from './geometry.js';
+import { intersectionArea } from './geometry.js';
 
 const when = '2026-11-30T10:00:00.000Z';
 const living: Room = { id: 'living', name: 'Sala', kind: 'living', x: 0, y: 0, width: 3, depth: 3 };
