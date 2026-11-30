@@ -8,7 +8,7 @@ const en: PlanningTranslation = {
   loadError: 'Could not load the floor plan.',
   saveError: 'Could not save the last change.',
   tabsLabel: 'New home views',
-  tabs: { planta: '2D plan', '3d': '3D', moveis: 'Furniture', catalogo: 'Models and materials' },
+  tabs: { planta: '2D plan', '3d': '3D', moveis: 'Objects', catalogo: 'Models and materials' },
   exportJson: 'Export package',
   homeTransfer: {
     description: 'Review the preview before saving to this move.',
@@ -58,9 +58,7 @@ const en: PlanningTranslation = {
     changeFiles: 'Change files',
   },
   warningsSummary: (count) =>
-    count === 1
-      ? '1 piece of furniture has a position warning.'
-      : `${count} pieces of furniture have position warnings.`,
+    count === 1 ? '1 object has a position warning.' : `${count} objects have position warnings.`,
   unloading: {
     title: 'Unload boxes',
     defaultRoom: 'Default room for boxes',
@@ -102,13 +100,13 @@ const en: PlanningTranslation = {
   },
   importWarningsTitle: 'Imported with notes:',
   plan2d: {
-    label: 'New home floor plan with furniture',
+    label: 'New home floor plan with furniture and boxes',
     rotate: 'Rotate 90°',
-    hint: 'Drag a piece of furniture to move it; tap it and use the rotate button. Arrow keys and R work too.',
+    hint: 'Drag an object to move it or select it to rotate. Arrow keys and R work too.',
     edit: 'Edit furniture',
   },
   scene3d: {
-    label: 'New home in 3D with furniture',
+    label: 'New home in 3D with furniture and boxes',
     loading: 'Loading 3D…',
     unavailable: 'This browser cannot display 3D.',
     hint: 'Drag to orbit; pinch or use the mouse wheel to zoom.',
@@ -145,15 +143,15 @@ const en: PlanningTranslation = {
     slot: (name) => 'Material — ' + name,
   },
   furniture: {
-    title: (count) => (count === 1 ? '1 piece of furniture' : `${count} pieces of furniture`),
-    listLabel: (room) => `Furniture in ${room}`,
-    searchLabel: 'Search furniture',
+    title: (count) => (count === 1 ? '1 object' : `${count} objects`),
+    listLabel: (room) => `Objects in ${room}`,
+    searchLabel: 'Search furniture and boxes',
     searchExample: 'E.g. where is the sofa?',
-    searchEmpty: 'No furniture found.',
+    searchEmpty: 'No objects found.',
     semanticTitle: 'Results by meaning',
     semanticSearching: 'Searching furniture by meaning…',
     add: 'Add furniture',
-    empty: 'No furniture yet.',
+    empty: 'No furniture or boxes placed yet.',
     noRoom: 'No room',
     transports: { none: 'None', truck: 'Cargo vehicle', car: 'Car' },
     warningLine: (warning) => `⚠️ ${warning}`,

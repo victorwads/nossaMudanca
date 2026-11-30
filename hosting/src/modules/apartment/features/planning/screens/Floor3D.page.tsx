@@ -40,7 +40,7 @@ export function Floor3DPage() {
                   <Row wrap gap={2}>
                     <Button
                       variant="secondary"
-                      aria-label={vm.t.unloading.up}
+                      accessibleLabel={vm.t.unloading.up}
                       disabled={vm.boxControls.disabled}
                       onClick={vm.boxControls.up}
                     >
@@ -48,7 +48,7 @@ export function Floor3DPage() {
                     </Button>
                     <Button
                       variant="secondary"
-                      aria-label={vm.t.unloading.left}
+                      accessibleLabel={vm.t.unloading.left}
                       disabled={vm.boxControls.disabled}
                       onClick={vm.boxControls.left}
                     >
@@ -56,7 +56,7 @@ export function Floor3DPage() {
                     </Button>
                     <Button
                       variant="secondary"
-                      aria-label={vm.t.unloading.down}
+                      accessibleLabel={vm.t.unloading.down}
                       disabled={vm.boxControls.disabled}
                       onClick={vm.boxControls.down}
                     >
@@ -64,7 +64,7 @@ export function Floor3DPage() {
                     </Button>
                     <Button
                       variant="secondary"
-                      aria-label={vm.t.unloading.right}
+                      accessibleLabel={vm.t.unloading.right}
                       disabled={vm.boxControls.disabled}
                       onClick={vm.boxControls.right}
                     >
