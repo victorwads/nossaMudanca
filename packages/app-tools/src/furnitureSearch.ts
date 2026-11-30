@@ -2,7 +2,8 @@ import { encodeFurniture, type Furniture } from '@nossa-mudanca/planner-core';
 import type { FurnitureSearchEntry } from './types.js';
 
 export function furnitureSearchEntry(item: Furniture, roomName: string | null): FurnitureSearchEntry {
-  return { ...encodeFurniture(item), roomName };
+  // Documentos antigos podem não ter posição/rotação: a leitura continua tolerante.
+  return { ...encodeFurniture({ ...item, x: item.x ?? 0, z: item.z ?? 0, rotation: item.rotation ?? 0 }), roomName };
 }
 
 /** Texto estável independente do idioma do aparelho: o índice é compartilhado. */
@@ -26,7 +27,7 @@ export function furnitureSearchText(item: FurnitureSearchEntry): string {
   return [
     item.name,
     `Tipo: ${kinds[item.kind]}`,
-    `Dimensões: ${dimensionsText(item.dimensions)}`,
+    `Dimensões: ${centimetersText(item.dimensions)}`,
     item.roomName ? `Cômodo: ${item.roomName}` : 'Sem cômodo / no room',
     `Transporte: ${transports[item.transport]}`,
     item.modelId ? `Modelo: ${item.modelId}` : 'Sem modelo / no model',
