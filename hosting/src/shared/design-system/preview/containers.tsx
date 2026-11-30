@@ -1,6 +1,8 @@
+import type { ComponentName } from './reference';
 import { Button } from '../buttons';
 import {
   AppFrame,
+  Row,
   Card,
   Collapsible,
   PanelGrid,
@@ -12,49 +14,88 @@ import {
   StatStrip,
 } from '../containers';
 
-export function ContainersPreview() {
-  return (
-    <Stack>
-      <Screen
-        embedded
-        title="Move overview"
-        subtitle="Your progress at a glance"
-        actions={<Button>New box</Button>}
-      >
-        <Section title="Summary">
-          <StatStrip
-            label="Move statistics"
-            items={[
-              { label: 'Boxes', value: '12' },
-              { label: 'Packed', value: '8' },
-            ]}
-          />
+export function ContainersPreview({ name }: { name: ComponentName<'containers'> }) {
+  switch (name) {
+    case 'AppFrame':
+      return (
+        <AppFrame header={<Card>Header</Card>} navigation={<Card>Navigation</Card>}>
+          <Card>Content</Card>
+        </AppFrame>
+      );
+    case 'Card':
+      return <Card>Content</Card>;
+    case 'Collapsible':
+      return (
+        <>
+          <Collapsible title="Details" summary="Additional information" defaultOpen>
+            <Card>Open details</Card>
+          </Collapsible>
+          <Collapsible title="More details">
+            <Card>Hidden until opened</Card>
+          </Collapsible>
+        </>
+      );
+    case 'PanelGrid':
+      return (
+        <PanelGrid>
+          <Card>First panel</Card>
+          <Card>Second panel</Card>
+        </PanelGrid>
+      );
+    case 'SceneLayout':
+      return (
+        <SceneLayout
+          controls={<Card>Controls</Card>}
+          scene={<Card>Scene</Card>}
+          panel={<Card>Details</Card>}
+        />
+      );
+    case 'Screen':
+      return (
+        <Screen embedded title="Screen" subtitle="Subtitle" actions={<Button>Action</Button>}>
+          <Card>Content</Card>
+        </Screen>
+      );
+    case 'Section':
+      return (
+        <Section title="Section">
+          <Card>Content</Card>
         </Section>
-      </Screen>
-      <PanelGrid>
-        <Card>First panel</Card>
-        <Card>Second panel</Card>
-      </PanelGrid>
-      <Collapsible title="Details" summary="Additional information" defaultOpen>
-        <Card>Open details</Card>
-      </Collapsible>
-      <Collapsible title="More details">
-        <Card>Hidden until opened</Card>
-      </Collapsible>
-      <SplitLayout variant="master-detail" leading={<Card>Items</Card>} showDetail>
-        <Card>Selected item</Card>
-      </SplitLayout>
-      <SplitLayout variant="settings" leading={<Card>Preferences</Card>}>
-        <Card>Settings</Card>
-      </SplitLayout>
-      <SceneLayout
-        controls={<Card>Controls</Card>}
-        scene={<Card>Scene</Card>}
-        panel={<Card>Details</Card>}
-      />
-      <AppFrame header={<Card>Header</Card>} navigation={<Card>Navigation</Card>}>
-        <Card>Content</Card>
-      </AppFrame>
-    </Stack>
-  );
+      );
+    case 'SplitLayout':
+      return (
+        <>
+          <SplitLayout variant="master-detail" leading={<Card>Items</Card>} showDetail>
+            <Card>Selected item</Card>
+          </SplitLayout>
+          <SplitLayout variant="settings" leading={<Card>Preferences</Card>}>
+            <Card>Settings</Card>
+          </SplitLayout>
+        </>
+      );
+    case 'Stack':
+      return (
+        <Stack gap={2}>
+          <Card>A</Card>
+          <Card>B</Card>
+        </Stack>
+      );
+    case 'StatStrip':
+      return (
+        <StatStrip
+          label="Move statistics"
+          items={[
+            { label: 'Boxes', value: '12' },
+            { label: 'Packed', value: '8' },
+          ]}
+        />
+      );
+    case 'Row':
+      return (
+        <Row gap={2} justify="between">
+          <Card>A</Card>
+          <Card>B</Card>
+        </Row>
+      );
+  }
 }

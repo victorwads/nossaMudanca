@@ -5,7 +5,7 @@ export function Viewer3DPreview() {
     <Viewer3D
       label="Example 3D viewer"
       height={240}
-      quality="fast"
+
       loadingLabel="Loading scene"
       unavailableLabel="3D unavailable"
       boxes={[

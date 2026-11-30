@@ -1,0 +1,137 @@
+// Names are public exports; each group preview handles its name in a switch.
+export const reference = {
+  buttons: {
+    Button: 'variant: primary | secondary | danger | ghost | subtle; disabled; size; onClick',
+    ButtonLink: 'to; variant; size; block',
+  },
+  forms: {
+    CheckboxField: 'label; checked; onChange; description',
+    DimensionsInput: 'fields: [width, height, depth]',
+    FileButton: 'accept; multiple; onSelect; disabled',
+    Form: 'onSubmit; children',
+    IconToggle: 'checked; onChange; checkedLabel; uncheckedLabel',
+    MeasureInput: 'value; unit; label; onChange',
+    QuantityStepper: 'value; onIncrease; onDecrease; decreaseDisabled',
+    RangeField: 'min; max; value; valueText; onChange',
+    SelectField: 'value; options; onChange',
+    SwitchField: 'checked; onChange; disabled',
+    TextField: 'label; value; onChange; placeholder; error',
+  },
+  feedback: {
+    Badge: 'tone: primary | neutral; children',
+    BadgeLink: 'to; tone; children',
+    Banner: 'tone: info | warning | error; children',
+    ElapsedTime: 'since',
+    EmptyState: 'title; description; action',
+    Loading: 'label',
+    ProgressBar: 'value; max; valueText; label',
+  },
+  typography: {
+    Code: 'children',
+    CodeTitle: 'code; name; marks',
+    FragileGlassIcon: 'size; crackColor',
+    StatusMark: 'tone: success | pending | empty | car | internal; label',
+    StatusNote: 'tone; label; text',
+    Text: 'variant: muted | small | strong; children',
+    Title: 'level: 1 | 2 | 3; children',
+  },
+  containers: {
+    AppFrame: 'header; navigation; children',
+    Card: 'children',
+    Collapsible: 'title; summary; defaultOpen; children',
+    PanelGrid: 'children',
+    SceneLayout: 'controls; scene; panel',
+    Screen: 'title; subtitle; embedded; actions',
+    Section: 'title; actions; children',
+    SplitLayout: 'variant: master-detail | settings; showDetail; leading',
+    Stack: 'gap: 1 | 2 | 3 | 4; children',
+    StatStrip: 'items; label',
+    Row: 'gap; justify: start | between | end; wrap',
+  },
+  lists: {
+    List: 'label; children',
+    ListItem: 'title; subtitle; to; current; onSelect; chevron',
+  },
+  navigation: {
+    AppNavigation: 'items; label',
+    PhaseTiles: 'items; unavailableLabel',
+    TabBar: 'items; orientation: vertical-desktop; label',
+    TopBar: 'brand; homeTo; trailing',
+  },
+  overlays: {
+    Sheet: 'open; onClose; title; closeLabel',
+  },
+  docs: {
+    AttributeTable: 'rows; labels; compact; caption',
+    CodeBlock: 'code; language: ts | json; copy; copied; copyFailed',
+    DocIndex: 'entries; label; onNavigate',
+    DocSection: 'id; title; number; intro',
+    DocumentationGuide: 'title; subtitle; eyebrow; index',
+    ReferenceEntry: 'name; title; description',
+    ReferenceGroup: 'id; intro; expanded; onToggle',
+    ReferenceLayout: 'index; children',
+  },
+  media: {
+    Avatar: 'name; photoURL; size: small | large',
+    AvatarButton: 'name; label; onClick',
+    FileButton: 'onFiles; accept; multiple; disabled',
+    MediaField: 'label; value; source; pendingLabel; emptyLabel',
+    PersonList: 'people; label',
+    PhotoCardList: 'photos; label',
+    PhotoView: 'url; alt',
+    Thumbnail: 'alt; color',
+  },
+  audio: {
+    AudioClip: 'src; meta; transcript; pendingLabel; status',
+    AudioList: 'label; children',
+    AudioPlayer: 'src; label',
+    HoldToRecordButton: 'recording; elapsed; level; onStart; onStop; disabled',
+  },
+  camera: {
+    CameraQrScanner: 'label; cameraLabel; onDetected; onError; storageKey',
+  },
+  chat: {
+    ChatBubble: 'role: user | assistant; tone: normal | error; source',
+    ChatComposer: 'value; onChange; onSubmit; disabled',
+    ChatErrorActions: 'items: { label, url }[]',
+    ChatLayout: 'children; composer',
+    ChatMessageList: 'label; scrollKey; children',
+    QuickReplies: 'items; label; onSelect',
+    ToolCallCard: 'status: running | awaiting | done | error | rejected; args; result; actions',
+    TypingIndicator: 'label',
+  },
+  print: {
+    FragileLabelCard: 'title; titleSizeMm; note; preview',
+    LabelCard: 'code; category; lines; qr; fragile; preview',
+    LabelGallery: 'children',
+    PrintSheet: 'children',
+    QrBox: 'matrix; title',
+    QrCode: 'matrix; title',
+  },
+  plan2d: {
+    Plan2D: 'rooms; items; selectedId; onSelect; onMove; onRotate',
+  },
+  scene3d: {
+    Scene3D: 'boxes; rooms; height; loadingLabel; unavailableLabel',
+  },
+  viewer3d: {
+    Viewer3D:
+      'boxes; quality: fast | realistic | raytracing; visibility; controls; unavailableLabel',
+  },
+} as const;
+export type Group = keyof typeof reference;
+export type ComponentName<G extends Group> = keyof (typeof reference)[G];
+export type Entry = {
+  [G in Group]: { group: G; name: ComponentName<G>; props: string; id: string };
+}[Group];
+export const entries = (Object.keys(reference) as Group[]).flatMap((group) =>
+  Object.entries(reference[group]).map(
+    ([name, props]) => ({ group, name, props, id: `${group}-${name}` }) as Entry,
+  ),
+);
+export function searchEntries(query: string) {
+  const words = query.toLowerCase().trim().split(/\s+/);
+  return entries.filter(({ group, name, props }) =>
+    words.every((word) => `@design/${group} ${name} ${props}`.toLowerCase().includes(word)),
+  );
+}

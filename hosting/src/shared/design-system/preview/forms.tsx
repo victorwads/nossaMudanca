@@ -1,6 +1,7 @@
+import type { ComponentName } from './reference';
 import { useState } from 'react';
 import { Button } from '../buttons';
-import { Stack } from '../containers';
+
 import {
   CheckboxField,
   DimensionsInput,
@@ -15,8 +16,8 @@ import {
   TextField,
 } from '../forms';
 
-export function FormsPreview() {
-  const [name, setName] = useState('Books');
+export function FormsPreview({ name }: { name: ComponentName<'forms'> }) {
+  const [itemName, setName] = useState('Books');
   const [measure, setMeasure] = useState('40');
   const [dimensions, setDimensions] = useState(['40', '30', '20']);
   const [category, setCategory] = useState('home');
@@ -27,17 +28,19 @@ export function FormsPreview() {
   const [range, setRange] = useState(50);
   const [invalid, setInvalid] = useState('');
   const [fileName, setFileName] = useState('No file selected');
-  return (
-    <Stack>
-      <Form onSubmit={() => setComplete(true)}>
-        <TextField label="Name" value={name} onChange={setName} placeholder="Item name" />
-        <TextField
-          label="Invalid example"
-          value={invalid}
-          onChange={setInvalid}
-          error={invalid ? null : 'This field is required'}
+
+  switch (name) {
+    case 'CheckboxField':
+      return (
+        <CheckboxField
+          label="Fragile"
+          description="Handle with care"
+          checked={checked}
+          onChange={setChecked}
         />
-        <MeasureInput label="Width" unit="cm" value={measure} onChange={setMeasure} />
+      );
+    case 'DimensionsInput':
+      return (
         <DimensionsInput
           fields={
             (['Width', 'Height', 'Depth'] as const).map((label, index) => ({
@@ -52,6 +55,60 @@ export function FormsPreview() {
             ]
           }
         />
+      );
+    case 'FileButton':
+      return (
+        <>
+          <FileButton accept="image/*" onSelect={(file) => setFileName(file.name)}>
+            Choose image
+          </FileButton>
+          <output>{fileName}</output>
+        </>
+      );
+    case 'Form':
+      return (
+        <Form onSubmit={() => setComplete(true)}>
+          <TextField label="Name" value={itemName} onChange={setName} />
+          <Button type="submit">Submit</Button>
+          {complete && <output>Submitted</output>}
+        </Form>
+      );
+    case 'IconToggle':
+      return (
+        <IconToggle
+          checked={complete}
+          onChange={setComplete}
+          checkedLabel="Packed"
+          uncheckedLabel="Not packed"
+          description="Packing status"
+        />
+      );
+    case 'MeasureInput':
+      return <MeasureInput label="Width" unit="cm" value={measure} onChange={setMeasure} />;
+    case 'QuantityStepper':
+      return (
+        <QuantityStepper
+          value={quantity}
+          onDecrease={() => setQuantity((n) => Math.max(1, n - 1))}
+          onIncrease={() => setQuantity((n) => n + 1)}
+          decreaseLabel="Decrease quantity"
+          increaseLabel="Increase quantity"
+          decreaseDisabled={quantity <= 1}
+        />
+      );
+    case 'RangeField':
+      return (
+        <RangeField
+          label="Capacity"
+          value={range}
+          min={0}
+          max={100}
+          valueText={`${range}%`}
+          onChange={setRange}
+        />
+      );
+    case 'SelectField':
+      return (
         <SelectField
           label="Category"
           value={category}
@@ -61,43 +118,25 @@ export function FormsPreview() {
             { value: 'office', label: 'Office' },
           ]}
         />
-        <RangeField
-          label="Capacity"
-          value={range}
-          min={0}
-          max={100}
-          valueText={`${range}%`}
-          onChange={setRange}
-        />
-        <CheckboxField
-          label="Fragile"
-          description="Handle with care"
-          checked={checked}
-          onChange={setChecked}
-        />
-        <SwitchField label="Notifications" checked={enabled} onChange={setEnabled} />
-        <SwitchField label="Unavailable" checked={false} onChange={setEnabled} disabled />
-        <IconToggle
-          checked={complete}
-          onChange={setComplete}
-          checkedLabel="Packed"
-          uncheckedLabel="Not packed"
-          description="Packing status"
-        />
-        <QuantityStepper
-          value={quantity}
-          onDecrease={() => setQuantity((n) => Math.max(1, n - 1))}
-          onIncrease={() => setQuantity((n) => n + 1)}
-          decreaseLabel="Decrease quantity"
-          increaseLabel="Increase quantity"
-          decreaseDisabled={quantity <= 1}
-        />
-        <FileButton accept="image/*" onSelect={(file) => setFileName(file.name)}>
-          Choose image
-        </FileButton>
-        {fileName}
-        <Button>Submit</Button>
-      </Form>
-    </Stack>
-  );
+      );
+    case 'SwitchField':
+      return (
+        <>
+          <SwitchField label="Notifications" checked={enabled} onChange={setEnabled} />
+          <SwitchField label="Unavailable" checked={false} onChange={setEnabled} disabled />
+        </>
+      );
+    case 'TextField':
+      return (
+        <>
+          <TextField label="Name" value={itemName} onChange={setName} placeholder="Item name" />
+          <TextField
+            label="Invalid example"
+            value={invalid}
+            onChange={setInvalid}
+            error={invalid ? null : 'This field is required'}
+          />
+        </>
+      );
+  }
 }
