@@ -126,7 +126,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       dims: EMBEDDING_MODEL.dims,
       vector,
     });
-    const unregister = registerQueryEmbedder(moveId, async () => vector);
+    const unregister = registerQueryEmbedder(moveId, () => Promise.resolve(vector));
     try {
       await rejectsWith(b.port.searchBoxes(bob, query), 'not_found');
       expect(await a.port.searchBoxes(alice, query)).toMatchObject({
