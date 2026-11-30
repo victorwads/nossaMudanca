@@ -40,7 +40,10 @@ function onProgress(info: ProgressInfo) {
 }
 
 async function hasWebGpu(): Promise<boolean> {
-  const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+  // WebGPU pode faltar em runtime, mesmo quando os tipos ambientes o declaram obrigatório.
+  const { gpu } = navigator as Omit<typeof navigator, 'gpu'> & {
+    gpu?: { requestAdapter(): Promise<unknown> };
+  };
   if (!gpu) return false;
   try {
     return (await gpu.requestAdapter()) !== null;
