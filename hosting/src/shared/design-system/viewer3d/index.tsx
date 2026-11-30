@@ -63,7 +63,13 @@ export function Viewer3D({
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
-  const [quality, setQuality] = useState<Viewer3DQuality>('fast');
+  const [quality, setQuality] = useState<Viewer3DQuality>(() =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(min-width: 768px) and (pointer: fine)').matches
+      ? 'realistic'
+      : 'fast',
+  );
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY);
   const [environment, setEnvironment] = useState<Viewer3DEnvironment>('nature');
   const [wallMode, setWallMode] = useState<Viewer3DWallMode>('half');

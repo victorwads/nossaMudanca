@@ -1,0 +1,26 @@
+.ds-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: var(--ds-space-4);
+}
+
+.ds-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+}
+.ds-stat-strip dt {
+  color: var(--ds-color-muted);
+  font-size: 0.8rem;
+}
+.ds-stat-strip dd {
+  margin: var(--ds-space-1) 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}

@@ -4,8 +4,14 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 const pt: PlanningTranslation = {
   title: 'Caminhão',
-  sourcesSummary: (boxes, measured, furniture) =>
-    `${plural(boxes, 'caixa', 'caixas')} (${measured} com medidas) · ${plural(furniture, 'móvel', 'móveis')}`,
+  tabs: { '3d': '3D', configuration: 'Configuração', cargo: 'Carga' },
+  dismiss: 'Fechar avisos',
+  truckUnit: 'metros',
+  boxUnit: 'centímetros',
+  excluded: 'Fora do transporte',
+  summary: 'Resumo da carga',
+  noTruck: 'Nenhum item destinado ao caminhão.',
+  noFit: 'Nenhum item carregado.',
   loading: 'Carregando caixas e móveis…',
   loadError: 'Não foi possível carregar os dados da carga.',
   saveError: 'Não foi possível salvar o plano do caminhão.',
@@ -15,25 +21,21 @@ const pt: PlanningTranslation = {
   empty: {
     title: 'Nada para carregar ainda',
     description:
-      'A carga é montada com as caixas da mudança e os móveis do apartamento marcados para ir no caminhão.',
+      'A carga é montada com as caixas da mudança e os móveis do novo lar marcados para ir no caminhão.',
     toBoxes: 'Ir para as caixas',
-    toApartment: 'Ir para o apartamento',
+    toApartment: 'Ir para o novo lar',
     noMeasuredBoxes: (boxes, size) =>
-      boxes === 1
-        ? `A caixa não tem medidas: usa a medida padrão (${size}).`
-        : `Nenhuma das ${boxes} caixas tem medidas: todas usam a medida padrão (${size}).`,
+      `${plural(boxes, 'caixa usa', 'caixas usam')} a medida padrão (${size}).`,
     noBoxes: 'Nenhuma caixa cadastrada: a carga tem só os móveis.',
-    noApartmentPlan: 'Sem plano do apartamento: os móveis ainda não entram na carga.',
-    noFurnitureInTruck: 'Nenhum móvel do apartamento está marcado para ir no caminhão.',
+    noApartmentPlan: 'Sem plano do novo lar: os móveis ainda não entram na carga.',
+    noFurnitureInTruck: 'Nenhum móvel do novo lar está marcado para ir no caminhão.',
   },
   truck: {
     title: 'Tamanho do caminhão',
-    presets: { small: 'Pequeno', medium: 'Médio (3/4)', large: 'Grande', custom: 'Manual' },
-    length: 'Comprimento (m)',
-    width: 'Largura (m)',
-    height: 'Altura (m)',
+    length: 'Comprimento',
+    width: 'Largura',
+    height: 'Altura',
     invalid: 'Informe medidas positivas em metros.',
-    summary: (size, volume) => `Baú ${size} · ${volume} m³`,
   },
   car: {
     title: 'Carro',
@@ -42,10 +44,9 @@ const pt: PlanningTranslation = {
   },
   defaultBox: {
     title: 'Caixas sem medidas',
-    description: 'Medida usada para as caixas que ainda não têm medidas.',
-    width: 'Largura (cm)',
-    height: 'Altura (cm)',
-    depth: 'Profundidade (cm)',
+    width: 'Largura',
+    height: 'Altura',
+    depth: 'Profundidade',
     invalid: 'Informe medidas positivas em centímetros.',
   },
   result: {
@@ -53,11 +54,11 @@ const pt: PlanningTranslation = {
     notCalculated: 'Toque em “Calcular carga” para ver onde cada item vai no caminhão.',
     stale: 'As caixas, os móveis ou o caminhão mudaram desde o último cálculo. Calcule de novo.',
     computedAt: (date) => `Calculada em ${date}`,
-    occupancy: (percent) => `Ocupação ${percent}`,
-    volume: (placed, total) => `${placed} de ${total} m³`,
-    weight: (kg) => `≈ ${kg} kg`,
-    placed: (placed, total) => `${placed} de ${total} itens carregados`,
-    usedLength: (meters) => `${meters} m usados a partir da cabine`,
+    weightValue: (kg) => `≈ ${kg} kg`,
+    occupancy: 'Ocupação',
+    volume: 'Volume',
+    weight: 'Peso est.',
+    placed: 'Itens',
     sceneLabel: 'Visualização 3D da carga no caminhão',
     sceneLoading: 'Carregando 3D…',
     sceneUnavailable: 'Visualização 3D indisponível neste navegador.',

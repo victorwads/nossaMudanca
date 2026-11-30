@@ -4,8 +4,14 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 const en: PlanningTranslation = {
   title: 'Truck',
-  sourcesSummary: (boxes, measured, furniture) =>
-    `${plural(boxes, 'box', 'boxes')} (${measured} measured) · ${plural(furniture, 'furniture item', 'furniture items')}`,
+  tabs: { '3d': '3D', configuration: 'Configuration', cargo: 'Cargo' },
+  dismiss: 'Dismiss notices',
+  truckUnit: 'meters',
+  boxUnit: 'centimeters',
+  excluded: 'Not transported',
+  summary: 'Load summary',
+  noTruck: 'No items assigned to the truck.',
+  noFit: 'No items loaded.',
   loading: 'Loading boxes and furniture…',
   loadError: 'Could not load the load data.',
   saveError: 'Could not save the truck plan.',
@@ -15,25 +21,21 @@ const en: PlanningTranslation = {
   empty: {
     title: 'Nothing to load yet',
     description:
-      'The load is built from the boxes of the move and the apartment furniture marked to go in the truck.',
+      'The load is built from the boxes of the move and the furniture from the new home plan marked to go in the truck.',
     toBoxes: 'Go to boxes',
-    toApartment: 'Go to apartment',
+    toApartment: 'Go to new home',
     noMeasuredBoxes: (boxes, size) =>
-      boxes === 1
-        ? `The box has no dimensions: it uses the default size (${size}).`
-        : `None of the ${boxes} boxes has dimensions: all use the default size (${size}).`,
+      `${plural(boxes, 'box uses', 'boxes use')} the default dimensions (${size}).`,
     noBoxes: 'No boxes yet: the load has only furniture.',
-    noApartmentPlan: 'No apartment plan: furniture is not in the load yet.',
-    noFurnitureInTruck: 'No apartment furniture is marked to go in the truck.',
+    noApartmentPlan: 'No new home plan: furniture is not in the load yet.',
+    noFurnitureInTruck: 'No furniture in the new home plan is marked to go in the truck.',
   },
   truck: {
     title: 'Truck size',
-    presets: { small: 'Small', medium: 'Medium (3/4)', large: 'Large', custom: 'Manual' },
-    length: 'Length (m)',
-    width: 'Width (m)',
-    height: 'Height (m)',
+    length: 'Length',
+    width: 'Width',
+    height: 'Height',
     invalid: 'Enter positive sizes in meters.',
-    summary: (size, volume) => `Cargo box ${size} · ${volume} m³`,
   },
   car: {
     title: 'Car',
@@ -42,10 +44,9 @@ const en: PlanningTranslation = {
   },
   defaultBox: {
     title: 'Boxes without dimensions',
-    description: 'Size used for boxes that have no dimensions yet.',
-    width: 'Width (cm)',
-    height: 'Height (cm)',
-    depth: 'Depth (cm)',
+    width: 'Width',
+    height: 'Height',
+    depth: 'Depth',
     invalid: 'Enter positive sizes in centimeters.',
   },
   result: {
@@ -53,11 +54,11 @@ const en: PlanningTranslation = {
     notCalculated: 'Tap “Calculate load” to see where each item goes in the truck.',
     stale: 'Boxes, furniture or the truck changed since the last calculation. Calculate again.',
     computedAt: (date) => `Calculated on ${date}`,
-    occupancy: (percent) => `Occupancy ${percent}`,
-    volume: (placed, total) => `${placed} of ${total} m³`,
-    weight: (kg) => `≈ ${kg} kg`,
-    placed: (placed, total) => `${placed} of ${total} items loaded`,
-    usedLength: (meters) => `${meters} m used from the cab`,
+    weightValue: (kg) => `≈ ${kg} kg`,
+    occupancy: 'Occupancy',
+    volume: 'Volume',
+    weight: 'Est. weight',
+    placed: 'Items',
     sceneLabel: '3D view of the load in the truck',
     sceneLoading: 'Loading 3D…',
     sceneUnavailable: '3D view unavailable in this browser.',

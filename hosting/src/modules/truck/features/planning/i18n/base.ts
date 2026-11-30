@@ -2,7 +2,14 @@ import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface PlanningTranslation extends Translation {
   title: string;
-  sourcesSummary: (boxes: number, measured: number, furniture: number) => string;
+  tabs: { '3d': string; configuration: string; cargo: string };
+  dismiss: string;
+  truckUnit: string;
+  boxUnit: string;
+  excluded: string;
+  summary: string;
+  noTruck: string;
+  noFit: string;
   loading: string;
   loadError: string;
   saveError: string;
@@ -21,17 +28,14 @@ export default interface PlanningTranslation extends Translation {
   };
   truck: {
     title: string;
-    presets: { small: string; medium: string; large: string; custom: string };
     length: string;
     width: string;
     height: string;
     invalid: string;
-    summary: (size: string, volume: string) => string;
   };
   car: { title: string; hint: string; stats: (count: number, volume: string) => string };
   defaultBox: {
     title: string;
-    description: string;
     width: string;
     height: string;
     depth: string;
@@ -42,11 +46,11 @@ export default interface PlanningTranslation extends Translation {
     notCalculated: string;
     stale: string;
     computedAt: (date: string) => string;
-    occupancy: (percent: string) => string;
-    volume: (placed: string, total: string) => string;
-    weight: (kg: string) => string;
-    placed: (placed: number, total: number) => string;
-    usedLength: (meters: string) => string;
+    weightValue: (kg: string) => string;
+    occupancy: string;
+    volume: string;
+    weight: string;
+    placed: string;
     sceneLabel: string;
     sceneLoading: string;
     sceneUnavailable: string;

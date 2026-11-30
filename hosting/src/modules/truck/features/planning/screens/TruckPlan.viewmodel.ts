@@ -15,20 +15,18 @@ import {
   loadStats,
   parseMeasures,
   placementToScene,
-  PRESET_IDS,
   summarizeSources,
   toSavedLoad,
-  TRUCK_PRESETS,
   truckItemsFor,
   truckToScene,
   type MeasureInput,
   type SavedLoad,
   type TruckConfig,
-  type TruckPresetId,
   type TruckSources,
 } from '../models/truckPlan';
 import { computeLoad } from '../services/loadCalculator';
-import { sourcePaths } from '../paths';
+import { useNavigate } from 'react-router';
+import { planningPaths, sourcePaths, truckTabs } from '../paths';
 
 type LoadState =
   { status: 'loading' } | { status: 'error' } | { status: 'ready'; sources: TruckSources };
@@ -52,6 +50,8 @@ const sizeM = (truck: Truck) =>
 
 export function useTruckPlanViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.truck.planning);
+  const navigate = useNavigate();
+  const [dismissed, setDismissed] = useState<string[]>([]);
   const repository = useTruckPlanRepository();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [config, setConfig] = useState<TruckConfig>(DEFAULT_TRUCK_CONFIG);
@@ -112,12 +112,6 @@ export function useTruckPlanViewModel() {
   function applyConfig(next: TruckConfig) {
     setConfig(next);
     persist(next, load);
-  }
-
-  function choosePreset(preset: TruckPresetId) {
-    const truck = preset === 'custom' ? config.truck : TRUCK_PRESETS[preset];
-    setTruckFields(truckInput(truck));
-    applyConfig({ ...config, preset, truck });
   }
 
   const parsedTruck = parseMeasures(truckFields);
@@ -228,54 +222,45 @@ export function useTruckPlanViewModel() {
     loadedPlacements,
   ]);
 
+  const excluded = (sources?.furniture ?? []).filter(
+    (f) => f.transport === 'none' && f.kind !== 'box',
+  );
+  const missing = summary ? summary.boxes - summary.measuredBoxes : 0;
+  const notices = [
+    error,
+    items.length && summary?.boxes === 0 && t.empty.noBoxes,
+    missing > 0 && t.empty.noMeasuredBoxes(missing, `${d.width} × ${d.height} × ${d.depth} cm`),
+    summary?.boxes && !summary.hasApartmentPlan && t.empty.noApartmentPlan,
+    summary?.boxes && summary.hasApartmentPlan && !summary.furniture && t.empty.noFurnitureInTruck,
+    stale && t.result.stale,
+    !!items.length && !!load?.unplaced.length && t.unplaced.warning(load.unplaced.length),
+  ].filter((line): line is string => typeof line === 'string');
+
   return {
     t,
     status: state.status,
     retry,
     error,
-    subtitle: summary
-      ? t.sourcesSummary(summary.boxes, summary.measuredBoxes, summary.furniture)
-      : null,
     links: sourcePaths,
     isEmpty: items.length === 0 && carItems.length === 0,
     scene,
     selectedId,
     select: setSelectedId,
-    car: carItems.length
-      ? { stats: t.car.stats(carItems.length, fmt(car.volume, 3)), items: carItems }
-      : null,
-    notices: summary
-      ? {
-          noBoxes: summary.boxes === 0,
-          noMeasuredBoxes:
-            summary.boxes > 0 && summary.measuredBoxes === 0
-              ? t.empty.noMeasuredBoxes(summary.boxes, `${d.width} × ${d.height} × ${d.depth} cm`)
-              : null,
-          noApartmentPlan: !summary.hasApartmentPlan,
-          noFurnitureInTruck: summary.hasApartmentPlan && summary.furniture === 0,
-        }
-      : null,
-    canCalculate: items.length > 0 && !computing,
+    car: carItems.length ? { items: carItems } : null,
+    notices: notices.filter((line) => !dismissed.includes(line)),
+    dismissNotices: () => setDismissed(notices),
+    hasTruckItems: items.length > 0,
+    excluded,
+    tabs: truckTabs.map((id) => ({ id, label: t.tabs[id], to: planningPaths.tab(id) })),
+    canCalculate: items.length > 0 && !computing && !!parsedTruck && !!parsedBox,
     computing,
     calculate: () => void calculate(),
-    presets: PRESET_IDS.map((id) => ({
-      id,
-      label: t.truck.presets[id],
-      active: config.preset === id,
-      choose: () => {
-        choosePreset(id);
-      },
-    })),
     truckFields: {
       length: { value: truckFields.a, set: (a: string) => setTruckFields((f) => ({ ...f, a })) },
       width: { value: truckFields.b, set: (b: string) => setTruckFields((f) => ({ ...f, b })) },
       height: { value: truckFields.c, set: (c: string) => setTruckFields((f) => ({ ...f, c })) },
       commit: commitTruck,
       error: parsedTruck ? null : t.truck.invalid,
-      summary: t.truck.summary(
-        sizeM(config.truck),
-        fmt(config.truck.length * config.truck.width * config.truck.height, 1),
-      ),
     },
     boxFields: {
       width: { value: boxFields.a, set: (a: string) => setBoxFields((f) => ({ ...f, a })) },
@@ -287,17 +272,15 @@ export function useTruckPlanViewModel() {
     result:
       load && stats && items.length
         ? {
-            stale,
-            computedAt: t.result.computedAt(new Date(load.computedAt).toLocaleString()),
             stats: [
-              t.result.occupancy(`${fmt(stats.occupancy * 100, 0)}%`),
-              t.result.volume(fmt(stats.placedVolume, 1), fmt(stats.truckVolume, 1)),
-              t.result.weight(fmt(stats.weightKg, 0)),
-              t.result.placed(stats.placedCount, stats.placedCount + stats.unplacedCount),
-              t.result.usedLength(fmt(stats.usedLength)),
+              { label: t.result.occupancy, value: `${fmt(stats.occupancy * 100, 0)}%` },
+              { label: t.result.volume, value: `${fmt(stats.placedVolume, 1)} m³` },
+              { label: t.result.weight, value: t.result.weightValue(fmt(stats.weightKg, 0)) },
+              {
+                label: t.result.placed,
+                value: `${stats.placedCount}/${stats.placedCount + stats.unplacedCount}`,
+              },
             ],
-            selectedId,
-            select: setSelectedId,
             selected: selected
               ? {
                   title: `${selected.order}. ${selected.item.name}`,
@@ -322,9 +305,9 @@ export function useTruckPlanViewModel() {
                 sizeCm(p.dx, p.dy, p.dz),
                 fmt(weightOf(p.item), 0),
               ),
-              selected: p.item.id === selectedId,
               select: () => {
                 setSelectedId(p.item.id);
+                void navigate(planningPaths.tab('3d'));
               },
             })),
             unplaced: load.unplaced.map((item) => ({

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import './panels.css';
 
 type Gap = 1 | 2 | 3 | 4;
 
@@ -89,6 +90,30 @@ export function SceneLayout({
       <div className="ds-scene-layout__stage">{scene}</div>
       <div className="ds-scene-layout__panel">{panel}</div>
     </div>
+  );
+}
+
+/** Equal panels stack on narrow screens without changing reading order. */
+export function PanelGrid({ children }: { children: ReactNode }) {
+  return <div className="ds-panel-grid">{children}</div>;
+}
+
+export function StatStrip({
+  items,
+  label,
+}: {
+  items: readonly { label: string; value: string }[];
+  label: string;
+}) {
+  return (
+    <dl className="ds-stat-strip" aria-label={label}>
+      {items.map((item) => (
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
