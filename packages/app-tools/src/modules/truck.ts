@@ -13,6 +13,8 @@ export const truckModule = {
   title: "Transport",
   tools: [
     defineTool("get_plan", z.object({ moveId }), {
+      icon: "truck",
+      progressLabel: { pt: "Lendo o plano de carga", en: "Reading the load plan" },
       title: "Get load plan",
       annotations: read,
       result: "json",
@@ -44,6 +46,8 @@ export const truckModule = {
           "Informe preset, truck ou defaultBoxCm.",
         ),
       {
+        icon: "truck",
+        progressLabel: { pt: "Atualizando o transporte", en: "Updating transport settings" },
         title: "Update configuration",
         annotations: edit,
         result: "json",

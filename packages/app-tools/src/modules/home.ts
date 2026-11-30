@@ -94,6 +94,8 @@ export const homeModule = {
   title: "Home",
   tools: [
     defineTool("get_plan", z.object({ moveId }), {
+      icon: "house",
+      progressLabel: { pt: "Lendo a planta", en: "Reading the floor plan" },
       title: "Get home plan summary",
       annotations: read,
       result: "json",
@@ -107,6 +109,8 @@ export const homeModule = {
       "search_furniture",
       z.object({ moveId, query: z.string().trim().min(1).max(200) }),
       {
+        icon: "search",
+        progressLabel: { pt: "Buscando móveis", en: "Searching furniture" },
         title: "Search furniture",
         annotations: read,
         result: "json",
@@ -118,6 +122,8 @@ export const homeModule = {
       },
     ),
     defineTool("add_room", z.object({ moveId, ...roomFields }), {
+      icon: "house",
+      progressLabel: { pt: "Adicionando o cômodo", en: "Adding the room" },
       title: "Add room",
       annotations: {},
       result: "json",
@@ -148,6 +154,8 @@ export const homeModule = {
         enabled: z.boolean().optional(),
       }),
       {
+        icon: "house",
+        progressLabel: { pt: "Atualizando o cômodo", en: "Updating the room" },
         title: "Update room",
         annotations: edit,
         result: "json",
@@ -189,6 +197,8 @@ export const homeModule = {
         { path: ["dimensions"], message: "Provide dimensions {width, depth, height} in meters or all legacy fields w, d and h." },
       ),
       {
+        icon: "armchair",
+        progressLabel: { pt: "Adicionando o móvel", en: "Adding the furniture" },
         title: "Add furniture",
         annotations: {},
         result: "json",
@@ -236,6 +246,8 @@ export const homeModule = {
         notes: furnitureFields.notes.optional(),
       }),
       {
+        icon: "armchair",
+        progressLabel: { pt: "Atualizando o móvel", en: "Updating the furniture" },
         title: "Update furniture",
         annotations: edit,
         result: "json",
@@ -252,6 +264,8 @@ export const homeModule = {
       },
     ),
     defineTool("remove_furniture", z.object({ moveId, furnitureId }), {
+      icon: "armchair",
+      progressLabel: { pt: "Removendo o móvel", en: "Removing the furniture" },
       title: "Remove furniture",
       annotations: softDelete,
       result: "json",
@@ -269,6 +283,8 @@ export const homeModule = {
           .describe("Filter by material category."),
       }),
       {
+        icon: "layers",
+        progressLabel: { pt: "Listando materiais", en: "Listing materials" },
         title: "List materials",
         annotations: read,
         result: "json",
@@ -283,6 +299,8 @@ export const homeModule = {
       "get_material",
       z.object({ materialId: registeredMaterialIdSchema }),
       {
+        icon: "layers",
+        progressLabel: { pt: "Lendo o material", en: "Reading the material" },
         title: "Get material",
         annotations: read,
         result: "json",
@@ -294,6 +312,8 @@ export const homeModule = {
       },
     ),
     defineTool("list_models", z.object({ moveId }), {
+      icon: "box",
+      progressLabel: { pt: "Listando modelos", en: "Listing models" },
       title: "List models",
       annotations: read,
       result: "json",
@@ -309,6 +329,8 @@ export const homeModule = {
         model: modelDefinition.describe("Procedural or GLB definition. Use defaultDimensions {width, depth, height} in meters. Legacy defaultDims {w, d, h} also works."),
       }),
       {
+        icon: "box",
+        progressLabel: { pt: "Criando o modelo", en: "Creating the model" },
         title: "Create model",
         annotations: {},
         result: "json",
@@ -329,6 +351,8 @@ export const homeModule = {
         model: modelDefinition.describe("Full replacement definition. Use defaultDimensions {width, depth, height} in meters. Legacy defaultDims {w, d, h} also works."),
       }),
       {
+        icon: "box",
+        progressLabel: { pt: "Atualizando o modelo", en: "Updating the model" },
         title: "Update model",
         annotations: edit,
         result: "json",

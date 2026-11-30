@@ -74,6 +74,8 @@ export const boxesModule = {
   title: "Boxes",
   tools: [
     defineTool("list_boxes", z.object({ moveId }), {
+      icon: "package",
+      progressLabel: { pt: "Listando caixas", en: "Listing boxes" },
       title: "List boxes",
       annotations: read,
       result: "json",
@@ -83,6 +85,8 @@ export const boxesModule = {
       run: (port, ctx, input): Promise<unknown> => port.listBoxes(ctx, input),
     }),
     defineTool("get_box", z.object({ moveId, boxCode }), {
+      icon: "package",
+      progressLabel: { pt: "Lendo a caixa", en: "Reading the box" },
       title: "Get box",
       annotations: read,
       result: "json",
@@ -105,6 +109,8 @@ export const boxesModule = {
           ),
       }),
       {
+        icon: "package",
+        progressLabel: { pt: "Criando a caixa", en: "Creating the box" },
         title: "Create box",
         annotations: {},
         result: "json",
@@ -156,6 +162,8 @@ export const boxesModule = {
           ),
       }),
       {
+        icon: "package",
+        progressLabel: { pt: "Atualizando a caixa", en: "Updating the box" },
         title: "Update box",
         annotations: edit,
         result: "json",
@@ -179,6 +187,8 @@ export const boxesModule = {
         ),
       }),
       {
+        icon: "tag",
+        progressLabel: { pt: "Trocando o código da caixa", en: "Changing the box code" },
         title: "Change box code",
         annotations: { idempotentHint: true },
         result: "json",
@@ -190,6 +200,8 @@ export const boxesModule = {
       },
     ),
     defineTool("remove_box", z.object({ moveId, boxCode }), {
+      icon: "package",
+      progressLabel: { pt: "Removendo a caixa", en: "Removing the box" },
       title: "Remove box",
       annotations: softDelete,
       result: "json",
@@ -208,6 +220,8 @@ export const boxesModule = {
         description: description.optional(),
       }),
       {
+        icon: "list",
+        progressLabel: { pt: "Adicionando o item", en: "Adding the item" },
         title: "Add item",
         annotations: {},
         result: "json",
@@ -228,6 +242,8 @@ export const boxesModule = {
         description: description.optional(),
       }),
       {
+        icon: "list",
+        progressLabel: { pt: "Atualizando o item", en: "Updating the item" },
         title: "Update item",
         annotations: edit,
         result: "json",
@@ -238,6 +254,8 @@ export const boxesModule = {
       },
     ),
     defineTool("remove_item", z.object({ moveId, boxCode, itemId }), {
+      icon: "list",
+      progressLabel: { pt: "Removendo o item", en: "Removing the item" },
       title: "Remove item",
       annotations: softDelete,
       result: "json",
@@ -264,6 +282,8 @@ export const boxesModule = {
           path: ["itemId"],
         }),
       {
+        icon: "image",
+        progressLabel: { pt: "Listando fotos", en: "Listing photos" },
         title: "List photos",
         annotations: read,
         result: "json",
@@ -275,6 +295,8 @@ export const boxesModule = {
       },
     ),
     defineTool("get_photo_image", z.object({ path: photoPath }), {
+      icon: "image",
+      progressLabel: { pt: "Abrindo a foto", en: "Opening the photo" },
       title: "Get photo image",
       annotations: read,
       result: "image",
@@ -288,6 +310,8 @@ export const boxesModule = {
       "set_photo_description",
       z.object({ path: photoPath, description: description.min(1) }),
       {
+        icon: "image",
+        progressLabel: { pt: "Descrevendo a foto", en: "Describing the photo" },
         title: "Set photo description",
         annotations: edit,
         result: "json",
@@ -313,6 +337,8 @@ export const boxesModule = {
           ),
       }),
       {
+        icon: "scan-text",
+        progressLabel: { pt: "Salvando o texto da foto", en: "Saving photo text" },
         title: "Set photo extracted text",
         annotations: edit,
         result: "json",
@@ -336,6 +362,8 @@ export const boxesModule = {
           ),
       }),
       {
+        icon: "list",
+        progressLabel: { pt: "Buscando mídias pendentes", en: "Finding pending media" },
         title: "List pending media",
         annotations: read,
         result: "json",
@@ -347,6 +375,8 @@ export const boxesModule = {
       },
     ),
     defineTool("list_boxes_needing_review", z.object({ moveId }), {
+      icon: "package",
+      progressLabel: { pt: "Buscando caixas para revisar", en: "Finding boxes to review" },
       title: "List boxes needing review",
       annotations: read,
       result: "json",
@@ -370,6 +400,8 @@ export const boxesModule = {
           ),
       }),
       {
+        icon: "package",
+        progressLabel: { pt: "Concluindo a revisão", en: "Finishing the review" },
         title: "Mark box AI validated",
         annotations: edit,
         result: "json",
@@ -404,6 +436,8 @@ export const boxesModule = {
           .describe("AI-generated description (describedBy = ai)."),
       }),
       {
+        icon: "image",
+        progressLabel: { pt: "Enviando a foto", en: "Uploading the photo" },
         title: "Upload photo",
         annotations: {},
         result: "json",
@@ -419,6 +453,8 @@ export const boxesModule = {
       },
     ),
     defineTool("remove_photo", z.object({ path: photoPath }), {
+      icon: "image",
+      progressLabel: { pt: "Removendo a foto", en: "Removing the photo" },
       title: "Remove photo",
       annotations: softDelete,
       result: "json",
@@ -437,6 +473,8 @@ export const boxesModule = {
           .describe("Only recordings without a transcript."),
       }),
       {
+        icon: "mic",
+        progressLabel: { pt: "Listando gravações", en: "Listing recordings" },
         title: "List audio recordings",
         annotations: read,
         result: "json",
@@ -459,6 +497,8 @@ export const boxesModule = {
           ),
       }),
       {
+        icon: "mic",
+        progressLabel: { pt: "Abrindo o áudio", en: "Opening the recording" },
         title: "Get audio",
         annotations: read,
         result: "json",
@@ -475,6 +515,8 @@ export const boxesModule = {
         transcript: z.string().trim().min(1).max(20000),
       }),
       {
+        icon: "mic",
+        progressLabel: { pt: "Salvando a transcrição", en: "Saving the transcript" },
         title: "Set audio transcript",
         annotations: edit,
         result: "json",
@@ -488,6 +530,8 @@ export const boxesModule = {
       },
     ),
     defineTool("remove_audio", z.object({ path: audioPath }), {
+      icon: "mic",
+      progressLabel: { pt: "Removendo o áudio", en: "Removing the recording" },
       title: "Remove audio",
       annotations: softDelete,
       result: "json",

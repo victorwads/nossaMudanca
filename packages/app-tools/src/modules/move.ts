@@ -26,6 +26,8 @@ export const moveModule = {
   title: "Move",
   tools: [
     defineTool("list", z.object({}), {
+      icon: "map-pin",
+      progressLabel: { pt: "Listando mudanças", en: "Listing moves" },
       title: "List moves",
       annotations: read,
       result: "json",
@@ -42,6 +44,8 @@ export const moveModule = {
         notes: notes.optional(),
       }),
       {
+        icon: "map-pin",
+        progressLabel: { pt: "Criando a mudança", en: "Creating the move" },
         title: "Create move",
         annotations: {},
         result: "json",
@@ -62,6 +66,8 @@ export const moveModule = {
         notes: notes.optional(),
       }),
       {
+        icon: "map-pin",
+        progressLabel: { pt: "Atualizando a mudança", en: "Updating the move" },
         title: "Update move",
         annotations: edit,
         result: "json",
@@ -73,6 +79,8 @@ export const moveModule = {
       },
     ),
     defineTool("get_overview", z.object({ moveId }), {
+      icon: "map-pin",
+      progressLabel: { pt: "Lendo a mudança", en: "Reading the move" },
       title: "Get overview",
       annotations: read,
       result: "json",

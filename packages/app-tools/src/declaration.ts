@@ -8,6 +8,8 @@ export interface ToolAnnotations {
 }
 
 interface ToolDetails<Input extends z.ZodObject> {
+  icon: string;
+  progressLabel: { pt: string; en: string };
   title: string;
   description: string;
   /** Valid sample input for documentation only. Never used to execute the tool. */
