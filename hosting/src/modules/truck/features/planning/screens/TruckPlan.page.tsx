@@ -10,7 +10,7 @@ import {
   StatStrip,
 } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
-import { TextField } from '@design/forms';
+import { MeasureInput } from '@design/forms';
 import { List, ListItem } from '@design/lists';
 import { TabBar } from '@design/navigation';
 import { Viewer3D } from '@design/viewer3d';
@@ -39,10 +39,9 @@ function Dimensions({
       <Section title={title} actions={<Badge tone="neutral">{unit}</Badge>}>
         <Row wrap={false}>
           {fields.map((field) => (
-            <TextField
+            <MeasureInput
               key={field.label}
               label={field.label}
-              inputMode="decimal"
               value={field.value}
               onChange={field.set}
               onBlur={commit}

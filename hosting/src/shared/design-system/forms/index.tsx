@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode, type SubmitEvent } from 'react';
 import { Button } from '../buttons';
+import { Row } from '../containers';
 
 export function Form({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) {
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -69,6 +70,43 @@ export function TextField(props: TextFieldProps) {
       />
       {error && <span className="ds-field__hint">{error}</span>}
     </div>
+  );
+}
+
+/** Campo decimal de medida: mantém vírgulas e entradas parciais para validação pelo formulário. */
+export function MeasureInput({
+  unit,
+  ...props
+}: Omit<TextFieldProps, 'type' | 'inputMode'> & { unit?: 'cm' | 'm' }) {
+  return (
+    <TextField
+      {...props}
+      label={unit ? `${props.label} (${unit})` : props.label}
+      inputMode="decimal"
+    />
+  );
+}
+
+export interface DimensionField {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** Três medidas lado a lado; a validação e o commit pertencem ao formulário. */
+export function DimensionsInput({
+  fields,
+  onBlur,
+}: {
+  fields: readonly [DimensionField, DimensionField, DimensionField];
+  onBlur?: () => void;
+}) {
+  return (
+    <Row gap={2} wrap={false}>
+      {fields.map((field) => (
+        <MeasureInput key={field.label} {...field} {...(onBlur ? { onBlur } : {})} />
+      ))}
+    </Row>
   );
 }
 

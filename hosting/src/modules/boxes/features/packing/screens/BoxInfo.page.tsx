@@ -1,7 +1,7 @@
 import { Button } from '@design/buttons';
 import { Card, Collapsible, Row, Section, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
-import { CheckboxField, Form, SelectField, TextField } from '@design/forms';
+import { CheckboxField, DimensionsInput, Form, SelectField, TextField } from '@design/forms';
 import { PersonList } from '@design/media';
 import { StatusNote, Text } from '@design/typography';
 import { useBoxInfoViewModel } from './BoxInfo.viewmodel';
@@ -141,29 +141,13 @@ export function BoxInfoPage() {
 
       <Collapsible title={vm.t.dimensionsTitle} summary={vm.dimensionsSummary}>
         <Form onSubmit={vm.saveDimensions}>
-          <Row gap={2} wrap={false}>
-            <TextField
-              label={vm.t.width}
-              type="number"
-              inputMode="decimal"
-              value={vm.dimensions.width}
-              onChange={vm.setWidth}
-            />
-            <TextField
-              label={vm.t.height}
-              type="number"
-              inputMode="decimal"
-              value={vm.dimensions.height}
-              onChange={vm.setHeight}
-            />
-            <TextField
-              label={vm.t.depth}
-              type="number"
-              inputMode="decimal"
-              value={vm.dimensions.depth}
-              onChange={vm.setDepth}
-            />
-          </Row>
+          <DimensionsInput
+            fields={[
+              { label: vm.t.width, value: vm.dimensions.width, onChange: vm.setWidth },
+              { label: vm.t.height, value: vm.dimensions.height, onChange: vm.setHeight },
+              { label: vm.t.depth, value: vm.dimensions.depth, onChange: vm.setDepth },
+            ]}
+          />
           {vm.dimensionsError && <Banner tone="error">{vm.dimensionsError}</Banner>}
           <Row gap={2}>
             <Button type="submit" variant="secondary">
