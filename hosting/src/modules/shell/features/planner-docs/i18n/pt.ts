@@ -1,10 +1,10 @@
 import type PlannerDocsTranslation from './base';
 
 const pt: PlannerDocsTranslation = {
-  link: 'Guia do planejador',
-  title: 'Guia do planejador',
+  link: 'Guia do Novo lar',
+  title: 'Guia do Novo lar',
   subtitle:
-    'Da planta ao transporte: entenda os arquivos JSON que descrevem a planta do novo lar, os móveis e a aparência em 3D.',
+    'Veja onde cabem os móveis antes da mudança. Comece com uma planta e leve os modelos 3D junto quando compartilhar o arquivo.',
   eyebrow: 'REFERÊNCIA · JSON V2',
   index: 'Nesta página',
   copy: 'Copiar JSON',
@@ -26,7 +26,7 @@ const pt: PlannerDocsTranslation = {
   plan: {
     title: 'Arquivo da planta',
     intro:
-      'O arquivo da planta reúne os cômodos e os móveis. O exemplo completo abaixo pode ser importado no app; os demais blocos são trechos ou documentos de catálogo.',
+      'A planta descreve as medidas e as posições, mesmo sem modelos 3D. Os dois exemplos são arquivos importáveis. Use metros em todo o JSON: para 90 cm, escreva 0.9 (com ponto), não 90.',
     fields: {
       format:
         'Use nossa-mudanca/plan para uma planta avulsa. Dentro do pacote, inclua apenas o conteúdo.',
@@ -60,7 +60,7 @@ const pt: PlannerDocsTranslation = {
         'Use um slug estável como sala-de-estar ou sofa-1 e um nome visível. Não troque o ID ao renomear.',
       kind: 'Tipo: living (padrão), bedroom, kitchen, bathroom, balcony ou hall.',
       'x / y': 'Canto superior esquerdo em metros, padrão (0, 0).',
-      'width / depth': 'Posição do canto superior esquerdo, largura e profundidade do retângulo.',
+      'width / depth': 'Largura e profundidade do cômodo em metros.',
       outline:
         'Para um cômodo não retangular, passe pelo menos três vértices em ordem ao redor do perímetro, nas coordenadas da planta.',
       walls:
@@ -95,9 +95,9 @@ const pt: PlannerDocsTranslation = {
     },
   },
   models: {
-    title: 'Modelos padrão e da mudança',
+    title: 'Modelos 3D',
     intro:
-      'Caixa (cardboard-box) é o único modelo padrão. Os modelos personalizados são compartilhados entre os membros da mudança e ficam em moves/{moveId}/models/{slug}. O slug é gerado a partir do nome na criação do modelo.',
+      'O modelo define a forma do objeto, não sua posição. A caixa (cardboard-box) já vem no app. Os membros da mudança podem usar modelos próprios, feitos com peças simples ou com um arquivo 3D no formato GLB.',
     fields: {
       name: 'Nome exibido. Você também pode informar nameEn para inglês e kind para classificar o modelo.',
       defaultDimensions:
@@ -110,9 +110,9 @@ const pt: PlannerDocsTranslation = {
     },
   },
   materials: {
-    title: 'Registro versionado de materiais',
+    title: 'Materiais',
     intro:
-      'Os materiais ficam registrados no pacote @nossa-mudanca/materials, não no Firestore. PBR significa renderização baseada em física: a superfície reage à luz de acordo com suas propriedades.',
+      'O material define o acabamento, como tecido no assento ou madeira nos pés do sofá. Escolha um material do catálogo do app e use seu ID no modelo. O exemplo mostra um item do catálogo; não é um arquivo para importar.',
     fields: {
       'id / type / category':
         'ID estável, tipo (textured ou tintable) e categoria, como wood, fabric, glass ou metal. Consulte os materiais com home_list_materials ou home_get_material.',
@@ -124,24 +124,34 @@ const pt: PlannerDocsTranslation = {
     },
   },
   transfer: {
-    title: 'Primeiros passos do Novo lar',
-    intro: 'Escolha como começar: importar, pedir ao assistente ou montar a planta manualmente.',
+    title: 'Primeiros passos',
+    intro:
+      'Escolha a mudança que você quer planejar. No Novo lar, cada planta mostra os cômodos e os objetos daquela mudança.',
     fields: {
-      '01 · Importar um pacote ou pasta':
-        'Abra Novo lar → Importar. Selecione o pacote único, vários arquivos JSON ou uma pasta. Confira os cômodos, objetos e modelos na prévia. Para substituir uma planta, confirme o download do backup antes da troca.',
-      '02 · Criar do zero com o assistente':
-        'Abra o Assistente e peça: “Crie a planta com uma sala de 4 × 5 m e uma cozinha de 3 × 3 m ao lado”. Ele usa as ferramentas home_*, como home_add_room e home_add_furniture, na mudança ativa. Ajuste as medidas e a posição dos cômodos no pedido.',
-      '03 · Desenhar e editar manualmente':
-        'Para traçar os cômodos, preencha rooms no exemplo abaixo com medidas em metros e importe o arquivo. Na Planta 2D, arraste e gire móveis; na aba Móveis, adicione objetos e edite suas medidas e seu destino.',
-      'Formato do pacote':
-        'Um JSON com format: nossa-mudanca/home, version: 2, units: "meters", plan (cômodos, paredes, vãos, elementos fixos e objetos da planta) e models (modelos desta mudança; pode ser []). Exportar pacote baixa esse arquivo. Para modelos GLB, a exportação inclui o arquivo em glbBase64.',
-      'Arquivos separados e dependências':
-        'O app também aceita JSONs de planta e de modelo. Os materiais são definidos em código; os modelos referenciam seus IDs. Na confirmação, o app importa os modelos antes da planta e dos objetos. Se faltar um modelo, o objeto aparece como bloco. Se um modelo já existir, você escolhe se quer mantê-lo ou usar o importado.',
+      'Já tenho um arquivo':
+        'Abra Novo lar → Importar e selecione o pacote. Confira a prévia antes de confirmar. Se já houver uma planta, o app baixa uma cópia de segurança antes de substituí-la.',
+      'Quero começar sem arquivo':
+        'Peça ao Assistente: “Crie uma sala de 4 × 3 m”. Depois, abra a Planta 2D para posicionar os móveis ou use a aba Objetos para ajustar suas medidas.',
+      'Prefiro editar o arquivo':
+        'Copie a planta de um cômodo na seção Arquivo da planta. Ajuste as medidas, salve como texto com a extensão .json e importe em Novo lar.',
     },
   },
-  packageExample: 'Pacote completo · novo-lar.nossa-mudanca.json',
-  minimalPlan: 'Plano mínimo · um cômodo',
-  completePlan: 'Plano completo · novo-lar.json',
+  bundle: {
+    title: 'Pacote único',
+    intro:
+      'Use Exportar pacote para guardar a planta e os modelos da mudança em um só arquivo. Para abri-lo de novo, escolha Importar → Selecionar pacote.',
+    fields: {
+      'O que vem no pacote':
+        'O campo plan reúne cômodos e objetos. O campo models guarda os modelos 3D usados na mudança e pode ficar vazio ([]). Para um modelo GLB, o arquivo exportado inclui a geometria em glbBase64.',
+      'E se os arquivos vierem separados?':
+        'Em Importar, escolha os arquivos JSON ou a pasta. Você pode trazer só modelos, sem trocar a planta. Se um modelo já existir, escolha qual versão manter; objetos sem modelo aparecem como blocos.',
+    },
+  },
+  fieldReference: 'Consultar campos',
+  backToIndex: 'Voltar ao índice',
+  packageExample: 'Pacote importável · sala com sofá',
+  minimalPlan: 'Planta de um cômodo · sala.json',
+  completePlan: 'Planta com paredes e sofá · novo-lar.json',
   roomExample: 'Um objeto em rooms',
   furnitureExample: 'Um objeto em furniture',
   procedural: 'Modelo procedural',

@@ -1,7 +1,13 @@
 import { ButtonLink } from '@design/buttons';
-import { AttributeTable, CodeBlock, DocIndex, DocSection, DocumentationGuide } from '@design/docs';
-import { Section, Stack } from '@design/containers';
-import { Text } from '@design/typography';
+import {
+  AttributeTable,
+  CodeBlock,
+  DocIndex,
+  DocNotes,
+  DocSection,
+  DocumentationGuide,
+} from '@design/docs';
+import { Collapsible, Row, Stack } from '@design/containers';
 import { useTranslation } from '@/shared/i18n';
 import { plannerExamples } from '../examples';
 import { plannerFields } from '../fields';
@@ -16,13 +22,21 @@ export function PlannerDocsPage() {
       ...t.transfer,
       rows: [],
       children: (
-        <Stack gap={4}>
-          {Object.entries(t.transfer.fields).map(([title, description]) => (
-            <Section key={title} title={title}>
-              <Text>{description}</Text>
-            </Section>
-          ))}
-          <ButtonLink to="/home">{t.openApartment}</ButtonLink>
+        <Stack gap={3}>
+          <Row>
+            <ButtonLink to="/home">{t.openApartment}</ButtonLink>
+          </Row>
+          <DocNotes entries={t.transfer.fields} />
+        </Stack>
+      ),
+    },
+    {
+      id: 'bundle',
+      ...t.bundle,
+      rows: [],
+      children: (
+        <Stack gap={3}>
+          <DocNotes entries={t.bundle.fields} />
           <CodeBlock language="json" title={t.packageExample} code={examples.bundle} {...copy} />
         </Stack>
       ),
@@ -37,12 +51,6 @@ export function PlannerDocsPage() {
           <CodeBlock language="json" title={t.completePlan} code={examples.plan} {...copy} />
         </Stack>
       ),
-    },
-    {
-      id: 'unloading',
-      ...t.unloading,
-      rows: plannerFields('unloading', t.unloading.fields),
-      children: null,
     },
     {
       id: 'rooms',
@@ -77,20 +85,35 @@ export function PlannerDocsPage() {
         <CodeBlock language="json" title={t.materialExample} code={examples.material} {...copy} />
       ),
     },
+    {
+      id: 'unloading',
+      ...t.unloading,
+      rows: plannerFields('unloading', t.unloading.fields),
+      children: null,
+    },
   ];
   return (
     <DocumentationGuide
       title={t.title}
       subtitle={t.subtitle}
       eyebrow={t.eyebrow}
-      index={<DocIndex label={t.index} entries={sections} />}
+      index={<DocIndex compactId="contents" label={t.index} entries={sections} />}
     >
       {sections.map(({ id, title, intro, rows, children }, index) => (
-        <DocSection key={id} id={id} title={title} number={index + 1} intro={intro}>
-          {rows.length > 0 && (
-            <AttributeTable rows={rows} labels={t.attributes} compact caption={title} />
-          )}
+        <DocSection
+          key={id}
+          id={id}
+          title={title}
+          number={index + 1}
+          intro={intro}
+          backLink={{ id: 'contents', label: t.backToIndex }}
+        >
           {children}
+          {rows.length > 0 && (
+            <Collapsible title={t.fieldReference}>
+              <AttributeTable rows={rows} labels={t.attributes} compact />
+            </Collapsible>
+          )}
         </DocSection>
       ))}
     </DocumentationGuide>

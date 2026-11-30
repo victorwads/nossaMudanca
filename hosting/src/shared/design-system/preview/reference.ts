@@ -64,8 +64,9 @@ export const reference = {
   docs: {
     AttributeTable: 'rows; labels; compact; caption',
     CodeBlock: 'code; language: ts | json; copy; copied; copyFailed',
-    DocIndex: 'entries; label; onNavigate',
-    DocSection: 'id; title; number; intro',
+    DocIndex: 'entries; label; onNavigate; compactId',
+    DocNotes: 'entries',
+    DocSection: 'id; title; number; intro; backLink',
     DocumentationGuide: 'title; subtitle; eyebrow; index',
     ReferenceEntry: 'name; title; description',
     ReferenceGroup: 'id; intro; expanded; onToggle',

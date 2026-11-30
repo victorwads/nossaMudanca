@@ -31,6 +31,9 @@ export default interface PlannerDocsTranslation extends Translation {
   models: Section;
   materials: Section;
   transfer: Section;
+  bundle: Section;
+  fieldReference: string;
+  backToIndex: string;
   packageExample: string;
   minimalPlan: string;
   completePlan: string;

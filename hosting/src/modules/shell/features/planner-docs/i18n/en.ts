@@ -1,10 +1,10 @@
 import type PlannerDocsTranslation from './base';
 
 const en: PlannerDocsTranslation = {
-  link: 'Planner guide',
-  title: 'Planner guide',
+  link: 'New home guide',
+  title: 'New home guide',
   subtitle:
-    'From the floor plan to transport: understand the JSON files that describe your new home’s floor plan, furniture, and 3D finishes.',
+    'See where your furniture fits before moving day. Start with a floor plan and include the 3D models when you share the file.',
   eyebrow: 'REFERENCE · JSON V2',
   index: 'On this page',
   copy: 'Copy JSON',
@@ -26,7 +26,7 @@ const en: PlannerDocsTranslation = {
   plan: {
     title: 'Floor plan file',
     intro:
-      'The floor plan file contains rooms and furniture. You can import the complete example below; the other blocks are snippets or catalog documents.',
+      'The floor plan records dimensions and positions, even without 3D models. Both examples are importable files. Use meters throughout the JSON: for 90 cm, enter 0.9, not 90.',
     fields: {
       format:
         'Use nossa-mudanca/plan for a standalone plan. Inside a package, only include its contents.',
@@ -59,7 +59,7 @@ const en: PlannerDocsTranslation = {
         'Use a stable slug such as living-room or sofa-1 and a display name. Do not change IDs when renaming.',
       kind: 'Room type: living (default), bedroom, kitchen, bathroom, balcony or hall.',
       'x / y': 'Top-left corner in meters, defaults to (0, 0).',
-      'width / depth': 'Top-left corner, width, and depth of the rectangle.',
+      'width / depth': 'Room width and depth in meters.',
       outline:
         'For a nonrectangular room, provide at least three vertices in order around the perimeter, using floor plan coordinates.',
       walls:
@@ -94,9 +94,9 @@ const en: PlannerDocsTranslation = {
     },
   },
   models: {
-    title: 'Standard and move models',
+    title: '3D models',
     intro:
-      'Box (cardboard-box) is the only built-in model. Custom models are shared by members of the move and stored at moves/{moveId}/models/{slug}. The slug is generated from the name when creating the model.',
+      'The model defines an object’s shape, not its position. A box (cardboard-box) is built in. Move members can share their own models, built from simple parts or supplied as a 3D file in GLB format.',
     fields: {
       name: 'Display name. Optionally provide nameEn for English and kind to classify the model.',
       defaultDimensions: 'Reference dimensions in meters: width, depth, and height.',
@@ -108,9 +108,9 @@ const en: PlannerDocsTranslation = {
     },
   },
   materials: {
-    title: 'Versioned material registry',
+    title: 'Materials',
     intro:
-      'Materials are registered in @nossa-mudanca/materials, not in Firestore. PBR stands for physically based rendering: the surface responds to light according to its properties.',
+      'A material defines a finish, such as fabric on the seat or wood on the sofa feet. Choose a material from the app catalog and use its ID in the model. The example shows a catalog entry, not a file to import.',
     fields: {
       'id / type / category':
         'Stable material ID, kind (textured or tintable), and category such as wood, fabric, glass, or metal. Look up materials with home_list_materials or home_get_material.',
@@ -122,24 +122,34 @@ const en: PlannerDocsTranslation = {
     },
   },
   transfer: {
-    title: 'Getting started with New home',
-    intro: 'Start by importing, asking the assistant, or making a plan by hand.',
+    title: 'Getting started',
+    intro:
+      'Select the move you want to plan. In New home, each floor plan shows the rooms and objects for that move.',
     fields: {
-      '01 · Import a package or folder':
-        'Open New home → Import. Select a single package, several JSON files, or a folder. Review the rooms, objects, and models in the preview. To replace an existing plan, confirm to download a backup before the change.',
-      '02 · Start from scratch with the assistant':
-        'Open Assistant and ask: “Create a plan with a 4 × 5 m living room and a 3 × 3 m kitchen next to it.” It uses the home_* tools, such as home_add_room and home_add_furniture, in the active move. Include any measurements and room positions you want.',
-      '03 · Draw and edit by hand':
-        'To outline rooms, enter their measurements in meters under rooms in the example below and import the file. Drag and rotate objects in the 2D plan. Use the Furniture tab to add objects and change their dimensions and destinations.',
-      'Package format':
-        'One JSON file with format: nossa-mudanca/home, version: 2, units: "meters", plan (rooms, walls, openings, fixtures, and objects), and models (this move’s models; can be []). Export package downloads this file. GLB models include their binary file in glbBase64.',
-      'Separate files and dependencies':
-        'The app also accepts floor plan and model JSONs. Materials are defined in code and models reference them by ID. When you confirm, models are imported before the plan and objects. Objects with unavailable models appear as blocks. If a model already exists, choose whether to keep it or use the imported one.',
+      'I have a file':
+        'Open New home → Import and choose the package. Check the preview before confirming. If you already have a floor plan, the app downloads a backup before replacing it.',
+      'I want to start without a file':
+        'Ask the Assistant: “Create a 4 × 3 m living room.” Then open the 2D plan to position your furniture or use the Objects tab to adjust its dimensions.',
+      'I want to edit the file myself':
+        'Copy the one-room example in Floor plan file. Adjust the measurements, save it as plain text with a .json extension, and import it in New home.',
     },
   },
-  packageExample: 'Complete package · new-home.nossa-mudanca.json',
-  minimalPlan: 'Minimal plan · one room',
-  completePlan: 'Complete plan · new-home.json',
+  bundle: {
+    title: 'Single package',
+    intro:
+      'Use Export package to save the floor plan and the move’s models together. To open it again, choose Import → Choose package.',
+    fields: {
+      'Inside the package':
+        'The plan field contains rooms and objects. The models field holds the move’s 3D models and can be empty ([]). For GLB models, the export includes the geometry in glbBase64.',
+      'What if I have separate files?':
+        'In Import, choose the JSON files or their folder. You can import just models without changing the floor plan. For matching models, choose which version to keep. Objects without a model appear as blocks.',
+    },
+  },
+  fieldReference: 'Field reference',
+  backToIndex: 'Back to contents',
+  packageExample: 'Importable package · living room with sofa',
+  minimalPlan: 'One-room floor plan · room.json',
+  completePlan: 'Floor plan with walls and sofa · new-home.json',
   roomExample: 'One object in rooms',
   furnitureExample: 'One object in furniture',
   procedural: 'Procedural model',

@@ -4,6 +4,7 @@ import {
   AttributeTable,
   CodeBlock,
   DocIndex,
+  DocNotes,
   DocSection,
   DocumentationGuide,
   ReferenceEntry,
@@ -57,6 +58,8 @@ export function DocsPreview({ name }: { name: ComponentName<'docs'> }) {
           </DocSection>
         </>
       );
+    case 'DocNotes':
+      return <DocNotes entries={{ Units: 'Lengths are expressed in meters.' }} />;
     case 'DocSection':
       return (
         <DocSection id={introId} title="Introduction" number={1} intro="Example documentation.">
