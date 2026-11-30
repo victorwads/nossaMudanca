@@ -10,17 +10,24 @@
     "logs": "firebase functions:log",
     "typecheck": "tsc",
     "test": "vitest run",
-    "test:e2e": "node scripts/e2e-emulator.mjs"
+    "test:e2e": "node scripts/e2e-emulator.mjs",
+    "genkit:start": "genkit start --non-interactive --no-update-notification -- tsx --watch src/ai/dev.ts",
+    "genkit:docker": "genkit start --non-interactive --no-update-notification --port 4000 --host 0.0.0.0 -- tsx --watch src/ai/dev.ts"
   },
   "engines": {
     "node": "24"
   },
   "main": "lib/index.js",
   "dependencies": {
+    "@genkit-ai/anthropic": "^0.7.0",
+    "@genkit-ai/compat-oai": "^1.44.0",
+    "@genkit-ai/firebase": "^1.44.0",
+    "@genkit-ai/google-genai": "^1.44.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "express": "^5.3.0",
     "firebase-admin": "^13.6.0",
     "firebase-functions": "^7.0.0",
+    "genkit": "^1.44.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -28,6 +35,8 @@
     "@types/node": "^24.19.4",
     "esbuild": "^0.28.2",
     "firebase-functions-test": "^3.4.1",
+    "genkit-cli": "^1.45.0",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.0",
     "vitest": "^5.1.2"
   },

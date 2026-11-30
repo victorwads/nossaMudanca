@@ -56,6 +56,44 @@ services:
       - functions-node-modules:/app/functions/node_modules
       - ./firebase:/data
 
+  # Genkit Developer UI (http://127.0.0.1:4033): roda os flows de functions/src/ai contra os
+  # emuladores. O Emulator Suite não emula AI Logic nem Genkit; aqui a chamada ao provedor é REAL
+  # (paga) e usa as chaves de functions/.secret.local (opcional; sem ele os flows só aparecem).
+  genkit:
+    image: node:24
+    working_dir: /app
+    init: true
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+      firebase:
+        condition: service_started
+    env_file:
+      - path: functions/.secret.local
+        required: false
+    environment:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      npm_config_store_dir: /pnpm-store
+      GCLOUD_PROJECT: nossamudanca
+      FIRESTORE_EMULATOR_HOST: firebase:8080
+      FIREBASE_AUTH_EMULATOR_HOST: firebase:9099
+      FIREBASE_STORAGE_EMULATOR_HOST: firebase:9199
+    # O install é idempotente (o web já instalou); garante deps novas sem reiniciar o web.
+    command: >-
+      sh -c "corepack enable && pnpm install --frozen-lockfile
+      && pnpm --filter ./functions genkit:docker"
+    ports:
+      # Dentro do container a UI usa 4000 (a API de telemetria do Genkit ocupa 4033);
+      # no host fica em 4033 para não colidir com a UI dos emuladores (4000).
+      - '4033:4000'
+    volumes:
+      - .:/app
+      - node-modules:/app/node_modules
+      - hosting-node-modules:/app/hosting/node_modules
+      - functions-node-modules:/app/functions/node_modules
+      - pnpm-store:/pnpm-store
+
 volumes:
   node-modules:
   hosting-node-modules:

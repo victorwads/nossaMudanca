@@ -6,6 +6,8 @@ coverage
 .env.local
 .env.*.local
 .firebase
+.genkit
+functions/.secret.local
 firebase-debug.log
 firestore-debug.log
 functions/lib

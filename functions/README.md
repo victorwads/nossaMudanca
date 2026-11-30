@@ -36,6 +36,12 @@ validadas com `parseApartmentPlan` (`@nossa-mudanca/planner-core`) antes de grav
 `not_found`, para não revelar IDs. `create_box` gera `CX-NNN` numa transação sobre
 `moves/{id}.lastBoxSequence`, pulando códigos que já existam.
 
+## IA (Genkit)
+
+`src/ai` tem a camada de provedor (OpenAI/Anthropic/Gemini), o registro de consumo em
+`users/{uid}/aiUsage` e o flow `describePhoto`. Ainda não é exposta por nenhuma função; ver
+[src/ai/README.md](src/ai/README.md) e a seção "IA local" do README da raiz.
+
 ## Rotas (relativas à raiz da função)
 
 | Rota | Uso |
