@@ -108,12 +108,7 @@ export interface ModelsPort {
     ctx: ToolContext,
     input: ToolInput<'get_material'>,
   ): Promise<{ material: RegisteredMaterial }>;
-  listModels(
-    ctx: ToolContext,
-  ): Promise<{
-    standard: readonly RegisteredModel[];
-    personal: RegisteredModel[];
-  }>;
+  listModels(ctx: ToolContext, input: ToolInput<'list_models'>): Promise<{ standard: readonly RegisteredModel[]; models: RegisteredModel[] }>;
   createModel(
     ctx: ToolContext,
     input: ToolInput<'create_model'>,

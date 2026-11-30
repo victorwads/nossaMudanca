@@ -5,12 +5,6 @@ export const modelKeySchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,128}$/)
   .describe('Model document ID.');
-export const modelOwnerSchema = z
-  .string()
-  .min(1)
-  .max(128)
-  .regex(/^[^/:]+$/)
-  .describe('Owner UID for a personal model, or default for a standard model.');
 export function modelSlug(name: string) {
   const slug = name
     .normalize('NFD')
@@ -63,11 +57,11 @@ const keys = {
     .max(256)
     .describe('Material assignments by part slot or GLB material name.'),
 };
-const file = z
+export const modelAssetSchema = z
   .string()
   .max(512)
   .regex(/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.glb$/i)
-  .describe('GLB file path relative to your users/{uid}/models Storage directory.');
+  .describe('GLB file path relative to the moves/{moveId}/models Storage directory.');
 const parts = z
   .array(
     z.object({
@@ -84,9 +78,9 @@ const parts = z
   .max(4000)
   .readonly()
   .describe('Procedural box parts, rescaled to the furniture dimensions when rendered.');
-export const personalModelSchema = z
+export const moveModelSchema = z
   .union([
-    z.object({ ...keys, file, parts: z.never().optional() }),
+    z.object({ ...keys, file: modelAssetSchema, parts: z.never().optional() }),
     z.object({ ...keys, parts, file: z.never().optional() }),
   ])
   .superRefine((model, ctx) => {
@@ -112,26 +106,10 @@ export const personalModelSchema = z
         });
     });
   });
-export type PersonalModel = z.output<typeof personalModelSchema>;
-export type RegisteredModel = PersonalModel & { id: string; modelOwner?: string };
-export interface ModelReference {
-  modelId?: string | undefined;
-  modelOwner?: string | undefined;
-}
-export function normalizeModelReference({ modelId, modelOwner }: ModelReference): ModelReference {
-  if (!modelId) return {};
-  const legacy = /^([^/:]+):([A-Za-z0-9_-]{1,128})$/.exec(modelId);
-  if (!modelOwner && legacy?.[1] && legacy[2]) return { modelId: legacy[2], modelOwner: legacy[1] };
-  return { modelId, ...(modelOwner && modelOwner !== 'default' ? { modelOwner } : {}) };
-}
-export function userModelsPath(uid: string) {
-  return `users/${uid}/models`;
-}
-export const personalModelEntry = (
-  uid: string,
-  key: string,
-  model: PersonalModel,
-): RegisteredModel => ({ ...model, id: key, modelOwner: uid });
+export type MoveModel = z.output<typeof moveModelSchema>;
+export type RegisteredModel = MoveModel & { id: string };
+export function moveModelsPath(moveId: string) { return `moves/${moveId}/models`; }
+export const registeredModel = (id: string, model: MoveModel): RegisteredModel => ({ ...model, id });
 export const BOX_MODEL_ID = 'cardboard-box';
 export const boxModel = {
   id: BOX_MODEL_ID,

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { materialCategories } from '@nossa-mudanca/materials';
-import { modelKeySchema, modelOwnerSchema, personalModelSchema, registeredMaterialIdSchema } from '@nossa-mudanca/planner-core';
+import { modelKeySchema, moveModelSchema, registeredMaterialIdSchema } from '@nossa-mudanca/planner-core';
 import { FURNITURE_KINDS, FURNITURE_TRANSPORTS, ROOM_KINDS } from '@nossa-mudanca/planner-core';
 import { BOX_CODE_PATTERN, BOX_PREFIXES, PHOTO_CONTENT_TYPES, parseAudioPath, parsePhotoPath } from './paths.js';
 import type { AppToolsPort, ToolContext } from './port.js';
@@ -68,7 +68,6 @@ const furnitureFields = {
   transport: z.enum(FURNITURE_TRANSPORTS).describe('Furniture transport: none, truck, or car.'),
   goesInTruck: z.boolean().describe('Legacy field. Prefer transport, which takes precedence when supplied.'),
   modelId: modelKeySchema.describe('Model slug from list_models.'),
-  modelOwner: modelOwnerSchema,
   materialId: registeredMaterialIdSchema,
   materialOverrides: z.array(z.object({ slot: id, materialId: registeredMaterialIdSchema })).max(64).describe('Materials by slot. Replaces the previous list.'),
   weightKg: z.number().nonnegative().max(2000),
@@ -89,15 +88,17 @@ export const schemas = {
       .describe('Filter by material category.'),
   }),
   get_material: z.object({ materialId: registeredMaterialIdSchema }),
-  list_models: z.object({}),
+  list_models: z.object({ moveId }),
   create_model: z.object({
-    model: personalModelSchema.describe('Personal model to create.'),
+    moveId,
+    model: moveModelSchema.describe('Model to create for this move.'),
   }),
   update_model: z.object({
+    moveId,
     modelId: modelKeySchema.describe(
-      'Your personal model document ID (id in list_models).',
+      'Model document ID from list_models.',
     ),
-    model: personalModelSchema.describe('Full replacement definition.'),
+    model: moveModelSchema.describe('Full replacement definition.'),
   }),
   list_moves: z.object({}),
   create_move: z.object({
@@ -247,7 +248,6 @@ export const schemas = {
     transport: furnitureFields.transport.optional(),
     goesInTruck: furnitureFields.goesInTruck.optional(),
     modelId: furnitureFields.modelId.optional(),
-    modelOwner: furnitureFields.modelOwner.optional(),
     materialId: furnitureFields.materialId.optional(),
     materialOverrides: furnitureFields.materialOverrides.optional(),
     weightKg: furnitureFields.weightKg.optional(),
@@ -270,7 +270,6 @@ export const schemas = {
     transport: furnitureFields.transport.optional(),
     goesInTruck: furnitureFields.goesInTruck.optional(),
     modelId: furnitureFields.modelId.nullable().optional().describe('Use null to clear the model.'),
-    modelOwner: furnitureFields.modelOwner.nullable().optional().describe('Use null or default for standard models.'),
     materialId: furnitureFields.materialId.nullable().optional().describe('Use null to clear the default material.'),
     materialOverrides: furnitureFields.materialOverrides.nullable().optional().describe('Use null to clear all slot materials.'),
     weightKg: furnitureFields.weightKg.optional(),
@@ -372,9 +371,9 @@ export const appTools = [
     result: 'json',
     input: schemas.list_models,
     description:
-      'Lists standard models and personal models owned by the authenticated user. Use the id as modelId and pass modelOwner for personal models.',
-    example: {},
-    run: (port, ctx) => port.listModels(ctx),
+      'Lists standard models and models shared by members of the move. Use id as modelId in its plan.',
+    example: exampleMove,
+    run: (port, ctx, input) => port.listModels(ctx, input),
   }),
   define({
     name: 'create_model',
@@ -383,8 +382,8 @@ export const appTools = [
     result: 'json',
     input: schemas.create_model,
     description:
-      'Creates a personal procedural or GLB model for the authenticated user. Use registered materials for all slots.',
-    example: { model: exampleModel },
+      'Creates a procedural or GLB model for the move. Use registered materials for all slots.',
+    example: { ...exampleMove, model: exampleModel },
     run: (port, ctx, input) => port.createModel(ctx, input),
   }),
   define({
@@ -394,8 +393,8 @@ export const appTools = [
     result: 'json',
     input: schemas.update_model,
     description:
-      'Replaces the full definition of an existing personal model. Standard models cannot be edited.',
-    example: { modelId: 'storage-bin', model: exampleModel },
+      'Replaces the full definition of an existing model in the move. Standard models cannot be edited.',
+    example: { ...exampleMove, modelId: 'storage-bin', model: exampleModel },
     run: (port, ctx, input) => port.updateModel(ctx, input),
   }),
   define({ name: 'list_moves', title: 'List moves', annotations: read, result: 'json', input: schemas.list_moves,

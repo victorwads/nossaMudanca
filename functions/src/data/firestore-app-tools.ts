@@ -1,4 +1,4 @@
-import { modelSlug, personalModelEntry, userModelsPath, type PersonalModel } from '@nossa-mudanca/planner-core';
+import { BOX_MODEL_ID, modelSlug, moveModelsPath, registeredModel, type MoveModel } from '@nossa-mudanca/planner-core';
 import { randomUUID } from 'node:crypto';
 import {
   FieldValue,
@@ -124,35 +124,31 @@ export class FirestoreAppTools implements AppToolsPort {
   listMaterials = listMaterials;
   getMaterial = getRegisteredMaterial;
 
-  async listModels(ctx: ToolContext) {
-    const snapshot = await this.db.collection(userModelsPath(ctx.uid)).get();
-    return modelLists(
-      snapshot.docs.map((model) =>
-        personalModelEntry(ctx.uid, model.id, model.data() as PersonalModel),
-      ),
-    );
+  async listModels(ctx: ToolContext, { moveId }: ToolInput<'list_models'>) {
+    await this.requireMember(ctx, moveId);
+    const snapshot = await this.db.collection(moveModelsPath(moveId)).get();
+    return modelLists(snapshot.docs.map((model) => registeredModel(model.id, model.data() as MoveModel)));
   }
-  async createModel(ctx: ToolContext, { model }: ToolInput<'create_model'>) {
+  async createModel(ctx: ToolContext, { moveId, model }: ToolInput<'create_model'>) {
     const slug = modelSlug(model.name);
     if (!slug) throw new AppToolError('invalid_argument', 'Nome de modelo inválido.');
-    const ref = this.db.collection(userModelsPath(ctx.uid)).doc(slug);
+    if (slug === BOX_MODEL_ID) throw new AppToolError('conflict', 'ID reservado para o modelo padrão.');
+    const ref = this.db.collection(moveModelsPath(moveId)).doc(slug);
     await this.db.runTransaction(async (tx) => {
+      await this.requireMemberIn(tx, ctx, moveId);
       if ((await tx.get(ref)).exists) throw new AppToolError('conflict', 'Já existe um modelo com este nome.');
       tx.create(ref, model);
     });
-    return personalModelEntry(ctx.uid, ref.id, model);
+    return registeredModel(ref.id, model);
   }
-  async updateModel(
-    ctx: ToolContext,
-    { modelId, model }: ToolInput<'update_model'>,
-  ) {
-    const ref = this.db.collection(userModelsPath(ctx.uid)).doc(modelId);
+  async updateModel(ctx: ToolContext, { moveId, modelId, model }: ToolInput<'update_model'>) {
+    const ref = this.db.collection(moveModelsPath(moveId)).doc(modelId);
     await this.db.runTransaction(async (tx) => {
-      if (!(await tx.get(ref)).exists)
-        throw new AppToolError('not_found', 'Modelo pessoal não encontrado.');
+      await this.requireMemberIn(tx, ctx, moveId);
+      if (modelId === BOX_MODEL_ID || !(await tx.get(ref)).exists) throw new AppToolError('not_found', 'Modelo não encontrado nesta mudança.');
       tx.set(ref, model);
     });
-    return personalModelEntry(ctx.uid, modelId, model);
+    return registeredModel(modelId, model);
   }
 
   private moveRef(moveId: string) {

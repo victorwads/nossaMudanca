@@ -1,5 +1,6 @@
 import { getMaterial, materials } from "@nossa-mudanca/materials";
 import {
+  BOX_MODEL_ID,
   standardModels,
   type RegisteredModel,
 } from "@nossa-mudanca/planner-core";
@@ -22,7 +23,4 @@ export const getRegisteredMaterial: ModelsPort["getMaterial"] = async (
   if (!material) throw invalid("Unknown material ID.");
   return { material };
 };
-export const modelLists = (personal: RegisteredModel[]) => ({
-  standard: standardModels,
-  personal,
-});
+export const modelLists = (models: RegisteredModel[]) => ({ standard: standardModels, models: models.filter(({ id }) => id !== BOX_MODEL_ID) });
