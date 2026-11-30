@@ -100,7 +100,7 @@ const pt: PlanningTranslation = {
     add: 'Adicionar móvel',
     empty: 'Nenhum móvel ainda.',
     noRoom: 'Sem cômodo',
-    transports: { none: 'Nenhum', truck: 'Caminhão', car: 'Carro' },
+    transports: { none: 'Nenhum', truck: 'Veículo de carga', car: 'Carro' },
     warningLine: (warning) => `⚠️ ${warning}`,
     editTitle: 'Editar móvel',
     newTitle: 'Novo móvel',

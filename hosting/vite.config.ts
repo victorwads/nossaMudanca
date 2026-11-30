@@ -49,7 +49,7 @@ export default defineConfig({
         id: '/',
         name: 'Nossa Mudança',
         short_name: 'Mudança',
-        description: 'Organize caixas, planta e caminhão da sua mudança.',
+        description: 'Organize caixas, planta e transporte da sua mudança.',
         lang: 'pt-BR',
         start_url: APP_ENTRY,
         scope: '/',

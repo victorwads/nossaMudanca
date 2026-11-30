@@ -4,7 +4,7 @@ const pt: PlannerDocsTranslation = {
   link: 'Guia do planejador',
   title: 'Guia do planejador',
   subtitle:
-    'Da planta ao caminhão: entenda os arquivos JSON que descrevem a planta do novo lar, os móveis e a aparência em 3D.',
+    'Da planta ao transporte: entenda os arquivos JSON que descrevem a planta do novo lar, os móveis e a aparência em 3D.',
   eyebrow: 'REFERÊNCIA · JSON V1',
   index: 'Nesta página',
   copy: 'Copiar JSON',
@@ -58,7 +58,7 @@ const pt: PlannerDocsTranslation = {
   furniture: {
     title: 'Móveis e transporte',
     intro:
-      'O sofá do exemplo tem 225 × 90 × 85 cm e vai no caminhão. No arquivo, as mesmas medidas são gravadas em metros.',
+      'O sofá do exemplo tem 225 × 90 × 85 cm e segue no veículo de carga. No arquivo, as mesmas medidas são gravadas em metros.',
     fields: {
       'id / name / kind': 'Identificador único, nome e tipo, como furniture, appliance ou bed.',
       roomId: 'Opcional. Quando informado, deve ser o id de um cômodo de rooms.',
@@ -67,7 +67,7 @@ const pt: PlannerDocsTranslation = {
       'x / z / rotation':
         'Centro do móvel na planta (z equivale ao y dos cômodos). Rotação em graus em torno do eixo vertical; elevation é a altura da base acima do piso, em metros.',
       transport:
-        'none: não entra no plano de carga; truck: vai no caminhão; car: vai no carro. Arquivos antigos ainda aceitam goesInTruck; prefira transport.',
+        'none: não entra no plano de carga; truck: vai no veículo de carga; car: vai no carro. Arquivos antigos ainda aceitam goesInTruck; prefira transport.',
       modelId:
         'ID do modelo retornado por home_list_models para a mudança atual, como sofa ou o modelo padrão cardboard-box. Se o modelo não estiver disponível, o móvel vira um bloco com as mesmas dimensões.',
       'materialId / materialOverrides':

@@ -3,9 +3,9 @@ import planning from '../features/planning/i18n/en';
 
 const en: TruckTranslation = {
   navigation: {
-    label: 'Truck',
-    phaseTitle: 'Load the truck',
-    phaseDescription: 'Plan in 3D where each box goes in the truck.',
+    label: 'Transport',
+    phaseTitle: 'Plan the load',
+    phaseDescription: 'Plan in 3D where each box goes in the cargo vehicle.',
   },
   planning,
 };

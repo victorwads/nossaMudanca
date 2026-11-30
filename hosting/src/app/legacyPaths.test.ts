@@ -16,7 +16,11 @@ describe('legacy hosting redirects', () => {
     ['/apartamento/planta', '/home/floor-plan'],
     ['/apartamento/3d', '/home/3d'],
     ['/apartamento/moveis', '/home/furniture'],
-    ['/caminhao', '/truck'],
+    ['/caminhao', '/transport'],
+    ['/truck/3d', '/transport/3d'],
+    ['/truck/configuration', '/transport/configuration'],
+    ['/truck/cargo', '/transport/cargo'],
+    ['/truck', '/transport'],
     ['/mudanca', '/move'],
     ['/mudanca/nova', '/move/new'],
     ['/configuracoes', '/settings/appearance'],
@@ -34,6 +38,9 @@ describe('legacy hosting redirects', () => {
     '/login/phone',
     '/settings/ai',
     '/mcp',
+    '/transport',
+    '/transport/cargo',
+    '/truck-old',
     '/caixas-old',
   ])('leaves %s unchanged', (pathname) => expect(matchLegacyPath(pathname)).toBeNull());
 });

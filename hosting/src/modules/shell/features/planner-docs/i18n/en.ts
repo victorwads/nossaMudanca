@@ -4,7 +4,7 @@ const en: PlannerDocsTranslation = {
   link: 'Planner guide',
   title: 'Planner guide',
   subtitle:
-    'From the floor plan to the truck: understand the JSON files that describe your new home’s floor plan, furniture, and 3D finishes.',
+    'From the floor plan to transport: understand the JSON files that describe your new home’s floor plan, furniture, and 3D finishes.',
   eyebrow: 'REFERENCE · JSON V1',
   index: 'On this page',
   copy: 'Copy JSON',
@@ -57,7 +57,7 @@ const en: PlannerDocsTranslation = {
   furniture: {
     title: 'Furniture and transport',
     intro:
-      'The example sofa measures 225 × 90 × 85 cm and goes in the truck. In the file, the same dimensions are stored in meters.',
+      'The example sofa measures 225 × 90 × 85 cm and goes in the cargo vehicle. In the file, the same dimensions are stored in meters.',
     fields: {
       'id / name / kind': 'A unique ID, a name, and a type such as furniture, appliance, or bed.',
       roomId: 'Optional. When present, it must match the id of a room in rooms.',
@@ -66,7 +66,7 @@ const en: PlannerDocsTranslation = {
       'x / z / rotation':
         'Furniture center on the floor plan (z is the room’s y). Rotation is in degrees around the vertical axis; elevation is the height of the base above the floor in meters.',
       transport:
-        'none: left out of the load plan; truck: goes in the truck; car: goes in the car. Older files still accept goesInTruck; prefer transport.',
+        'none: left out of the load plan; truck: goes in the cargo vehicle; car: goes in the car. Older files still accept goesInTruck; prefer transport.',
       modelId:
         'Model ID from home_list_models for the current move, such as sofa or the built-in cardboard-box. If the model is unavailable, furniture is rendered as a block with the same dimensions.',
       'materialId / materialOverrides':

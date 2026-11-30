@@ -5,7 +5,7 @@ const pt: ApartmentTranslation = {
   navigation: {
     label: 'Novo lar',
     phaseTitle: 'Novo lar',
-    phaseDescription: 'Planta 2D e 3D com os móveis e o que vai no caminhão.',
+    phaseDescription: 'Planta 2D e 3D com os móveis e os itens para transporte.',
   },
   planning,
 };

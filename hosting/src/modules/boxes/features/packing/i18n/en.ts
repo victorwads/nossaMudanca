@@ -144,11 +144,11 @@ const en: PackingTranslation = {
     code: {
       title: 'Transport and code',
       transport: 'Transport',
-      transportTruck: 'Truck',
+      transportTruck: 'Cargo vehicle',
       transportCar: 'Car',
       change: 'Change code',
       prefixLabel: 'New prefix',
-      prefixes: { CX: 'CX — truck', CR: 'CR — car', CI: 'CI — inner box' },
+      prefixes: { CX: 'CX — cargo vehicle', CR: 'CR — car', CI: 'CI — inner box' },
       preview: (code) => `New code: ${code}`,
       previewLoading: 'Working out the new code…',
       confirm: (code) => `Change to ${code}`,

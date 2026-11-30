@@ -5,19 +5,19 @@ import { exampleMove, meters, moveId } from "./shared.js";
 
 const truckSize = z
   .object({ length: meters(20), width: meters(5), height: meters(5) })
-  .describe("Interior truck cargo area dimensions in meters.");
+  .describe("Interior cargo vehicle dimensions in meters.");
 const boxCm = z.number().positive().max(300);
 
 export const truckModule = {
   name: "truck",
-  title: "Truck",
+  title: "Transport",
   tools: [
     defineTool("get_plan", z.object({ moveId }), {
       title: "Get load plan",
       annotations: read,
       result: "json",
       description:
-        "Gets the truck configuration (cargo area, preset, default box size) and the most recent load plan saved by the app.",
+        "Gets the transport configuration (cargo area, preset, default box size) and the most recent load plan saved by the app.",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> =>
         port.getTruckPlan(ctx, input),
@@ -48,7 +48,7 @@ export const truckModule = {
         annotations: edit,
         result: "json",
         description:
-          "Updates the truck preset or cargo area dimensions in meters, and/or default box dimensions in centimeters. The app calculates the load plan.",
+          "Updates the cargo vehicle preset or cargo area dimensions in meters, and/or default box dimensions in centimeters. The app calculates the load plan.",
         example: { ...exampleMove, preset: "medium" },
         run: (port, ctx, input): Promise<unknown> =>
           port.updateTruckConfig(ctx, input),

@@ -96,7 +96,7 @@ const en: PlanningTranslation = {
     add: 'Add furniture',
     empty: 'No furniture yet.',
     noRoom: 'No room',
-    transports: { none: 'None', truck: 'Truck', car: 'Car' },
+    transports: { none: 'None', truck: 'Cargo vehicle', car: 'Car' },
     warningLine: (warning) => `⚠️ ${warning}`,
     editTitle: 'Edit furniture',
     newTitle: 'New furniture',
