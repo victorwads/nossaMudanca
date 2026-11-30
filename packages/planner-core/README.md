@@ -22,19 +22,8 @@ appinterface (Encaixe). Usada pelo front (`hosting/`) e pelo MCP (`functions/`).
 - `importAppInterfaceProject`, `convertAppInterfaceProject`, `parseApartmentPlan`, `formatIssues`.
 - `furnitureFromCatalog(rooms, catalog, poses)`: cada conjunto do appinterface vira um volume; as poses
   salvas (`furniturePoses`) movem/giram o conjunto e o `roomId` passa a ser o cômodo onde ele ficou.
-- `createTemplateHigh()` / `createTemplate('template-high')`: planta HIGH (3 quartos) com 80 móveis.
-- O arquivo pronto para upload fica em [docs/samples/apartamento-high.json](../../docs/samples/apartamento-high.json)
-  (um teste confere que é válido e igual ao template).
-
-### Atualizar os dados do appinterface
-
-`src/data/appinterfaceHigh.ts` é gerado (não edite à mão). Com o appinterface ao lado do repositório e
-suas dependências instaladas:
-
-```sh
-pnpm --filter @nossa-mudanca/planner-core extract   # lê ../appinterface (somente leitura)
-pnpm --filter @nossa-mudanca/planner-core sample    # regrava docs/samples/apartamento-high.json
-```
+- Para migrar também os móveis e seus modelos, use `pnpm export:appinterface` na raiz do workspace.
+  O exportador lê o checkout irmão `appinterface` e escreve todos os dados fora do repositório.
 
 ## Caminhão
 

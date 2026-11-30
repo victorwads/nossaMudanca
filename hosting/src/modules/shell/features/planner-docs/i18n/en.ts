@@ -101,8 +101,12 @@ const en: PlannerDocsTranslation = {
       'Start from the complete example or export your plan and edit a copy. A plan can reference models and materials by ID, but importing it does not create those records.',
     fields: {
       '01 · Import':
-        'Copy the full example, save it as apartment.json, then choose Import JSON in Apartment. Encaixe (appinterface) files are supported too.',
-      '02 · Export':
+        'Copy the full example, save it as apartment.json, then choose Import → Import floor plan JSON in Apartment. Raw Encaixe (appinterface) files import the floor plan only.',
+      '02 · Migrate from appinterface':
+        'With appinterface next to the workspace and dependencies installed in both, run pnpm export:appinterface from the workspace root. It reads the saved plan and writes plan.json, furniture.json, and models/*.json to ../exports-appinterface/, outside Git. Geometry and materials are approximations.',
+      '03 · Import models before the floor plan':
+        'At /home, choose Import, select all model JSON files together, then import plan.json. It already contains the furniture; furniture.json is for reference only. If a plan already exists, import the models under Models and materials → This move before replacing the plan.',
+      '04 · Export':
         'With the plan open in Apartment, select Export JSON to download the current plan. Keep a copy before replacing a plan: this removes the current one.',
     },
   },

@@ -24,9 +24,8 @@ export default interface PlanningTranslation extends Translation {
     importDescription: string;
     importAction: string;
     working: string;
-    templateTitle: string;
-    templateDescription: string;
-    templateAction: string;
+    close: string;
+    modelsFirst: string;
     importErrorsTitle: string;
     storedInvalidTitle: string;
   };
@@ -51,10 +50,11 @@ export default interface PlanningTranslation extends Translation {
     tint: string;
     importModel: string;
     signIn: string;
-    imported: string;
-    invalidModel: string;
-    importFailed: string;
-    duplicateModel: string;
+    importing: string;
+    imported: (count: number) => string;
+    invalidModel: (files: string) => string;
+    importFailed: (files: string) => string;
+    duplicateModel: (files: string) => string;
     title: string;
     loading: string;
     error: string;

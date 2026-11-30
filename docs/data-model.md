@@ -38,12 +38,12 @@ Lógica pura (sem React/Firebase) fica em `packages/planner-core` (portada do ap
 ```text
 moves/{moveId}/plans/apartment
   version: 1, name, updatedAt, updatedBy,
-  rooms: Room[]                 # metros; formato do appinterface (id, name, kind, x, y, width, depth, outline?, walls?...)
-  furniture: Furniture[]        # { id, name, kind, roomId?, w, d, h (m), x, z, rotation (graus), goesInTruck: boolean, weightKg? }
-  source?: 'appinterface-json' | 'template-high' | 'manual'
+  rooms: Room[]                 # metros; formato do appinterface (id, name, kind, x, y, width, depth, outline?, walls?, wallHeight?, ceilingHeight? ...)
+  furniture: Furniture[]        # { id, name, kind, roomId?, w, d, h (m), x, z, rotation (graus), transport: 'none' | 'truck' | 'car', weightKg?, modelId? }
+  source?: 'appinterface-json' | 'manual'
   material?, materials?          # piso do appinterface (guardado mesmo sem uso no app)
   # Furniture opcionais: elevation (m, base acima do piso), color, notes. kind: furniture | appliance |
-  # bed | box | electronics | fixture | decor | other. Exemplo pronto: docs/samples/apartamento-high.json
+  # bed | box | electronics | fixture | decor | other.
 
 moves/{moveId}/plans/truck
   version: 1, updatedAt, updatedBy,
@@ -52,7 +52,7 @@ moves/{moveId}/plans/truck
   placements?: Placement[]          # resultado salvo do empacotamento (opcional; pode ser recalculado)
 ```
 
-Ordem das fases: Encaixotar → Apartamento novo (planta + móveis) → Caminhão (caixas com medidas + móveis com goesInTruck) → Desencaixotar.
+Ordem das fases: Encaixotar → Apartamento novo (planta + móveis) → Caminhão (caixas com medidas + móveis com transport = truck) → Desencaixotar.
 
 ## Áudios da caixa
 
@@ -228,6 +228,7 @@ Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, a
   - Tipos: `textured` (mapas: albedo/normal/roughness…) e `tintable` (cor escolhível + parâmetros PBR; pode ter textura base, ex. plástico bolha com cor). Campos PBR: color, roughness, metalness, transmission, ior, thickness, clearcoat, opacity… (o que o ray tracing usa).
   - Prévia de material: esfera, cubo, cone/pirâmide e toro sobre um domo selecionável.
 - **Modelos**: sem modelos padrão de exemplo, exceto **Caixa** (papelão `tintable` + fita), usada para caixas no apartamento e no caminhão. Modelos da mudança: `moves/{moveId}/models/{modelId}`, onde o ID é o nome normalizado ao criar (minúsculas, sem acentos, palavras separadas por hífen). O móvel guarda apenas `modelId`; `cardboard-box` é reservado ao modelo padrão. Um modelo contém `parts` procedurais ou `file` relativo a `moves/{moveId}/models/**` no Storage. Só membros da mudança podem ler e escrever; todo modelo referencia materiais do registro (`materialId` + cor opcional se tintable). Lista de modelos separada: "Padrão" (só Caixa por enquanto) e "Desta mudança".
-- **Plano/objetos**: a lista de móveis/objetos depende só do registro de materiais (opcional) e de modelos (opcional); sem modelo = bloco com dimensões. O plano HIGH NÃO fica no código: removido do app (template, botão e amostra). Um **exportador heurístico** local (`scripts/export-appinterface`) lê o appinterface e gera, numa pasta local ignorada pelo git, os JSONs de modelos da mudança, objetos e planta 2D/3D (paredes/teto) para o Victor importar pelo app.
+- **Plano/objetos**: o plano guarda os cômodos, incluindo `wallHeight` e `ceilingHeight` opcionais em metros (`null` = sem teto), e os objetos em `furniture`. `modelId` é opcional; sem um modelo resolvível, o objeto continua como bloco. O app não inclui uma planta pré-configurada.
+- **Exportação local do appinterface**: com `appinterface` no diretório irmão e ambos os projetos instalados, rode `pnpm export:appinterface` na raiz. O código em `scripts/export-appinterface/` lê os dados e geometrias da referência sem escrevê-la. A saída fica em `../exports-appinterface/`, fora do Git. No `/home` da mudança, abra **Importar**, selecione todos os JSONs de `models/` em **Importar modelos JSON** e depois importe `plan.json`, que já inclui os objetos. `furniture.json` é só para conferência. Se já houver planta, importe modelos em **Modelos e materiais → Desta mudança** e faça backup antes de trocar a planta.
 - **Viewer3D**: domos Natureza (céu + grama, chão de grama) e Urbano (camadas de prédios nos 4 lados, efeito parallax como no appinterface); modos de parede (inteira, meia parede, sem paredes) e teto, como no appinterface; barra de controles compacta com ícones.
 - **MCP**: list_materials, get_material, list_models, create_model/update_model (recebem `moveId` e exigem associação à mudança), com paridade front/back.

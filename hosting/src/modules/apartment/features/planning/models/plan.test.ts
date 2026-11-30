@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTemplateHigh, importApartmentJson } from '@nossa-mudanca/planner-core';
+import { apartmentPlanSchema, importApartmentJson } from '@nossa-mudanca/planner-core';
 import {
   addFurniture,
   draftOf,
@@ -18,7 +18,29 @@ import {
 } from './plan';
 import { createLocalPlanRepository } from '../services/localPlanRepository';
 
-const plan = createTemplateHigh();
+const plan = apartmentPlanSchema.parse({
+  version: 1,
+  name: 'Synthetic apartment',
+  rooms: [
+    { id: 'living', name: 'Living room', kind: 'living', x: 0, y: 0, width: 4, depth: 4 },
+    { id: 'bed', name: 'Bedroom', kind: 'bedroom', x: 4, y: 0, width: 4, depth: 3 },
+  ],
+  furniture: [
+    {
+      id: 'desk',
+      name: 'Desk',
+      kind: 'furniture',
+      roomId: 'living',
+      w: 1.2,
+      d: 0.6,
+      h: 0.8,
+      x: 2,
+      z: 2,
+      rotation: 0,
+      modelId: 'desk',
+    },
+  ],
+});
 const first = plan.furniture[0]!;
 
 describe('plano do apartamento', () => {
@@ -76,7 +98,7 @@ describe('plano do apartamento', () => {
   });
 
   it('gera nome de arquivo sem acentos', () => {
-    expect(exportFileName({ ...plan, name: 'Apê Novo (HIGH)' })).toBe('ape-novo-high.json');
+    expect(exportFileName({ ...plan, name: 'Apê Novo (Teste)' })).toBe('ape-novo-teste.json');
   });
 
   it('salva e lê o plano no armazenamento local', async () => {

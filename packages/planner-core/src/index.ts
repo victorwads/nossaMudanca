@@ -5,10 +5,5 @@ export * from './apartment/geometry.js';
 export * from './apartment/furniture.js';
 export * from './import/catalog.js';
 export * from './import/importers.js';
-export * from './templates.js';
 export * from './truck/truckLoad.js';
 export * from './truck/items.js';
-export {
-  APPINTERFACE_FURNITURE_CATALOG,
-  APPINTERFACE_HIGH_PROJECT,
-} from './data/appinterfaceHigh.js';

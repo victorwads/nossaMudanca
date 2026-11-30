@@ -204,24 +204,21 @@ export function SwitchField({ label, checked, onChange, description, disabled }:
   );
 }
 
-export interface FileButtonProps {
+export type FileButtonProps = {
   /** Texto do botão (já traduzido). */
   children: ReactNode;
   /** Tipos aceitos, ex.: "application/json,.json". */
   accept?: string;
-  onSelect: (file: File) => void;
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
-}
+} & (
+  | { multiple?: false; onSelect: (file: File) => void }
+  | { multiple: true; onSelect: (files: File[]) => void }
+);
 
-/** Botão que abre o seletor de arquivos e entrega um arquivo; escolher o mesmo arquivo de novo funciona. */
-export function FileButton({
-  children,
-  accept,
-  onSelect,
-  variant = 'secondary',
-  disabled,
-}: FileButtonProps) {
+/** Escolhe um arquivo ou vários; escolher os mesmos arquivos de novo funciona. */
+export function FileButton(props: FileButtonProps) {
+  const { children, accept, variant = 'secondary', disabled } = props;
   return (
     <label
       className={[
@@ -237,10 +234,12 @@ export function FileButton({
         className="ds-visually-hidden"
         accept={accept}
         disabled={disabled}
+        multiple={props.multiple}
         onChange={(event) => {
-          const file = event.target.files?.[0];
+          const files = Array.from(event.target.files ?? []);
           event.target.value = '';
-          if (file) onSelect(file);
+          if (props.multiple && files.length) props.onSelect(files);
+          else if (!props.multiple && files[0]) props.onSelect(files[0]);
         }}
       />
       {children}

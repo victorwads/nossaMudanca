@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createTemplateHigh, type ApartmentPlan } from '@nossa-mudanca/planner-core';
+import { type ApartmentPlan } from '@nossa-mudanca/planner-core';
 import { useMoves } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
 import { touch, warningsById } from '../models/plan';
@@ -7,20 +7,21 @@ import { usePlanRepository } from '../context/planRepositoryContext';
 import type { PlanSession } from '../context/planSession';
 import { downloadPlan, readPlanFile } from '../services/planFile';
 import { PlanFormatError } from '../services/planRepository';
+import { useMoveModelImport } from '../services/useMoveModelImport';
 import { planningPaths, type ApartmentTab } from '../paths';
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'empty' }
   | { status: 'ready'; plan: ApartmentPlan }
-  /** Há um plano salvo, mas fora do formato: pode ser substituído por importação/modelo. */
+  /** Há um plano salvo, mas fora do formato: pode ser substituído por importação. */
   | { status: 'invalid'; errors: string[] }
   | { status: 'error' };
 
 const TABS: readonly ApartmentTab[] = ['planta', '3d', 'moveis', 'catalogo'];
 const now = () => new Date().toISOString();
 
-/** Tela do apartamento: carrega o plano (ou oferece importar/modelo) e o compartilha com as abas. */
+/** Tela do apartamento: carrega o plano (ou oferece importar) e o compartilha com as abas. */
 export function useApartmentPlanViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.apartment.planning);
   const repository = usePlanRepository();
@@ -29,6 +30,8 @@ export function useApartmentPlanViewModel() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importWarnings, setImportWarnings] = useState<string[]>([]);
+  const modelImport = useMoveModelImport();
+  const [importOpen, setImportOpen] = useState(false);
   const [working, setWorking] = useState(false);
 
   const fetchPlan = useCallback(
@@ -65,6 +68,7 @@ export function useApartmentPlanViewModel() {
       await repository.save(stamped);
       setImportWarnings(warnings);
       setSaveError(null);
+      setImportOpen(false);
       setState({ status: 'ready', plan: stamped });
     } catch {
       setSaveError(t.saveError);
@@ -125,7 +129,9 @@ export function useApartmentPlanViewModel() {
     warningsSummary: warnings.size ? t.warningsSummary(warnings.size) : null,
     retry,
     importFile: (file: File) => void importFile(file),
-    useTemplate: () => void start(createTemplateHigh(), []),
+    modelImport,
+    importOpen,
+    setImportOpen,
     exportJson: () => {
       if (plan) downloadPlan(plan);
     },

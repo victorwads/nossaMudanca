@@ -14,9 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
-    "test": "vitest run",
-    "extract": "../../../appinterface/node_modules/.bin/esbuild scripts/extract-appinterface.ts --bundle --platform=node --format=esm --outfile=scripts/.extract.mjs --log-level=warning && node scripts/.extract.mjs; rm -f scripts/.extract.mjs && prettier --write src/data",
-    "sample": "pnpm run build && node scripts/write-sample.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@nossa-mudanca/materials": "workspace:*",

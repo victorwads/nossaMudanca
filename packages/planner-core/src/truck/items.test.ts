@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { createTemplateHigh } from '../templates.js';
+import { syntheticPlan } from '../test/planFixture.js';
 import { APPLIANCE_BOX_STACK, boxToTruckItem, buildTruckItems, DEFAULT_BOX_CM } from './items.js';
-import { DEFAULT_TRUCK, packTruck } from './truckLoad.js';
+import { packTruck } from './truckLoad.js';
 
 it('caixa com medidas em cm vira metros; sem medidas usa defaultBoxCm', () => {
   expect(
@@ -27,18 +27,18 @@ it('caixa com medidas em cm vira metros; sem medidas usa defaultBoxCm', () => {
 });
 
 it('junta caixas e só os móveis com transporte truck; aplica ajustes e exclusões', () => {
-  const plan = createTemplateHigh();
+  const plan = syntheticPlan();
   const items = buildTruckItems({
     furniture: plan.furniture,
     boxes: [{ code: 'CX-001', category: 'Cozinha' }, { code: 'CX-002' }],
-    overrides: { 'pdf-sala:rack': { upright: true } },
-    excluded: ['furniture:pdf-sala:sofa', 'furniture:pdf-cozinha:fogao'],
+    overrides: { rack: { upright: true } },
+    excluded: ['furniture:couch'],
   });
   const moving = plan.furniture.filter((f) => f.transport === 'truck').length;
-  expect(items).toHaveLength(moving - 2 + 2);
+  expect(items).toHaveLength(moving - 1 + 2);
   expect(items.find((i) => i.id === 'box:CX-001')?.group).toBe('Cozinha');
-  expect(items.find((i) => i.id === 'furniture:pdf-sala:rack')?.upright).toBe(true);
-  const fridge = items.find((i) => i.id === 'furniture:pdf-cozinha:Geladeira 91 × 80 cm')!;
+  expect(items.find((i) => i.id === 'furniture:rack')?.upright).toBe(true);
+  const fridge = items.find((i) => i.id === 'furniture:fridge')!;
   expect(fridge).toMatchObject({
     category: 'eletro',
     upright: true,
@@ -47,15 +47,13 @@ it('junta caixas e só os móveis com transporte truck; aplica ajustes e exclus�
     wrap: 0.02,
   });
   expect(fridge.h).toBeCloseTo(1.84);
-  expect(
-    items.some((i) => i.source?.type === 'furniture' && i.source.id === 'pdf-sala:tv-55'),
-  ).toBe(false);
+  expect(items.some((i) => i.source?.type === 'furniture' && i.source.id === 'tv')).toBe(false);
 });
 
 it('empacota uma carga mista (caixas + móveis) sem sobreposição', () => {
-  const plan = createTemplateHigh();
+  const plan = syntheticPlan();
   const items = buildTruckItems({
-    furniture: plan.furniture.filter((f) => /rack|estante|cama|Geladeira|Máquina/.test(f.id)),
+    furniture: plan.furniture.filter((f) => f.transport === 'truck'),
     boxes: Array.from({ length: 10 }, (_, i) => ({ code: 'CX-' + String(i + 1).padStart(3, '0') })),
   });
   const r = packTruck(items);
@@ -64,7 +62,7 @@ it('empacota uma carga mista (caixas + móveis) sem sobreposição', () => {
 });
 
 it('eletrodomésticos de piso aceitam só caixas em cima (até APPLIANCE_BOX_STACK)', () => {
-  const plan = createTemplateHigh();
+  const plan = syntheticPlan();
   const items = buildTruckItems({ furniture: plan.furniture });
   const washer = items.find((i) => i.name.startsWith('Máquina de lavar'))!;
   expect(washer).toMatchObject({
@@ -75,27 +73,3 @@ it('eletrodomésticos de piso aceitam só caixas em cima (até APPLIANCE_BOX_STA
   const microwave = items.find((i) => i.name.startsWith('Micro-ondas'))!;
   expect(microwave.supports).toBe(false);
 });
-
-it('planta HIGH no caminhão médio: caixa pequena não fica de fora (vai sobre eletrodoméstico)', () => {
-  const plan = createTemplateHigh();
-  const items = buildTruckItems({
-    furniture: plan.furniture.filter((f) => f.kind !== 'box'),
-    boxes: [{ code: 'CX-001', dimensions: { widthCm: 40, heightCm: 50, depthCm: 40 } }],
-  });
-  const r = packTruck(items, DEFAULT_TRUCK);
-  const box = r.placed.find((p) => p.item.id === 'box:CX-001');
-  expect(box).toBeDefined();
-  expect(r.placedVolume / r.truckVolume).toBeGreaterThan(0.73);
-  const appliances = r.placed.filter((p) => p.item.category === 'eletro' && p.item.supports);
-  const onAppliance = r.placed.filter(
-    (p) =>
-      p.z > 0 &&
-      appliances.some(
-        (a) =>
-          Math.abs(a.z + a.dz - p.z) < 1e-6 &&
-          Math.min(a.x + a.dx, p.x + p.dx) > Math.max(a.x, p.x) &&
-          Math.min(a.y + a.dy, p.y + p.dy) > Math.max(a.y, p.y),
-      ),
-  );
-  for (const p of onAppliance) expect(p.item.category).toBe('caixa');
-}, 60_000);

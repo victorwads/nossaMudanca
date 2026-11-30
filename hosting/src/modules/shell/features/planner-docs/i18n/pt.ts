@@ -102,8 +102,12 @@ const pt: PlannerDocsTranslation = {
       'Comece pelo exemplo completo ou exporte seu plano para editar uma cópia. A planta pode referenciar modelos e materiais por ID, mas importá-la não cria esses registros.',
     fields: {
       '01 · Importar':
-        'Copie o exemplo completo, salve como apartamento.json e escolha Importar JSON no Apartamento. O formato do Encaixe (appinterface) também é aceito.',
-      '02 · Exportar':
+        'Copie o exemplo completo, salve como apartamento.json e escolha Importar → Importar planta JSON no Apartamento. Arquivos brutos do Encaixe (appinterface) importam somente a planta.',
+      '02 · Migrar do appinterface':
+        'Com o checkout appinterface ao lado do workspace e as dependências dos dois instaladas, rode pnpm export:appinterface na raiz. O exportador lê a planta salva e grava plan.json, furniture.json e models/*.json em ../exports-appinterface/, fora do Git. Geometria e materiais são aproximados.',
+      '03 · Importar modelos e depois a planta':
+        'Em /home, escolha Importar, selecione todos os JSONs de models/ em Importar modelos JSON e depois importe plan.json. Ele já inclui os objetos; furniture.json é só para conferência. Se já houver planta, importe os modelos em Modelos e materiais → Desta mudança antes de trocar a planta.',
+      '04 · Exportar':
         'Com a planta aberta em Apartamento, selecione Exportar JSON para baixar o plano atual. Guarde a cópia antes de substituir uma planta: essa ação remove a planta atual.',
     },
   },

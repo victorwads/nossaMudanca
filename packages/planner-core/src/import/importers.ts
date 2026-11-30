@@ -1,5 +1,4 @@
 import type { z } from 'zod';
-import { APPINTERFACE_FURNITURE_CATALOG } from '../data/appinterfaceHigh.js';
 import {
   apartmentPlanSchema,
   appInterfaceProjectSchema,
@@ -32,7 +31,7 @@ export function parseApartmentPlan(input: unknown): ImportResult {
 }
 
 export interface AppInterfaceImportOptions {
-  /** Móveis conhecidos (padrão: catálogo extraído do appinterface). */
+  /** Catálogo opcional fornecido pelo chamador; nenhum móvel é embutido. */
   catalog?: readonly FurnitureCatalogEntry[];
   source?: PlanSource;
   name?: string;
@@ -43,7 +42,7 @@ export function convertAppInterfaceProject(
   project: AppInterfaceProject,
   options: AppInterfaceImportOptions = {},
 ): { plan: ApartmentPlan; warnings: string[] } {
-  const catalog = options.catalog ?? APPINTERFACE_FURNITURE_CATALOG;
+  const catalog = options.catalog ?? [];
   const poses = project.furniturePoses ?? {};
   const furniture = furnitureFromCatalog(project.rooms, catalog, poses);
   const known = new Set(catalog.map((e) => e.id));
@@ -55,7 +54,8 @@ export function convertAppInterfaceProject(
         ? 'Pose ignorada: o cômodo de ' + id + ' não existe nesta planta.'
         : 'Pose ignorada: móvel desconhecido ' + id + '.',
     );
-  if (!furniture.length) warnings.push('Nenhum móvel conhecido para estes cômodos.');
+  if (catalog.length && !furniture.length)
+    warnings.push('Nenhum móvel conhecido para estes cômodos.');
   const plan: ApartmentPlan = {
     version: 1,
     name: options.name ?? project.name,

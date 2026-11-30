@@ -33,7 +33,8 @@ export function useFloor3DViewModel() {
         points: roomPoints(room),
         color: roomColor(room),
         architecture: {
-          height: WALL_HEIGHT,
+          height: room.wallHeight ?? WALL_HEIGHT,
+          ...(room.ceilingHeight !== undefined ? { ceilingHeight: room.ceilingHeight } : {}),
           walls: room.walls?.map(({ a, b }) => ({ from: planPoint(a), to: planPoint(b) })),
           wallFootprints: room.wallFootprints?.map((path) => path.map(planPoint)),
         },

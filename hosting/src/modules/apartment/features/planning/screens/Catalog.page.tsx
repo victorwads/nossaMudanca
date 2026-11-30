@@ -1,10 +1,11 @@
 import { Button } from '@design/buttons';
 import { Row, Section, Stack } from '@design/containers';
 import { Banner, EmptyState, Loading } from '@design/feedback';
-import { FileButton, SelectField, TextField } from '@design/forms';
+import { SelectField, TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
 import { Thumbnail } from '@design/media';
 import { Viewer3D } from '@design/viewer3d';
+import { MoveModelImport } from '../components/MoveModelImport';
 import { useCatalogViewModel } from './Catalog.viewmodel';
 
 export function CatalogPage() {
@@ -113,19 +114,7 @@ export function CatalogPage() {
             </Section>
             <Section title={t.moveModels}>
               <Stack gap={2}>
-                {vm.canImport ? (
-                  <FileButton
-                    accept=".json,application/json"
-                    disabled={vm.importStatus === 'saving'}
-                    onSelect={(file) => {
-                      void vm.importModel(file);
-                    }}
-                  >
-                    {t.importModel}
-                  </FileButton>
-                ) : (
-                  <Banner tone="info">{t.signIn}</Banner>
-                )}
+                <MoveModelImport state={vm.modelImport} />
                 {vm.status === 'loading' && <Loading label={t.loading} />}
                 {vm.status === 'error' && (
                   <Banner tone="error">
@@ -137,12 +126,6 @@ export function CatalogPage() {
                     </Row>
                   </Banner>
                 )}
-                {vm.importStatus === 'done' && <Banner tone="info">{t.imported}</Banner>}
-                {vm.importStatus === 'invalid' && <Banner tone="error">{t.invalidModel}</Banner>}
-                {vm.importStatus === 'duplicate' && (
-                  <Banner tone="error">{t.duplicateModel}</Banner>
-                )}
-                {vm.importStatus === 'error' && <Banner tone="error">{t.importFailed}</Banner>}
                 {vm.status === 'ready' && !vm.models.some((entry) => entry.custom) && (
                   <EmptyState title={t.empty} />
                 )}

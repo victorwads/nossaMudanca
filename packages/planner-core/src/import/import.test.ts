@@ -1,36 +1,49 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { APPINTERFACE_HIGH_PROJECT } from '../data/appinterfaceHigh.js';
 import { apartmentPlanSchema } from '../schemas.js';
-import { createTemplate, createTemplateHigh } from '../templates.js';
+import { syntheticPlan } from '../test/planFixture.js';
 import { furnitureFromCatalog, type FurnitureCatalogEntry } from './catalog.js';
 import { importApartmentJson, importAppInterfaceProject, parseApartmentPlan } from './importers.js';
 
-const SAMPLE = new URL('../../../../docs/samples/apartamento-high.json', import.meta.url);
-
 describe('importação', () => {
   it('migra transporte legado na leitura e preserva a aparência', () => {
-    const plan = createTemplateHigh();
+    const plan = syntheticPlan();
     const sample = plan.furniture[0]!;
-    const parsed = apartmentPlanSchema.parse({ ...plan, furniture: [
-      { ...sample, transport: undefined, goesInTruck: true },
-      { ...sample, id: 'second', transport: 'car', goesInTruck: true, modelId: 'sofa', materialOverrides: { upholstery: 'linen' } },
-    ] });
+    const parsed = apartmentPlanSchema.parse({
+      ...plan,
+      furniture: [
+        { ...sample, transport: undefined, goesInTruck: true },
+        {
+          ...sample,
+          id: 'second',
+          transport: 'car',
+          goesInTruck: true,
+          modelId: 'sofa',
+          materialOverrides: { upholstery: 'linen' },
+        },
+      ],
+    });
     expect(parsed.furniture[0]).toMatchObject({ transport: 'truck' });
     expect(parsed.furniture[0]).not.toHaveProperty('goesInTruck');
-    expect(parsed.furniture[1]).toMatchObject({ transport: 'car', modelId: 'sofa', materialOverrides: { upholstery: 'linen' } });
+    expect(parsed.furniture[1]).toMatchObject({
+      transport: 'car',
+      modelId: 'sofa',
+      materialOverrides: { upholstery: 'linen' },
+    });
   });
 
-  it('converte o projeto do appinterface com poses e material', () => {
-    const r = importAppInterfaceProject(APPINTERFACE_HIGH_PROJECT);
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    expect(r.plan.source).toBe('appinterface-json');
-    expect(r.plan.rooms).toHaveLength(9);
-    expect(r.plan.furniture.length).toBeGreaterThan(70);
-    expect(r.plan.material?.name).toBe('Carvalho natural');
-    // Pessoas ilustrativas não são móveis: a pose delas vira aviso, não erro.
-    expect(r.warnings.some((w) => w.includes('pessoa-1'))).toBe(true);
+  it('converte apenas a geometria de um projeto bruto sem catálogo', () => {
+    const { rooms } = syntheticPlan();
+    const result = importAppInterfaceProject({
+      name: 'Raw project',
+      rooms,
+      material: { name: 'Madeira' },
+      furniturePoses: { unknown: { x: 2, z: 1, rotation: 0 } },
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      plan: { rooms, furniture: [], source: 'appinterface-json', material: { name: 'Madeira' } },
+    });
+    expect(result.ok && result.warnings).toEqual(['Pose ignorada: móvel desconhecido unknown.']);
   });
 
   it('aplica pose salva (x, z, rotação, altura) e acessório ancorado segue o móvel', () => {
@@ -114,7 +127,7 @@ describe('importação', () => {
   });
 
   it('valida ApartmentPlan: ids repetidos e cômodo inexistente', () => {
-    const plan = createTemplateHigh();
+    const plan = syntheticPlan();
     const f = plan.furniture[0]!;
     const r = parseApartmentPlan({
       ...plan,
@@ -126,23 +139,11 @@ describe('importação', () => {
     expect(r.errors).toContain('furniture[2].roomId: cômodo inexistente: nenhum');
   });
 
-  it('template-high é determinístico, válido e independente entre chamadas', () => {
-    const a = createTemplate('template-high'),
-      b = createTemplateHigh();
-    expect(a).toEqual(b);
-    a.furniture.pop();
-    expect(b.furniture.length).toBe(a.furniture.length + 1);
-    expect(b.source).toBe('template-high');
-    expect(apartmentPlanSchema.safeParse(b).success).toBe(true);
-    // ApartmentPlan reimportado volta igual (JSON de ida e volta).
-    const again = importApartmentJson(JSON.stringify(b));
-    expect(again.ok && again.plan).toEqual(b);
-  });
-
-  it('docs/samples/apartamento-high.json é válido e igual ao template (rode pnpm sample)', () => {
-    const sample: unknown = JSON.parse(readFileSync(SAMPLE, 'utf8'));
-    const r = importApartmentJson(sample);
-    expect(r.ok ? [] : r.errors).toEqual([]);
-    expect(sample).toEqual(createTemplateHigh());
+  it('preserva alturas e normaliza a origem antiga ao reimportar um plano com móveis', () => {
+    const plan = syntheticPlan();
+    const rooms = plan.rooms.map((room) => ({ ...room, wallHeight: 2.4, ceilingHeight: null }));
+    expect(
+      importApartmentJson(JSON.stringify({ ...plan, rooms, source: 'template-high' })),
+    ).toEqual({ ok: true, warnings: [], plan: { ...plan, rooms, source: 'appinterface-json' } });
   });
 });

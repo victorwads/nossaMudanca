@@ -7,7 +7,7 @@ import { useTranslation } from '@/shared/i18n';
 import { useMoves } from '@/modules/moves';
 import { usePlanSession } from '../context/planSession';
 import { draftOf, parseDraft, updateFurniture } from '../models/plan';
-import { importMoveModel } from '../services/importMoveModel';
+import { useMoveModelImport } from '../services/useMoveModelImport';
 
 const shapes = ['sphere', 'box', 'cone', 'torus'] as const;
 const parts: readonly Viewer3DPart[] = shapes.map((shape, index) => ({
@@ -28,9 +28,7 @@ export function useCatalogViewModel() {
   const [filter, setFilter] = useState('');
   const [targetId, setTarget] = useState('');
   const [applied, setApplied] = useState(false);
-  const [importStatus, setImportStatus] = useState<
-    'idle' | 'saving' | 'done' | 'invalid' | 'error' | 'duplicate'
-  >('idle');
+  const modelImport = useMoveModelImport(retry);
   const [picked, setPicked] = useState('');
   const [tint, setTint] = useState<string>();
   const target = plan.furniture.find(({ id }) => id === targetId);
@@ -83,13 +81,6 @@ export function useCatalogViewModel() {
     commit(updateFurniture(plan, target.id, fields));
     setApplied(true);
   }
-  async function importModel(file: File) {
-    if (!moveId || importStatus === 'saving') return;
-    setImportStatus('saving');
-    const result = await importMoveModel(file, moveId);
-    setImportStatus(result);
-    if (result === 'done') retry();
-  }
   return {
     t: t.catalog,
     commons,
@@ -134,9 +125,7 @@ export function useCatalogViewModel() {
     close: () => pick(''),
     apply,
     canApply: Boolean(target),
-    canImport: Boolean(moveId),
     status: state.status,
-    importStatus,
-    importModel,
+    modelImport,
   };
 }

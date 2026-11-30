@@ -4,9 +4,11 @@ import { Button, ButtonLink } from '@design/buttons';
 import { Card, Row, Screen, Stack } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
 import { FileButton } from '@design/forms';
+import { Sheet } from '@design/overlays';
 import { TabBar } from '@design/navigation';
 import { Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
+import { MoveModelImport } from '../components/MoveModelImport';
 import { useApartmentPlanViewModel } from './ApartmentPlan.viewmodel';
 
 export function ApartmentPlanPage() {
@@ -36,7 +38,6 @@ export function ApartmentPlanPage() {
   if (!vm.session) {
     return (
       <Screen title={vm.t.title} subtitle={vm.subtitle} actions={guide}>
-        {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
         {vm.storedErrors.length > 0 && (
           <Banner tone="warning">
             <Stack gap={1}>
@@ -49,42 +50,49 @@ export function ApartmentPlanPage() {
             </Stack>
           </Banner>
         )}
-        {vm.importErrors.length > 0 && (
-          <Banner tone="error">
-            <Stack gap={1}>
-              <Text variant="strong">{vm.t.setup.importErrorsTitle}</Text>
-              {vm.importErrors.map((error) => (
-                <Text key={error} variant="small">
-                  {error}
-                </Text>
-              ))}
-            </Stack>
-          </Banner>
-        )}
-        {vm.working && <Loading label={vm.t.setup.working} />}
         <Card>
-          <Stack gap={2}>
-            <Text variant="strong">{vm.t.setup.importTitle}</Text>
+          <Button variant="primary" onClick={() => vm.setImportOpen(true)}>
+            {vm.t.setup.importTitle}
+          </Button>
+        </Card>
+        <Sheet
+          open={vm.importOpen}
+          onClose={() => vm.setImportOpen(false)}
+          title={vm.t.setup.importTitle}
+          closeLabel={vm.t.setup.close}
+        >
+          <Stack gap={3}>
+            {vm.modelImport.allowed && (
+              <Stack gap={2}>
+                <Text variant="small">{vm.t.setup.modelsFirst}</Text>
+                <MoveModelImport state={vm.modelImport} />
+              </Stack>
+            )}
             <Text variant="small">{vm.t.setup.importDescription}</Text>
             <FileButton
               accept="application/json,.json"
               onSelect={vm.importFile}
               variant="primary"
-              disabled={vm.working}
+              disabled={vm.working || vm.modelImport.pending}
             >
               {vm.t.setup.importAction}
             </FileButton>
+            {vm.working && <Loading label={vm.t.setup.working} />}
+            {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
+            {vm.importErrors.length > 0 && (
+              <Banner tone="error">
+                <Stack gap={1}>
+                  <Text variant="strong">{vm.t.setup.importErrorsTitle}</Text>
+                  {vm.importErrors.map((error) => (
+                    <Text key={error} variant="small">
+                      {error}
+                    </Text>
+                  ))}
+                </Stack>
+              </Banner>
+            )}
           </Stack>
-        </Card>
-        <Card>
-          <Stack gap={2}>
-            <Text variant="strong">{vm.t.setup.templateTitle}</Text>
-            <Text variant="small">{vm.t.setup.templateDescription}</Text>
-            <Button variant="secondary" block onClick={vm.useTemplate} disabled={vm.working}>
-              {vm.t.setup.templateAction}
-            </Button>
-          </Stack>
-        </Card>
+        </Sheet>
       </Screen>
     );
   }

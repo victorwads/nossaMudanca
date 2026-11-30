@@ -3,6 +3,7 @@
   "private": true,
   "packageManager": "pnpm@12.14.0",
   "scripts": {
+    "export:appinterface": "node scripts/export-appinterface/run.mts",
     "dev": "pnpm --filter ./hosting dev",
     "build": "pnpm --filter ./hosting build",
     "lint": "pnpm --filter ./hosting lint",

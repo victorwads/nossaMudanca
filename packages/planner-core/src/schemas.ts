@@ -22,6 +22,9 @@ export const roomSchema = z.object({
   outline: z.array(pointSchema).min(3).optional(),
   labelPoint: pointSchema.optional(),
   walls: z.array(segmentSchema).optional(),
+  /** Alturas em metros a partir do piso; null indica cômodo sem teto. */
+  wallHeight: positive.optional(),
+  ceilingHeight: positive.nullable().optional(),
   externalFaces: z.array(segmentSchema).optional(),
   wallFootprints: z.array(z.array(pointSchema)).optional(),
   publishedArea: nonNegative.optional(),
@@ -58,35 +61,42 @@ export const FURNITURE_KINDS = [
 export const FURNITURE_TRANSPORTS = ['none', 'truck', 'car'] as const;
 export type FurnitureTransport = (typeof FURNITURE_TRANSPORTS)[number];
 
-export function furnitureTransportOf(data: { transport?: unknown; goesInTruck?: unknown }): FurnitureTransport {
-  if (data.transport === 'truck' || data.transport === 'car' || data.transport === 'none') return data.transport;
+export function furnitureTransportOf(data: {
+  transport?: unknown;
+  goesInTruck?: unknown;
+}): FurnitureTransport {
+  if (data.transport === 'truck' || data.transport === 'car' || data.transport === 'none')
+    return data.transport;
   return data.goesInTruck === true ? 'truck' : 'none';
 }
 
-export const furnitureSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  kind: z.enum(FURNITURE_KINDS),
-  roomId: z.string().min(1).optional(),
-  w: positive,
-  d: positive,
-  h: positive,
-  x: finite,
-  z: finite,
-  rotation: finite,
-  transport: z.enum(FURNITURE_TRANSPORTS).optional(),
-  goesInTruck: z.boolean().optional(),
-  modelId: z.string().min(1).optional(),
-  materialId: z.string().min(1).optional(),
-  materialOverrides: z.record(z.string().min(1), z.string().min(1)).optional(),
-  weightKg: nonNegative.optional(),
-  /** Altura da base acima do piso (m): ar-condicionado na parede, caixas sobre o guarda-roupa. */
-  elevation: nonNegative.optional(),
-  color: z.string().optional(),
-  notes: z.string().optional(),
-}).transform(({ goesInTruck, transport, ...item }) => ({
-  ...item, transport: furnitureTransportOf({ goesInTruck, transport }),
-}));
+export const furnitureSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    kind: z.enum(FURNITURE_KINDS),
+    roomId: z.string().min(1).optional(),
+    w: positive,
+    d: positive,
+    h: positive,
+    x: finite,
+    z: finite,
+    rotation: finite,
+    transport: z.enum(FURNITURE_TRANSPORTS).optional(),
+    goesInTruck: z.boolean().optional(),
+    modelId: z.string().min(1).optional(),
+    materialId: z.string().min(1).optional(),
+    materialOverrides: z.record(z.string().min(1), z.string().min(1)).optional(),
+    weightKg: nonNegative.optional(),
+    /** Altura da base acima do piso (m): ar-condicionado na parede, caixas sobre o guarda-roupa. */
+    elevation: nonNegative.optional(),
+    color: z.string().optional(),
+    notes: z.string().optional(),
+  })
+  .transform(({ goesInTruck, transport, ...item }) => ({
+    ...item,
+    transport: furnitureTransportOf({ goesInTruck, transport }),
+  }));
 
 /** Material do piso como no appinterface (comprimento/largura em cm, espessura em mm…). */
 export const materialSchema = z.looseObject({
@@ -99,7 +109,7 @@ export const materialSchema = z.looseObject({
   tone: z.string().optional(),
 });
 
-export const PLAN_SOURCES = ['appinterface-json', 'template-high', 'manual'] as const;
+export const PLAN_SOURCES = ['appinterface-json', 'manual'] as const;
 
 const uniqueIds = (list: { id: string }[], label: string, ctx: z.RefinementCtx, key: string) => {
   const seen = new Set<string>();
@@ -122,7 +132,11 @@ export const apartmentPlanSchema = z
     updatedBy: z.string().optional(),
     rooms: z.array(roomSchema).min(1),
     furniture: z.array(furnitureSchema),
-    source: z.enum(PLAN_SOURCES).optional(),
+    // Normalize already-saved plans from the retired bundled template.
+    source: z.preprocess(
+      (value) => (value === 'template-high' ? 'appinterface-json' : value),
+      z.enum(PLAN_SOURCES).optional(),
+    ),
     measurementNote: z.string().optional(),
     /** Material de piso principal (guardado mesmo que o app ainda não use). */
     material: materialSchema.optional(),
