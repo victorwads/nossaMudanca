@@ -23,7 +23,7 @@ export function AssistantPage() {
   const { t } = vm;
   const { scoped: tools } = useTranslation((translation) => translation.assistant.tools);
   const toolsLink = (
-    <ButtonLink to={toolPaths.reference} size="small" variant="secondary">
+    <ButtonLink to={toolPaths.reference} variant="subtle">
       {tools.link}
     </ButtonLink>
   );
@@ -39,8 +39,7 @@ export function AssistantPage() {
   if (vm.availability !== 'ready') {
     const local = vm.availability === 'local';
     return (
-      <Screen title={title} subtitle={t.subtitle} actions={toolsLink}>
-        {nanoNotice}
+      <Screen title={title}>
         <EmptyState
           icon="✨"
           title={local ? t.unavailable.localTitle : t.unavailable.disabledTitle}
@@ -51,19 +50,18 @@ export function AssistantPage() {
           }
           action={
             local ? undefined : (
-              <ButtonLink to={vm.settingsPath} variant="secondary">
-                {t.unavailable.openSettings}
-              </ButtonLink>
+              <ButtonLink to={vm.settingsPath}>{t.unavailable.openSettings}</ButtonLink>
             )
           }
         />
+        {nanoNotice}
+        <Row>{toolsLink}</Row>
       </Screen>
     );
   }
 
   return (
-    <Screen title={title} subtitle={t.subtitle} actions={toolsLink}>
-      {nanoNotice}
+    <Screen title={title}>
       {vm.entries.length > 0 && (
         <Row justify="end">
           <Button
@@ -104,7 +102,7 @@ export function AssistantPage() {
                 ) : undefined
               }
             />
-            <Text variant="muted">{t.disclaimer}</Text>
+            <Text variant="small">{t.disclaimer}</Text>
           </>
         }
       >
@@ -168,6 +166,8 @@ export function AssistantPage() {
           {vm.typing && <TypingIndicator label={t.typing} />}
         </ChatMessageList>
       </ChatLayout>
+      {nanoNotice}
+      <Row>{toolsLink}</Row>
     </Screen>
   );
 }

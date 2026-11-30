@@ -5,6 +5,18 @@
   gap: var(--ds-space-3);
   min-width: 0;
 }
+.ds-screen:has(.ds-chat) {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+}
+.ds-chat:not(:has(.ds-chat__row)) .ds-chat__composer {
+  position: static;
+}
+@media (min-width: 1024px) {
+  .ds-chat > .ds-chat__composer {
+    bottom: 0;
+  }
+}
 .ds-chat__log {
   display: flex;
   flex-direction: column;
@@ -182,13 +194,13 @@
 .ds-chat__chips {
   display: flex;
   gap: var(--ds-space-2);
-  overflow-x: auto;
+  flex-wrap: wrap;
   padding-bottom: var(--ds-space-1);
   scrollbar-width: thin;
 }
 .ds-chat__chip {
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   padding: var(--ds-space-1) var(--ds-space-3);
   border-radius: 999px;
   border: 1px solid var(--ds-color-border);
