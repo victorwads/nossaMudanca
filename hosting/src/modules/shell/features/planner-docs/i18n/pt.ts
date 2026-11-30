@@ -63,17 +63,15 @@ const pt: PlannerDocsTranslation = {
       transport:
         'none: não entra no plano de carga; truck: vai no caminhão; car: vai no carro. Arquivos antigos ainda aceitam goesInTruck; prefira transport.',
       modelId:
-        'ID do modelo retornado por list_models, como sofa ou cardboard-box. Se o modelo não estiver disponível, o móvel vira um bloco com as mesmas dimensões.',
-      modelOwner:
-        'Para um modelo pessoal, informe o UID do dono neste campo separado. Para um modelo padrão, omita o campo ou use default.',
+        'ID do modelo retornado por list_models para a mudança atual, como sofa ou o modelo padrão cardboard-box. Se o modelo não estiver disponível, o móvel vira um bloco com as mesmas dimensões.',
       'materialId / materialOverrides':
         'materialId aplica um material geral; materialOverrides associa nomes de slots a IDs de materiais. Por slot, a ordem é: substituição, material geral, material padrão do modelo.',
     },
   },
   models: {
-    title: 'Modelos padrão e pessoais',
+    title: 'Modelos padrão e da mudança',
     intro:
-      'Caixa (cardboard-box) é o único modelo padrão. Os modelos pessoais ficam em users/{uid}/models/{modelId}, e o ID é gerado a partir do nome do modelo (slug). Só o dono pode editá-los; usuários autenticados podem ver modelos usados em plantas compartilhadas.',
+      'Caixa (cardboard-box) é o único modelo padrão. Os modelos personalizados são compartilhados entre os membros da mudança e ficam em moves/{moveId}/models/{slug}. O slug é gerado a partir do nome na criação do modelo.',
     fields: {
       name: 'Nome exibido. Você também pode informar nameEn para inglês e kind para classificar o modelo.',
       defaultDims: 'Dimensões de referência em metros, na ordem largura, profundidade e altura.',
@@ -81,7 +79,7 @@ const pt: PlannerDocsTranslation = {
         'Cada slot de uma peça ou nome de material do GLB aponta para um materialId do registro. Um slot só aceita cor hexadecimal se o material for tintable.',
       parts:
         'Peças procedurais em forma de caixa, com centro [x, y, z], tamanho e slot. Y aponta para cima, e o visualizador ajusta a geometria às dimensões do móvel. Radius arredonda as quinas. Informe parts ou file.',
-      file: 'Caminho do arquivo GLB relativo à pasta users/{uid}/models/ do dono no Storage. Informe file ou parts. O caminho do exemplo é ilustrativo.',
+      file: 'Caminho do arquivo GLB relativo à pasta moves/{moveId}/models/ da mudança no Storage. Informe file ou parts. O caminho do exemplo é ilustrativo.',
     },
   },
   materials: {

@@ -1,7 +1,8 @@
 import {
   apartmentPlanSchema,
   furnitureSchema,
-  personalModelSchema,
+  modelSlug,
+  moveModelSchema,
   roomSchema,
 } from '@nossa-mudanca/planner-core';
 import { materials } from '@nossa-mudanca/materials';
@@ -39,8 +40,7 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
     z: 1,
     rotation: 0,
     transport: 'truck',
-    modelId: 'sofa',
-    modelOwner: 'owner-id',
+    modelId: modelSlug(names.sofa),
     materialOverrides: { upholstery: 'blue-fabric' },
   });
   const plan = apartmentPlanSchema.parse({
@@ -59,7 +59,7 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
       { slot: 'feet', materialId: 'wood' },
     ],
   };
-  const procedural = personalModelSchema.parse({
+  const procedural = moveModelSchema.parse({
     ...model,
     parts: [
       {
@@ -70,7 +70,7 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
       },
     ],
   });
-  const glb = personalModelSchema.parse({ ...model, file: 'furniture/sofa.glb' });
+  const glb = moveModelSchema.parse({ ...model, file: 'furniture/sofa.glb' });
   const material = materials.find(({ type }) => type === 'textured');
   return {
     plan: json(plan),

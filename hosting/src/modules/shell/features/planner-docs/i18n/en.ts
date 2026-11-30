@@ -62,17 +62,15 @@ const en: PlannerDocsTranslation = {
       transport:
         'none: left out of the load plan; truck: goes in the truck; car: goes in the car. Older files still accept goesInTruck; prefer transport.',
       modelId:
-        'Model ID from list_models, such as sofa or cardboard-box. If the model is unavailable, furniture is rendered as a block with the same dimensions.',
-      modelOwner:
-        'For a personal model, provide the owner’s UID in this separate field. For a standard model, omit it or use default.',
+        'Model ID from list_models for the current move, such as sofa or the built-in cardboard-box. If the model is unavailable, furniture is rendered as a block with the same dimensions.',
       'materialId / materialOverrides':
         'materialId applies one material overall; materialOverrides maps slot names to material IDs. For each slot, priority is override, overall material, then model default.',
     },
   },
   models: {
-    title: 'Standard and personal models',
+    title: 'Standard and move models',
     intro:
-      'Box (cardboard-box) is the only built-in model. Personal models live at users/{uid}/models/{modelId}, where the ID is generated from the model name (its slug). Their owner can edit them; signed-in users can view models used in shared plans.',
+      'Box (cardboard-box) is the only built-in model. Custom models are shared by members of the move and stored at moves/{moveId}/models/{slug}. The slug is generated from the name when creating the model.',
     fields: {
       name: 'Display name. Optionally provide nameEn for English and kind to classify the model.',
       defaultDims: 'Reference dimensions in meters: width, depth, and height.',
@@ -80,7 +78,7 @@ const en: PlannerDocsTranslation = {
         'Each part slot or GLB material name points to a materialId from the registry. A slot can include a hex color only for a tintable material.',
       parts:
         'Procedural box parts with a center [x, y, z], size, and slot. Y is up and the viewer scales the geometry to the furniture dimensions. Radius rounds the corners. Provide either parts or file.',
-      file: 'GLB file path relative to the owner’s users/{uid}/models/ Storage directory. Provide either file or parts. This example path is illustrative.',
+      file: 'GLB file path relative to the move’s moves/{moveId}/models/ directory in Storage. Provide either file or parts. This example path is illustrative.',
     },
   },
   materials: {

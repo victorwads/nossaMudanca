@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { importApartmentJson, personalModelSchema } from '@nossa-mudanca/planner-core';
+import { importApartmentJson, moveModelSchema } from '@nossa-mudanca/planner-core';
 import { plannerExamples } from './examples';
 
 it('builds copyable snippets and imports the complete plan through the app importer', () => {
@@ -12,12 +12,19 @@ it('builds copyable snippets and imports the complete plan through the app impor
     ok: true,
     plan: {
       rooms: [{ id: 'living' }],
-      furniture: [
-        { roomId: 'living', transport: 'truck', modelId: 'sofa', modelOwner: 'owner-id' },
-      ],
+      furniture: [{ roomId: 'living', transport: 'truck', modelId: 'sofa' }],
     },
   });
-  expect(personalModelSchema.parse(JSON.parse(examples.procedural)).parts).toHaveLength(1);
-  expect(personalModelSchema.parse(JSON.parse(examples.glb)).file).toBe('furniture/sofa.glb');
+  expect(examples.furniture).not.toContain('modelOwner');
+  expect(moveModelSchema.parse(JSON.parse(examples.procedural)).parts).toHaveLength(1);
+  expect(moveModelSchema.parse(JSON.parse(examples.glb)).file).toBe('furniture/sofa.glb');
   expect(examples.material).toContain('"type": "textured"');
+});
+
+it('uses the same slug as the model registry for localized model names', () => {
+  const examples = plannerExamples({ plan: 'Casa nova', room: 'Sala', sofa: 'Sofá azul' });
+  expect(importApartmentJson(examples.plan)).toMatchObject({
+    ok: true,
+    plan: { furniture: [{ modelId: 'sofa-azul' }] },
+  });
 });
