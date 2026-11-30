@@ -1,5 +1,6 @@
 import { Button } from '@design/buttons';
-import { Card, Row, Section, Stack } from '@design/containers';
+import { Card, Collapsible, Row, Section, Stack } from '@design/containers';
+import { Banner } from '@design/feedback';
 import { CheckboxField, Form, SelectField, TextField } from '@design/forms';
 import { PersonList } from '@design/media';
 import { StatusNote, Text } from '@design/typography';
@@ -42,7 +43,7 @@ export function BoxInfoPage() {
           options={vm.parentOptions}
           onChange={vm.changeParent}
         />
-        {vm.parentError && <Text variant="small">{vm.parentError}</Text>}
+        {vm.parentError && <Banner tone="error">{vm.parentError}</Banner>}
         <CheckboxField
           label={vm.t.fragile.toggle}
           checked={vm.fragile.checked}
@@ -138,8 +139,7 @@ export function BoxInfoPage() {
         )}
       </Section>
 
-      <Section title={vm.t.dimensionsTitle}>
-        {vm.dimensionsSummary && <Text variant="muted">{vm.dimensionsSummary}</Text>}
+      <Collapsible title={vm.t.dimensionsTitle} summary={vm.dimensionsSummary}>
         <Form onSubmit={vm.saveDimensions}>
           <Row gap={2} wrap={false}>
             <TextField
@@ -164,7 +164,7 @@ export function BoxInfoPage() {
               onChange={vm.setDepth}
             />
           </Row>
-          {vm.dimensionsError && <Text variant="small">{vm.dimensionsError}</Text>}
+          {vm.dimensionsError && <Banner tone="error">{vm.dimensionsError}</Banner>}
           <Row gap={2}>
             <Button type="submit" variant="secondary">
               {vm.t.saveDimensions}
@@ -174,19 +174,21 @@ export function BoxInfoPage() {
             </Button>
           </Row>
         </Form>
-      </Section>
+      </Collapsible>
 
-      <Section title={vm.contributorsTitle}>
+      <Collapsible title={vm.contributorsTitle}>
         {vm.contributors.length > 0 ? (
           <PersonList people={vm.contributors} label={vm.contributorsTitle} />
         ) : (
           <Text variant="muted">{vm.noContributors}</Text>
         )}
-      </Section>
+      </Collapsible>
 
-      <Button variant="danger" onClick={vm.deleteBox}>
-        {vm.t.deleteBox}
-      </Button>
+      <Row justify="end">
+        <Button variant="danger" onClick={vm.deleteBox}>
+          {vm.t.deleteBox}
+        </Button>
+      </Row>
     </Stack>
   );
 }

@@ -2,6 +2,7 @@ import { Button } from '@design/buttons';
 import { Card, Row, Section } from '@design/containers';
 import { Form, QuantityStepper, TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
+import { Banner } from '@design/feedback';
 import { Text } from '@design/typography';
 import { useBoxItemsViewModel } from './BoxItems.viewmodel';
 
@@ -18,7 +19,6 @@ export function BoxItemsPage() {
               value={vm.itemName}
               onChange={vm.setItemName}
               focusToken={vm.itemFocusToken}
-              autoFocus
             />
             <TextField
               compact
@@ -29,7 +29,7 @@ export function BoxItemsPage() {
               onChange={vm.setItemQuantity}
             />
           </Row>
-          {vm.itemError && <Text variant="small">{vm.itemError}</Text>}
+          {vm.itemError && <Banner tone="error">{vm.itemError}</Banner>}
           <Button type="submit" block>
             {vm.t.addItem}
           </Button>

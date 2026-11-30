@@ -1239,6 +1239,18 @@ select.ds-input {
   color: var(--ds-color-primary);
   border-bottom-color: var(--ds-color-primary);
 }
+/* Dense box navigation: keep all five destinations visible on a 360px phone. */
+.ds-split--master-detail > .ds-split__body .ds-tabs {
+  flex-wrap: wrap;
+  gap: 0;
+}
+.ds-split--master-detail > .ds-split__body .ds-tabs__tab {
+  align-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: var(--ds-space-1);
+  font-size: 0.875rem;
+}
 .ds-tabs__tab:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
   outline-offset: -3px;
