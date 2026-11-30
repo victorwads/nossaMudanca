@@ -8,10 +8,12 @@ import { RequireMove } from '@/modules/moves';
 import { movesRoutes } from '@/modules/moves/router';
 import { createShellRoutes } from '@/modules/shell/router';
 import { truckRoutes } from '@/modules/truck/router';
+import { DesignSystemPreview } from '@design/preview';
 import { AppShell } from './AppShell';
 import { legacyRoutes } from './legacyRoutes';
 
 export const router = createBrowserRouter([
+  { path: '/design-system', element: <DesignSystemPreview /> },
   ...legacyRoutes,
   ...createShellRoutes({
     layout: <AppShell />,

@@ -11,6 +11,7 @@
     "lint:eslint": "eslint . --max-warnings 0",
     "lint:format": "prettier --check .",
     "lint:rules": "node --test eslint-rules/*.test.js",
+    "lint:design-system:report": "node eslint-rules/preview-report.mjs",
     "lint:fix": "eslint . --fix && prettier --write .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

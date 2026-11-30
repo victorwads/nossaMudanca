@@ -66,7 +66,7 @@ export default tseslint.config(
   // i18n: nenhum texto fixo fora dos catálogos.
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/**/i18n/**', ...tests],
+    ignores: ['src/**/i18n/**', 'src/shared/design-system/preview/**', ...tests],
     plugins: { 'i18n-jsx': i18nJsx },
     rules: { 'i18n-jsx/no-untranslated-string': ['error', i18nConfig.untranslatedStrings] },
   },
