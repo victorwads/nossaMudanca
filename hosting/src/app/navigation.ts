@@ -10,8 +10,8 @@ export function useAppNavigation(): ModuleNavigation[] {
   return [
     useMovesNavigation(),
     useBoxesNavigation(),
-    useApartmentNavigation(),
     useTruckNavigation(),
+    useApartmentNavigation(),
     useAssistantNavigation(),
   ];
 }
