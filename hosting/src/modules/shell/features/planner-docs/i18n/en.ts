@@ -62,7 +62,9 @@ const en: PlannerDocsTranslation = {
       transport:
         'none: left out of the load plan; truck: goes in the truck; car: goes in the car. Older files still accept goesInTruck; prefer transport.',
       modelId:
-        'Model ID from list_models. Use ownerId:modelId for a personal model. If the model is unavailable, furniture is rendered as a block with the same dimensions.',
+        'Model ID from list_models, such as sofa or cardboard-box. If the model is unavailable, furniture is rendered as a block with the same dimensions.',
+      modelOwner:
+        'For a personal model, provide the owner’s UID in this separate field. For a standard model, omit it or use default.',
       'materialId / materialOverrides':
         'materialId applies one material overall; materialOverrides maps slot names to material IDs. For each slot, priority is override, overall material, then model default.',
     },
@@ -70,7 +72,7 @@ const en: PlannerDocsTranslation = {
   models: {
     title: 'Standard and personal models',
     intro:
-      'Box (cardboard-box) is the only built-in model. Personal models live at users/{uid}/models/{modelId}. Their owner can edit them; signed-in users can view models used in shared plans.',
+      'Box (cardboard-box) is the only built-in model. Personal models live at users/{uid}/models/{modelId}, where the ID is generated from the model name (its slug). Their owner can edit them; signed-in users can view models used in shared plans.',
     fields: {
       name: 'Display name. Optionally provide nameEn for English and kind to classify the model.',
       defaultDims: 'Reference dimensions in meters: width, depth, and height.',

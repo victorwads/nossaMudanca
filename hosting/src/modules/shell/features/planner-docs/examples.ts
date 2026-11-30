@@ -1,7 +1,6 @@
 import {
   apartmentPlanSchema,
   furnitureSchema,
-  personalModelId,
   personalModelSchema,
   roomSchema,
 } from '@nossa-mudanca/planner-core';
@@ -40,7 +39,8 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
     z: 1,
     rotation: 0,
     transport: 'truck',
-    modelId: personalModelId('owner-id', 'sofa'),
+    modelId: 'sofa',
+    modelOwner: 'owner-id',
     materialOverrides: { upholstery: 'blue-fabric' },
   });
   const plan = apartmentPlanSchema.parse({

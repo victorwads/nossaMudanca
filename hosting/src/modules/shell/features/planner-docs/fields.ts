@@ -19,6 +19,7 @@ const fields = {
     'x / z / rotation': ['number', true],
     transport: ['none | truck | car', false],
     modelId: ['string', false],
+    modelOwner: ['string', false],
     'materialId / materialOverrides': ['string / object', false],
   },
   models: {

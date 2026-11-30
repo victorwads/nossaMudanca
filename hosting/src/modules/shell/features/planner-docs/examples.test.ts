@@ -10,7 +10,12 @@ it('builds copyable snippets and imports the complete plan through the app impor
   });
   expect(importApartmentJson(examples.plan)).toMatchObject({
     ok: true,
-    plan: { rooms: [{ id: 'living' }], furniture: [{ roomId: 'living', transport: 'truck' }] },
+    plan: {
+      rooms: [{ id: 'living' }],
+      furniture: [
+        { roomId: 'living', transport: 'truck', modelId: 'sofa', modelOwner: 'owner-id' },
+      ],
+    },
   });
   expect(personalModelSchema.parse(JSON.parse(examples.procedural)).parts).toHaveLength(1);
   expect(personalModelSchema.parse(JSON.parse(examples.glb)).file).toBe('furniture/sofa.glb');

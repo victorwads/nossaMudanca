@@ -63,7 +63,9 @@ const pt: PlannerDocsTranslation = {
       transport:
         'none: não entra no plano de carga; truck: vai no caminhão; car: vai no carro. Arquivos antigos ainda aceitam goesInTruck; prefira transport.',
       modelId:
-        'ID do modelo retornado por list_models. Para um modelo pessoal, use ownerId:modelId. Se o modelo não estiver disponível, o móvel vira um bloco com as mesmas dimensões.',
+        'ID do modelo retornado por list_models, como sofa ou cardboard-box. Se o modelo não estiver disponível, o móvel vira um bloco com as mesmas dimensões.',
+      modelOwner:
+        'Para um modelo pessoal, informe o UID do dono neste campo separado. Para um modelo padrão, omita o campo ou use default.',
       'materialId / materialOverrides':
         'materialId aplica um material geral; materialOverrides associa nomes de slots a IDs de materiais. Por slot, a ordem é: substituição, material geral, material padrão do modelo.',
     },
@@ -71,7 +73,7 @@ const pt: PlannerDocsTranslation = {
   models: {
     title: 'Modelos padrão e pessoais',
     intro:
-      'Caixa (cardboard-box) é o único modelo padrão. Os modelos pessoais ficam em users/{uid}/models/{modelId}. Só o dono pode editá-los; usuários autenticados podem ver modelos usados em plantas compartilhadas.',
+      'Caixa (cardboard-box) é o único modelo padrão. Os modelos pessoais ficam em users/{uid}/models/{modelId}, e o ID é gerado a partir do nome do modelo (slug). Só o dono pode editá-los; usuários autenticados podem ver modelos usados em plantas compartilhadas.',
     fields: {
       name: 'Nome exibido. Você também pode informar nameEn para inglês e kind para classificar o modelo.',
       defaultDims: 'Dimensões de referência em metros, na ordem largura, profundidade e altura.',
