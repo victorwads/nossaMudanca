@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import type { WebGLPathTracer } from 'three-gpu-pathtracer';
-import { studioEnvironment } from './surfaces';
-import type { Viewer3DQuality } from './types';
+import { skyEnvironment } from './surfaces';
+import type { Viewer3DLighting, Viewer3DQuality } from './types';
 
 export type TraceState = 'idle' | 'preparing' | 'active' | 'unavailable';
 
 export class SceneQuality {
   private quality: Viewer3DQuality = 'fast';
+  private lighting: Viewer3DLighting = 'day';
+  private backgroundDirty = false;
+  private materialsDirty = false;
+  private lightsDirty = false;
   private environment: THREE.Texture | null = null;
   private tracer: WebGLPathTracer | null = null;
   private trace: TraceState = 'idle';
@@ -21,6 +25,7 @@ export class SceneQuality {
     private readonly scene: THREE.Scene,
     private readonly camera: THREE.PerspectiveCamera,
     private readonly sun: THREE.DirectionalLight,
+    private readonly fill: THREE.HemisphereLight,
     private readonly onTrace: (state: TraceState, samples?: number) => void,
   ) {}
 
@@ -38,10 +43,7 @@ export class SceneQuality {
     const realistic = quality !== 'fast';
     this.renderer.shadowMap.enabled = realistic;
     this.renderer.toneMapping = realistic ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-    this.sun.castShadow = realistic;
-    if (realistic) this.environment ??= studioEnvironment();
-    this.scene.environment = realistic ? this.environment : null;
-    this.scene.environmentIntensity = 0.8;
+    this.applyLighting();
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         for (const material of [object.material as THREE.Material | THREE.Material[]].flat())
@@ -80,8 +82,36 @@ export class SceneQuality {
       });
   }
 
+  setLighting(lighting: Viewer3DLighting) {
+    this.lighting = lighting;
+    this.applyLighting();
+    this.backgroundDirty = this.materialsDirty = this.lightsDirty = true;
+  }
+
+  private applyLighting() {
+    const realistic = this.quality !== 'fast';
+    const day = this.lighting === 'day';
+    this.sun.visible = day;
+    this.sun.castShadow = day && realistic;
+    // HemisphereLight is raster-only; use the same environment fill in both PBR modes.
+    this.fill.visible = !realistic;
+    this.fill.color.setHex(day ? 0xffffff : 0x7699dd);
+    this.fill.intensity = day ? 1.25 : 0.15;
+    if (realistic) this.environment ??= skyEnvironment();
+    this.scene.environment = realistic ? this.environment : null;
+    this.scene.environmentIntensity = day ? 1.4 : 0.085;
+  }
+
   invalidateScene() {
     this.dirty = true;
+  }
+
+  invalidateBackground() {
+    this.backgroundDirty = true;
+  }
+
+  invalidateMaterials() {
+    this.materialsDirty = true;
   }
 
   render(moved: boolean, interacting: boolean) {
@@ -91,9 +121,13 @@ export class SceneQuality {
         if (this.dirty) {
           tracer.setScene(this.scene, this.camera);
           this.dirty = false;
-        } else if (moved || this.paused) {
-          tracer.updateCamera();
+        } else {
+          if (this.materialsDirty) tracer.updateMaterials();
+          if (this.backgroundDirty) tracer.updateEnvironment();
+          if (this.lightsDirty) tracer.updateLights();
+          if (moved || this.paused) tracer.updateCamera();
         }
+        this.backgroundDirty = this.materialsDirty = this.lightsDirty = false;
         // The tracer tracks the drawing buffer (including the user-selected pixel ratio).
         tracer.renderScale = 1;
         const samples = Math.floor(tracer.samples);

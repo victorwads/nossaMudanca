@@ -28,6 +28,8 @@ const pt: Viewer3DTranslation = {
   environment: 'Domo',
   environments: { nature: 'Natureza', urban: 'Prédio' },
   quality: 'Qualidade',
+  lighting: 'Iluminação',
+  lightingModes: { day: 'Dia', night: 'Noite' },
   modes: { fast: 'Rápido', realistic: 'Realista', raytracing: 'Ray tracing' },
   visibility: { names: 'Nomes', dimensions: 'Medidas', areaNames: 'Nomes das áreas' },
   wallMode: 'Paredes',

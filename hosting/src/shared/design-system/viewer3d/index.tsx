@@ -6,6 +6,7 @@ import type { NavigationMode, CameraPreset } from './types';
 import { ViewerControls } from './ViewerControls';
 import type {
   Viewer3DEnvironment,
+  Viewer3DLighting,
   Viewer3DProps,
   Viewer3DQuality,
   Viewer3DVisibility,
@@ -27,6 +28,8 @@ export function Viewer3D({
   controls,
   quality: controlledQuality,
   onQualityChange,
+  lighting: controlledLighting,
+  onLightingChange,
   visibility: controlledVisibility,
   onVisibilityChange,
   environment: controlledEnvironment,
@@ -70,6 +73,8 @@ export function Viewer3D({
       ? 'realistic'
       : 'fast',
   );
+  const [lighting, setLighting] = useState<Viewer3DLighting>('day');
+  const currentLighting = controlledLighting ?? lighting;
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY);
   const [environment, setEnvironment] = useState<Viewer3DEnvironment>('nature');
   const [wallMode, setWallMode] = useState<Viewer3DWallMode>('half');
@@ -135,6 +140,11 @@ export function Viewer3D({
           setQuality(next);
           onQualityChange?.(next);
         }}
+        lighting={currentLighting}
+        onLighting={(next) => {
+          setLighting(next);
+          onLightingChange?.(next);
+        }}
         environment={currentEnvironment}
         onEnvironment={(next) => {
           setEnvironment(next);
@@ -185,6 +195,7 @@ export function Viewer3D({
             wallMode={currentWallMode}
             ceiling={currentCeiling}
             quality={currentQuality}
+            lighting={currentLighting}
             visibility={currentVisibility}
             unavailableLabel={unavailableLabel ?? t.unavailable}
             preparingRaytracingLabel={t.preparingRaytracing}

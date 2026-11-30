@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeTree } from './surfaces';
-import type { Vec3, Viewer3DEnvironment } from './types';
+import type { Vec3, Viewer3DEnvironment, Viewer3DLighting } from './types';
 
 const SKY_COLORS = { nature: 0xc9e0f0, urban: 0xcddce9 };
 type Asset = Viewer3DEnvironment | 'grass' | 'facade';
@@ -13,22 +13,40 @@ export class SceneEnvironment {
   private readonly textures = new Set<THREE.Texture>();
   private disposed = false;
   private mode: Viewer3DEnvironment | undefined;
+  private lighting: Viewer3DLighting = 'day';
 
   constructor(
     private readonly scene: THREE.Scene,
     private readonly background: string,
-    private readonly invalidate: () => void,
+    private readonly invalidateBackground: () => void,
+    private readonly invalidateMaterials: () => void,
   ) {}
 
   set(mode: Viewer3DEnvironment | undefined) {
     this.mode = mode;
-    this.scene.background = new THREE.Color(mode ? SKY_COLORS[mode] : this.background);
+    this.updateBackground();
+  }
+
+  setLighting(lighting: Viewer3DLighting) {
+    this.lighting = lighting;
+    this.updateBackground();
+  }
+
+  private updateBackground() {
+    const { mode, lighting } = this;
+    const day = lighting === 'day';
+    this.scene.backgroundIntensity = 1;
+    this.scene.background = new THREE.Color(
+      day ? (mode ? SKY_COLORS[mode] : this.background) : 0x161d2b,
+    );
+    this.invalidateBackground();
     if (!mode) return;
     void this.texture(mode).then((texture) => {
-      if (!texture || this.disposed || this.mode !== mode) return;
+      if (!texture || this.disposed || this.mode !== mode || this.lighting !== lighting) return;
       texture.mapping = THREE.EquirectangularReflectionMapping;
       this.scene.background = texture;
-      this.invalidate();
+      this.scene.backgroundIntensity = day ? 1 : 0.028;
+      this.invalidateBackground();
     });
   }
 
@@ -60,9 +78,11 @@ export class SceneEnvironment {
           geometry.translate(center[0], groundY, center[2]);
           const tint = colors[Math.floor(rand() * colors.length)] ?? new THREE.Color(0xb0beca);
           const positions = geometry.getAttribute('position');
-          const rgb = new Float32Array(positions.count * 3);
-          for (let vertex = 0; vertex < positions.count; vertex++) tint.toArray(rgb, vertex * 3);
-          geometry.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+          // The path tracer packs colors together with generated RGBA colors on untinted meshes.
+          const rgba = new Float32Array(positions.count * 4);
+          const color = [tint.r, tint.g, tint.b, 1];
+          for (let vertex = 0; vertex < positions.count; vertex++) rgba.set(color, vertex * 4);
+          geometry.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
           boxes.push(geometry);
         }
       }
@@ -70,12 +90,14 @@ export class SceneEnvironment {
       boxes.forEach((box) => box.dispose());
       const surface = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true });
       const mesh = new THREE.Mesh(skyline, surface);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       this.buildings.add(mesh);
       void this.texture('facade').then((texture) => {
         if (!texture || this.disposed || mesh.parent !== this.buildings) return;
         surface.map = texture;
         surface.needsUpdate = true;
-        this.invalidate();
+        this.invalidateMaterials();
       });
     }
   }

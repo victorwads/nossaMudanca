@@ -45,22 +45,19 @@ export function physicalSurface(color: string, opacity: number, spec?: Viewer3DM
   });
 }
 
-/** Equiretangular studio environment, shared by raster PBR and the path tracer. No CDN dependency. */
-export function studioEnvironment() {
+/** Shared sky fill for raster PBR and the path tracer, independent of the backdrop. */
+export function skyEnvironment() {
   const w = 128;
   const h = 64;
   const data = new Float32Array(w * h * 4);
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const u = (x + 0.5) / w;
-      const v = (y + 0.5) / h;
-      const panel = (cx: number, cy: number) => Math.abs(u - cx) < 0.08 && Math.abs(v - cy) < 0.1;
-      const light = 0.15 + 0.55 * v + (panel(0.3, 0.7) ? 5 : panel(0.8, 0.62) ? 2 : 0);
-      data.set([light, light * 0.97, light * 0.9, 1], (y * w + x) * 4);
-    }
+    // DataTexture has no Y flip: low row indices are below the horizon.
+    const sky = 0.22 + 0.92 * Math.min(1, Math.max(0, ((y + 0.5) / h - 0.35) / 0.3));
+    for (let x = 0; x < w; x++) data.set([sky, sky, sky, 1], (y * w + x) * 4);
   }
   const texture = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
   texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.LinearSRGBColorSpace;
   texture.needsUpdate = true;
   return texture;
 }

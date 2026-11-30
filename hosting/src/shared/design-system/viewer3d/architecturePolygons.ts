@@ -37,13 +37,36 @@ export function slab(
   shape: THREE.Shape,
   bottom: number,
   height: number,
-  surface: THREE.Material | THREE.Material[],
+  surface: THREE.Material | readonly [caps: THREE.Material, sides: THREE.Material],
 ) {
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
-  const mesh = new THREE.Mesh(geometry, surface);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = bottom;
-  return mesh;
+  const extrusion = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+  const part = new THREE.Group();
+  part.rotation.x = -Math.PI / 2;
+  part.position.y = bottom;
+  if (surface instanceof THREE.Material || surface[0] === surface[1]) {
+    part.add(new THREE.Mesh(extrusion, surface instanceof THREE.Material ? surface : surface[0]));
+    return part;
+  }
+
+  // The path tracer flattens one material per mesh. Split the non-indexed extrusion
+  // here so caps and sides keep their own colors without shifting the scene material table.
+  const attributes = ['position', 'normal', 'uv'] as const;
+  for (const { start, count, materialIndex } of extrusion.groups) {
+    const geometry = new THREE.BufferGeometry();
+    for (const name of attributes) {
+      const { array, itemSize } = extrusion.getAttribute(name);
+      geometry.setAttribute(
+        name,
+        new THREE.BufferAttribute(
+          array.slice(start * itemSize, (start + count) * itemSize),
+          itemSize,
+        ),
+      );
+    }
+    part.add(new THREE.Mesh(geometry, materialIndex === 0 ? surface[0] : surface[1]));
+  }
+  extrusion.dispose();
+  return part;
 }
 
 /** Close partition-width gaps at one ceiling level without taking the bounding rectangle. */

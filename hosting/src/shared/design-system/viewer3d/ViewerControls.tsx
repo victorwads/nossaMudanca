@@ -4,6 +4,7 @@ import type {
   CameraPreset,
   Viewer3DProps,
   Viewer3DQuality,
+  Viewer3DLighting,
   Viewer3DEnvironment,
   Viewer3DWallMode,
 } from './types';
@@ -13,6 +14,8 @@ interface Props {
   controls: Viewer3DProps['controls'];
   quality: Viewer3DQuality;
   onQuality: (q: Viewer3DQuality) => void;
+  lighting: Viewer3DLighting;
+  onLighting: (lighting: Viewer3DLighting) => void;
   environment: Viewer3DEnvironment;
   onEnvironment: (v: Viewer3DEnvironment) => void;
   architecture: boolean;
@@ -30,6 +33,8 @@ export function ViewerControls({
   controls,
   quality,
   onQuality,
+  lighting,
+  onLighting,
   environment,
   onEnvironment,
   architecture,
@@ -125,6 +130,22 @@ export function ViewerControls({
               {(['fast', 'realistic', 'raytracing'] as const).map((v) => (
                 <option value={v} key={v}>
                   {t.modes[v]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {architecture && controls?.lighting !== false && (
+          <label className="ds-scene3d__select" title={t.lighting}>
+            <ViewerIcon name={lighting} />
+            <select
+              aria-label={t.lighting}
+              value={lighting}
+              onChange={(e) => onLighting(e.target.value === 'night' ? 'night' : 'day')}
+            >
+              {(['day', 'night'] as const).map((value) => (
+                <option value={value} key={value}>
+                  {t.lightingModes[value]}
                 </option>
               ))}
             </select>

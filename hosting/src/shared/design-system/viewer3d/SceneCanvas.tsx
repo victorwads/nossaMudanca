@@ -4,7 +4,7 @@ import { Joystick } from './Joystick';
 import type { NavigationMode, CameraPreset } from './types';
 import type { ViewerCopy as T } from './i18n/base';
 import type { TraceState } from './quality';
-import type { Viewer3DProps, Viewer3DQuality, Viewer3DVisibility } from './types';
+import type { Viewer3DLighting, Viewer3DProps, Viewer3DQuality, Viewer3DVisibility } from './types';
 
 const EMPTY: readonly never[] = [];
 
@@ -19,6 +19,7 @@ interface CanvasProps extends Viewer3DProps {
   t: T;
   view: { preset: CameraPreset } | null;
   quality: Viewer3DQuality;
+  lighting: Viewer3DLighting;
   visibility: Viewer3DVisibility;
   preparingRaytracingLabel: string;
   raytracingUnavailableLabel: string;
@@ -47,6 +48,7 @@ export default function SceneCanvas({
   fitKey,
   unavailableLabel,
   quality,
+  lighting,
   visibility: { names, dimensions, areaNames },
   preparingRaytracingLabel,
   raytracingUnavailableLabel,
@@ -103,6 +105,9 @@ export default function SceneCanvas({
     engineRef.current?.setQuality(quality);
   }, [quality, background]);
   useEffect(() => {
+    engineRef.current?.setLighting(lighting);
+  }, [lighting, background]);
+  useEffect(() => {
     engineRef.current?.setContent({ boxes, models, rooms, containers });
   }, [boxes, models, rooms, containers, background]);
   useEffect(() => {
@@ -139,6 +144,7 @@ export default function SceneCanvas({
         aria-label={label}
         data-navigation={mode}
         data-quality={quality}
+        data-lighting={lighting}
         data-trace={trace.state}
         data-samples={trace.samples}
       />

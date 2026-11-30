@@ -28,6 +28,8 @@ const en: Viewer3DTranslation = {
   environment: 'Environment',
   environments: { nature: 'Nature', urban: 'Building' },
   quality: 'Quality',
+  lighting: 'Lighting',
+  lightingModes: { day: 'Day', night: 'Night' },
   modes: { fast: 'Fast', realistic: 'Realistic', raytracing: 'Ray tracing' },
   visibility: { names: 'Names', dimensions: 'Dimensions', areaNames: 'Area names' },
   wallMode: 'Walls',

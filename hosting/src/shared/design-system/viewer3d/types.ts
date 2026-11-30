@@ -167,6 +167,7 @@ export type NavigationMode = 'orbit' | 'fly' | 'walk';
 export type CameraPreset = 'iso' | 'top' | 'front' | 'side';
 
 export type Viewer3DQuality = 'fast' | 'realistic' | 'raytracing';
+export type Viewer3DLighting = 'day' | 'night';
 
 export interface Viewer3DVisibility {
   names: boolean;
@@ -178,6 +179,8 @@ export interface Viewer3DProps extends Scene3DProps {
   /** Estado controlado quando informado. */
   quality?: Viewer3DQuality;
   onQualityChange?: (quality: Viewer3DQuality) => void;
+  lighting?: Viewer3DLighting;
+  onLightingChange?: (lighting: Viewer3DLighting) => void;
   visibility?: Partial<Viewer3DVisibility>;
   onVisibilityChange?: (visibility: Viewer3DVisibility) => void;
   onHover?: (id: string | null) => void;
@@ -197,6 +200,7 @@ export interface Viewer3DProps extends Scene3DProps {
           | keyof Viewer3DVisibility
           | 'fullscreen'
           | 'quality'
+          | 'lighting'
           | 'environment'
           | 'wallMode'
           | 'ceiling',

@@ -28,6 +28,8 @@ export default interface Viewer3DTranslation extends Translation {
   environment: string;
   environments: Record<'nature' | 'urban', string>;
   quality: string;
+  lighting: string;
+  lightingModes: Record<'day' | 'night', string>;
   modes: Record<'fast' | 'realistic' | 'raytracing', string>;
   visibility: Record<'names' | 'dimensions' | 'areaNames', string>;
   wallMode: string;

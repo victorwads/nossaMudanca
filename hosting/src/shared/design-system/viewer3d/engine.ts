@@ -4,6 +4,7 @@ import { buildArchitecture } from './architecture';
 import { SceneEnvironment } from './environment';
 import { contentBounds, framing, toRadians, wallSegments } from './geometry';
 import { FirstPerson } from './firstPerson';
+import { RoomLights } from './lighting';
 import { PlanarMirror } from './planarMirror';
 import type { NavigationMode, CameraPreset } from './types';
 import { labelSprite } from './labels';
@@ -17,6 +18,7 @@ import type {
   Scene3DRoom,
   Vec3,
   Viewer3DEnvironment,
+  Viewer3DLighting,
   Viewer3DMaterial,
   Viewer3DModel,
   Viewer3DQuality,
@@ -57,6 +59,9 @@ export class SceneEngine {
   private readonly selection = new THREE.Group();
   private readonly outlines = new THREE.Group();
   private readonly quality: SceneQuality;
+  private readonly roomLights = new RoomLights();
+  private readonly fill = new THREE.HemisphereLight(0xffffff, 0x8d8a7a, 1.25);
+  private lighting: Viewer3DLighting = 'day';
   private readonly sun = new THREE.DirectionalLight(0xffffff, 2.1);
   private readonly raycaster = new THREE.Raycaster();
   private readonly observer: ResizeObserver;
@@ -87,7 +92,7 @@ export class SceneEngine {
     host.appendChild(canvas);
 
     this.scene.background = new THREE.Color(options.background);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a7a, 1.35));
+    this.scene.add(this.fill, this.roomLights.fittings, this.roomLights.lights);
     this.sun.position.set(6, 12, 8);
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.normalBias = 0.025;
@@ -99,11 +104,15 @@ export class SceneEngine {
       this.scene,
       this.camera,
       this.sun,
+      this.fill,
       options.onTrace,
     );
 
-    this.backdrop = new SceneEnvironment(this.scene, options.background, () =>
-      this.quality.invalidateScene(),
+    this.backdrop = new SceneEnvironment(
+      this.scene,
+      options.background,
+      () => this.quality.invalidateBackground(),
+      () => this.quality.invalidateMaterials(),
     );
     this.scene.add(this.backdrop.buildings);
     this.camera.position.set(6, 6, 6);
@@ -185,10 +194,19 @@ export class SceneEngine {
     this.architecture.traverse(this.applyQualityToMesh);
   }
 
+  setLighting(lighting: Viewer3DLighting) {
+    if (this.lighting === lighting) return;
+    this.lighting = lighting;
+    this.roomLights.set(lighting, this.wallMode === 'full' && this.ceiling);
+    this.backdrop.setLighting(lighting);
+    this.quality.setLighting(lighting);
+  }
+
   setArchitecture(mode: Viewer3DWallMode, ceiling: boolean) {
     if (this.wallMode === mode && this.ceiling === ceiling) return;
     this.wallMode = mode;
     this.ceiling = ceiling;
+    this.roomLights.set(this.lighting, mode === 'full' && ceiling);
     this.rebuildArchitecture();
   }
 
@@ -211,6 +229,7 @@ export class SceneEngine {
     this.objects.clear();
     this.setHover(null);
     this.lastContent = content;
+    this.roomLights.rebuild(content.rooms);
     for (const room of content.rooms) this.addRoom(room);
     this.rebuildArchitecture();
     for (const container of content.containers) this.addContainer(container);
@@ -321,6 +340,7 @@ export class SceneEngine {
     disposeTree(this.grid);
     this.backdrop.disposeGround(this.ground);
     this.backdrop.dispose();
+    this.roomLights.dispose();
     this.disposeTextures();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -372,7 +392,7 @@ export class SceneEngine {
         surface.color.set(0xd5dfbc);
         surface.map = texture;
         surface.needsUpdate = true;
-        this.quality.invalidateScene();
+        this.quality.invalidateMaterials();
       });
     }
     this.backdrop.rebuildCity(center, radius, y);
@@ -439,7 +459,7 @@ export class SceneEngine {
         if (!texture || this.disposed || this.revision !== revision) return;
         material[key] = texture;
         material.needsUpdate = true;
-        this.quality.invalidateScene();
+        this.quality.invalidateMaterials();
       });
     }
     return material;
