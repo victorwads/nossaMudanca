@@ -33,22 +33,35 @@ export function missingPreviewComponents(root, configFile) {
     }
   }
   const rendered = new Set();
-  for (const source of program.getSourceFiles()) {
-    if (
-      !source.fileName.startsWith(path.join(root, 'preview') + path.sep) ||
-      !source.fileName.endsWith('.tsx') ||
-      path.basename(source.fileName) === 'catalog.tsx'
-    )
-      continue;
-    const visit = (node) => {
-      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-        const symbol = canonical(checker.getSymbolAtLocation(node.tagName));
-        if (symbol) rendered.add(symbol);
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
-  }
+  const visited = new Set();
+  const previewRoot = path.join(root, 'preview') + path.sep;
+  const catalog = program.getSourceFile(path.join(root, 'preview', 'catalog.tsx'));
+  const catalogModule = catalog && checker.getSymbolAtLocation(catalog);
+  const entry =
+    catalogModule &&
+    checker
+      .getExportsOfModule(catalogModule)
+      .find((symbol) => symbol.name === 'DesignSystemPreview');
+  const visitSymbol = (symbol) => {
+    symbol = canonical(symbol);
+    if (!symbol || visited.has(symbol)) return;
+    visited.add(symbol);
+    for (const declaration of symbol.declarations ?? []) {
+      if (!declaration.getSourceFile().fileName.startsWith(previewRoot)) continue;
+      const visit = (node) => {
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+          const target = canonical(checker.getSymbolAtLocation(node.tagName));
+          if (target) {
+            if (declaration.getSourceFile() !== catalog) rendered.add(target);
+            visitSymbol(target);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(declaration);
+    }
+  };
+  visitSymbol(entry);
   return components
     .filter(({ symbol }) => !rendered.has(symbol))
     .map(({ name }) => name)

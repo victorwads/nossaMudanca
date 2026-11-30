@@ -57,6 +57,7 @@ export default tseslint.config(
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'nossa-mudanca': architecture },
     rules: {
+      'nossa-mudanca/design-system-preview-usage': 'error',
       'nossa-mudanca/no-intrinsic-jsx': 'error',
       'nossa-mudanca/import-boundaries': 'error',
       'nossa-mudanca/screen-layers': 'error',

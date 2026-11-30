@@ -24,17 +24,29 @@ test('resolves aliases and rejects unrelated JSX names and production usages', (
       "import { Other } from './ds/buttons'; const x = <Other />;",
     );
     writeFileSync(
+      path.join(root, 'preview/catalog.tsx'),
+      "import { Example } from './example'; export function DesignSystemPreview() { return <Example />; }",
+    );
+    writeFileSync(
       path.join(root, 'preview/example.tsx'),
-      "import { Button as Alias } from '../buttons'; function Other() { return null; } const a = <Alias />; const b = <Other />;",
+      "import { Button as Alias } from '../buttons'; function Other() { return null; } export function Example() { return <><Alias /><Other /></>; }",
     );
     assert.deepEqual(missingPreviewComponents(root, path.join(dir, 'tsconfig.json')), [
       'buttons/Other',
     ]);
     writeFileSync(
       path.join(root, 'preview/example.tsx'),
-      "import * as Buttons from '../buttons'; const a = <Buttons.Button />; const b = <Buttons.Other />;",
+      "import * as Buttons from '../buttons'; export function Example() { return <><Buttons.Button /><Buttons.Other /></>; }",
     );
     assert.deepEqual(missingPreviewComponents(root, path.join(dir, 'tsconfig.json')), []);
+    writeFileSync(
+      path.join(root, 'preview/catalog.tsx'),
+      "import { Example } from './example'; export function DesignSystemPreview() { return null; }",
+    );
+    assert.deepEqual(missingPreviewComponents(root, path.join(dir, 'tsconfig.json')), [
+      'buttons/Button',
+      'buttons/Other',
+    ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
