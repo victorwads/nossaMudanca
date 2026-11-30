@@ -104,15 +104,22 @@ export interface FurnitureFields {
   h: number;
   roomId: string | null;
   transport: FurnitureTransport;
+  color?: string | undefined;
   modelId?: string | undefined;
+  modelOwner?: string | undefined;
   materialId?: string | undefined;
   materialOverrides?: Record<string, string> | undefined;
 }
 
-export type Appearance = Pick<Furniture, 'modelId' | 'materialId' | 'materialOverrides'>;
+export type Appearance = Pick<
+  Furniture,
+  'modelId' | 'modelOwner' | 'materialId' | 'materialOverrides'
+>;
 
 export const appearanceOf = (a: Appearance): Appearance => ({
-  ...(a.modelId ? { modelId: a.modelId } : {}),
+  ...(a.modelId
+    ? { modelId: a.modelId, ...(a.modelOwner ? { modelOwner: a.modelOwner } : {}) }
+    : {}),
   ...(a.materialId ? { materialId: a.materialId } : {}),
   ...(a.modelId && a.materialOverrides && Object.keys(a.materialOverrides).length
     ? { materialOverrides: a.materialOverrides }
@@ -124,6 +131,7 @@ export function updateFurniture(plan: ApartmentPlan, id: string, fields: Furnitu
     const {
       roomId: _previous,
       modelId: _model,
+      modelOwner: _owner,
       materialId: _material,
       materialOverrides: _overrides,
       ...rest
@@ -140,6 +148,7 @@ export function updateFurniture(plan: ApartmentPlan, id: string, fields: Furnitu
       d: fields.d,
       h: fields.h,
       transport: fields.transport,
+      ...(fields.color ? { color: fields.color } : {}),
       ...appearanceOf(fields),
       ...(fields.roomId ? { roomId: fields.roomId } : {}),
       // Trocar o cômodo leva o móvel para o centro dele.
@@ -218,7 +227,9 @@ export interface FurnitureDraft {
   h: string;
   roomId: string;
   transport: FurnitureTransport;
+  color?: string | undefined;
   modelId?: string | undefined;
+  modelOwner?: string | undefined;
   materialId?: string | undefined;
   materialOverrides?: Record<string, string> | undefined;
 }

@@ -1,3 +1,4 @@
+import { createPersonalModelsStore } from '@/shared/catalog';
 import {
   apartmentPlanView,
   AppToolError,
@@ -57,6 +58,9 @@ import {
   type PlanEdit,
   type ScannedBox,
   type ToolContext,
+  listMaterials,
+  getRegisteredMaterial,
+  modelLists,
 } from '@nossa-mudanca/app-tools';
 import {
   arrayUnion,
@@ -318,7 +322,23 @@ export function createWebAppTools({
     return parents;
   }
 
+  const modelsStore = createPersonalModelsStore(db);
   const port: AppToolsPort = {
+    listMaterials,
+    getMaterial: getRegisteredMaterial,
+    async listModels(ctx) {
+      return modelLists((await modelsStore.list(ctx.uid)).models);
+    },
+    async createModel(ctx, { model }) {
+      const created = await modelsStore.create(ctx.uid, model);
+      if (!created) throw new AppToolError('conflict', 'Já existe um modelo com este nome.');
+      return created;
+    },
+    async updateModel(ctx, { modelId, model }) {
+      const updated = await modelsStore.replace(ctx.uid, modelId, model);
+      if (!updated) throw new AppToolError('not_found', 'Modelo pessoal não encontrado.');
+      return updated;
+    },
     // ---- Mudanças (nunca excluídas) ----
     async listMoves(ctx) {
       const moves = collection(db, 'moves');

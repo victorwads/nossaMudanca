@@ -26,11 +26,19 @@ export async function proceduralModel(
     center,
     size: { width, height, depth },
     radius,
+    shape,
     slot,
   } of parts) {
-    const geometry = radius
-      ? new RoundedBoxGeometry(width, height, depth, 2, radius)
-      : new THREE.BoxGeometry(width, height, depth);
+    const geometry =
+      shape === 'sphere'
+        ? new THREE.SphereGeometry(0.5, 32, 20).scale(width, height, depth)
+        : shape === 'cone'
+          ? new THREE.ConeGeometry(0.5, 1, 32).scale(width, height, depth)
+          : shape === 'torus'
+            ? new THREE.TorusGeometry(0.35, 0.15, 20, 40).scale(width, height, depth / 0.3)
+            : radius
+              ? new RoundedBoxGeometry(width, height, depth, 2, radius)
+              : new THREE.BoxGeometry(width, height, depth);
     const mesh = new THREE.Mesh(geometry, materialFor(slot));
     mesh.position.set(...center);
     group.add(mesh);

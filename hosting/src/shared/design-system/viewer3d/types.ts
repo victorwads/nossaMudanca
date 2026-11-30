@@ -103,6 +103,12 @@ export interface Viewer3DMaterial {
   ior?: number;
   sheen?: number;
   clearcoat?: number;
+  clearcoatRoughness?: number;
+  thickness?: number;
+  opacity?: number;
+  sheenRoughness?: number;
+  specularIntensity?: number;
+  normalStrength?: number;
   /** URLs resolvidas pelo consumidor (não caminhos de Storage). */
   maps?: Partial<Record<'map' | 'normalMap' | 'roughnessMap', string>>;
 }
@@ -115,7 +121,8 @@ export interface Viewer3DPart {
   center: Vec3;
   size: Size3;
   slot: string;
-  radius?: number;
+  radius?: number | undefined;
+  shape?: 'box' | 'sphere' | 'cone' | 'torus';
 }
 
 export interface Viewer3DModel extends Scene3DBox {

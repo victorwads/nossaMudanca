@@ -44,6 +44,17 @@ export default interface PlanningTranslation extends Translation {
     hint: string;
   };
   catalog: {
+    standardModels: string;
+    personalModels: string;
+    preview: string;
+    closePreview: string;
+    tint: string;
+    importModel: string;
+    signIn: string;
+    imported: string;
+    invalidModel: string;
+    importFailed: string;
+    duplicateModel: string;
     title: string;
     loading: string;
     error: string;

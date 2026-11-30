@@ -3,7 +3,6 @@ import { Button, ButtonLink } from '@design/buttons';
 import { Row, Section, Stack } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
 import { Form, SelectField, TextField } from '@design/forms';
-import { Thumbnail } from '@design/media';
 import { Viewer3D } from '@design/viewer3d';
 import { useFurnitureEditorViewModel } from './FurnitureEditor.viewmodel';
 
@@ -76,10 +75,9 @@ function FurnitureEditor({ id }: { id: string }) {
           <SelectField
             label={c.model}
             options={vm.modelOptions}
-            value={vm.draft.modelId ?? ''}
+            value={vm.modelValue}
             onChange={vm.setModel}
           />
-          {vm.modelThumbnail && <Thumbnail {...vm.modelThumbnail} />}
           <SelectField
             label={c.material}
             options={vm.materialOptions}

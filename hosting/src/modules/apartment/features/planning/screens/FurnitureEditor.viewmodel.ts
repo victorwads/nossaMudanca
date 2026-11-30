@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { FURNITURE_TRANSPORTS } from '@nossa-mudanca/planner-core';
-import { splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
+import { modelChoice, splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
 import { useTranslation } from '@/shared/i18n';
+import { useSession } from '@/modules/shell';
 import { usePlanSession } from '../context/planSession';
 import {
   addFurniture,
@@ -30,12 +31,18 @@ export function useFurnitureEditorViewModel(id: string) {
     editing ? draftOf(editing) : emptyDraft(plan.rooms[0]?.id ?? ''),
   );
   const [error, setError] = useState<string | null>(null);
-  const { state: catalog, retry } = useCatalog();
-  const model =
-    catalog.status === 'ready' ? catalog.models.find(({ id }) => id === draft.modelId) : undefined;
-  const localized = (entry: { name: string; nameEn?: string }) =>
+  const session = useSession();
+  const { state: catalog, retry } = useCatalog(
+    session.status === 'signedIn' ? session.user.uid : undefined,
+    [draft],
+    true,
+  );
+  const model = catalog.models.find(
+    ({ id, modelOwner }) => id === draft.modelId && modelOwner === draft.modelOwner,
+  );
+  const localized = (entry: { name: string; nameEn?: string | undefined }) =>
     current.locale === 'en-US' ? (entry.nameEn ?? entry.name) : entry.name;
-  const materials = catalog.status === 'ready' ? catalog.materials : [];
+  const materials = catalog.materials;
   const update = (patch: Partial<FurnitureDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
   };
@@ -132,29 +139,42 @@ export function useFurnitureEditorViewModel(id: string) {
       const transport = FURNITURE_TRANSPORTS.find((entry) => entry === value);
       if (transport) update({ transport });
     },
+    modelValue: draft.modelId
+      ? modelChoice({
+          id: draft.modelId,
+          ...(draft.modelOwner ? { modelOwner: draft.modelOwner } : {}),
+        })
+      : '',
     modelOptions: [
       { value: '', label: t.catalog.noModel },
-      ...(catalog.status === 'ready'
-        ? catalog.models.map((entry) => ({ value: entry.id, label: localized(entry) }))
+      ...catalog.models.map((entry) => ({ value: modelChoice(entry), label: localized(entry) })),
+      ...(draft.modelId && !model
+        ? [
+            {
+              value: modelChoice({
+                id: draft.modelId,
+                ...(draft.modelOwner ? { modelOwner: draft.modelOwner } : {}),
+              }),
+              label: draft.modelId,
+            },
+          ]
         : []),
-      ...(draft.modelId && !model ? [{ value: draft.modelId, label: draft.modelId }] : []),
     ],
-    modelThumbnail:
-      model?.thumbnail && catalog.status === 'ready'
-        ? { url: catalog.thumbnails.get(model.thumbnail), alt: localized(model) }
-        : null,
-    setModel: (modelId: string) =>
-      update({ modelId: modelId || undefined, materialOverrides: undefined }),
+    setModel: (value: string) => {
+      const selected = catalog.models.find((candidate) => modelChoice(candidate) === value);
+      update({
+        modelId: selected?.id,
+        modelOwner: selected?.modelOwner,
+        materialOverrides: undefined,
+      });
+    },
     materialOptions: materialOptions(draft.materialId),
     setMaterial: (materialId: string) => update({ materialId: materialId || undefined }),
-    slots: (model?.materialSlots ?? []).map(({ slot, defaultMaterialId }) => ({
+    slots: (model?.materialSlots ?? []).map(({ slot, materialId }) => ({
       slot,
       label: t.catalog.slot(slot),
       value: draft.materialOverrides?.[slot] ?? '',
-      options: materialOptions(
-        draft.materialOverrides?.[slot],
-        draft.materialId ?? defaultMaterialId,
-      ),
+      options: materialOptions(draft.materialOverrides?.[slot], draft.materialId ?? materialId),
       set: (materialId: string) => {
         const next = Object.fromEntries(
           Object.entries(draft.materialOverrides ?? {}).filter(([name]) => name !== slot),

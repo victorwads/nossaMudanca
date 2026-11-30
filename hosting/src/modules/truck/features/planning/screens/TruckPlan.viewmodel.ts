@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { weightOf, type Placement, type Truck } from '@nossa-mudanca/planner-core';
-import { splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
+import { boxedVolume, splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
 import type { Viewer3DBox, Viewer3DContainer } from '@design/viewer3d';
 import { useTranslation } from '@/shared/i18n';
+import { useSession } from '@/modules/shell';
 import { useTruckPlanRepository } from '../context/truckPlanRepositoryContext';
 import {
   carCargoLayout,
@@ -91,8 +92,10 @@ export function useTruckPlanViewModel() {
   const sources = state.status === 'ready' ? state.sources : null;
   const items = useMemo(() => (sources ? truckItemsFor(sources, config) : []), [sources, config]);
   const carItems = useMemo(() => (sources ? carItemsFor(sources, config) : []), [sources, config]);
+  const session = useSession();
   const { state: catalog } = useCatalog(
-    Boolean(sources?.furniture?.some((item) => item.modelId ?? item.materialId)),
+    session.status === 'signedIn' ? session.user.uid : undefined,
+    sources?.furniture ?? undefined,
   );
   const summary = sources ? summarizeSources(sources, items) : null;
 
@@ -190,7 +193,7 @@ export function useTruckPlanViewModel() {
         dimensionsLabel: sizeCm(f?.w ?? item.l, f?.d ?? item.w, item.h),
         color: f?.color ?? '#7fa4c6',
       };
-      return f ? styledVolume(box, f, catalog) : box;
+      return f ? styledVolume(box, f, catalog) : boxedVolume(box);
     });
     const truckVolumes = loadedPlacements.map((p) => {
       const f = p.item.source?.type === 'furniture' ? lookup.get(p.item.source.id) : undefined;
@@ -203,7 +206,7 @@ export function useTruckPlanViewModel() {
         dimensionsLabel: sizeCm(p.dx, p.dy, p.dz),
         ...(f?.color ? { color: f.color } : {}),
       };
-      return f ? styledVolume(box, f, catalog) : box;
+      return f ? styledVolume(box, f, catalog) : boxedVolume(box);
     });
     return {
       containers,

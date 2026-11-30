@@ -28,8 +28,8 @@ export const MATERIAL_MAPS = ['map', 'normalMap', 'roughnessMap'] as const;
 export function physicalSurface(color: string, opacity: number, spec?: Viewer3DMaterial) {
   return new THREE.MeshPhysicalMaterial({
     color: spec?.color ?? color,
-    opacity,
-    transparent: opacity < 1,
+    opacity: opacity * (spec?.opacity ?? 1),
+    transparent: opacity * (spec?.opacity ?? 1) < 1,
     roughness: spec?.roughness ?? 0.8,
     metalness: spec?.metalness ?? 0,
     ior: spec?.ior ?? 1.5,
@@ -37,6 +37,11 @@ export function physicalSurface(color: string, opacity: number, spec?: Viewer3DM
     sheen: spec?.sheen ?? 0,
     sheenColor: 0xffffff,
     clearcoat: spec?.clearcoat ?? 0,
+    clearcoatRoughness: spec?.clearcoatRoughness ?? 0,
+    thickness: spec?.thickness ?? 0,
+    sheenRoughness: spec?.sheenRoughness ?? 0.8,
+    specularIntensity: spec?.specularIntensity ?? 1,
+    normalScale: new THREE.Vector2().setScalar(spec?.normalStrength ?? 1),
   });
 }
 

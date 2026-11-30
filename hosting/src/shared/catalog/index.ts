@@ -1,8 +1,10 @@
 export { getCatalogService } from './service';
+export { createPersonalModelsStore } from './personalModelsStore';
 export {
-  CATALOG_COLLECTIONS,
-  type CatalogMaterial,
-  type CatalogModel,
-  type CatalogSnapshot,
-} from './types';
-export { useCatalog, styledVolume, splitVolumes } from './presentation';
+  useCatalog,
+  styledVolume,
+  splitVolumes,
+  viewerMaterial,
+  boxedVolume,
+  modelChoice,
+} from './presentation';

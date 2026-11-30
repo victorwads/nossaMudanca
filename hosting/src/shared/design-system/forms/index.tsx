@@ -19,7 +19,7 @@ export interface TextFieldProps {
   onChange: (value: string) => void;
   onBlur?: () => void;
   placeholder?: string;
-  type?: 'text' | 'number' | 'search' | 'datetime-local';
+  type?: 'text' | 'number' | 'search' | 'datetime-local' | 'color';
   inputMode?: 'text' | 'numeric' | 'decimal' | 'search';
   error?: string | null;
   autoFocus?: boolean;
