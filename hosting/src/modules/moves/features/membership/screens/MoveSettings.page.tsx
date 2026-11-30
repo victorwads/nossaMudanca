@@ -1,5 +1,5 @@
 import { Button, ButtonLink } from '@design/buttons';
-import { Card, Screen, Section, Stack } from '@design/containers';
+import { Collapsible, PanelGrid, Row, Screen, Section, Stack } from '@design/containers';
 import { Badge, Banner } from '@design/feedback';
 import { List, ListItem } from '@design/lists';
 import { AddMemberPanel } from '../components/AddMemberPanel';
@@ -18,13 +18,7 @@ export function MoveSettingsPage() {
 
       <Section
         title={vm.t.movesTitle}
-        actions={
-          !vm.local && (
-            <ButtonLink to={vm.newMoveTo} variant="secondary" size="small">
-              {vm.t.createAnother}
-            </ButtonLink>
-          )
-        }
+        actions={!vm.local && <ButtonLink to={vm.newMoveTo}>{vm.t.createAnother}</ButtonLink>}
       >
         <List>
           {vm.moves.map((move) => (
@@ -46,36 +40,33 @@ export function MoveSettingsPage() {
       </Section>
 
       {!vm.local && (
-        <Section title={vm.t.membersTitle}>
-          <MemberList members={vm.members} />
-          <AddMemberPanel existing={vm.existingUids} onAdd={vm.addMember} />
-        </Section>
+        <PanelGrid>
+          <Section title={vm.t.membersTitle}>
+            <MemberList members={vm.members} />
+            <AddMemberPanel existing={vm.existingUids} onAdd={vm.addMember} />
+          </Section>
+          <Section title={vm.t.myInviteTitle}>
+            <MyInviteCard />
+          </Section>
+        </PanelGrid>
       )}
 
       {vm.details && (
-        <Section title={vm.t.detailsTitle}>
-          <Card>
-            <Stack gap={4}>
-              <MoveDetailsFields
-                value={vm.details}
-                onChange={vm.setDetails}
-                nameError={vm.nameError}
-              />
-              <Button block onClick={vm.saveDetails}>
-                {vm.t.saveDetails}
-              </Button>
-            </Stack>
-          </Card>
-        </Section>
+        <Collapsible title={vm.t.detailsTitle} defaultOpen={vm.local}>
+          <Stack gap={4}>
+            <MoveDetailsFields
+              value={vm.details}
+              onChange={vm.setDetails}
+              nameError={vm.nameError}
+            />
+            <Row>
+              <Button onClick={vm.saveDetails}>{vm.t.saveDetails}</Button>
+            </Row>
+          </Stack>
+        </Collapsible>
       )}
 
-      {vm.local ? (
-        <Banner tone="warning">{vm.t.localNotice}</Banner>
-      ) : (
-        <Section title={vm.t.myInviteTitle}>
-          <MyInviteCard />
-        </Section>
-      )}
+      {vm.local && <Banner tone="warning">{vm.t.localNotice}</Banner>}
     </Screen>
   );
 }
