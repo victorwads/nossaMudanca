@@ -1,5 +1,5 @@
 import { Button } from '@design/buttons';
-import { Card, Row, Stack } from '@design/containers';
+import { Card, Collapsible, Row, Stack } from '@design/containers';
 import { Banner, Loading, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
 import { Text } from '@design/typography';
@@ -121,9 +121,8 @@ export function AiSettingsPanel() {
           </Button>
         </Stack>
       </Card>
-      <Card>
+      <Collapsible title={vm.usage.title}>
         <Stack gap={2}>
-          <Text variant="strong">{vm.usage.title}</Text>
           {vm.usage.loading && <Loading label={vm.t.usageLoading} />}
           {vm.usage.failed && <Banner tone="error">{vm.t.usageError}</Banner>}
           {vm.usage.empty && <Text variant="small">{vm.t.usageEmpty}</Text>}
@@ -133,7 +132,7 @@ export function AiSettingsPanel() {
             </Text>
           ))}
         </Stack>
-      </Card>
+      </Collapsible>
     </Stack>
   );
 }

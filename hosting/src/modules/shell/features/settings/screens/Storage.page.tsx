@@ -8,7 +8,7 @@ import { useStorageViewModel } from './Storage.viewmodel';
 export function StoragePage({ children }: { children: ReactNode }) {
   const vm = useStorageViewModel();
   return (
-    <>
+    <Stack gap={3}>
       {children}
       <Card>
         <Stack gap={3}>
@@ -36,6 +36,6 @@ export function StoragePage({ children }: { children: ReactNode }) {
           </Stack>
         </Stack>
       </Card>
-    </>
+    </Stack>
   );
 }
