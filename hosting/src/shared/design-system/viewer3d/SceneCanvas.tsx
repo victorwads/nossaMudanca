@@ -22,6 +22,7 @@ export default function SceneCanvas({
   onSelect,
   onHover,
   grid = true,
+  environment,
   background = '#f5f7f6',
   fitKey,
   unavailableLabel,
@@ -79,6 +80,9 @@ export default function SceneCanvas({
   useEffect(() => {
     engineRef.current?.setLabels({ names, dimensions, areaNames }, selectedId);
   }, [names, dimensions, areaNames, selectedId, boxes, models, rooms, containers, background]);
+  useEffect(() => {
+    engineRef.current?.setEnvironment(environment);
+  }, [environment, background]);
   useEffect(() => {
     engineRef.current?.setGrid(grid);
   }, [grid, background]);

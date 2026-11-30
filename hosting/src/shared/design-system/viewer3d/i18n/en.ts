@@ -1,6 +1,9 @@
 import type Viewer3DTranslation from './base';
 
 const en: Viewer3DTranslation = {
+  controls: '3D controls',
+  environment: 'Environment',
+  environments: { nature: 'Nature', urban: 'Urban' },
   quality: 'Quality',
   modes: { fast: 'Fast', realistic: 'Realistic', raytracing: 'Ray tracing' },
   visibility: { names: 'Names', dimensions: 'Dimensions', areaNames: 'Area names' },

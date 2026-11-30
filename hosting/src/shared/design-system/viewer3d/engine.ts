@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SceneEnvironment } from './environment';
 import { contentBounds, framing, toRadians, wallSegments } from './geometry';
 import { labelSprite } from './labels';
 import { fitModel, proceduralModel } from './models';
@@ -11,6 +12,7 @@ import type {
   Scene3DContent,
   Scene3DRoom,
   Vec3,
+  Viewer3DEnvironment,
   Viewer3DMaterial,
   Viewer3DModel,
   Viewer3DQuality,
@@ -35,6 +37,9 @@ export class SceneEngine {
   private readonly content = new THREE.Group();
   private readonly grid = new THREE.Group();
   private readonly ground = new THREE.Group();
+  private readonly backdrop: SceneEnvironment;
+  private environment: Viewer3DEnvironment | undefined;
+  private showGrid = true;
   private readonly overlay = new THREE.Scene();
   private readonly labels = new THREE.Group();
   private readonly selection = new THREE.Group();
@@ -84,6 +89,10 @@ export class SceneEngine {
       options.onTrace,
     );
 
+    this.backdrop = new SceneEnvironment(this.scene, options.background, () =>
+      this.quality.invalidateScene(),
+    );
+    this.scene.add(this.backdrop.buildings);
     this.camera.position.set(6, 6, 6);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
@@ -116,13 +125,23 @@ export class SceneEngine {
   }
 
   setGrid(visible: boolean) {
-    this.grid.visible = visible;
+    this.showGrid = visible;
+    this.grid.visible = visible && this.environment === undefined;
+  }
+
+  setEnvironment(environment?: Viewer3DEnvironment) {
+    if (this.environment === environment) return;
+    this.environment = environment;
+    this.backdrop.set(environment);
+    this.setGrid(this.showGrid);
+    this.rebuildGround();
+    this.quality.invalidateScene();
   }
 
   setQuality(quality: Viewer3DQuality) {
     this.mode = quality;
     this.quality.set(quality);
-    this.ground.visible = quality !== 'fast';
+    this.ground.visible = this.environment !== undefined || quality !== 'fast';
     this.content.traverse(this.applyQualityToMesh);
   }
 
@@ -190,7 +209,7 @@ export class SceneEngine {
       .copy(target)
       .addScaledVector(new THREE.Vector3(1, 0.9, 1.2).normalize(), distance);
     this.camera.near = Math.max(0.01, distance / 200);
-    this.camera.far = distance * 20;
+    this.camera.far = Math.max(500, distance * 30);
     this.camera.updateProjectionMatrix();
     this.controls.target.copy(target);
     this.controls.update();
@@ -212,7 +231,8 @@ export class SceneEngine {
     disposeTree(this.content, this.ownedTextures);
     disposeTree(this.overlay);
     disposeTree(this.grid);
-    disposeTree(this.ground);
+    this.backdrop.disposeGround(this.ground);
+    this.backdrop.dispose();
     this.disposeTextures();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -230,7 +250,7 @@ export class SceneEngine {
 
   private rebuildGround() {
     disposeTree(this.grid);
-    disposeTree(this.ground);
+    this.backdrop.disposeGround(this.ground);
     const bounds = contentBounds(this.lastContent);
     const { center, radius } = bounds
       ? framing(bounds, 45, 1)
@@ -240,15 +260,34 @@ export class SceneEngine {
     const grid = new THREE.GridHelper(size, Math.min(size, 100), 0xb7c2bd, 0xdbe3df);
     grid.position.set(center[0], y + 0.001, center[2]);
     this.grid.add(grid);
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(size, size),
-      new THREE.MeshStandardMaterial({ color: this.options.background, roughness: 1 }),
-    );
+    const environment = this.environment;
+    const extent = environment ? Math.max(radius, 1) * 28 : size;
+    const surface = new THREE.MeshStandardMaterial({
+      color:
+        environment === 'nature'
+          ? 0x78934e
+          : environment === 'urban'
+            ? 0xaeb6b9
+            : this.options.background,
+      roughness: 1,
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(extent, extent), surface);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(center[0], y, center[2]);
     floor.receiveShadow = true;
     this.ground.add(floor);
-    this.ground.visible = this.mode !== 'fast';
+    this.ground.visible = environment !== undefined || this.mode !== 'fast';
+    if (environment === 'nature') {
+      void this.backdrop.texture('grass').then((texture) => {
+        if (!texture || this.disposed || floor.parent !== this.ground) return;
+        texture.repeat.setScalar(extent / 2);
+        surface.color.set(0xd5dfbc);
+        surface.map = texture;
+        surface.needsUpdate = true;
+        this.quality.invalidateScene();
+      });
+    }
+    this.backdrop.rebuildCity(center, radius, y);
     this.sun.target.position.set(center[0], center[1], center[2]);
     this.sun.position
       .copy(this.sun.target.position)

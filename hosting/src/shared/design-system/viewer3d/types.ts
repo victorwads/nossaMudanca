@@ -118,6 +118,8 @@ export interface Viewer3DModel extends Scene3DBox {
   materialSlots?: Readonly<Record<string, Viewer3DMaterial>>;
 }
 
+export type Viewer3DEnvironment = 'nature' | 'urban';
+
 export type Viewer3DQuality = 'fast' | 'realistic' | 'raytracing';
 
 export interface Viewer3DVisibility {
@@ -133,8 +135,13 @@ export interface Viewer3DProps extends Scene3DProps {
   visibility?: Partial<Viewer3DVisibility>;
   onVisibilityChange?: (visibility: Viewer3DVisibility) => void;
   onHover?: (id: string | null) => void;
+  /** Domo controlado; por padrão Natureza quando os controles de domo estão disponíveis. */
+  environment?: Viewer3DEnvironment;
+  onEnvironmentChange?: (environment: Viewer3DEnvironment) => void;
   /** false esconde a barra inteira; o objeto permite esconder controles individuais. */
-  controls?: false | Partial<Record<keyof Viewer3DVisibility | 'fullscreen' | 'quality', boolean>>;
+  controls?:
+    | false
+    | Partial<Record<keyof Viewer3DVisibility | 'fullscreen' | 'quality' | 'environment', boolean>>;
 }
 
 export type Viewer3DBox = Scene3DBox;

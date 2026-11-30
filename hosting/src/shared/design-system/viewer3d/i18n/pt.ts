@@ -1,6 +1,9 @@
 import type Viewer3DTranslation from './base';
 
 const pt: Viewer3DTranslation = {
+  controls: 'Controles 3D',
+  environment: 'Domo',
+  environments: { nature: 'Natureza', urban: 'Urbano' },
   quality: 'Qualidade',
   modes: { fast: 'Rápido', realistic: 'Realista', raytracing: 'Ray tracing' },
   visibility: { names: 'Nomes', dimensions: 'Dimensões', areaNames: 'Nomes das áreas' },
