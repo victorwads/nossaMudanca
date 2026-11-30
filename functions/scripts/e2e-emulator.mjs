@@ -80,7 +80,13 @@ try {
   const rpc = await connect(alice.idToken);
   await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '0' } });
   const listed = await rpc('tools/list');
-  console.log('tools:', listed.tools.map((t) => t.name).join(', '));
+  assert(listed.tools.length > 0, 'tools/list não está vazio');
+  for (const tool of listed.tools) {
+    const module = tool._meta?.['nossamudanca.web.app/module'];
+    assert(['move', 'boxes', 'home', 'truck'].includes(module), 'módulo publicado de ' + tool.name);
+    assert(tool.name.startsWith(module + '_'), 'prefixo do módulo no nome ' + tool.name);
+  }
+  console.log(`tools/list: ${listed.tools.length} ferramentas com prefixo e módulo`);
 
   const moves = (await asAlice('move_list')).json.moves.map((m) => m.id);
   assert(moves.includes(moveRef.id), 'Alice vê sua mudança');
@@ -98,7 +104,8 @@ try {
   const prompts = await rpc('prompts/list');
   assert(prompts.prompts.some((p) => p.name === 'processar_midias_pendentes'), 'prompt listado');
   const prompt = await rpc('prompts/get', { name: 'processar_midias_pendentes', arguments: { moveId: moveRef.id } });
-  assert(prompt.messages[0].content.text.includes(moveRef.id), 'prompt com moveId');
+  const promptText = prompt.messages[0].content.text;
+  assert(promptText.includes(moveRef.id) && promptText.includes('boxes_list_pending_media'), 'prompt com moveId e ferramenta canônica');
   const pendingMedia = (await asAlice('boxes_list_pending_media', { moveId: moveRef.id })).json.pending;
   assert(pendingMedia.length === 1 && pendingMedia[0].missing.includes('photo_text'), 'boxes_list_pending_media');
   const overview = (await asAlice('move_get_overview', { moveId: moveRef.id })).json;
@@ -133,9 +140,9 @@ try {
   assert(codes.includes(box.code) && !codes.includes(box2.code), 'boxes_remove_box some da lista');
   const room = (await asAlice('home_add_room', { moveId: moveRef.id, name: 'Quarto', kind: 'bedroom', x: 0, y: 0, width: 3, depth: 3 })).json;
   const bed = (await asAlice('home_add_furniture', { moveId: moveRef.id, name: 'Cama', kind: 'bed', w: 1.4, d: 1.9, h: 0.5, roomId: room.id })).json;
-  await asAlice('home_update_furniture', { moveId: moveRef.id, furnitureId: bed.id, goesInTruck: false });
+  await asAlice('home_update_furniture', { moveId: moveRef.id, furnitureId: bed.id, transport: 'none' });
   const plan = (await asAlice('home_get_plan', { moveId: moveRef.id })).json;
-  assert(plan.furniture[0].goesInTruck === false, 'goesInTruck alterado');
+  assert(plan.furniture[0].transport === 'none', 'transport alterado');
   const truck = (await asAlice('truck_update_config', { moveId: moveRef.id, preset: 'large', defaultBoxCm: { width: 50, height: 40, depth: 40 } })).json;
   assert(truck.config.preset === 'large', 'preset do caminhão');
   console.log('E2E OK: move', moveRef.id);
