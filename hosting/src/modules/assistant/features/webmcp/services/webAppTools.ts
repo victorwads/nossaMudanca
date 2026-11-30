@@ -1,4 +1,4 @@
-import { createPersonalModelsStore } from '@/shared/catalog';
+import { createMoveModelsStore } from '@/shared/catalog';
 import {
   apartmentPlanView,
   AppToolError,
@@ -322,23 +322,31 @@ export function createWebAppTools({
     return parents;
   }
 
-  const modelsStore = createPersonalModelsStore(db);
+  const modelsStore = createMoveModelsStore(db);
   const port: AppToolsPort = {
     listMaterials,
     getMaterial: getRegisteredMaterial,
-    async listModels(ctx) {
-      return modelLists((await modelsStore.list(ctx.uid)).models);
+    async listModels(ctx, { moveId }) {
+      await requireMember(ctx, moveId);
+      return modelLists((await modelsStore.list(moveId)).models);
     },
-    async createModel(ctx, { model }) {
-      const created = await modelsStore.create(ctx.uid, model);
-      if (!created) throw new AppToolError('conflict', 'Já existe um modelo com este nome.');
+    async createModel(ctx, { moveId, model }) {
+      await requireMember(ctx, moveId);
+      const created = await modelsStore.create(moveId, model);
+      if (!created)
+        throw new AppToolError(
+          'conflict',
+          'Já existe um modelo com este nome ou o ID é reservado.',
+        );
       return created;
     },
-    async updateModel(ctx, { modelId, model }) {
-      const updated = await modelsStore.replace(ctx.uid, modelId, model);
-      if (!updated) throw new AppToolError('not_found', 'Modelo pessoal não encontrado.');
+    async updateModel(ctx, { moveId, modelId, model }) {
+      await requireMember(ctx, moveId);
+      const updated = await modelsStore.replace(moveId, modelId, model);
+      if (!updated) throw new AppToolError('not_found', 'Modelo não encontrado nesta mudança.');
       return updated;
     },
+
     // ---- Mudanças (nunca excluídas) ----
     async listMoves(ctx) {
       const moves = collection(db, 'moves');

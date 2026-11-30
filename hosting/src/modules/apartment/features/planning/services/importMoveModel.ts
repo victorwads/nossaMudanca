@@ -1,7 +1,7 @@
-import { personalModelSchema } from '@nossa-mudanca/planner-core';
+import { moveModelSchema } from '@nossa-mudanca/planner-core';
 import { getCatalogService } from '@/shared/catalog';
 
-export async function importPersonalModel(file: File, uid: string) {
+export async function importMoveModel(file: File, moveId: string) {
   if (file.size > 1024 * 1024) return 'invalid';
   let json: unknown;
   try {
@@ -9,12 +9,12 @@ export async function importPersonalModel(file: File, uid: string) {
   } catch {
     return 'invalid';
   }
-  const parsed = personalModelSchema.safeParse(json);
+  const parsed = moveModelSchema.safeParse(json);
   if (!parsed.success) return 'invalid';
   const service = getCatalogService();
   if (!service) return 'error';
   try {
-    const created = await service.create(uid, parsed.data);
+    const created = await service.create(moveId, parsed.data);
     return created ? 'done' : 'duplicate';
   } catch {
     return 'error';

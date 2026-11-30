@@ -3,7 +3,7 @@ import { weightOf, type Placement, type Truck } from '@nossa-mudanca/planner-cor
 import { boxedVolume, splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
 import type { Viewer3DBox, Viewer3DContainer } from '@design/viewer3d';
 import { useTranslation } from '@/shared/i18n';
-import { useSession } from '@/modules/shell';
+import { useMoves } from '@/modules/moves';
 import { useTruckPlanRepository } from '../context/truckPlanRepositoryContext';
 import {
   carCargoLayout,
@@ -92,10 +92,13 @@ export function useTruckPlanViewModel() {
   const sources = state.status === 'ready' ? state.sources : null;
   const items = useMemo(() => (sources ? truckItemsFor(sources, config) : []), [sources, config]);
   const carItems = useMemo(() => (sources ? carItemsFor(sources, config) : []), [sources, config]);
-  const session = useSession();
+  const { current: move, local } = useMoves();
   const { state: catalog } = useCatalog(
-    session.status === 'signedIn' ? session.user.uid : undefined,
-    sources?.furniture ?? undefined,
+    local
+      ? undefined
+      : move?.id && sources?.furniture?.some(({ modelId }) => modelId)
+        ? move.id
+        : undefined,
   );
   const summary = sources ? summarizeSources(sources, items) : null;
 

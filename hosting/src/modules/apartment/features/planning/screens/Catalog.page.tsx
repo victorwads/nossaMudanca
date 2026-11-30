@@ -96,7 +96,7 @@ export function CatalogPage() {
             <Section title={t.standardModels}>
               <List label={t.standardModels}>
                 {vm.models
-                  .filter((entry) => !entry.personal)
+                  .filter((entry) => !entry.custom)
                   .map((entry) => (
                     <ListItem
                       key={entry.id}
@@ -111,9 +111,9 @@ export function CatalogPage() {
                   ))}
               </List>
             </Section>
-            <Section title={t.personalModels}>
+            <Section title={t.moveModels}>
               <Stack gap={2}>
-                {vm.signedIn ? (
+                {vm.canImport ? (
                   <FileButton
                     accept=".json,application/json"
                     disabled={vm.importStatus === 'saving'}
@@ -143,12 +143,12 @@ export function CatalogPage() {
                   <Banner tone="error">{t.duplicateModel}</Banner>
                 )}
                 {vm.importStatus === 'error' && <Banner tone="error">{t.importFailed}</Banner>}
-                {vm.status === 'ready' && !vm.models.some((entry) => entry.personal) && (
+                {vm.status === 'ready' && !vm.models.some((entry) => entry.custom) && (
                   <EmptyState title={t.empty} />
                 )}
-                <List label={t.personalModels}>
+                <List label={t.moveModels}>
                   {vm.models
-                    .filter((entry) => entry.personal)
+                    .filter((entry) => entry.custom)
                     .map((entry) => (
                       <ListItem
                         key={entry.id}

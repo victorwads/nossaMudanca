@@ -106,20 +106,14 @@ export interface FurnitureFields {
   transport: FurnitureTransport;
   color?: string | undefined;
   modelId?: string | undefined;
-  modelOwner?: string | undefined;
   materialId?: string | undefined;
   materialOverrides?: Record<string, string> | undefined;
 }
 
-export type Appearance = Pick<
-  Furniture,
-  'modelId' | 'modelOwner' | 'materialId' | 'materialOverrides'
->;
+export type Appearance = Pick<Furniture, 'modelId' | 'materialId' | 'materialOverrides'>;
 
 export const appearanceOf = (a: Appearance): Appearance => ({
-  ...(a.modelId
-    ? { modelId: a.modelId, ...(a.modelOwner ? { modelOwner: a.modelOwner } : {}) }
-    : {}),
+  ...(a.modelId ? { modelId: a.modelId } : {}),
   ...(a.materialId ? { materialId: a.materialId } : {}),
   ...(a.modelId && a.materialOverrides && Object.keys(a.materialOverrides).length
     ? { materialOverrides: a.materialOverrides }
@@ -131,7 +125,6 @@ export function updateFurniture(plan: ApartmentPlan, id: string, fields: Furnitu
     const {
       roomId: _previous,
       modelId: _model,
-      modelOwner: _owner,
       materialId: _material,
       materialOverrides: _overrides,
       ...rest
@@ -229,7 +222,6 @@ export interface FurnitureDraft {
   transport: FurnitureTransport;
   color?: string | undefined;
   modelId?: string | undefined;
-  modelOwner?: string | undefined;
   materialId?: string | undefined;
   materialOverrides?: Record<string, string> | undefined;
 }

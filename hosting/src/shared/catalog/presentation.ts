@@ -14,8 +14,6 @@ import {
 import {
   boxModel,
   BOX_MODEL_ID,
-  normalizeModelReference,
-  type ModelReference,
   standardModels,
   type RegisteredModel,
 } from '@nossa-mudanca/planner-core';
@@ -23,60 +21,36 @@ import { getCatalogService } from './service';
 
 const emptySources = new Map<string, Viewer3DModelSource>();
 const emptyModels: readonly RegisteredModel[] = [];
-const noReferences: readonly ModelReference[] = [];
-export const modelChoice = (model: { id: string; modelOwner?: string }) =>
-  JSON.stringify([model.modelOwner ?? 'default', model.id]);
 interface CatalogData {
   models: readonly RegisteredModel[];
   sources: ReadonlyMap<string, Viewer3DModelSource>;
   status: 'loading' | 'ready' | 'error';
 }
 const offline: CatalogData = { models: emptyModels, sources: emptySources, status: 'ready' };
-
-export function useCatalog(uid?: string, modelRefs = noReferences, listOwn = false) {
+export function useCatalog(moveId?: string) {
   const [attempt, setAttempt] = useState(0);
   const [remote, setRemote] = useState<{ key: string; data: CatalogData }>();
-  const references = JSON.stringify(
-    [
-      ...new Set(
-        modelRefs
-          .map(normalizeModelReference)
-          .flatMap(({ modelId, modelOwner }) =>
-            modelId && modelOwner ? [modelChoice({ id: modelId, modelOwner })] : [],
-          ),
-      ),
-    ].sort(),
-  );
-  const key = JSON.stringify([uid, references, listOwn, attempt]);
-  const enabled = !!uid && (references !== '[]' || listOwn);
+  const key = JSON.stringify([moveId, attempt]);
   useEffect(() => {
-    if (!enabled || !uid) return;
+    if (!moveId) return;
     const service = getCatalogService();
     if (!service) return;
     let active = true;
     const load = async () => {
-      const own = listOwn ? (await service.list(uid)).models : [];
-      const seen = new Set(own.map(modelChoice));
-      const shared = await Promise.all(
-        (JSON.parse(references) as string[]).map(async (id) => {
-          const [owner, slug] = JSON.parse(id) as [string, string];
-          return !seen.has(id) ? service.read(owner, slug).catch(() => null) : null;
-        }),
-      );
-      const personal = [...own, ...shared.filter((entry) => entry !== null)];
+      const { models } = await service.list(moveId);
       const sources = new Map<string, Viewer3DModelSource>();
       await Promise.all(
-        personal
+        models
           .filter((model) => model.file)
           .map(async (model) => {
             try {
-              sources.set(modelChoice(model), await service.source(model));
+              sources.set(model.id, await service.source(model, moveId));
             } catch {
               /* block when a file is unavailable */
             }
           }),
       );
-      if (active) setRemote({ key, data: { models: personal, sources, status: 'ready' } });
+      if (active) setRemote({ key, data: { models, sources, status: 'ready' } });
     };
     void load().catch(() => {
       if (active) setRemote({ key, data: { ...offline, status: 'error' } });
@@ -84,8 +58,8 @@ export function useCatalog(uid?: string, modelRefs = noReferences, listOwn = fal
     return () => {
       active = false;
     };
-  }, [enabled, uid, references, listOwn, key]);
-  const data = !enabled
+  }, [moveId, key]);
+  const data = !moveId
     ? offline
     : remote?.key === key
       ? remote.data
@@ -100,7 +74,8 @@ export function viewerMaterial(material: RegisteredMaterial, tint?: string): Vie
   return { ...material, color: materialColor(material, tint) };
 }
 
-interface FurnitureStyle extends ModelReference {
+interface FurnitureStyle {
+  modelId?: string | undefined;
   kind?: string;
   materialId?: string | undefined;
   materialOverrides?: Readonly<Record<string, string>> | undefined;
@@ -114,16 +89,13 @@ export function styledVolume(
 ): Viewer3DBox | Viewer3DModel {
   const material = style.materialId ? getMaterial(style.materialId) : undefined;
   const volume = material ? { ...box, material: viewerMaterial(material, style.color) } : box;
-  const ref = normalizeModelReference(style);
-  const modelId = ref.modelId ?? (style.kind === 'box' ? BOX_MODEL_ID : '');
-  const standardBox = !ref.modelOwner && modelId === BOX_MODEL_ID;
-  const model = standardBox
-    ? boxModel
-    : catalog.models.find(({ id, modelOwner }) => id === modelId && modelOwner === ref.modelOwner);
+  const modelId = style.modelId ?? (style.kind === 'box' ? BOX_MODEL_ID : '');
+  const standardBox = modelId === BOX_MODEL_ID;
+  const model = standardBox ? boxModel : catalog.models.find(({ id }) => id === modelId);
   if (!model) return volume;
   const source: Viewer3DModelSource | undefined = model.parts
     ? { type: 'procedural', parts: model.parts }
-    : catalog.sources.get(modelChoice(model));
+    : catalog.sources.get(model.id);
   if (!source) return volume;
   const materialSlots = Object.fromEntries(
     model.materialSlots.flatMap((slot) => {

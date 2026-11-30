@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
 import type { FloorPoint, Viewer3DRoom } from '@design/viewer3d';
 import { useTranslation } from '@/shared/i18n';
-import { useSession } from '@/modules/shell';
+import { useMoves } from '@/modules/moves';
 import { furnitureColor, roomColor, roomPoints, toCm, toViewRotation } from '../models/plan';
 import { usePlanSession } from '../context/planSession';
 import { planningPaths } from '../paths';
@@ -15,10 +15,13 @@ const planPoint = ({ x, y }: { x: number; y: number }): FloorPoint => [x, y];
 export function useFloor3DViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.apartment.planning);
   const { plan, warnings } = usePlanSession();
-  const session = useSession();
+  const { current: move, local } = useMoves();
   const { state: catalog } = useCatalog(
-    session.status === 'signedIn' ? session.user.uid : undefined,
-    plan.furniture,
+    local
+      ? undefined
+      : move?.id && plan.furniture.some(({ modelId }) => modelId)
+        ? move.id
+        : undefined,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
 

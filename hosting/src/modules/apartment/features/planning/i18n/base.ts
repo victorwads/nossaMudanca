@@ -45,7 +45,7 @@ export default interface PlanningTranslation extends Translation {
   };
   catalog: {
     standardModels: string;
-    personalModels: string;
+    moveModels: string;
     preview: string;
     closePreview: string;
     tint: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { boxModel, personalModelSchema } from '@nossa-mudanca/planner-core';
+import { boxModel, moveModelSchema } from '@nossa-mudanca/planner-core';
 import { modelSource } from './service';
 import { boxedVolume, splitVolumes } from './presentation';
 
@@ -19,23 +19,24 @@ describe('registered models', () => {
     });
     expect(models[0]?.materialSlots?.tape?.color).not.toBe('#b03020');
   });
-  it('resolves only a personal owner-scoped Storage path for a GLB', async () => {
+  it('resolves only a move-scoped Storage path for a GLB', async () => {
     const download = vi.fn((path: string) => Promise.resolve(path));
-    await expect(modelSource(boxModel, download)).resolves.toMatchObject({ type: 'procedural' });
-    const glb = personalModelSchema.parse({
+    await expect(modelSource(boxModel, 'move-one', download)).resolves.toMatchObject({
+      type: 'procedural',
+    });
+    const glb = moveModelSchema.parse({
       ...boxModel,
       parts: undefined,
       file: 'furniture/my.glb',
     });
-    await expect(modelSource({ ...glb, id: 'my', modelOwner: 'owner' }, download)).resolves.toEqual(
-      {
-        type: 'glb',
-        url: 'users/owner/models/furniture/my.glb',
-      },
-    );
+    await expect(modelSource({ ...glb, id: 'my' }, 'move-one', download)).resolves.toEqual({
+      type: 'glb',
+      url: 'moves/move-one/models/furniture/my.glb',
+    });
     await expect(
       modelSource(
-        { ...glb, id: 'my', modelOwner: 'owner', file: '../private.glb', parts: undefined },
+        { ...glb, id: 'my', file: '../private.glb', parts: undefined },
+        'move-one',
         download,
       ),
     ).rejects.toThrow();

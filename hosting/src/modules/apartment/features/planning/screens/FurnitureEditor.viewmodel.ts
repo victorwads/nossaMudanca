@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { FURNITURE_TRANSPORTS } from '@nossa-mudanca/planner-core';
-import { modelChoice, splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
+import { splitVolumes, styledVolume, useCatalog } from '@/shared/catalog';
 import { useTranslation } from '@/shared/i18n';
-import { useSession } from '@/modules/shell';
+import { useMoves } from '@/modules/moves';
 import { usePlanSession } from '../context/planSession';
 import {
   addFurniture,
@@ -31,15 +31,9 @@ export function useFurnitureEditorViewModel(id: string) {
     editing ? draftOf(editing) : emptyDraft(plan.rooms[0]?.id ?? ''),
   );
   const [error, setError] = useState<string | null>(null);
-  const session = useSession();
-  const { state: catalog, retry } = useCatalog(
-    session.status === 'signedIn' ? session.user.uid : undefined,
-    [draft],
-    true,
-  );
-  const model = catalog.models.find(
-    ({ id, modelOwner }) => id === draft.modelId && modelOwner === draft.modelOwner,
-  );
+  const { current: move, local } = useMoves();
+  const { state: catalog, retry } = useCatalog(local ? undefined : move?.id);
+  const model = catalog.models.find(({ id }) => id === draft.modelId);
   const localized = (entry: { name: string; nameEn?: string | undefined }) =>
     current.locale === 'en-US' ? (entry.nameEn ?? entry.name) : entry.name;
   const materials = catalog.materials;
@@ -139,35 +133,14 @@ export function useFurnitureEditorViewModel(id: string) {
       const transport = FURNITURE_TRANSPORTS.find((entry) => entry === value);
       if (transport) update({ transport });
     },
-    modelValue: draft.modelId
-      ? modelChoice({
-          id: draft.modelId,
-          ...(draft.modelOwner ? { modelOwner: draft.modelOwner } : {}),
-        })
-      : '',
+    modelValue: draft.modelId ?? '',
     modelOptions: [
       { value: '', label: t.catalog.noModel },
-      ...catalog.models.map((entry) => ({ value: modelChoice(entry), label: localized(entry) })),
-      ...(draft.modelId && !model
-        ? [
-            {
-              value: modelChoice({
-                id: draft.modelId,
-                ...(draft.modelOwner ? { modelOwner: draft.modelOwner } : {}),
-              }),
-              label: draft.modelId,
-            },
-          ]
-        : []),
+      ...catalog.models.map((entry) => ({ value: entry.id, label: localized(entry) })),
+      ...(draft.modelId && !model ? [{ value: draft.modelId, label: draft.modelId }] : []),
     ],
-    setModel: (value: string) => {
-      const selected = catalog.models.find((candidate) => modelChoice(candidate) === value);
-      update({
-        modelId: selected?.id,
-        modelOwner: selected?.modelOwner,
-        materialOverrides: undefined,
-      });
-    },
+    setModel: (modelId: string) =>
+      update({ modelId: modelId || undefined, materialOverrides: undefined }),
     materialOptions: materialOptions(draft.materialId),
     setMaterial: (materialId: string) => update({ materialId: materialId || undefined }),
     slots: (model?.materialSlots ?? []).map(({ slot, materialId }) => ({
