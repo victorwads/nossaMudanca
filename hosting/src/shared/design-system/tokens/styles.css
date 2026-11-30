@@ -1306,7 +1306,8 @@ select.ds-input {
 
 @media screen and (min-width: 1024px) {
   .ds-frame__navigation > .ds-nav {
-    width: clamp(144px, 12vw, 176px);
+    width: max-content;
+    min-width: clamp(9rem, 12vw, 11rem);
     padding-inline: var(--ds-space-3);
   }
   .ds-frame__navigation .ds-nav__link {
@@ -1314,7 +1315,7 @@ select.ds-input {
     gap: var(--ds-space-2);
     min-height: 44px;
     font-size: 0.875rem;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
   .ds-split,
   .ds-scene-layout {
