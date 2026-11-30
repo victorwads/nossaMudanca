@@ -1,6 +1,14 @@
 /** Ponto na planta (x, z) em metros; z cresce para baixo na tela. */
 export type PlanPoint = readonly [x: number, z: number];
 
+export interface Plan2DWall {
+  from: PlanPoint;
+  to: PlanPoint;
+  kind?: 'full' | 'half' | 'railing' | undefined;
+  thickness?: number | undefined;
+  openings?: readonly { type: 'door' | 'window'; offset: number; width: number }[] | undefined;
+}
+
 export interface Plan2DRoom {
   id: string;
   points: readonly PlanPoint[];
@@ -8,6 +16,9 @@ export interface Plan2DRoom {
   /** Área em m²; omitida = calculada do polígono. */
   area?: number;
   color?: string;
+  walls?: readonly Plan2DWall[] | undefined;
+  fixtures?: readonly (readonly PlanPoint[])[] | undefined;
+  wallFootprints?: readonly (readonly PlanPoint[])[] | undefined;
 }
 
 export interface Plan2DItem {

@@ -16,6 +16,7 @@ import { warningTexts } from './warningText';
 
 const WARNING_COLOR = '#e8a090';
 const LABEL_MIN_AREA = 1.2;
+const planPoint = ({ x, y }: { x: number; y: number }) => [x, y] as const;
 
 /** Aba Planta 2D: arrastar e girar móveis (salva ao soltar). */
 export function useFloor2DViewModel() {
@@ -28,6 +29,18 @@ export function useFloor2DViewModel() {
     name: room.name,
     points: roomPoints(room),
     color: roomColor(room),
+    ...(room.walls && {
+      walls: room.walls.map(({ a, b, id, kind, thickness }) => ({
+        from: planPoint(a),
+        to: planPoint(b),
+        kind,
+        thickness,
+        openings:
+          id === undefined ? undefined : room.openings?.filter(({ wallId }) => wallId === id),
+      })),
+    }),
+    fixtures: room.fixtures?.map(({ outline }) => outline.map(planPoint)),
+    wallFootprints: room.wallFootprints?.map((outline) => outline.map(planPoint)),
     ...(room.publishedArea ? { area: room.publishedArea } : {}),
   }));
   // Itens elevados (ar-condicionado, caixas sobre armários) por último, para ficarem por cima.

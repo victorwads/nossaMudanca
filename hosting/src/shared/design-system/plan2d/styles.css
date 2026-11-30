@@ -11,6 +11,33 @@
   stroke: var(--ds-color-text);
   stroke-width: 2px;
 }
+.ds-plan2d__room .ds-plan2d__room--explicit {
+  stroke: var(--ds-color-border);
+  stroke-width: 1px;
+}
+.ds-plan2d__architecture {
+  pointer-events: none;
+}
+.ds-plan2d__wall {
+  fill: var(--ds-color-text);
+}
+.ds-plan2d__wall--half,
+.ds-plan2d__wall--railing {
+  fill: var(--ds-color-muted);
+}
+.ds-plan2d__railing {
+  fill: none;
+  stroke: var(--ds-color-bg);
+  stroke-dasharray: 3 2;
+}
+.ds-plan2d__opening rect {
+  fill: var(--ds-color-bg);
+}
+.ds-plan2d__opening path {
+  fill: none;
+  stroke: var(--ds-color-text);
+  stroke-width: 1px;
+}
 .ds-plan2d__room text {
   fill: var(--ds-color-muted);
   pointer-events: none;

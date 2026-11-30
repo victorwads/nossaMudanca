@@ -52,7 +52,7 @@ Lógica pura (sem React/Firebase) fica em `packages/planner-core` (portada do ap
 ```text
 moves/{moveId}/plans/apartment
   version: 1, name, updatedAt, updatedBy,
-  rooms: Room[]                 # metros; formato do appinterface (id, name, kind, x, y, width, depth, outline?, walls?, wallHeight?, ceilingHeight? ...)
+  rooms: Room[]                 # metros; formato do appinterface (id, name, kind, x, y, width, depth, outline?, walls?, openings?, fixtures?, wallHeight?, ceilingHeight? ...)
   furniture: Furniture[]        # { id, name, kind, roomId?, w, d, h (m), x, z, rotation (graus), transport: 'none' | 'truck' | 'car', weightKg?, modelId? }
   source?: 'appinterface-json' | 'manual'
   material?, materials?          # piso do appinterface (guardado mesmo sem uso no app)
@@ -67,6 +67,23 @@ moves/{moveId}/plans/truck
 ```
 
 Ordem das fases: Encaixotar → Apartamento novo (planta + móveis) → Caminhão (caixas com medidas + móveis com transport = truck) → Desencaixotar.
+
+### Arquitetura da planta (`Room`, JSON v1)
+
+Tudo em metros. `outline` usa vértices `{x,y}` no plano absoluto; sem ele vale o retângulo do cômodo.
+Os campos abaixo são opcionais, e plantas antigas com segmentos `{a,b}` continuam legíveis.
+
+| Campo | Contrato |
+| --- | --- |
+| `walls[]` | `{id?,a,b,thickness?,height?,kind?,railing?}`. `a`/`b` são os extremos da linha central; a espessura padrão é `0.12`. `kind` é `full` (padrão), `half` (mureta) ou `railing` (guarda-corpo). Sem `walls` usa o contorno, salvo se houver `wallFootprints`; `walls: []` desliga os segmentos. |
+| `openings[]` | `{wallId,type,offset,width,height,sill}`. `wallId` deve ser o ID único de uma parede maciça do mesmo cômodo; `type` é `door` ou `window`. `offset` mede de `a` ao início do vão, e `sill` é a altura da sua base, normalmente `0` para portas. O vão tem de caber na largura e na altura da parede. |
+| `fixtures[]` | `{id,kind,outline,height,elevation?}`. Polígono absoluto com no mínimo três pontos; `kind` aceita `shaft`, `bbq`, `counter`, `column` ou `other`. A base é relativa ao piso (padrão `0`). São elementos arquitetônicos fixos, não móveis nem carga para transporte. |
+| `wallHeight`, `ceilingHeight` | Parede cheia usa `height`, senão `wallHeight` (padrão `2.5`). `half` sem `height` usa metade de `wallHeight`. Em `railing`, `height` é só a base de alvenaria (`0` se omitida); `railing.height` acrescenta a altura da grade (padrão `0.5`), e `railing.postSpacing` é o espaçamento de referência (padrão `1.2`). A face inferior do teto fica em `ceilingHeight` ou `wallHeight`; `null` deixa o cômodo descoberto. |
+| `wallFootprints[]` | Pegadas poligonais legadas de alvenaria, preservadas quando presentes. |
+
+Na planta 2D os vãos recebem símbolos; em 3D são cortes de verdade na espessura da parede.
+A vista de seção corta as paredes cheias, não reduz a altura real da mureta ou grade.
+O guia público em `/docs` contém um exemplo JSON validado para copiar e importar.
 
 ## Áudios da caixa
 

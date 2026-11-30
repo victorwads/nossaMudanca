@@ -79,6 +79,45 @@ describe('first-person navigation', () => {
     expect(clearStep(2, 0.1, walls)).toBe(true);
     expect(clearStep(4.1, 0.5, walls)).toBe(false);
   });
+  it('lets the walker through floor-level doors but not windows or fixed elements', () => {
+    const walls = collisionWalls({
+      ...content,
+      rooms: [
+        {
+          id: 'test',
+          points: [],
+          architecture: {
+            height: 2.5,
+            walls: [
+              {
+                from: [0, 0],
+                to: [4, 0],
+                openings: [
+                  { type: 'door', offset: 0.5, width: 1, height: 2.1, sill: 0 },
+                  { type: 'window', offset: 2.5, width: 1, height: 1, sill: 0.9 },
+                ],
+              },
+            ],
+            fixtures: [
+              {
+                kind: 'column',
+                outline: [
+                  [0, 2],
+                  [1, 2],
+                  [1, 3],
+                  [0, 3],
+                ],
+                height: 2.5,
+              },
+            ],
+          },
+        },
+      ],
+    });
+    expect(clearStep(1, 0, walls)).toBe(true);
+    expect(clearStep(3, 0, walls)).toBe(false);
+    expect(clearStep(0.5, 2, walls)).toBe(false);
+  });
   it('locks walking height, stops at walls even after a long frame and allows vertical flight', () => {
     vi.stubGlobal('window', new EventTarget());
     const canvas = Object.assign(new EventTarget(), {

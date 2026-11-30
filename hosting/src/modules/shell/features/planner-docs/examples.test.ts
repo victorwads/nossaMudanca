@@ -11,7 +11,14 @@ it('builds copyable snippets and imports the complete plan through the app impor
   expect(importApartmentJson(examples.plan)).toMatchObject({
     ok: true,
     plan: {
-      rooms: [{ id: 'living' }],
+      rooms: [
+        {
+          id: 'living',
+          walls: [{ id: 'north', thickness: 0.18 }, { kind: 'railing' }],
+          openings: [{ type: 'door' }, { type: 'window' }],
+          fixtures: [{ kind: 'shaft' }],
+        },
+      ],
       furniture: [{ roomId: 'living', transport: 'truck', modelId: 'sofa' }],
     },
   });

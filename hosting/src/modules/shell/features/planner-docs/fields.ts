@@ -11,6 +11,9 @@ const fields = {
     'x / y / width / depth': ['number', true],
     outline: ['object[]', false],
     walls: ['object[]', false],
+    openings: ['object[]', false],
+    fixtures: ['object[]', false],
+    'wallHeight / ceilingHeight': ['number / number | null', false],
   },
   furniture: {
     'id / name / kind': ['string', true],

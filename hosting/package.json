@@ -19,12 +19,13 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@nossa-mudanca/materials": "workspace:*",
     "@huggingface/transformers": "^4.3.2",
     "@nossa-mudanca/app-tools": "workspace:*",
+    "@nossa-mudanca/materials": "workspace:*",
     "@nossa-mudanca/planner-core": "workspace:*",
     "@wads.dev/i18n-react": "^0.0.1-alpha.0",
     "@wads.dev/i18n-ts": "^0.0.1-alpha.1",
+    "clipper-lib": "^6.4.2",
     "firebase": "^13.4.0",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@types/clipper-lib": "^6.4.0",
     "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",

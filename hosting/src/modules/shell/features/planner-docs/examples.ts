@@ -26,7 +26,36 @@ export function plannerExamples(names: { plan: string; room: string; sofa: strin
       { x: 3, y: 3 },
       { x: 0, y: 3 },
     ],
-    walls: [{ a: { x: 0, y: 0 }, b: { x: 4, y: 0 } }],
+    wallHeight: 2.5,
+    ceilingHeight: 2.5,
+    walls: [
+      { id: 'north', a: { x: 0, y: 0 }, b: { x: 4, y: 0 }, thickness: 0.18, kind: 'full' },
+      {
+        a: { x: 4, y: 0 },
+        b: { x: 4, y: 2 },
+        thickness: 0.14,
+        height: 0.7,
+        kind: 'railing',
+        railing: { height: 0.5 },
+      },
+    ],
+    openings: [
+      { wallId: 'north', type: 'door', offset: 0.2, width: 0.9, height: 2.1, sill: 0 },
+      { wallId: 'north', type: 'window', offset: 1.75, width: 1.5, height: 1.2, sill: 0.9 },
+    ],
+    fixtures: [
+      {
+        id: 'shaft',
+        kind: 'shaft',
+        outline: [
+          { x: 0, y: 2.6 },
+          { x: 0.4, y: 2.6 },
+          { x: 0.4, y: 3 },
+          { x: 0, y: 3 },
+        ],
+        height: 2.5,
+      },
+    ],
   });
   const furniture = furnitureSchema.parse({
     id: 'sofa-1',

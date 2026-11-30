@@ -8,40 +8,102 @@ const nonNegative = z.number().nonnegative();
 export const pointSchema = z.object({ x: finite, y: finite });
 export const segmentSchema = z.object({ a: pointSchema, b: pointSchema });
 
+const wallKind = z.enum(['full', 'half', 'railing']);
+export const wallSchema = segmentSchema.extend({
+  id: z.string().min(1).optional(),
+  thickness: positive.optional(),
+  height: nonNegative.optional(),
+  kind: wallKind.optional(),
+  railing: z.object({ height: positive, postSpacing: positive.optional() }).optional(),
+});
+
+export const openingSchema = z.object({
+  wallId: z.string().min(1),
+  type: z.enum(['door', 'window']),
+  offset: nonNegative,
+  width: positive,
+  height: positive,
+  sill: nonNegative,
+});
+
+export const architecturalFixtureSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(['shaft', 'bbq', 'counter', 'column', 'other']),
+  outline: z.array(pointSchema).min(3),
+  height: positive,
+  elevation: nonNegative.optional(),
+});
+
 export const ROOM_KINDS = ['living', 'bedroom', 'kitchen', 'bathroom', 'balcony', 'hall'] as const;
 
 /** Cômodo em metros, no formato do appinterface (planta vista de cima: x à direita, y para baixo). */
-export const roomSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  kind: z.enum(ROOM_KINDS),
-  x: finite,
-  y: finite,
-  width: positive,
-  depth: positive,
-  outline: z.array(pointSchema).min(3).optional(),
-  labelPoint: pointSchema.optional(),
-  walls: z.array(segmentSchema).optional(),
-  /** Alturas em metros a partir do piso; null indica cômodo sem teto. */
-  wallHeight: positive.optional(),
-  ceilingHeight: positive.nullable().optional(),
-  externalFaces: z.array(segmentSchema).optional(),
-  wallFootprints: z.array(z.array(pointSchema)).optional(),
-  publishedArea: nonNegative.optional(),
-  measurementNote: z.string().optional(),
-  enabled: z.boolean().optional(),
-  baseboard: z.boolean().optional(),
-  doorWidth: nonNegative.optional(),
-  // Assentamento do piso (appinterface): guardados para não perder dados na ida e volta.
-  angle: finite.optional(),
-  offset: finite.optional(),
-  customOffset: z.boolean().optional(),
-  gridShift: finite.optional(),
-  gridShiftVertical: finite.optional(),
-  rowShifts: z.record(z.string(), finite).optional(),
-  startEdge: z.enum(['center', 'left', 'right']).optional(),
-  startVertical: z.enum(['center', 'top', 'bottom']).optional(),
-});
+export const roomSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    kind: z.enum(ROOM_KINDS),
+    x: finite,
+    y: finite,
+    width: positive,
+    depth: positive,
+    outline: z.array(pointSchema).min(3).optional(),
+    labelPoint: pointSchema.optional(),
+    walls: z.array(wallSchema).optional(),
+    openings: z.array(openingSchema).optional(),
+    fixtures: z.array(architecturalFixtureSchema).optional(),
+    /** Alturas em metros a partir do piso; null indica cômodo sem teto. */
+    wallHeight: positive.optional(),
+    ceilingHeight: positive.nullable().optional(),
+    externalFaces: z.array(segmentSchema).optional(),
+    wallFootprints: z.array(z.array(pointSchema)).optional(),
+    publishedArea: nonNegative.optional(),
+    measurementNote: z.string().optional(),
+    enabled: z.boolean().optional(),
+    baseboard: z.boolean().optional(),
+    doorWidth: nonNegative.optional(),
+    // Assentamento do piso (appinterface): guardados para não perder dados na ida e volta.
+    angle: finite.optional(),
+    offset: finite.optional(),
+    customOffset: z.boolean().optional(),
+    gridShift: finite.optional(),
+    gridShiftVertical: finite.optional(),
+    rowShifts: z.record(z.string(), finite).optional(),
+    startEdge: z.enum(['center', 'left', 'right']).optional(),
+    startVertical: z.enum(['center', 'top', 'bottom']).optional(),
+  })
+  .superRefine((room, ctx) => {
+    const walls = new Map<string, z.infer<typeof wallSchema>>();
+    room.walls?.forEach((wall, i) => {
+      if (wall.id === undefined) return;
+      if (walls.has(wall.id))
+        ctx.addIssue({ code: 'custom', path: ['walls', i, 'id'], message: 'Duplicate wall id' });
+      walls.set(wall.id, wall);
+    });
+    room.openings?.forEach((opening, i) => {
+      const wall = walls.get(opening.wallId);
+      if (!wall || wall.kind === 'railing') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['openings', i, 'wallId'],
+          message: 'Opening must reference a solid wall in the room',
+        });
+        return;
+      }
+      const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+      const full = room.wallHeight ?? 2.5;
+      const height = wall.height ?? (wall.kind === 'half' ? full / 2 : full);
+      if (
+        opening.offset + opening.width > length + 1e-6 ||
+        opening.sill + opening.height > height + 1e-6
+      )
+        ctx.addIssue({
+          code: 'custom',
+          path: ['openings', i],
+          message: 'Opening extends beyond the wall',
+        });
+    });
+    uniqueIds(room.fixtures ?? [], 'id de elemento arquitetônico', ctx, 'fixtures');
+  });
 
 export const FURNITURE_KINDS = [
   'furniture',
@@ -177,6 +239,9 @@ export const appInterfaceProjectSchema = z.object({
 
 export type Point = z.infer<typeof pointSchema>;
 export type Segment = z.infer<typeof segmentSchema>;
+export type Wall = z.infer<typeof wallSchema>;
+export type Opening = z.infer<typeof openingSchema>;
+export type ArchitecturalFixture = z.infer<typeof architecturalFixtureSchema>;
 export type RoomKind = (typeof ROOM_KINDS)[number];
 export type Room = z.infer<typeof roomSchema>;
 export type FurnitureKind = (typeof FURNITURE_KINDS)[number];

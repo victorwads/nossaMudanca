@@ -45,7 +45,13 @@ const en: PlannerDocsTranslation = {
       outline:
         'For a nonrectangular room, provide at least three vertices in order around the perimeter, using floor plan coordinates.',
       walls:
-        'Optional segments, each with endpoints a and b. Use separate segments to leave openings.',
+        'Endpoints a/b mark the centerline. Omit walls to use the perimeter; [] creates none. Set thickness (default 0.12 m), height and kind (full, half or railing). For railing, height is the parapet height (0 for none); railing.height is the additional rail height and postSpacing is optional.',
+      openings:
+        'Door or window openings. wallId refers to a wall id in this room. offset measures from a to the start, width and height are opening dimensions, and sill is the height above the floor (0 for a floor-level door).',
+      fixtures:
+        'Fixed elements with id, kind (shaft, bbq, counter, column or other), outline, height and optional elevation. These are not furniture and are excluded from load planning.',
+      'wallHeight / ceilingHeight':
+        'Default wall height: 2.50 m. The ceiling covers the outline at wall height unless ceilingHeight sets another height or null (no ceiling).',
     },
   },
   furniture: {

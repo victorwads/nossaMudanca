@@ -7,7 +7,7 @@ import {
   furnitureAnchors,
   furnitureGroups,
 } from "../../../appinterface/src/furnitureTransforms";
-import { PARAPET } from "../../../appinterface/src/balconyRail";
+import { exportArchitecture } from "./architecture.js";
 import {
   apartmentPlanSchema,
   appInterfaceProjectSchema,
@@ -15,7 +15,6 @@ import {
   modelSlug,
   moveModelSchema,
   roomAt,
-  outlineOf,
   type FurnitureKind,
   type FurnitureTransport,
   type MoveModel,
@@ -42,13 +41,7 @@ const {
   measurementNote,
   material,
 } = parsed;
-const rooms = sourceRooms.map((room) => ({
-  ...room,
-  outline: outlineOf(room),
-  // FloorScene.tsx: full-height walls and underside of the ceiling slab are at 2.50 m.
-  wallHeight: room.kind === "balcony" ? PARAPET : 2.5,
-  ceilingHeight: 2.5,
-}));
+const rooms = exportArchitecture(sourceRooms, project.rooms);
 
 type Group = {
   id: string;
@@ -140,7 +133,7 @@ function modelName(group: Group, key: string) {
 }
 const furniture = groups.flatMap((group) => {
   const key = group.id.slice(group.id.indexOf(":") + 1);
-  if (/^(tubulacao|dreno|pessoa)-/.test(key)) return [];
+  if (/^(tubulacao|dreno|pessoa)-/.test(key) || /^(porta-quarto|churrasqueira)/i.test(key)) return [];
   const parts = partSet(group);
   if (!parts.length) return [];
   const { x: modelX, z: modelZ, bottom, model } = modelGeometry(parts);
@@ -239,7 +232,7 @@ writeFileSync(
     "   Se já houver planta, exporte um backup antes de usar **Trocar planta**.",
     "4. `furniture.json` é uma lista de conferência, não um segundo upload. Confira posição, materiais e transporte no app.",
     "",
-    "Geometria procedural aproximada com caixas/caixas arredondadas; não reproduz fielmente malhas curvas nem cortes para portas e janelas.",
+    "Paredes, vãos, guarda-corpo e elementos fixos vêm da geometria do appinterface. Móveis usam volumes procedurais aproximados; confira as cotas e acabamentos no local.",
     "Não publique esses arquivos no Git. Para exportar outra variante, mova este diretório antes de rodar o comando novamente.",
     "",
   ].join("\n"),

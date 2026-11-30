@@ -1,5 +1,5 @@
 import { contentBounds, footprint } from './geometry';
-import type { FloorPoint, Scene3DContent, Vec3 } from './types';
+import type { FloorPoint, Scene3DContent, Scene3DWall, Vec3 } from './types';
 
 interface Segment {
   from: FloorPoint;
@@ -8,13 +8,41 @@ interface Segment {
 const edges = (points: readonly FloorPoint[]): Segment[] =>
   points.map((from, i) => ({ from, to: points[(i + 1) % points.length] ?? from }));
 
+function walkableSegments(wall: Scene3DWall): Segment[] {
+  const gaps = (wall.openings ?? [])
+    .filter((o) => o.type === 'door' && o.sill < 0.05 && o.height >= 1.75)
+    .sort((a, b) => a.offset - b.offset);
+  if (!gaps.length) return [wall];
+  const dx = wall.to[0] - wall.from[0],
+    dz = wall.to[1] - wall.from[1];
+  const len = Math.hypot(dx, dz);
+  if (!len) return [];
+  const at = (t: number): FloorPoint => [
+    wall.from[0] + (dx * t) / len,
+    wall.from[1] + (dz * t) / len,
+  ];
+  const result: Segment[] = [];
+  let cursor = 0;
+  for (const { offset, width } of gaps) {
+    if (offset > cursor) result.push({ from: at(cursor), to: at(offset) });
+    cursor = Math.max(cursor, offset + width);
+  }
+  if (cursor < len) result.push({ from: at(cursor), to: wall.to });
+  return result;
+}
+
 export function collisionWalls(content: Scene3DContent) {
   return [
     ...content.rooms.flatMap((room) => {
       const footprints = room.architecture?.wallFootprints ?? [];
       return [
         ...footprints.flatMap(edges),
-        ...(room.architecture?.walls ?? (footprints.length ? [] : edges(room.points))),
+        ...(room.architecture?.fixtures ?? [])
+          .filter((f) => (f.elevation ?? 0) < 1.75)
+          .flatMap((f) => edges(f.outline)),
+        ...(room.architecture?.walls ?? (footprints.length ? [] : edges(room.points))).flatMap(
+          walkableSegments,
+        ),
       ];
     }),
     ...content.containers.flatMap((c) => edges(footprint(c.position, c.size, c.rotation))),
@@ -51,7 +79,12 @@ function area(polygon: readonly FloorPoint[]) {
 export function walkOrigin(content: Scene3DContent): Vec3 {
   const walls = collisionWalls(content);
   const solid = [
-    ...content.rooms.flatMap((room) => room.architecture?.wallFootprints ?? []),
+    ...content.rooms.flatMap((room) => [
+      ...(room.architecture?.wallFootprints ?? []),
+      ...(room.architecture?.fixtures ?? [])
+        .filter((f) => (f.elevation ?? 0) < 1.75)
+        .map((f) => f.outline),
+    ]),
     ...[...content.boxes, ...(content.models ?? [])].map((item) =>
       footprint(item.position, item.size, item.rotation),
     ),

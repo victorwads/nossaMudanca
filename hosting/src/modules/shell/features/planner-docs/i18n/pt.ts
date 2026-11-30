@@ -46,7 +46,13 @@ const pt: PlannerDocsTranslation = {
       outline:
         'Para um cômodo não retangular, passe pelo menos três vértices em ordem ao redor do perímetro, nas coordenadas da planta.',
       walls:
-        'Segmentos opcionais, cada um com as extremidades a e b. Use segmentos separados para preservar aberturas.',
+        'Extremidades a/b na linha central. Sem walls, usa o perímetro; [] não cria paredes. Defina thickness (padrão 0,12 m), height e kind (full, half ou railing). Em railing, height é a altura da mureta (0 se não houver); railing.height é a altura adicional da grade e postSpacing é opcional.',
+      openings:
+        'Vãos de door ou window. wallId referencia o id de uma parede deste cômodo. offset é a distância até o início do vão a partir de a, width e height são as dimensões e sill é a altura do peitoril (0 para uma porta ao nível do piso).',
+      fixtures:
+        'Elementos fixos com id, kind (shaft, bbq, counter, column ou other), outline, height e elevation opcional. Não são móveis nem entram na carga.',
+      'wallHeight / ceilingHeight':
+        'Altura padrão de parede: 2,50 m. O teto segue todo o contorno na altura da parede, a menos que ceilingHeight defina outra altura ou null (sem teto).',
     },
   },
   furniture: {

@@ -8,6 +8,7 @@ import {
   snapTo,
 } from './geometry';
 import type { Plan2DItem, Plan2DProps, Plan2DRoom } from './types';
+import { Architecture } from './Architecture';
 import './styles.css';
 
 export type { Plan2DItem, Plan2DProps, Plan2DRoom, PlanPoint } from './types';
@@ -46,6 +47,9 @@ function RoomShape({
         points={room.points.map(([x, z]) => `${x},${z}`).join(' ')}
         fill={room.color ?? 'var(--ds-color-surface)'}
         vectorEffect="non-scaling-stroke"
+        className={
+          room.walls || room.wallFootprints?.length ? 'ds-plan2d__room--explicit' : undefined
+        }
       />
       <text x={cx} y={cz} fontSize={fontSize} textAnchor="middle">
         {room.name ? <tspan className="ds-plan2d__room-name">{room.name}</tspan> : null}
@@ -175,6 +179,7 @@ export function Plan2D({
       {rooms.map((room) => (
         <RoomShape key={room.id} room={room} fontSize={fontSize} formatArea={formatArea} />
       ))}
+      <Architecture rooms={rooms} />
       {items.map((item) => {
         const x = drag?.id === item.id ? drag.x : item.x;
         const z = drag?.id === item.id ? drag.z : item.z;

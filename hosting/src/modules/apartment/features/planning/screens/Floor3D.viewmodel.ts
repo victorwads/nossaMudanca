@@ -35,7 +35,22 @@ export function useFloor3DViewModel() {
         architecture: {
           height: room.wallHeight ?? WALL_HEIGHT,
           ...(room.ceilingHeight !== undefined ? { ceilingHeight: room.ceilingHeight } : {}),
-          walls: room.walls?.map(({ a, b }) => ({ from: planPoint(a), to: planPoint(b) })),
+          walls: room.walls?.map(({ id, a, b, kind, thickness, height, railing }) => ({
+            from: planPoint(a),
+            to: planPoint(b),
+            kind,
+            thickness,
+            height,
+            railing,
+            openings:
+              id === undefined ? undefined : room.openings?.filter(({ wallId }) => wallId === id),
+          })),
+          fixtures: room.fixtures?.map(({ outline, height, elevation, kind }) => ({
+            outline: outline.map(planPoint),
+            height,
+            elevation,
+            kind,
+          })),
           wallFootprints: room.wallFootprints?.map((path) => path.map(planPoint)),
         },
       })),

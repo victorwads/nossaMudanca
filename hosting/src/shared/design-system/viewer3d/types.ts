@@ -31,6 +31,32 @@ export interface Scene3DBox {
   opacity?: number;
 }
 
+export interface Scene3DOpening {
+  type: 'door' | 'window';
+  offset: number;
+  width: number;
+  height: number;
+  sill: number;
+}
+
+export interface Scene3DWall {
+  from: FloorPoint;
+  to: FloorPoint;
+  thickness?: number | undefined;
+  height?: number | undefined;
+  kind?: 'full' | 'half' | 'railing' | undefined;
+  railing?: { height: number; postSpacing?: number | undefined } | undefined;
+  openings?: readonly Scene3DOpening[] | undefined;
+}
+
+export interface Scene3DFixture {
+  outline: readonly FloorPoint[];
+  height: number;
+  elevation?: number | undefined;
+  color?: string | undefined;
+  kind: 'shaft' | 'bbq' | 'counter' | 'column' | 'other';
+}
+
 export interface Scene3DRoom {
   id: string;
   /** Contorno do piso no plano (x, z), em ordem. */
@@ -46,7 +72,8 @@ export interface Scene3DRoom {
     height: number;
     /** Explicit null denotes an uncovered room; omitted uses wall height. */
     ceilingHeight?: number | null | undefined;
-    walls?: readonly { from: FloorPoint; to: FloorPoint }[] | undefined;
+    walls?: readonly Scene3DWall[] | undefined;
+    fixtures?: readonly Scene3DFixture[] | undefined;
     wallFootprints?: readonly (readonly FloorPoint[])[] | undefined;
   };
   /** Altura do piso (y). Padrão 0. */
