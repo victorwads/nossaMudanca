@@ -2,7 +2,7 @@ import { Outlet } from 'react-router';
 import { ButtonLink } from '@design/buttons';
 import { useTranslation } from '@/shared/i18n';
 import { PLANNER_DOCS_PATH } from '../../planner-docs/paths';
-import { Screen } from '@design/containers';
+import { Screen, SplitLayout } from '@design/containers';
 import { TabBar } from '@design/navigation';
 import { useSettingsViewModel } from './Settings.viewmodel';
 
@@ -19,8 +19,12 @@ export function SettingsPage() {
         </ButtonLink>
       }
     >
-      <TabBar items={vm.tabs} label={vm.t.title} />
-      <Outlet />
+      <SplitLayout
+        variant="settings"
+        leading={<TabBar items={vm.tabs} label={vm.t.title} orientation="vertical-desktop" />}
+      >
+        <Outlet />
+      </SplitLayout>
     </Screen>
   );
 }
