@@ -60,3 +60,12 @@ Buscar "onde está o item X" num índice único com itens, descrições e textos
   - imagem+texto no mesmo espaço (opcional): CLIP/SigLIP abertos.
   - Onde rodar: localmente (grátis, depende da máquina ligada), num Cloud Run próprio (CPU, escala a zero) ou num provedor que hospede o mesmo modelo aberto.
 - **Regra para poder trocar depois**: cada vetor guarda `embeddingModel` + `dimensions` + o texto de origem; trocar de modelo = reprocessar o índice (barato), sem perder dados.
+
+## Busca vetorial no navegador (30/11)
+
+- `findNearest` do Firestore só existe nos SDKs de servidor (Node/Python/Go/Java); o SDK Web não faz busca vetorial.
+- Mas com o volume do app (centenas/milhares de vetores) dá para buscar NO NAVEGADOR: os vetores já estão no cache offline do Firestore; calcular similaridade de cosseno em JS sobre todos leva milissegundos.
+- O gargalo é transformar a PERGUNTA em vetor com o MESMO modelo dos documentos:
+  - online: pedir só o embedding da consulta ao backend (rápido e barato) e buscar localmente;
+  - offline/sem backend: modelo de embedding rodando no navegador (transformers.js/ONNX + WebGPU/WASM). Modelo pequeno e aberto viável: **EmbeddingGemma 300M** (Google, multilíngue, 768 dims reduzíveis, ~200 MB quantizado, baixado uma vez e cacheado) ou multilingual-e5-small. Qwen3-Embedding 0.6B é pesado demais para celular.
+- Proposta: escolher um modelo aberto que rode igual no navegador e no servidor (EmbeddingGemma) → indexação no backend, busca 100% local no app, inclusive offline.
