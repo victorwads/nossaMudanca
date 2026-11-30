@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useSemanticSearch, type SemanticHit } from '@/modules/assistant';
 import { useSession } from '@/modules/shell';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -69,6 +70,41 @@ export function useBoxListViewModel() {
     [boxes, activeScope, uid, query],
   );
 
+  const semantic = useSemanticSearch(query);
+  const semanticRows = useMemo(() => {
+    const byCode = new Map(boxes.map((box) => [box.code, box]));
+    const kindLabel = (hit: SemanticHit, box: Box) => {
+      if (hit.entity === 'item') {
+        const item = box.items.find((entry) => entry.id === hit.itemId);
+        return item ? t.semanticItem(item.name) : null;
+      }
+      if (hit.entity === 'photo') return t.semanticPhoto;
+      if (hit.entity === 'audio') return t.semanticAudio;
+      return t.semanticBox;
+    };
+    const target = (hit: SemanticHit, code: string) => {
+      if (hit.itemId) return packingPaths.item(code, hit.itemId);
+      if (hit.entity === 'photo') return packingPaths.tab(code, 'fotos');
+      if (hit.entity === 'audio') return packingPaths.tab(code, 'audios');
+      return packingPaths.detail(code);
+    };
+    // Vetores de caixas/itens removidos (até a próxima limpeza do índice) não aparecem.
+    return semantic.hits.flatMap((hit) => {
+      const box = byCode.get(hit.boxCode);
+      const kind = box && kindLabel(hit, box);
+      if (!box || !kind || !inBoxScope(box, activeScope, uid)) return [];
+      if (hit.itemId && !box.items.some((entry) => entry.id === hit.itemId)) return [];
+      return [
+        {
+          key: hit.key,
+          title: [box.code, kind].join(' · '),
+          subtitle: hit.text.length > 160 ? `${hit.text.slice(0, 157)}…` : hit.text,
+          to: target(hit, box.code),
+        },
+      ];
+    });
+  }, [semantic.hits, boxes, t, activeScope, uid]);
+
   async function createBox(prefix: BoxPrefix = 'CX') {
     setCreating(true);
     setError(null);
@@ -128,5 +164,13 @@ export function useBoxListViewModel() {
       ),
     })),
     hasResults: visible.length > 0,
+    semantic: {
+      visible: semantic.available,
+      searching: semantic.status === 'searching',
+      searchingLabel: semantic.loadingModel ? t.semanticLoadingModel : t.semanticSearching,
+      failed: semantic.status === 'error',
+      empty: semantic.status === 'ready' && semanticRows.length === 0,
+      rows: semanticRows,
+    },
   };
 }

@@ -8,3 +8,5 @@ allowBuilds:
   protobufjs: false
   '@parcel/watcher': false
   esbuild: false
+  onnxruntime-node: false
+  sharp: false

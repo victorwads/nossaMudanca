@@ -4,14 +4,19 @@ export default interface SettingsTranslation extends Translation {
   title: string;
   subtitle: string;
   appearanceTitle: string;
+  appearanceSummary: (theme: string, language: string) => string;
+  themeAutoShort: string;
+  languageAutoShort: string;
   themeLabel: string;
   themeAuto: string;
   themeLight: string;
   themeDark: string;
-  languageTitle: string;
   languageLabel: string;
   languageAuto: string;
   storageTitle: string;
+  storageSummary: string;
+  aiTitle: string;
+  aiSummary: string;
   deviceTitle: string;
   measuring: string;
   measureError: string;
@@ -19,6 +24,7 @@ export default interface SettingsTranslation extends Translation {
   deviceUsageUnknown: string;
   cachedPhotos: (megabytes: string) => string;
   cachedAudios: (megabytes: string) => string;
+  cachedAiModel: (megabytes: string) => string;
   cachedOther: (megabytes: string) => string;
   clearMedia: string;
   confirmClearMedia: string;

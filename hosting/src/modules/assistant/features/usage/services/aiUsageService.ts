@@ -1,0 +1,73 @@
+import {
+  collection,
+  doc,
+  increment,
+  onSnapshot,
+  query,
+  setDoc,
+  where,
+  type Firestore,
+} from 'firebase/firestore';
+import {
+  parseAiUsage,
+  usageDocumentId,
+  usagePeriod,
+  type AiUsage,
+  type AiUsageKind,
+} from '../models/aiUsage';
+
+export interface UsageIncrement {
+  provider: string;
+  model: string;
+  kind: AiUsageKind;
+  requests: number;
+  /** Tokens de entrada (em embeddings, também somados em embeddingTokens). */
+  inputTokens: number;
+  outputTokens?: number;
+}
+
+/**
+ * Consumo de IA do usuário, agregado por mês/provedor/modelo só com FieldValue.increment
+ * (vários aparelhos somam sem conflito). O embedding local é contado no próprio aparelho.
+ */
+export function createAiUsageService(db: Firestore, uid: string) {
+  const usage = collection(db, 'users', uid, 'aiUsage');
+  return {
+    record: (entry: UsageIncrement, now: Date): void => {
+      const output = entry.outputTokens ?? 0;
+      if (entry.requests <= 0 && entry.inputTokens <= 0 && output <= 0) return;
+      const period = usagePeriod(now);
+      const tokens = increment(entry.inputTokens);
+      setDoc(
+        doc(usage, usageDocumentId(period, entry.provider, entry.model)),
+        {
+          period,
+          provider: entry.provider,
+          model: entry.model,
+          kind: entry.kind,
+          requests: increment(entry.requests),
+          inputTokens: tokens,
+          ...(output > 0 ? { outputTokens: increment(output) } : {}),
+          ...(entry.kind === 'embedding' ? { embeddingTokens: tokens } : {}),
+          updatedAt: now.toISOString(),
+        },
+        { merge: true },
+      ).catch(() => undefined);
+    },
+    /** Consumo do mês informado (cache offline + atualizações). */
+    subscribeMonth: (
+      period: string,
+      onChange: (usage: AiUsage[]) => void,
+      onError: () => void,
+    ): (() => void) =>
+      onSnapshot(
+        query(usage, where('period', '==', period)),
+        (snapshot) => {
+          onChange(snapshot.docs.map((item) => parseAiUsage(item.data())));
+        },
+        onError,
+      ),
+  };
+}
+
+export type AiUsageService = ReturnType<typeof createAiUsageService>;

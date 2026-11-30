@@ -168,6 +168,42 @@ export function CheckboxField({ label, checked, onChange, description }: Checkbo
   );
 }
 
+export interface SwitchFieldProps {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  description?: string;
+  disabled?: boolean;
+}
+
+/** Interruptor liga/desliga de uma preferência (efeito imediato, diferente de marcar item). */
+export function SwitchField({ label, checked, onChange, description, disabled }: SwitchFieldProps) {
+  const id = useId();
+  return (
+    <div className={disabled ? 'ds-switch ds-switch--disabled' : 'ds-switch'}>
+      <span className="ds-switch__body">
+        <label className="ds-switch__label" htmlFor={id}>
+          {label}
+        </label>
+        {description && <span className="ds-switch__description">{description}</span>}
+      </span>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={disabled}
+        className={checked ? 'ds-switch__track ds-switch__track--on' : 'ds-switch__track'}
+        onClick={() => {
+          onChange(!checked);
+        }}
+      >
+        <span className="ds-switch__thumb" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export interface FileButtonProps {
   /** Texto do botão (já traduzido). */
   children: ReactNode;

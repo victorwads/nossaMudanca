@@ -1,5 +1,9 @@
 import { clearFirestoreOfflineCache } from '@/shared/config/firebase';
-import { classifyCachedEntry, type DeviceStorageUsage } from '../models/deviceStorage';
+import {
+  AI_MODEL_CACHE,
+  classifyCachedEntry,
+  type DeviceStorageUsage,
+} from '../models/deviceStorage';
 
 /**
  * Caches de runtime do service worker com arquivos do Storage (ver vite.config.ts).
@@ -17,14 +21,26 @@ async function responseSize(response: Response): Promise<number> {
   }
 }
 
-async function measureCaches(): Promise<Pick<DeviceStorageUsage, 'photos' | 'audios' | 'other'>> {
-  const totals = { photos: 0, audios: 0, other: 0 };
+/** Só o cabeçalho: o modelo tem centenas de MB e não deve ser lido para medir. */
+function headerSize(response: Response): number {
+  const header = Number(response.headers.get('content-length'));
+  return Number.isFinite(header) && header > 0 ? header : 0;
+}
+
+async function measureCaches(): Promise<
+  Pick<DeviceStorageUsage, 'photos' | 'audios' | 'aiModel' | 'other'>
+> {
+  const totals = { photos: 0, audios: 0, aiModel: 0, other: 0 };
   if (!('caches' in window)) return totals;
   for (const name of await caches.keys()) {
     const cache = await caches.open(name);
     for (const request of await cache.keys()) {
       const response = await cache.match(request);
       if (!response) continue;
+      if (name === AI_MODEL_CACHE) {
+        totals.aiModel += headerSize(response);
+        continue;
+      }
       const size = await responseSize(response);
       const kind = classifyCachedEntry(request.url, response.headers.get('content-type'));
       if (kind === 'photo') totals.photos += size;

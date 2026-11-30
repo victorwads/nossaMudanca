@@ -1,6 +1,15 @@
 import type AssistantTranslation from './base';
+import chat from '../features/chat/i18n/pt';
+import embeddings from '../features/embeddings/i18n/pt';
+import settings from '../features/settings/i18n/pt';
 import webmcp from '../features/webmcp/i18n/pt';
 
-const pt: AssistantTranslation = { webmcp };
+const pt: AssistantTranslation = {
+  navigation: { label: 'Assistente' },
+  chat,
+  embeddings,
+  settings,
+  webmcp,
+};
 
 export default pt;

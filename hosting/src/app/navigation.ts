@@ -1,4 +1,5 @@
 import { useApartmentNavigation } from '@/modules/apartment/navigation';
+import { useAssistantNavigation } from '@/modules/assistant/navigation';
 import { useBoxesNavigation } from '@/modules/boxes/navigation';
 import { useMovesNavigation } from '@/modules/moves/navigation';
 import { useTruckNavigation } from '@/modules/truck/navigation';
@@ -11,5 +12,6 @@ export function useAppNavigation(): ModuleNavigation[] {
     useBoxesNavigation(),
     useApartmentNavigation(),
     useTruckNavigation(),
+    useAssistantNavigation(),
   ];
 }

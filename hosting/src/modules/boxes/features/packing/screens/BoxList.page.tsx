@@ -1,5 +1,5 @@
 import { Button } from '@design/buttons';
-import { Row, Screen, Stack } from '@design/containers';
+import { Row, Screen, Section, Stack } from '@design/containers';
 import { Banner, EmptyState, Loading } from '@design/feedback';
 import { ButtonLink } from '@design/buttons';
 import { SegmentedControl, TextField } from '@design/forms';
@@ -102,6 +102,26 @@ export function BoxListPage() {
             </List>
           ) : (
             <Text variant="muted">{vm.noResultsText}</Text>
+          )}
+          {vm.semantic.visible && (
+            <Section title={vm.t.semanticTitle}>
+              {vm.semantic.searching && <Loading label={vm.semantic.searchingLabel} />}
+              {vm.semantic.failed && <Banner tone="error">{vm.t.semanticError}</Banner>}
+              {vm.semantic.empty && <Text variant="muted">{vm.t.semanticEmpty}</Text>}
+              {vm.semantic.rows.length > 0 && (
+                <List label={vm.t.semanticTitle}>
+                  {vm.semantic.rows.map((row) => (
+                    <ListItem
+                      key={row.key}
+                      to={row.to}
+                      title={row.title}
+                      subtitle={row.subtitle}
+                      chevron
+                    />
+                  ))}
+                </List>
+              )}
+            </Section>
           )}
           <Row justify="end">
             <ButtonLink variant="subtle" size="small" to={vm.printBatchTo}>

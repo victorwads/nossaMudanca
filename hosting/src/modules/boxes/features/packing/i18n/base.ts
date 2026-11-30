@@ -43,6 +43,15 @@ export default interface PackingTranslation extends Translation {
     scopeMine: string;
     noMine: string;
     printBatch: string;
+    semanticTitle: string;
+    semanticSearching: string;
+    semanticLoadingModel: string;
+    semanticEmpty: string;
+    semanticError: string;
+    semanticBox: string;
+    semanticItem: (name: string) => string;
+    semanticPhoto: string;
+    semanticAudio: string;
     loadError: string;
     createError: string;
     /** Opção secundária para criar caixa de carro/interna. */

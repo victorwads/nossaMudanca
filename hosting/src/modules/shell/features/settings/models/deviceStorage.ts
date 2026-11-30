@@ -6,8 +6,13 @@ export interface DeviceStorageUsage {
   quota: number | null;
   photos: number;
   audios: number;
+  /** Modelo de IA baixado para a busca no aparelho (Cache Storage do transformers.js). */
+  aiModel: number;
   other: number;
 }
+
+/** Cache Storage em que o transformers.js guarda modelos e o runtime WASM. */
+export const AI_MODEL_CACHE = 'transformers-cache';
 
 const AUDIO_EXTENSIONS = /\.(webm|ogg|oga|m4a|mp3|wav|aac|opus)$/i;
 const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i;

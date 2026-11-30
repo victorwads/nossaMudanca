@@ -68,6 +68,7 @@ export function useSettingsViewModel() {
           : t.deviceUsageUnknown,
         t.cachedPhotos(mb(usage.photos)),
         t.cachedAudios(mb(usage.audios)),
+        ...(usage.aiModel > 0 ? [t.cachedAiModel(mb(usage.aiModel))] : []),
         t.cachedOther(mb(usage.other)),
       ]
     : [];
@@ -94,8 +95,12 @@ export function useSettingsViewModel() {
     deviceStorageService.reload();
   }
 
+  const languageLabel = language === 'auto' ? t.languageAutoShort : Langs[language].name;
+  const themeSummary = theme === 'auto' ? t.themeAutoShort : themeLabels[theme];
+
   return {
     t,
+    appearanceSummary: t.appearanceSummary(themeSummary, languageLabel),
     theme,
     themeOptions,
     changeTheme: (value: string) => {

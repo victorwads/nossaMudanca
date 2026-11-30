@@ -34,6 +34,31 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
   );
 }
 
+export interface ProgressBarProps {
+  /** Nome acessível (ex.: "Indexação"). */
+  label: string;
+  value: number;
+  max: number;
+  /** Texto visível sob a barra (ex.: "12 de 40 itens"). */
+  valueText?: string;
+}
+
+/** Barra de progresso determinada. */
+export function ProgressBar({ label, value, max, valueText }: ProgressBarProps) {
+  const safeMax = max > 0 ? max : 1;
+  return (
+    <div className="ds-progress">
+      <progress
+        className="ds-progress__bar"
+        aria-label={label}
+        value={Math.min(value, safeMax)}
+        max={safeMax}
+      />
+      {valueText ? <span className="ds-progress__text">{valueText}</span> : null}
+    </div>
+  );
+}
+
 export type BannerTone = 'error' | 'info' | 'warning';
 
 export function Banner({ tone = 'info', children }: { tone?: BannerTone; children: ReactNode }) {

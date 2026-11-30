@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '@design/buttons';
-import { Card, Screen, Section, Stack } from '@design/containers';
+import { Card, Collapsible, Screen, Stack } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
 import { SelectField } from '@design/forms';
 import { Text } from '@design/typography';
@@ -9,29 +9,29 @@ import { useSettingsViewModel } from './Settings.viewmodel';
 export interface SettingsPageProps {
   /** Seções de armazenamento compostas pela aplicação (ex.: uso na nuvem da mudança). */
   storageContent?: ReactNode;
+  /** Seção de IA composta pela aplicação (preferências, busca no aparelho, consumo). */
+  aiContent?: ReactNode;
 }
 
-export function SettingsPage({ storageContent }: SettingsPageProps) {
+export function SettingsPage({ storageContent, aiContent }: SettingsPageProps) {
   const vm = useSettingsViewModel();
   return (
     <Screen title={vm.t.title} subtitle={vm.t.subtitle}>
-      <Section title={vm.t.appearanceTitle}>
+      <Collapsible title={vm.t.appearanceTitle} summary={vm.appearanceSummary} defaultOpen>
         <SelectField
           label={vm.t.themeLabel}
           value={vm.theme}
           options={vm.themeOptions}
           onChange={vm.changeTheme}
         />
-      </Section>
-      <Section title={vm.t.languageTitle}>
         <SelectField
           label={vm.t.languageLabel}
           value={vm.language}
           options={vm.languageOptions}
           onChange={vm.changeLanguage}
         />
-      </Section>
-      <Section title={vm.t.storageTitle}>
+      </Collapsible>
+      <Collapsible title={vm.t.storageTitle} summary={vm.t.storageSummary}>
         {storageContent}
         <Card>
           <Stack gap={3}>
@@ -59,7 +59,12 @@ export function SettingsPage({ storageContent }: SettingsPageProps) {
             </Stack>
           </Stack>
         </Card>
-      </Section>
+      </Collapsible>
+      {aiContent && (
+        <Collapsible title={vm.t.aiTitle} summary={vm.t.aiSummary}>
+          {aiContent}
+        </Collapsible>
+      )}
     </Screen>
   );
 }

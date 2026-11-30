@@ -38,6 +38,18 @@ service cloud.firestore {
       }
     }
 
+    // Perfil e preferências do usuário (ex.: users/{uid}.ai) e o consumo de IA (aiUsage):
+    // qualquer usuário logado lê; só o próprio uid escreve (o embedding local é contado no aparelho).
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+
+      match /{document=**} {
+        allow read: if signedIn();
+        allow write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
     // Qualquer outro caminho é negado.
     match /{document=**} {
       allow read, write: if false;

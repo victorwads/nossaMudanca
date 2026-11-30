@@ -17,6 +17,8 @@ export interface ShellRoutesOptions {
   routes: RouteObject[];
   /** Seções extras de armazenamento em Configurações (ex.: uso na nuvem da mudança). */
   settingsContent?: ReactNode;
+  /** Seção "IA" das Configurações, composta pela aplicação. */
+  aiContent?: ReactNode;
 }
 
 export function createShellRoutes({
@@ -24,8 +26,13 @@ export function createShellRoutes({
   guard,
   routes,
   settingsContent,
+  aiContent,
 }: ShellRoutesOptions): RouteObject[] {
-  const protectedRoutes = [...phasesRoutes, ...createSettingsRoutes(settingsContent), ...routes];
+  const protectedRoutes = [
+    ...phasesRoutes,
+    ...createSettingsRoutes({ storageContent: settingsContent, aiContent }),
+    ...routes,
+  ];
   return [
     {
       path: '/',

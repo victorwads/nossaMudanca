@@ -74,6 +74,32 @@ export function Section({
   );
 }
 
+export interface CollapsibleProps {
+  title: ReactNode;
+  /** Resumo curto ao lado do título (ex.: estado atual), visível mesmo fechado. */
+  summary?: ReactNode;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}
+
+/** Seção recolhível (details/summary nativo: teclado e leitores de tela sem script). */
+export function Collapsible({ title, summary, defaultOpen = false, children }: CollapsibleProps) {
+  return (
+    <details className="ds-collapsible" open={defaultOpen}>
+      <summary className="ds-collapsible__summary">
+        <span className="ds-collapsible__heading">
+          <span className="ds-title ds-title--2">{title}</span>
+          {summary ? <span className="ds-collapsible__hint">{summary}</span> : null}
+        </span>
+        <span className="ds-collapsible__chevron" aria-hidden="true">
+          ›
+        </span>
+      </summary>
+      <div className="ds-collapsible__content">{children}</div>
+    </details>
+  );
+}
+
 export function Stack({ gap = 3, children }: { gap?: Gap; children: ReactNode }) {
   return <div className={`ds-stack ds-gap-${gap}`}>{children}</div>;
 }

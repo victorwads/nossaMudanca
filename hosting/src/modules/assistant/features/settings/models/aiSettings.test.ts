@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { embeddingsActive, parseAiSettings } from './aiSettings';
+
+describe('preferências de IA', () => {
+  it('usa padrões para campos ausentes ou inválidos', () => {
+    expect(parseAiSettings(undefined)).toEqual({
+      enabled: false,
+      onDeviceEmbeddings: false,
+      textProvider: 'auto',
+    });
+    expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('auto');
+    expect(parseAiSettings({ textProvider: 'anthropic' }).textProvider).toBe('anthropic');
+  });
+
+  it('busca no aparelho só com a IA ligada', () => {
+    expect(embeddingsActive(parseAiSettings({ enabled: false, onDeviceEmbeddings: true }))).toBe(
+      false,
+    );
+    expect(embeddingsActive(parseAiSettings({ enabled: true, onDeviceEmbeddings: true }))).toBe(
+      true,
+    );
+  });
+});

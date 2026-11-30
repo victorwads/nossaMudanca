@@ -97,6 +97,8 @@ export default defineConfig({
       },
     }),
   ],
+  // Worker do modelo de embeddings (transformers.js) usa import dinâmico: precisa de ES module.
+  worker: { format: 'es' },
   resolve: {
     alias: {
       '@design': fileURLToPath(new URL('./src/shared/design-system', import.meta.url)),

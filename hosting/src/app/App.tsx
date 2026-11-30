@@ -1,5 +1,5 @@
 import { RouterProvider } from 'react-router';
-import { WebMcpBridge } from '@/modules/assistant';
+import { AiSettingsProvider, EmbeddingsProvider, WebMcpBridge } from '@/modules/assistant';
 import { UploadQueueProvider } from '@/modules/boxes';
 import { MoveProvider } from '@/modules/moves';
 import { PreferencesGate, SessionProvider } from '@/modules/shell';
@@ -14,8 +14,13 @@ export function App() {
           <MoveProvider>
             {/* Fila global de envios: fora das telas, sobrevive à troca de aba e ao reload. */}
             <UploadQueueProvider>
-              <WebMcpBridge />
-              <RouterProvider router={router} />
+              {/* IA: preferências da conta e fila de embeddings da mudança atual. */}
+              <AiSettingsProvider>
+                <EmbeddingsProvider>
+                  <WebMcpBridge />
+                  <RouterProvider router={router} />
+                </EmbeddingsProvider>
+              </AiSettingsProvider>
             </UploadQueueProvider>
           </MoveProvider>
         </SessionProvider>

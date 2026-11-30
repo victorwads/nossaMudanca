@@ -1,6 +1,7 @@
 # Pesquisa: busca semântica (embeddings) no Nossa Mudança
 
-Registro da pesquisa de 29/11/2026 para retomar depois. Ainda NÃO implementado.
+Registro da pesquisa de 29/11/2026. Implementado depois como embeddings NO APARELHO (EmbeddingGemma +
+cosseno local): ver docs/data-model.md, "IA por usuário, consumo e embeddings no aparelho".
 
 ## Objetivo
 Buscar "onde está o item X" num índice único com itens, descrições e textos das fotos, transcrições dos áudios e (opcional) embedding da própria imagem.

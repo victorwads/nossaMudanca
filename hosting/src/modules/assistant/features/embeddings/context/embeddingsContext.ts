@@ -1,0 +1,46 @@
+import { createContext, useContext } from 'react';
+import type { SemanticHit } from '../models/similarity';
+import type { ModelState } from '../services/embeddingClient';
+import type { IndexStatus } from '../services/indexQueue';
+
+export interface EmbeddingsContextValue {
+  /** IA e busca no aparelho ligadas, modelo aceito e mudança na nuvem. */
+  active: boolean;
+  status: IndexStatus;
+  model: ModelState;
+  paused: boolean;
+  pause: () => void;
+  resume: () => void;
+  reindexAll: () => void;
+  /** Vetores no índice da mudança atual (de qualquer aparelho). */
+  indexSize: number;
+  /** Tamanho aproximado dos vetores em cache (bytes). */
+  indexBytes: number;
+  /** Busca por significado (embed da consulta no aparelho + cosseno local). */
+  search: (query: string) => Promise<SemanticHit[]>;
+}
+
+export const IDLE_STATUS: IndexStatus = {
+  phase: 'idle',
+  total: 0,
+  indexed: 0,
+  current: null,
+  lastRunAt: null,
+};
+
+export const EmbeddingsContext = createContext<EmbeddingsContextValue>({
+  active: false,
+  status: IDLE_STATUS,
+  model: { status: 'idle' },
+  paused: false,
+  pause: () => undefined,
+  resume: () => undefined,
+  reindexAll: () => undefined,
+  indexSize: 0,
+  indexBytes: 0,
+  search: () => Promise.resolve([]),
+});
+
+export function useEmbeddings(): EmbeddingsContextValue {
+  return useContext(EmbeddingsContext);
+}
