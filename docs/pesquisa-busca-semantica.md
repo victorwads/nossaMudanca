@@ -51,3 +51,12 @@ Buscar "onde está o item X" num índice único com itens, descrições e textos
 - **Firebase AI Logic** (ex-"Vertex AI in Firebase"): SDK CLIENTE (Web/Android/iOS/Flutter) que chama o Gemini direto do app, sem backend; a chave fica no Firebase e o acesso é protegido por **App Check**. Provedores: Gemini Developer API (tem camada grátis; no plano Blaze é pago por uso) ou Gemini via Vertex/Agent Platform (exige Blaze). Bom para: chat no app, descrever a foto na hora do upload no próprio celular. Ruim para: processamento em lote/agendado e segredos de outros provedores (OpenAI). https://firebase.google.com/docs/ai-logic
 - **Genkit**: framework open source (Node/Go/Python) de BACKEND para fluxos de IA: `flows` tipados (zod), plugins de modelos (Gemini, Vertex, OpenAI, Ollama/local), embedders, retrievers (inclui Firestore Vector Search), tool calling, avaliação e UI de dev local. Roda dentro de Cloud Functions (`onCallGenkit`) ou Cloud Run. https://genkit.dev/docs/js/deployment/firebase/
 - **Para o Nossa Mudança**: Genkit dentro da função única `mcp` (ou do mesmo codebase) com flows: describePhoto (visão + OCR), transcribeAudio, reconcileBoxItems e embed/index; ferramentas = as mesmas de packages/app-tools. Disparo: (a) pela fila/estado aiReview, chamado pelo app após upload (callable), ou (b) trigger onDocumentWritten — este cria funções extras (quebra a regra de 1 função). AI Logic fica para o assistente de chat dentro do app, com App Check.
+
+## Multi-provedor e embeddings sem lock-in (30/11)
+
+- **Geração (texto/visão)**: camada genérica com Genkit (plugins OpenAI e Anthropic) ou AI SDK; escolher o provedor por fluxo/config, com fallback quando o crédito mensal de um acabar. Créditos: confirmar que são créditos de API (console da OpenAI / Anthropic), não só da assinatura do chat.
+- **Embeddings**: a Anthropic não tem API de embeddings. Para não ficar preso à OpenAI, usar modelo ABERTO e fixo para tudo (documentos e consultas):
+  - texto: Qwen3-Embedding (Apache 2.0; 0.6B roda em CPU) — o mesmo que o Victor já usa localmente;
+  - imagem+texto no mesmo espaço (opcional): CLIP/SigLIP abertos.
+  - Onde rodar: localmente (grátis, depende da máquina ligada), num Cloud Run próprio (CPU, escala a zero) ou num provedor que hospede o mesmo modelo aberto.
+- **Regra para poder trocar depois**: cada vetor guarda `embeddingModel` + `dimensions` + o texto de origem; trocar de modelo = reprocessar o índice (barato), sem perder dados.
