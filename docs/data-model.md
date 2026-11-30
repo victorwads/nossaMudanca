@@ -136,7 +136,50 @@ O ID do documento continua sendo o código (moves/{moveId}/boxes/{code}).
   Repetir `change_box_code` com o mesmo prefixo retoma/conclui; leituras do código antigo apontam o novo (`renamedTo`).
 - Caminhão: só entram caixas de primeiro nível (sem `parentBoxCode`), com prefixo CX e `transport` caminhão.
 
-## Proposta: IA por usuário e consumo de tokens (NÃO implementado — aguardando aprovação)
+## IA por usuário, consumo e embeddings no aparelho (implementado)
+
+```text
+users/{uid}
+  ai: { enabled: boolean,                 # interruptor "Serviços de IA"
+        onDeviceEmbeddings: boolean,      # "Busca inteligente no aparelho" (só vale com enabled)
+        textProvider: 'auto'|'openai'|'anthropic'|'google',   # preferência futura; ainda não chamado
+        updatedAt }
+
+users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só FieldValue.increment
+  period, provider, model, kind: 'embedding'|'generate'|'transcription',
+  requests, inputTokens, outputTokens?, embeddingTokens (kind embedding), updatedAt
+  # embedding local: provider 'local', model 'embeddinggemma-300m'; requests = trechos/consultas embedados,
+  # tokens = contagem real do tokenizer. O aparelho soma em memória e grava a cada ~20 s.
+
+moves/{moveId}/embeddings/{entity}__{id}__{chunk}       # índice vetorial compartilhado da mudança
+  entity: 'box'|'item'|'photo'|'audio', path (doc de origem), boxCode, itemId? (item e foto de item),
+  chunk, textHash, text (trecho embedado), model: 'embeddinggemma-300m', dims: 512,
+  vector: number[] (512, normalizado), updatedAt
+  # id = código da caixa (box) ou ID do doc (item/foto/áudio)
+```
+
+Rules: `users/**` leitura para qualquer usuário logado; escrita só no próprio uid (inclui `aiUsage`, porque o
+embedding local é contado no aparelho — pode ser forjado pelo próprio usuário; o consumo de provedores pagos,
+quando existir, deve ser gravado pelo backend). `embeddings` segue os members da mudança.
+
+Embeddings no aparelho (hosting/src/modules/assistant/features/embeddings):
+- Modelo aberto EmbeddingGemma 300M (`onnx-community/embeddinggemma-300m-ONNX`, q4, ~230 MB com tokenizer) via
+  transformers.js num Web Worker; WebGPU com fallback WASM; baixado uma vez (Cache Storage `transformers-cache`)
+  e só após confirmação no aparelho (consentimento local, não sincroniza) e com a IA ligada.
+- Prefixos: documento `title: none | text: …`; consulta `task: search result | query: …`. Saída 768 → 512 (MRL)
+  e renormalizada. Trechos de ~400 tokens com ~50 de sobreposição (estimativa 1,3 token/palavra).
+- Texto: caixa = código · nome · categoria · nota frágil; item = quantidade × nome. descrição; foto = descrição +
+  texto extraído; áudio = transcrição. Entidades sem texto não geram vetor.
+- textHash = hash(modelo | dims | texto com prefixo): trocar modelo/dimensão refaz o índice.
+- Fila (ao abrir o app e a cada 3 min, em requestIdleCallback): lê as entidades do cache do Firestore (do servidor
+  ao abrir e a cada 60 min), compara com o índice e embeda só o que falta/mudou, em lotes de 4; mesmo texto em
+  outro caminho (troca de código) só regrava o vetor; vetores órfãos (soft-deleted, removidos, trecho a menos) só
+  são apagados após leitura completa do servidor. Pausar/retomar é por aparelho; "Reindexar tudo" força todos.
+  Qualquer aparelho grava; os outros reaproveitam. Escritas não esperam o servidor (funciona offline).
+- Busca: na lista de caixas, seção "Resultados por significado" — embed da consulta no aparelho e cosseno local
+  sobre os vetores em cache (melhor trecho por entidade, corte 0,3, até 8), funciona offline.
+
+## Proposta original: IA por usuário e consumo de tokens (parcialmente implementada acima)
 
 ```text
 users/{uid}
@@ -161,3 +204,13 @@ users/{uid}/aiRequests/{autoId}                          # log detalhado opciona
 Rules: `users/**` leitura para qualquer usuário logado; escrita no próprio `users/{uid}` só nos campos `ai.*`/perfil; `aiUsage` e `aiRequests` escritos SÓ pelo backend (Admin SDK) para o consumo não ser forjado.
 Provedor trocável: interface única no backend (Genkit/AI SDK) que recebe a tarefa e devolve texto + uso normalizado; o registro de uso fica num único ponto.
 Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, até 3072 dims com redução para 768/1536) ou Qwen3-Embedding aberto; imagem no mesmo espaço só via Vertex `multimodalembedding@001` ou CLIP/SigLIP.
+
+## Planejamento 3D: modelos, materiais e transporte dos móveis
+
+- Móvel (furniture no plano do apartamento): `transport: 'none'|'truck'|'car'` (substitui `goesInTruck`; leitura: goesInTruck true → 'truck'), `modelId?`, `materialId?` (ou `materialOverrides?: { [slot]: materialId }`). Sem modelo = caixa (paralelepípedo) com as dimensões do item, opcionalmente com material. As DIMENSÕES do item são a verdade: o modelo é escalado para caber nelas; remover o modelo nunca quebra o plano.
+- Catálogo PÚBLICO (somente leitura para qualquer um; escrita só por admin/script):
+  - Firestore `catalog/models/{modelId}`: { name, kind (sofá, cama...), file: storagePath (.glb), thumbnail, defaultDims {w,d,h}, materialSlots: [{slot, defaultMaterialId}] }
+  - Firestore `catalog/materials/{materialId}`: { name, type: 'pbr', color, roughness, metalness, transmission?, ior?, maps?: { map, normalMap, roughnessMap } (storagePaths), thumbnail }
+  - Storage `catalog/**` com leitura pública. Origem inicial: os modelos/materiais do appinterface (vidros, madeiras, tecidos…); pisos fora de escopo.
+- Caminhão: itens com `transport: 'car'` aparecem numa área "Carro" separada da caçamba; caixas CR também vão para o carro.
+- Visualizador 3D único (DS `@design/viewer3d`): tela cheia, órbita/zoom/pan, alternâncias (nomes, dimensões, nomes das áreas), qualidade (rápido / realista / ray tracing progressivo), destaque ao passar o mouse; o conteúdo vem de um ViewModel por tela (apartamento, caminhão).
