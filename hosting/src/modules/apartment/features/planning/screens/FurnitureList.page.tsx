@@ -48,8 +48,12 @@ export function FurnitureListPage() {
                   </Stack>
                 }
                 trailing={
-                  item.transport !== 'none' && (
-                    <Badge>{vm.t.furniture.transports[item.transport]}</Badge>
+                  item.box ? (
+                    <Badge>{vm.t.unloading.box}</Badge>
+                  ) : (
+                    item.transport !== 'none' && (
+                      <Badge>{vm.t.furniture.transports[item.transport]}</Badge>
+                    )
                   )
                 }
                 to={item.to}

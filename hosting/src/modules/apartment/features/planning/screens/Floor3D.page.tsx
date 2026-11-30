@@ -1,5 +1,5 @@
-import { ButtonLink } from '@design/buttons';
-import { Card, SceneLayout, Stack } from '@design/containers';
+import { Button, ButtonLink } from '@design/buttons';
+import { Card, Collapsible, Row, SceneLayout, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
 import { Viewer3D } from '@design/viewer3d';
 import { Text } from '@design/typography';
@@ -34,8 +34,54 @@ export function Floor3DPage() {
                   {warning}
                 </Banner>
               ))}
+              {vm.boxControls && (
+                <Collapsible title={vm.t.unloading.position}>
+                  <Text variant="small">{vm.t.unloading.moveHint}</Text>
+                  <Row wrap gap={2}>
+                    <Button
+                      variant="secondary"
+                      aria-label={vm.t.unloading.up}
+                      disabled={vm.boxControls.disabled}
+                      onClick={vm.boxControls.up}
+                    >
+                      ↑
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      aria-label={vm.t.unloading.left}
+                      disabled={vm.boxControls.disabled}
+                      onClick={vm.boxControls.left}
+                    >
+                      ←
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      aria-label={vm.t.unloading.down}
+                      disabled={vm.boxControls.disabled}
+                      onClick={vm.boxControls.down}
+                    >
+                      ↓
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      aria-label={vm.t.unloading.right}
+                      disabled={vm.boxControls.disabled}
+                      onClick={vm.boxControls.right}
+                    >
+                      →
+                    </Button>
+                  </Row>
+                  <Button
+                    variant="secondary"
+                    disabled={vm.boxControls.disabled}
+                    onClick={vm.boxControls.rotate}
+                  >
+                    {vm.t.plan2d.rotate}
+                  </Button>
+                </Collapsible>
+              )}
               <ButtonLink to={vm.selected.editTo} variant="secondary" size="small">
-                {vm.t.plan2d.edit}
+                {vm.selected.editLabel}
               </ButtonLink>
             </Stack>
           </Card>

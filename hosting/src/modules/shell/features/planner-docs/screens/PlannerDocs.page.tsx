@@ -18,6 +18,12 @@ export function PlannerDocsPage() {
       children: <CodeBlock language="json" title={t.completePlan} code={examples.plan} {...copy} />,
     },
     {
+      id: 'unloading',
+      ...t.unloading,
+      rows: plannerFields('unloading', t.unloading.fields),
+      children: null,
+    },
+    {
       id: 'rooms',
       ...t.rooms,
       rows: plannerFields('rooms', t.rooms.fields),

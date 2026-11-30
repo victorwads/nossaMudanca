@@ -38,7 +38,7 @@ export function Floor2DPage() {
               </Banner>
             ))}
             <ButtonLink to={vm.selected.editTo} variant="secondary" size="small">
-              {vm.t.plan2d.edit}
+              {vm.selected.editLabel}
             </ButtonLink>
           </Stack>
         </Card>

@@ -17,6 +17,30 @@ const en: PlanningTranslation = {
     count === 1
       ? '1 piece of furniture has a position warning.'
       : `${count} pieces of furniture have position warnings.`,
+  unloading: {
+    title: 'Unload boxes',
+    defaultRoom: 'Default room for boxes',
+    automatic: (room) => (room ? `Automatic (${room})` : 'Automatic'),
+    description:
+      'New boxes are placed when you open New home. Repositioning keeps any boxes you moved or rotated.',
+    reflow: 'Reposition automatically placed boxes',
+    loading: 'Saving box positions…',
+    error: 'Could not load or save box positions.',
+    retry: 'Try again',
+    unplaced: (count) =>
+      count === 1
+        ? 'One box did not fit. Choose another destination room in the box details.'
+        : `${count} boxes did not fit. Choose another destination room in the box details.`,
+    noRooms: 'No active rooms can receive boxes.',
+    box: 'Box',
+    boxDetails: 'Box details',
+    position: 'Adjust position',
+    moveHint: 'Each arrow moves 10 cm along the floor plan, regardless of the camera angle.',
+    up: 'Move toward the top of the plan',
+    down: 'Move toward the bottom of the plan',
+    left: 'Move left on the plan',
+    right: 'Move right on the plan',
+  },
   warnings: {
     outsidePlan: 'Outside the plan or crossing an external wall.',
     outsideRoom: 'Crosses the room boundary.',

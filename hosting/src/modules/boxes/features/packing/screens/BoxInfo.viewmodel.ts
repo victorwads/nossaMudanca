@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { boxRooms, defaultBoxRoom, type ApartmentPlan } from '@nossa-mudanca/planner-core';
+import { goesInTruck } from '@nossa-mudanca/app-tools';
+import { planningPaths, useMovePlanRepository } from '@/modules/apartment';
+import { useBoxRepository } from '../context/boxRepositoryContext';
 import { useCurrentMove } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -32,6 +36,55 @@ export function useBoxInfoViewModel() {
   const session = useBoxSession();
   const { box } = session;
   const { memberProfiles } = useCurrentMove();
+  const plans = useMovePlanRepository();
+  const repository = useBoxRepository();
+  const eligible = goesInTruck({ ...box });
+  const [plan, setPlan] = useState<ApartmentPlan | null>();
+  const [planError, setPlanError] = useState(false);
+  const [destinationError, setDestinationError] = useState(false);
+  const [destinationBusy, setDestinationBusy] = useState(false);
+  useEffect(() => {
+    if (!eligible) return;
+    let current = true;
+    void plans
+      .get()
+      .then((value) => {
+        if (current) setPlan(value);
+      })
+      .catch(() => {
+        if (current) setPlanError(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [plans, eligible]);
+
+  const rooms = boxRooms(plan?.rooms ?? []);
+  const defaultRoom = defaultBoxRoom(rooms, plan?.defaultBoxRoomId);
+  const destinationValue = rooms.some(({ id }) => id === box.destinationRoomId)
+    ? (box.destinationRoomId ?? '')
+    : '';
+  async function changeDestination(value: string) {
+    setDestinationError(false);
+    setDestinationBusy(true);
+    try {
+      await repository.setDestination(box.code, value || null);
+      session.replace((current) => {
+        const { destinationRoomId: previous, placement, ...fields } = current;
+        return {
+          ...fields,
+          ...(value ? { destinationRoomId: value } : {}),
+          ...(placement && (!placement.auto || previous === (value || undefined))
+            ? { placement }
+            : {}),
+        };
+      });
+    } catch {
+      setDestinationError(true);
+    } finally {
+      setDestinationBusy(false);
+    }
+  }
   const [name, setNameDraft] = useState(box.name);
   const [category, setCategoryDraft] = useState(box.category);
   const [dimensions, setDimensionsDraft] = useState<DimensionsInput>(
@@ -157,6 +210,20 @@ export function useBoxInfoViewModel() {
     parentOptions,
     changeParent,
     parentError,
+    destination: eligible
+      ? {
+          value: destinationValue,
+          options: [
+            { value: '', label: t.destinationDefault(defaultRoom?.name) },
+            ...rooms.map(({ id, name }) => ({ value: id, label: name })),
+          ],
+          change: (value: string) => void changeDestination(value),
+          busy: destinationBusy || (plan === undefined && !planError),
+          error: destinationError || planError,
+          hasRooms: rooms.length > 0,
+          homeTo: planningPaths.tab('planta'),
+        }
+      : null,
     dimensions,
     setWidth: setDimension('width'),
     setHeight: setDimension('height'),

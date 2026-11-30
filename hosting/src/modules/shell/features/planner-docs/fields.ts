@@ -6,6 +6,11 @@ const fields = {
     name: ['string', true],
     'rooms / furniture': ['object[]', true],
   },
+  unloading: {
+    defaultBoxRoomId: ['string', false],
+    destinationRoomId: ['string', false],
+    placement: ['object', false],
+  },
   rooms: {
     'id / name / kind': ['string', true],
     'x / y / width / depth': ['number', true],

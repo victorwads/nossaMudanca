@@ -26,6 +26,7 @@ export default interface PlannerDocsTranslation extends Translation {
   names: { plan: string; room: string; sofa: string };
   plan: Section;
   rooms: Section;
+  unloading: Section;
   furniture: Section;
   models: Section;
   materials: Section;

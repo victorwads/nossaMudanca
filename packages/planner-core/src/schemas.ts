@@ -194,6 +194,7 @@ export const apartmentPlanSchema = z
     updatedBy: z.string().optional(),
     rooms: z.array(roomSchema).min(1),
     furniture: z.array(furnitureSchema),
+    defaultBoxRoomId: z.string().min(1).optional(),
     // Normalize already-saved plans from the retired bundled template.
     source: z.preprocess(
       (value) => (value === 'template-high' ? 'appinterface-json' : value),

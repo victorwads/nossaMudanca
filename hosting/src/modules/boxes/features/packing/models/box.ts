@@ -1,3 +1,4 @@
+import type { HomeBox } from '@nossa-mudanca/planner-core';
 import {
   BOX_PREFIXES,
   boxCodePrefix,
@@ -26,7 +27,7 @@ export interface BoxItem {
   createdAt: string;
 }
 
-export interface Box {
+export interface Box extends Pick<HomeBox, 'destinationRoomId' | 'placement'> {
   /** Código legível e único, ex.: CX-001. */
   code: string;
   /** Nome livre (ex.: "Panelas"), separado do código; vazio = sem nome. */

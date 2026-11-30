@@ -2,6 +2,8 @@ import { createMoveModelsStore } from '@/shared/catalog';
 import {
   apartmentPlanView,
   AppToolError,
+  boxDestinationPatch,
+  validateBoxDestination,
   boxSequencePatch,
   boxSequencesOf,
   boxTouch,
@@ -420,14 +422,20 @@ export function createWebAppTools({
     async updateBox(ctx, input) {
       const ref = await requireBox(ctx, input.moveId, input.boxCode);
       const patch = boxUpdatePatch(input, boxFields(ctx, ref));
-      const parentBoxCode = input.parentBoxCode;
-      if (parentBoxCode === undefined) {
+      const { parentBoxCode, destinationRoomId } = input;
+      if (parentBoxCode === undefined && destinationRoomId === undefined) {
         await updateDoc(ref, patch);
         return toBox((await getDoc(ref)).data());
       }
       return runTransaction(db, async (transaction) => {
         const current = await transaction.get(ref);
-        if (parentBoxCode !== null) {
+        if (!alive(current)) throw missingBoxError(input.boxCode, current.data());
+        if (typeof destinationRoomId === 'string')
+          validateBoxDestination(
+            (await transaction.get(apartmentRef(input.moveId))).data(),
+            destinationRoomId,
+          );
+        if (typeof parentBoxCode === 'string') {
           const parents = await ancestry(transaction, input.moveId, input.boxCode, parentBoxCode);
           const problem = parentBoxProblem(input.boxCode, parentBoxCode, (code) =>
             parents.get(code),
@@ -435,8 +443,14 @@ export function createWebAppTools({
           if (problem === 'self') throw toolErrors.boxInsideItself();
           if (problem === 'cycle') throw toolErrors.boxCycle(parentBoxCode, input.boxCode);
         }
-        transaction.update(ref, { ...patch, parentBoxCode });
-        return toTouchedBox(current.data() ?? {}, { ...patch, parentBoxCode }, ctx.uid);
+        const data = current.data() ?? {};
+        const fields = {
+          ...patch,
+          ...(parentBoxCode !== undefined ? { parentBoxCode } : {}),
+          ...(destinationRoomId !== undefined ? boxDestinationPatch(data, destinationRoomId) : {}),
+        };
+        transaction.update(ref, fields);
+        return toTouchedBox(data, fields, ctx.uid);
       });
     },
 

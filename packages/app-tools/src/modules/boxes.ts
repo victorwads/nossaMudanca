@@ -131,6 +131,9 @@ export const boxesModule = {
           .describe(
             "Parent box in the same move. Use null to unnest. Self-reference and cycles are not allowed.",
           ),
+        destinationRoomId: z.string().trim().min(1).nullable().optional().describe(
+          "Room ID in this move’s new home. Use null for the default room. Changing it clears automatic placement until the next time New home is opened; manual placement is kept.",
+        ),
         fragile: z
           .boolean()
           .optional()
@@ -157,7 +160,7 @@ export const boxesModule = {
         annotations: edit,
         result: "json",
         description:
-          "Updates the box name, category, dimensions, parent box, fragile flag and note, or transport. Use boxes_change_box_code to give a car box the CR prefix or a nested box the CI prefix.",
+          "Updates the box name, category, dimensions, parent box, destination room, fragile flag and note, or transport. Use boxes_change_box_code to give a car box the CR prefix or a nested box the CI prefix.",
         example: {
           ...exampleBox,
           fragile: true,

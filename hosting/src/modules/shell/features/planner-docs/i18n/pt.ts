@@ -34,6 +34,19 @@ const pt: PlannerDocsTranslation = {
         'Inclua pelo menos um cômodo. A lista de móveis pode ficar vazia. Cada lista deve ter IDs únicos.',
     },
   },
+  unloading: {
+    title: 'Descarga de caixas',
+    intro:
+      'Use Detalhes da caixa para indicar o destino. Ao abrir o Novo lar, caixas soltas de carga sem posição são colocadas em colunas de até três. Ajustes no 2D ou 3D ficam salvos; Reposicionar caixas automáticas não desfaz ajustes manuais.',
+    fields: {
+      defaultBoxRoomId:
+        'No plano. Sem escolha, usa a maior sala de estar, ou o maior cômodo ativo.',
+      destinationRoomId:
+        'Na caixa. Use o ID de um cômodo ativo ou limpe o destino para seguir o padrão.',
+      placement:
+        'Na caixa, fora do arquivo da planta: x/z (centro), y (altura da base) em metros, rotation em graus, roomId, auto e placedAt (ISO UTC).',
+    },
+  },
   rooms: {
     title: 'Cômodos e paredes',
     intro:

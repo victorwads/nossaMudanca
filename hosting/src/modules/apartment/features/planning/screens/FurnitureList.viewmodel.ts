@@ -2,6 +2,7 @@ import { furnitureSearchEntry, matchFurniture } from '@nossa-mudanca/app-tools';
 import { useState } from 'react';
 import { useSemanticSearch } from '@/modules/assistant';
 import { useSearchParams } from 'react-router';
+import { packingPaths } from '@/modules/boxes';
 import { useTranslation } from '@/shared/i18n';
 import { usePlanSession } from '../context/planSession';
 import { furnitureByRoom, toCm } from '../models/plan';
@@ -10,7 +11,7 @@ import { warningTexts } from './warningText';
 
 export function useFurnitureListViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.apartment.planning);
-  const { plan, warnings } = usePlanSession();
+  const { plan, objects, boxById, warnings } = usePlanSession();
   const [params] = useSearchParams();
   const [query, setQuery] = useState('');
   const text = query.trim();
@@ -25,17 +26,19 @@ export function useFurnitureListViewModel() {
   const matches = new Set<string>();
   const rows = new Map<string, ReturnType<typeof furnitureRow>>();
   function furnitureRow(item: (typeof plan.furniture)[number], room: string) {
+    const box = boxById.get(item.id);
     return {
       id: item.id,
+      box: Boolean(box),
       name: item.name,
       room,
       dimensions: t.dimensions(toCm(item.w), toCm(item.d), toCm(item.h)),
       transport: item.transport,
-      warnings: warningTexts(t.warnings, plan, warnings.get(item.id)),
-      to: planningPaths.editFurniture(item.id),
+      warnings: warningTexts(t.warnings, objects, warnings.get(item.id)),
+      to: box ? packingPaths.detail(box.code) : planningPaths.editFurniture(item.id),
     };
   }
-  const groups = furnitureByRoom(plan).flatMap((group) => {
+  const groups = furnitureByRoom(objects).flatMap((group) => {
     const title = group.room?.name ?? t.furniture.noRoom;
     const furniture = group.furniture.flatMap((item) => {
       const row = furnitureRow(item, title);
@@ -56,9 +59,9 @@ export function useFurnitureListViewModel() {
   return {
     t,
     redirect,
-    title: t.furniture.title(plan.furniture.length),
+    title: t.furniture.title(objects.furniture.length),
     newTo: planningPaths.newFurniture,
-    empty: !plan.furniture.length,
+    empty: !objects.furniture.length,
     query,
     setQuery,
     groups,

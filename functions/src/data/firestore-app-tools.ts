@@ -9,6 +9,8 @@ import {
 } from 'firebase-admin/firestore';
 import {
   apartmentPlanView,
+  boxDestinationPatch,
+  validateBoxDestination,
   boxSequencePatch,
   boxSequencesOf,
   boxTouch,
@@ -302,25 +304,34 @@ export class FirestoreAppTools implements AppToolsPort {
   async updateBox(ctx: ToolContext, input: ToolInput<'boxes_update_box'>): Promise<Box> {
     const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
     const patch = boxUpdatePatch(input, this.boxTouch(ctx, ref));
-    if (input.parentBoxCode === undefined) {
+    const { parentBoxCode, destinationRoomId } = input;
+    if (parentBoxCode === undefined && destinationRoomId === undefined) {
       await ref.update(patch);
       return toBox((await ref.get()).data() ?? {});
     }
-    const parentBoxCode = input.parentBoxCode;
     return this.db.runTransaction(async (transaction) => {
-      // Todas as caixas (inclusive removidas) para validar a mãe e detectar ciclos.
-      const all = await transaction.get(this.moveRef(input.moveId).collection('boxes'));
-      const parents = new Map(all.docs.map((doc) => [doc.id, toBox(doc.data()).parentBoxCode]));
-      if (parentBoxCode !== null) {
+      const snapshot = await transaction.get(ref);
+      if (!alive(snapshot)) throw missingBoxError(input.boxCode, snapshot.data());
+      if (typeof destinationRoomId === 'string')
+        validateBoxDestination((await transaction.get(this.apartmentRef(input.moveId))).data(), destinationRoomId);
+      if (typeof parentBoxCode === 'string') {
+        // Todas as caixas (inclusive removidas) para validar a mãe e detectar ciclos.
+        const all = await transaction.get(this.moveRef(input.moveId).collection('boxes'));
+        const parents = new Map(all.docs.map((doc) => [doc.id, toBox(doc.data()).parentBoxCode]));
         const parent = all.docs.find((doc) => doc.id === parentBoxCode);
         if (!parent || isDeleted(parent.data())) throw toolErrors.parentBoxNotFound(parentBoxCode);
         const problem = parentBoxProblem(input.boxCode, parentBoxCode, (code) => parents.get(code));
         if (problem === 'self') throw toolErrors.boxInsideItself();
         if (problem === 'cycle') throw toolErrors.boxCycle(parentBoxCode, input.boxCode);
       }
-      const current = all.docs.find((doc) => doc.id === input.boxCode)?.data() ?? {};
-      transaction.update(ref, { ...patch, parentBoxCode });
-      return toTouchedBox(current, { ...patch, parentBoxCode }, ctx.uid);
+      const current = snapshot.data() ?? {};
+      const fields = {
+        ...patch,
+        ...(parentBoxCode !== undefined ? { parentBoxCode } : {}),
+        ...(destinationRoomId !== undefined ? boxDestinationPatch(current, destinationRoomId) : {}),
+      };
+      transaction.update(ref, fields);
+      return toTouchedBox(current, fields, ctx.uid);
     });
   }
 

@@ -117,6 +117,12 @@ export default interface PackingTranslation extends Translation {
     itemsHint: string;
     tabsLabel: string;
     tabs: { itens: string; fotos: string; audios: string; detalhes: string; etiqueta: string };
+    destinationTitle: string;
+    destinationLabel: string;
+    destinationDefault: (room?: string) => string;
+    destinationLoading: string;
+    destinationNoPlan: string;
+    destinationError: string;
     generalTitle: string;
     name: string;
     namePlaceholder: string;

@@ -3,7 +3,7 @@
  * (Admin SDK) e no front (Firestore Web): os adaptadores só leem/gravam e delegam aqui.
  * Espelha docs/data-model.md.
  */
-import { DEFAULT_BOX_CM, DEFAULT_TRUCK, furnitureTransportOf, parseApartmentPlan } from '@nossa-mudanca/planner-core';
+import { boxPlacementSchema, DEFAULT_BOX_CM, DEFAULT_TRUCK, furnitureTransportOf, parseApartmentPlan } from '@nossa-mudanca/planner-core';
 import { conflict, invalid, notFound } from './errors.js';
 import { BOX_PREFIXES, boxCodePrefix, parseAudioPath, parsePhotoPath, type BoxPrefix } from './paths.js';
 import { furnitureSearchEntry } from './furnitureSearch.js';
@@ -198,6 +198,30 @@ export function toTouchedBox(current: DocData, patch: DocData, uid: string): Box
   return toBox({ ...current, ...patch, contributors: contributorsOf(current, [uid]) });
 }
 
+export function boxDestinationFields(data: DocData): Pick<Box, 'destinationRoomId' | 'placement'> {
+  const destinationRoomId = str(data.destinationRoomId);
+  const placement = boxPlacementSchema.safeParse(data.placement);
+  return {
+    ...(destinationRoomId ? { destinationRoomId } : {}),
+    ...(placement.success ? { placement: placement.data } : {}),
+  };
+}
+
+export function boxDestinationPatch(data: DocData, destinationRoomId: string | null) {
+  const current = boxDestinationFields(data);
+  return {
+    destinationRoomId,
+    ...(current.placement?.auto && current.destinationRoomId !== (destinationRoomId ?? undefined)
+      ? { placement: null }
+      : {}),
+  };
+}
+
+export function validateBoxDestination(plan: DocData | undefined, roomId: string) {
+  if (!toRawPlan(plan)?.rooms.some((room) => room.id === roomId && room.enabled !== false))
+    throw toolErrors.roomNotFound();
+}
+
 export function toBox(data: DocData = {}): Box {
   const legacyItems = Array.isArray(data.items) ? data.items.length : undefined;
   return {
@@ -206,6 +230,7 @@ export function toBox(data: DocData = {}): Box {
     name: str(data.name),
     category: str(data.category),
     dimensions: (data.dimensions as Box['dimensions'] | undefined) ?? null,
+    ...boxDestinationFields(data),
     parentBoxCode: typeof data.parentBoxCode === 'string' && data.parentBoxCode ? data.parentBoxCode : null,
     itemCount: legacyItems ?? num(data.itemCount),
     photoCount: num(data.photoCount),

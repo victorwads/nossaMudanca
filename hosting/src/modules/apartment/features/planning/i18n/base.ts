@@ -11,6 +11,26 @@ export default interface PlanningTranslation extends Translation {
   replacePlan: string;
   confirmReplace: string;
   warningsSummary: (count: number) => string;
+  unloading: {
+    title: string;
+    defaultRoom: string;
+    automatic: (room?: string) => string;
+    description: string;
+    reflow: string;
+    loading: string;
+    error: string;
+    retry: string;
+    unplaced: (count: number) => string;
+    noRooms: string;
+    box: string;
+    boxDetails: string;
+    position: string;
+    moveHint: string;
+    up: string;
+    down: string;
+    left: string;
+    right: string;
+  };
   warnings: {
     outsidePlan: string;
     outsideRoom: string;

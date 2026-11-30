@@ -1,4 +1,4 @@
-import { Button } from '@design/buttons';
+import { Button, ButtonLink } from '@design/buttons';
 import { Card, Collapsible, Row, Section, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
 import { CheckboxField, DimensionsInput, Form, SelectField, TextField } from '@design/forms';
@@ -138,6 +138,28 @@ export function BoxInfoPage() {
           </Row>
         )}
       </Section>
+
+      {vm.destination && (
+        <Section title={vm.t.destinationTitle}>
+          {vm.destination.busy ? (
+            <Text variant="muted">{vm.t.destinationLoading}</Text>
+          ) : vm.destination.hasRooms ? (
+            <SelectField
+              label={vm.t.destinationLabel}
+              value={vm.destination.value}
+              options={vm.destination.options}
+              onChange={vm.destination.change}
+            />
+          ) : (
+            !vm.destination.error && (
+              <ButtonLink to={vm.destination.homeTo} variant="secondary" size="small">
+                {vm.t.destinationNoPlan}
+              </ButtonLink>
+            )
+          )}
+          {vm.destination.error && <Banner tone="error">{vm.t.destinationError}</Banner>}
+        </Section>
+      )}
 
       <Collapsible title={vm.t.dimensionsTitle} summary={vm.dimensionsSummary}>
         <Form onSubmit={vm.saveDimensions}>

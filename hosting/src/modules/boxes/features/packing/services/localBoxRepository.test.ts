@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { placeHomeBoxes, type Room } from '@nossa-mudanca/planner-core';
 import { addItem, boxKind, suggestedPrefix } from '../models/box';
 import { createLocalBoxRepository, LOCAL_BOXES_KEY } from './localBoxRepository';
 
@@ -13,6 +14,56 @@ function memoryStorage() {
 const now = () => '2025-01-01T00:00:00.000Z';
 
 describe('createLocalBoxRepository', () => {
+  it('persiste a descarga entre sessões sem sobrescrever posição manual ou expor CR/CI', async () => {
+    const storage = memoryStorage();
+    const writer = createLocalBoxRepository(storage, now);
+    const first = await writer.create();
+    const second = await writer.create();
+    await writer.create(null, 'CR');
+    await writer.create(null, 'CI');
+    const child = await writer.create();
+    await writer.saveBox({ ...child, parentBoxCode: first.code });
+    const living: Room = {
+      id: 'living',
+      name: 'Sala',
+      kind: 'living',
+      x: 0,
+      y: 0,
+      width: 4,
+      depth: 3,
+    };
+    const bedroom: Room = { ...living, id: 'bed', name: 'Quarto', kind: 'bedroom', y: 3 };
+    const plan = { rooms: [living, bedroom], furniture: [] };
+    const placed = await writer.layoutHomeBoxes(
+      (boxes) => placeHomeBoxes(plan, boxes, now()).placements,
+    );
+    expect(placed.map(({ code }) => code)).toEqual([first.code, second.code]);
+    const initial = placed[0]?.placement;
+    expect(initial).toBeDefined();
+    if (!initial) throw new Error('Missing placement');
+    const manual = { ...initial, x: 2, y: 0, auto: false };
+    await writer.layoutHomeBoxes(() => new Map([[first.code, manual]]));
+    await writer.saveBox({ ...first, name: 'Louças' });
+    await writer.setDestination(first.code, bedroom.id);
+    await writer.setDestination(second.code, bedroom.id);
+    const reader = createLocalBoxRepository(storage, now);
+    expect(await reader.get(first.code)).toMatchObject({
+      name: 'Louças',
+      destinationRoomId: bedroom.id,
+      placement: manual,
+    });
+    expect((await reader.get(second.code))?.placement).toBeUndefined();
+    const reopened = await reader.layoutHomeBoxes(
+      (boxes) => placeHomeBoxes(plan, boxes, now()).placements,
+    );
+    expect(reopened[0]?.placement).toEqual(manual);
+    expect(reopened[1]?.placement?.roomId).toBe(bedroom.id);
+    await reader.layoutHomeBoxes((boxes) => {
+      expect(placeHomeBoxes(plan, boxes, now()).placements.size).toBe(0);
+      return placeHomeBoxes(plan, boxes, now(), true).placements;
+    });
+    expect((await reader.get(first.code))?.placement).toEqual(manual);
+  });
   it('cria caixas com códigos sequenciais e lista da mais recente para a mais antiga', async () => {
     const repository = createLocalBoxRepository(memoryStorage(), now);
     await repository.create();

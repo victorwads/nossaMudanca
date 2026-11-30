@@ -34,6 +34,18 @@ const en: PlannerDocsTranslation = {
         'Include at least one room. The furniture list can be empty. IDs must be unique within each list.',
     },
   },
+  unloading: {
+    title: 'Unload boxes',
+    intro:
+      'Use the box details to choose a room. When you open New home, unpacked cargo boxes without a position are arranged in stacks of up to three. 2D and 3D edits are saved; repositioning automatic boxes does not undo manual edits.',
+    fields: {
+      defaultBoxRoomId:
+        'On the plan. If unset, uses the largest living room or the largest active room.',
+      destinationRoomId: 'On the box. Use an active room ID or clear it to use the default.',
+      placement:
+        'On the box, not in the plan file: x/z (center), y (base height) in meters, rotation in degrees, roomId, auto, and placedAt (UTC ISO timestamp).',
+    },
+  },
   rooms: {
     title: 'Rooms and walls',
     intro:

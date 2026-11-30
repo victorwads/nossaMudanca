@@ -5,6 +5,7 @@ import { useTranslation } from '@/shared/i18n';
 import { touch, warningsById } from '../models/plan';
 import { usePlanRepository } from '../context/planRepositoryContext';
 import type { PlanSession } from '../context/planSession';
+import { useHomeBoxesViewModel } from './useHomeBoxes.viewmodel';
 import { downloadPlan, readPlanFile } from '../services/planFile';
 import { PlanFormatError } from '../services/planRepository';
 import { useMoveModelImport } from '../services/useMoveModelImport';
@@ -104,10 +105,20 @@ export function useApartmentPlanViewModel() {
   }
 
   const plan = state.status === 'ready' ? state.plan : null;
-  const warnings = useMemo(() => (plan ? warningsById(plan) : new Map()), [plan]);
+  const unloading = useHomeBoxesViewModel(plan);
+  const volumes = unloading.projection?.volumes;
+  const objects = useMemo(
+    () => (plan ? { ...plan, furniture: [...plan.furniture, ...(volumes ?? [])] } : null),
+    [plan, volumes],
+  );
+  const warnings = useMemo(() => (objects ? warningsById(objects) : new Map()), [objects]);
 
   const session: PlanSession | null = plan && {
     plan,
+    objects: objects ?? plan,
+    boxById: unloading.projection?.byId ?? new Map(),
+    editBox: unloading.edit,
+    editingBox: unloading.busy,
     warnings,
     commit: (next) => {
       const stamped = touch(next, now(), userId);
@@ -123,6 +134,18 @@ export function useApartmentPlanViewModel() {
     t,
     status: state.status,
     session,
+    unloading: {
+      ...unloading,
+      options: [
+        { value: '', label: t.unloading.automatic(unloading.defaultRoom?.name) },
+        ...unloading.rooms.map(({ id, name }) => ({ value: id, label: name })),
+      ],
+      setDefault: (value: string) => {
+        if (!session) return;
+        const { defaultBoxRoomId: _previous, ...rest } = session.plan;
+        session.commit(value ? { ...rest, defaultBoxRoomId: value } : rest);
+      },
+    },
     subtitle: plan?.name ?? t.setup.subtitle,
     saveError,
     importErrors,

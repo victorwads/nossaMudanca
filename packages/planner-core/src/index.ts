@@ -3,6 +3,7 @@ export * from './schemas.js';
 export * from './moveModels.js';
 export * from './apartment/geometry.js';
 export * from './apartment/furniture.js';
+export * from './apartment/boxPlacement.js';
 export * from './import/catalog.js';
 export * from './import/importers.js';
 export * from './truck/truckLoad.js';

@@ -1,4 +1,5 @@
 /** Tipos compartilhados entre front e back. Espelham docs/data-model.md. */
+import type { HomeBox } from '@nossa-mudanca/planner-core';
 import type { BoxPrefix } from './paths.js';
 
 export interface MoveLocation {
@@ -33,7 +34,7 @@ export interface BoxDimensions {
   depthCm: number;
 }
 
-export interface Box {
+export interface Box extends Pick<HomeBox, 'destinationRoomId' | 'placement'> {
   code: string;
   sequence: number;
   /** Nome livre ("Panelas"); vazio quando não informado. */

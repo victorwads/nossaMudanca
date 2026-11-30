@@ -1,3 +1,4 @@
+import type { BoxPlacement, HomeBox } from '@nossa-mudanca/planner-core';
 import {
   compareBoxes,
   type Box,
@@ -6,10 +7,17 @@ import {
   type BoxPrefix,
 } from '../models/box';
 
+export type HomeBoxChanges = (
+  boxes: readonly HomeBox[],
+) => ReadonlyMap<string, BoxPlacement | null>;
+
 /** Persistência das caixas da mudança atual. Implementações: localStorage e Firestore. */
 export interface BoxRepository {
   /** Caixas com seus itens. */
   list(): Promise<Box[]>;
+  /** Lê somente metadados de caixas CX soltas e atualiza posições sem tocar no conteúdo. */
+  layoutHomeBoxes(changes: HomeBoxChanges): Promise<HomeBox[]>;
+  setDestination(code: string, roomId: string | null): Promise<void>;
   /** Caixa pelo código; código trocado (lápide com renamedTo) devolve a caixa do código novo. */
   get(code: string): Promise<Box | null>;
   /** Cria uma caixa com o próximo código sequencial do prefixo (padrão CX). */

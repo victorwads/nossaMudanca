@@ -1,3 +1,4 @@
+import { boxDestinationFields, boxDestinationPatch, goesInTruck } from '@nossa-mudanca/app-tools';
 import {
   createBox,
   formatBoxCode,
@@ -109,9 +110,11 @@ export function createLocalBoxRepository(
   function save(box: Box) {
     return run(() => {
       const data = read();
-      const exists = data.boxes.some((candidate) => candidate.code === box.code);
-      const boxes = exists
-        ? data.boxes.map((candidate) => (candidate.code === box.code ? box : candidate))
+      const existing = data.boxes.find((candidate) => candidate.code === box.code);
+      const { placement: _placement, destinationRoomId: _destination, ...fields } = box;
+      const updated = existing ? { ...fields, ...boxDestinationFields(existing) } : box;
+      const boxes = existing
+        ? data.boxes.map((candidate) => (candidate.code === box.code ? updated : candidate))
         : [...data.boxes, box];
       const prefix = prefixOf(box);
       write(withSequence({ ...data, boxes }, prefix, Math.max(lastOf(data, prefix), box.sequence)));
@@ -142,6 +145,35 @@ export function createLocalBoxRepository(
 
   return {
     list: () => run(() => sortBoxes(read().boxes.map(upgrade))),
+    layoutHomeBoxes: (changes) =>
+      run(() => {
+        const data = read();
+        const placements = changes(data.boxes.filter(goesInTruck).map(upgrade));
+        const boxes = data.boxes.map((box) => {
+          const placement = placements.get(box.code);
+          if (placement === undefined) return box;
+          const { placement: _old, ...fields } = box;
+          return { ...fields, ...(placement ? { placement } : {}), updatedAt: now() };
+        });
+        if (placements.size) write({ ...data, boxes });
+        return boxes.filter(goesInTruck).map(upgrade);
+      }),
+    setDestination: (code, roomId) =>
+      run(() => {
+        const data = read();
+        const box = data.boxes.find((candidate) => candidate.code === code);
+        if (!box || !goesInTruck(box)) throw new Error('Box not available for unloading');
+        const { placement: _old, destinationRoomId: _room, ...fields } = box;
+        const next = {
+          ...fields,
+          ...boxDestinationFields({ ...box, ...boxDestinationPatch(box, roomId) }),
+          updatedAt: now(),
+        };
+        write({
+          ...data,
+          boxes: data.boxes.map((candidate) => (candidate === box ? next : candidate)),
+        });
+      }),
     get: (code) =>
       run(() => {
         const data = read();

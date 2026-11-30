@@ -15,6 +15,30 @@ const pt: PlanningTranslation = {
     'Apagar a planta e os móveis desta mudança para importar outra? Exporte o JSON antes se quiser guardar.',
   warningsSummary: (count) =>
     count === 1 ? '1 móvel com aviso de posição.' : `${count} móveis com aviso de posição.`,
+  unloading: {
+    title: 'Descarga de caixas',
+    defaultRoom: 'Cômodo padrão para caixas',
+    automatic: (room) => (room ? `Automático (${room})` : 'Automático'),
+    description:
+      'Caixas novas são posicionadas ao abrir o Novo lar. O reposicionamento mantém as caixas que você moveu ou girou.',
+    reflow: 'Reposicionar caixas automáticas',
+    loading: 'Salvando posições das caixas…',
+    error: 'Não foi possível carregar ou salvar as posições das caixas.',
+    retry: 'Tentar novamente',
+    unplaced: (count) =>
+      count === 1
+        ? 'Uma caixa ficou sem espaço. Escolha outro cômodo de destino nos detalhes da caixa.'
+        : `${count} caixas ficaram sem espaço. Escolha outro cômodo de destino nos detalhes das caixas.`,
+    noRooms: 'Não há cômodos ativos para receber caixas.',
+    box: 'Caixa',
+    boxDetails: 'Detalhes da caixa',
+    position: 'Ajustar posição',
+    moveHint: 'Cada seta move 10 cm nos eixos da planta, independentemente da câmera.',
+    up: 'Mover em direção ao topo da planta',
+    down: 'Mover em direção à base da planta',
+    left: 'Mover à esquerda na planta',
+    right: 'Mover à direita na planta',
+  },
   warnings: {
     outsidePlan: 'Fora da planta ou atravessando uma parede externa.',
     outsideRoom: 'Atravessa o limite do cômodo.',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Plan2DItem, Plan2DRoom } from '@design/plan2d';
+import { packingPaths } from '@/modules/boxes';
 import { useTranslation } from '@/shared/i18n';
 import {
   furnitureColor,
@@ -21,7 +22,7 @@ const planPoint = ({ x, y }: { x: number; y: number }) => [x, y] as const;
 /** Aba Planta 2D: arrastar e girar móveis (salva ao soltar). */
 export function useFloor2DViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.apartment.planning);
-  const { plan, warnings, commit } = usePlanSession();
+  const { plan, objects, boxById, editBox, editingBox, warnings, commit } = usePlanSession();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const rooms: Plan2DRoom[] = plan.rooms.map((room) => ({
@@ -44,7 +45,7 @@ export function useFloor2DViewModel() {
     ...(room.publishedArea ? { area: room.publishedArea } : {}),
   }));
   // Itens elevados (ar-condicionado, caixas sobre armários) por último, para ficarem por cima.
-  const items: Plan2DItem[] = [...plan.furniture]
+  const items: Plan2DItem[] = [...objects.furniture]
     .sort((a, b) => (a.elevation ?? 0) - (b.elevation ?? 0))
     .map((item) => ({
       id: item.id,
@@ -57,9 +58,11 @@ export function useFloor2DViewModel() {
       label: item.name,
       // Nomes só nos móveis grandes (o selecionado sempre mostra), para a planta continuar legível.
       showLabel: item.w * item.d >= LABEL_MIN_AREA,
+      movable: !boxById.has(item.id) || !editingBox,
     }));
 
-  const selected = plan.furniture.find((item) => item.id === selectedId) ?? null;
+  const selected = objects.furniture.find((item) => item.id === selectedId) ?? null;
+  const selectedBox = selected ? boxById.get(selected.id) : undefined;
 
   return {
     t,
@@ -68,18 +71,25 @@ export function useFloor2DViewModel() {
     selectedId: selected?.id ?? null,
     select: setSelectedId,
     move: (id: string, x: number, z: number) => {
-      commit(moveFurniture(plan, id, x, z));
+      const box = boxById.get(id);
+      if (box) editBox(box.code, { x, z });
+      else commit(moveFurniture(plan, id, x, z));
     },
     rotate: (id: string, rotation: number) => {
-      commit(rotateFurniture(plan, id, rotation));
+      const box = boxById.get(id);
+      if (box) editBox(box.code, { rotation: toViewRotation(rotation) });
+      else commit(rotateFurniture(plan, id, rotation));
     },
     selected: selected && {
       name: selected.name,
       room: plan.rooms.find((room) => room.id === selected.roomId)?.name ?? t.furniture.noRoom,
       dimensions: t.dimensions(toCm(selected.w), toCm(selected.d), toCm(selected.h)),
       transport: selected.transport,
-      warnings: warningTexts(t.warnings, plan, warnings.get(selected.id)),
-      editTo: planningPaths.editFurniture(selected.id),
+      warnings: warningTexts(t.warnings, objects, warnings.get(selected.id)),
+      editTo: selectedBox
+        ? packingPaths.detail(selectedBox.code)
+        : planningPaths.editFurniture(selected.id),
+      editLabel: selectedBox ? t.unloading.boxDetails : t.plan2d.edit,
     },
   };
 }

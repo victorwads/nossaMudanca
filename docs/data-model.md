@@ -85,6 +85,15 @@ Na planta 2D os vãos recebem símbolos; em 3D são cortes de verdade na espessu
 A vista de seção corta as paredes cheias, não reduz a altura real da mureta ou grade.
 O guia público em `/docs` contém um exemplo JSON validado para copiar e importar.
 
+## Descarga de caixas no Novo lar
+
+- Em `moves/{moveId}/boxes/{code}`, `destinationRoomId?: string` aponta para um cômodo ativo do plano. Sem destino, usa `plans/apartment.defaultBoxRoomId?` ou a maior sala (`living`); sem sala, o maior cômodo ativo. Referências para cômodos removidos ou desativados usam o padrão nas próximas colocações.
+- `placement?: { x, z, y, rotation, roomId, auto, placedAt }`: centro horizontal em metros, `y` é a altura da base em metros (0 = piso), rotação em graus como nos móveis, `roomId` é o cômodo em que foi posicionada e `placedAt` é ISO UTC. O Firestore pode guardar `null` para limpar destino/posição; leituras MCP/WebMCP devolvem os campos quando existem.
+- Somente CX soltas com transporte de carga entram na descarga (sem CI, CR ou caixa aninhada). Na primeira abertura, caixas sem posição são agrupadas no destino, até três por coluna, respeitando o contorno do cômodo, paredes, móveis, elementos fixos e outras caixas. Sem medidas válidas, usa 40 × 30 × 55 cm (largura × altura × profundidade). Se não couber, fica sem posição.
+- O app grava as posições no próprio documento da caixa em transação. Os objetos de caixa no 2D/3D e na lista usam `cardboard-box`; não são gravados em `furniture` nem incluídos na exportação da planta.
+- Mover/girar no 2D ou pelos controles do objeto selecionado no 3D grava `auto: false`. **Reposicionar caixas automáticas** refaz apenas posições automáticas e tenta encaixar as caixas sem posição. O cômodo padrão não altera posições existentes sozinho.
+- `boxes_update_box` recebe `destinationRoomId` (ID no plano desta mudança ou `null` para usar o padrão). Mudar o destino limpa a posição automática para recalcular na próxima abertura do Novo lar; não apaga uma posição manual. `boxes_get_box` e `boxes_list_boxes` devolvem destino e posição existentes.
+
 ## Áudios da caixa
 
 ```text

@@ -12,6 +12,11 @@ import {
 } from 'firebase/firestore';
 import { deleteObject, ref as storageRef, type FirebaseStorage } from 'firebase/storage';
 import {
+  boxDestinationFields,
+  boxDestinationPatch,
+  goesInTruck,
+  toBox,
+  validateBoxDestination,
   boxSequencePatch,
   boxSequencesOf,
   changeBoxCode,
@@ -154,6 +159,7 @@ export function createFirestoreBoxRepository(
       name: data.name ?? '',
       category: data.category ?? '',
       dimensions: data.dimensions ?? null,
+      ...boxDestinationFields({ ...data }),
       parentBoxCode: data.parentBoxCode ?? null,
       items,
       photoCount: data.photoCount ?? 0,
@@ -208,6 +214,47 @@ export function createFirestoreBoxRepository(
       );
       return sortBoxes(loaded);
     },
+    layoutHomeBoxes: async (changes) => {
+      // O Web SDK não lê consultas em transações: resolve as referências primeiro.
+      const snapshot = await getDocs(boxes);
+      if (snapshot.empty) return [];
+      const time = now();
+      return runTransaction(db, async (transaction) => {
+        const docs = await Promise.all(snapshot.docs.map(({ ref }) => transaction.get(ref)));
+        const live = docs.flatMap((entry) => {
+          const data = entry.data();
+          return data && goesInTruck({ ...data, code: entry.id })
+            ? [{ ref: entry.ref, data, box: toBox({ ...data, code: entry.id }) }]
+            : [];
+        });
+        const placements = changes(live.map(({ box }) => box));
+        return live.map(({ ref, data, box }) => {
+          const placement = placements.get(box.code);
+          if (placement === undefined) return box;
+          transaction.update(ref, {
+            placement,
+            ...contributionFields(userId, time, box.contributors),
+          });
+          return toBox({ ...data, code: box.code, placement });
+        });
+      });
+    },
+    setDestination: (code, roomId) =>
+      runTransaction(db, async (transaction) => {
+        const ref = boxRef(code);
+        const data = (await transaction.get(ref)).data();
+        if (!data || !goesInTruck({ ...data, code }))
+          throw new Error('Box not available for unloading');
+        if (roomId)
+          validateBoxDestination(
+            (await transaction.get(doc(move, 'plans', 'apartment'))).data(),
+            roomId,
+          );
+        transaction.update(ref, {
+          ...boxDestinationPatch(data, roomId),
+          ...contributionFields(userId, now(), contributorsOf(data)),
+        });
+      }),
     get: async (code) => {
       // Código trocado: segue renamedTo (links antigos /boxes/CX-012 abrem a caixa nova).
       let current = code;

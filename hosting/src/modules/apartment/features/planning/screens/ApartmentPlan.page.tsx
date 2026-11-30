@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router';
+import { BoxUnloadingControls } from '../components/BoxUnloadingControls';
 import { PLANNER_DOCS_PATH } from '@/modules/shell';
 import { Button, ButtonLink } from '@design/buttons';
 import { Card, Row, Screen, Stack } from '@design/containers';
@@ -54,6 +55,7 @@ export function ApartmentPlanPage() {
             </Banner>
           )}
           {vm.warningsSummary && <Banner tone="warning">{vm.warningsSummary}</Banner>}
+          <BoxUnloadingControls vm={vm.unloading} t={vm.t.unloading} />
           <Outlet context={vm.session} />
           <Row gap={2} wrap>
             <Button variant="secondary" size="small" onClick={() => vm.setImportOpen(true)}>
