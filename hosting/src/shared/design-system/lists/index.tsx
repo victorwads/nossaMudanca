@@ -16,6 +16,7 @@ export interface ListItemProps {
   trailing?: ReactNode;
   /** Mostra a seta de navegação no fim do item. */
   chevron?: boolean;
+  current?: boolean;
   to?: string;
   /** Torna título/subtítulo um botão (ex.: abrir detalhes) sem afetar os controles do fim. */
   onSelect?: () => void;
@@ -27,6 +28,7 @@ export function ListItem({
   leading,
   trailing,
   chevron = false,
+  current = false,
   to,
   onSelect,
 }: ListItemProps) {
@@ -34,7 +36,12 @@ export function ListItem({
     <>
       {leading}
       {onSelect ? (
-        <button type="button" className="ds-list-item__select" onClick={onSelect}>
+        <button
+          type="button"
+          className="ds-list-item__select"
+          onClick={onSelect}
+          aria-current={current ? 'page' : undefined}
+        >
           <span className="ds-list-item__title">{title}</span>
           {subtitle && <span className="ds-list-item__subtitle">{subtitle}</span>}
         </button>
@@ -55,11 +62,17 @@ export function ListItem({
   return (
     <li>
       {to ? (
-        <Link className="ds-list-item ds-list-item--link" to={to}>
+        <Link
+          className="ds-list-item ds-list-item--link"
+          to={to}
+          aria-current={current ? 'page' : undefined}
+        >
           {content}
         </Link>
       ) : (
-        <div className="ds-list-item">{content}</div>
+        <div className="ds-list-item" data-current={current ? '' : undefined}>
+          {content}
+        </div>
       )}
     </li>
   );

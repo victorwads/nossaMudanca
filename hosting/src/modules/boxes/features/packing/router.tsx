@@ -8,7 +8,7 @@ import { BoxDetailPage } from './screens/BoxDetail.page';
 import { BoxInfoPage } from './screens/BoxInfo.page';
 import { BoxItemsPage } from './screens/BoxItems.page';
 import { BoxLabelPage } from './screens/BoxLabel.page';
-import { BoxListPage } from './screens/BoxList.page';
+import { BoxesWorkspacePage } from './screens/BoxesWorkspace.page';
 import { BoxPhotosPage } from './screens/BoxPhotos.page';
 import { ItemDetailPage } from './screens/ItemDetail.page';
 
@@ -17,21 +17,26 @@ export const packingRoutes: RouteObject[] = [
     path: packingPaths.list.slice(1),
     element: <BoxRepositoryProvider />,
     children: [
-      { index: true, element: <BoxListPage /> },
       // Rota estática: tem precedência sobre :code (códigos são CX-NNN).
       { path: BOX_LABELS_SEGMENT, element: <BatchLabelsPage /> },
       {
-        // Abas da caixa: a URL indica a aba ativa (/boxes/CX-001/items).
-        path: ':code',
-        element: <BoxDetailPage />,
+        element: <BoxesWorkspacePage />,
         children: [
-          { index: true, element: <ReplacePath to={BOX_TAB_SEGMENTS.detalhes} /> },
-          { path: BOX_TAB_SEGMENTS.detalhes, element: <BoxInfoPage /> },
-          { path: BOX_TAB_SEGMENTS.itens, element: <BoxItemsPage /> },
-          { path: `${BOX_TAB_SEGMENTS.itens}/:itemId`, element: <ItemDetailPage /> },
-          { path: BOX_TAB_SEGMENTS.fotos, element: <BoxPhotosPage /> },
-          { path: BOX_TAB_SEGMENTS.audios, element: <BoxAudiosPage /> },
-          { path: BOX_TAB_SEGMENTS.etiqueta, element: <BoxLabelPage /> },
+          { index: true },
+          {
+            // Abas da caixa: a URL indica a aba ativa (/boxes/CX-001/items).
+            path: ':code',
+            element: <BoxDetailPage />,
+            children: [
+              { index: true, element: <ReplacePath to={BOX_TAB_SEGMENTS.detalhes} /> },
+              { path: BOX_TAB_SEGMENTS.detalhes, element: <BoxInfoPage /> },
+              { path: BOX_TAB_SEGMENTS.itens, element: <BoxItemsPage /> },
+              { path: `${BOX_TAB_SEGMENTS.itens}/:itemId`, element: <ItemDetailPage /> },
+              { path: BOX_TAB_SEGMENTS.fotos, element: <BoxPhotosPage /> },
+              { path: BOX_TAB_SEGMENTS.audios, element: <BoxAudiosPage /> },
+              { path: BOX_TAB_SEGMENTS.etiqueta, element: <BoxLabelPage /> },
+            ],
+          },
         ],
       },
     ],

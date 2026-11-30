@@ -10,8 +10,14 @@ import { useTranslation } from '@/shared/i18n';
 import { useBoxListViewModel } from './BoxList.viewmodel';
 import { ParentBadge } from './ParentBadge';
 
-export function BoxListPage() {
-  const vm = useBoxListViewModel();
+export function BoxListPage({
+  selectedCode,
+  revision,
+}: {
+  selectedCode: string | undefined;
+  revision: number;
+}) {
+  const vm = useBoxListViewModel(selectedCode, revision);
   const { scoped: commons } = useTranslation((translation) => translation.commons);
   const newBoxButton = (
     <Button onClick={vm.createBox} disabled={vm.creating}>
@@ -84,6 +90,7 @@ export function BoxListPage() {
                 row.parent ? (
                   <ListItem
                     key={row.code}
+                    current={row.current}
                     onSelect={row.open}
                     title={<CodeTitle code={row.code} name={row.name} marks={row.marks} />}
                     subtitle={row.subtitle}
@@ -93,6 +100,7 @@ export function BoxListPage() {
                 ) : (
                   <ListItem
                     key={row.code}
+                    current={row.current}
                     to={row.to}
                     title={<CodeTitle code={row.code} name={row.name} marks={row.marks} />}
                     subtitle={row.subtitle}

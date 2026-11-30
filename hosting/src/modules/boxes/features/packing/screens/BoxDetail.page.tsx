@@ -16,7 +16,7 @@ export function BoxDetailPage() {
   if (vm.status === 'loading') return <Loading label={vm.t.loading} />;
   if (!vm.session) {
     return (
-      <Screen title={<CodeTitle code={vm.code} />} back={back}>
+      <Screen embedded={vm.embedded} title={<CodeTitle code={vm.code} />} back={back}>
         <Banner tone="error">{vm.status === 'notFound' ? vm.t.notFound : vm.t.saveError}</Banner>
         {vm.status === 'error' && (
           <Button variant="secondary" onClick={vm.retry}>
@@ -29,6 +29,7 @@ export function BoxDetailPage() {
 
   return (
     <Screen
+      embedded={vm.embedded}
       title={<CodeTitle code={vm.code} name={vm.name} marks={vm.marks} />}
       subtitle={vm.parent && <ParentBadge parent={vm.parent} />}
       back={back}

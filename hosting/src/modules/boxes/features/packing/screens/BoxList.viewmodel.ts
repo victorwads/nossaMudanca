@@ -19,7 +19,7 @@ import { packingPaths } from '../paths';
 
 type LoadState = { status: 'loading' } | { status: 'ready'; boxes: Box[] } | { status: 'error' };
 
-export function useBoxListViewModel() {
+export function useBoxListViewModel(selectedCode: string | undefined, revision: number) {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.list);
   const { scoped: marksT } = useTranslation((translation) => translation.boxes.packing.marks);
   const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
@@ -56,7 +56,7 @@ export function useBoxListViewModel() {
 
   useEffect(() => {
     void fetchBoxes();
-  }, [fetchBoxes]);
+  }, [fetchBoxes, revision]);
 
   function retry() {
     setState({ status: 'loading' });
@@ -111,8 +111,10 @@ export function useBoxListViewModel() {
     try {
       const box = await repository.create(null, prefix);
       void navigate(packingPaths.tab(box.code, 'detalhes'));
+      void fetchBoxes();
     } catch {
       setError(t.createError);
+    } finally {
       setCreating(false);
     }
   }
@@ -161,6 +163,7 @@ export function useBoxListViewModel() {
     },
     rows: visible.map((box) => ({
       code: box.code,
+      current: box.code === selectedCode,
       parent: parentBadge(box, boxes, nestingT),
       open: () => void navigate(packingPaths.detail(box.code)),
       name: box.name || null,

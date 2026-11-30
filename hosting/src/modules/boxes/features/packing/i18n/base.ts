@@ -25,6 +25,8 @@ export default interface PackingTranslation extends Translation {
     childrenTitle: string;
   };
   list: {
+    selectBox: string;
+    selectBoxHint: string;
     title: string;
     subtitle: (count: number) => string;
     newBox: string;

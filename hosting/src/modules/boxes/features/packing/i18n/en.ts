@@ -24,6 +24,8 @@ const en: PackingTranslation = {
     childrenTitle: 'Boxes inside this one',
   },
   list: {
+    selectBox: 'Select a box',
+    selectBoxHint: 'Choose a box from the list to open its details.',
     title: 'Packing',
     subtitle: (count) => (count === 0 ? 'No boxes yet' : plural(count, 'box', 'boxes')),
     newBox: '+ New box',

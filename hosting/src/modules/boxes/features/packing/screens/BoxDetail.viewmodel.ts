@@ -5,6 +5,7 @@ import { useTranslation } from '@/shared/i18n';
 import { childBoxesOf, withContributor, type Box, type BoxPrefix } from '../models/box';
 import { boxMarks } from './boxMarks';
 import { parentBadge } from './nesting';
+import { useBoxesWorkspace } from '../context/boxesWorkspaceContext';
 import { useBoxRepository } from '../context/boxRepositoryContext';
 import { findItem, type BoxSession } from '../context/boxSession';
 import type { BoxRepository } from '../services/boxRepository';
@@ -24,6 +25,7 @@ export function useBoxDetailViewModel() {
   const { scoped: marksT } = useTranslation((translation) => translation.boxes.packing.marks);
   const { scoped: nestingT } = useTranslation((translation) => translation.boxes.packing.nesting);
   const repository = useBoxRepository();
+  const { refreshList, desktop } = useBoxesWorkspace();
   const navigate = useNavigate();
   const userSession = useSession();
   const uid = userSession.status === 'signedIn' ? userSession.user.uid : null;
@@ -97,6 +99,7 @@ export function useBoxDetailViewModel() {
     setSaveError(null);
     try {
       const changed = await repository.changeCode(current, prefix);
+      refreshList();
       // Já com a caixa nova carregada: a navegação abaixo não pisca "carregando".
       setLoaded({ code: changed.code, state: { status: 'ready', box: changed } });
       void navigate(packingPaths.tab(changed.code, 'detalhes'), { replace: true });
@@ -119,15 +122,18 @@ export function useBoxDetailViewModel() {
         },
     );
     setSaveError(null);
-    persist(repository).catch(() => {
-      setSaveError(t.saveError);
-    });
+    persist(repository)
+      .then(refreshList)
+      .catch(() => {
+        setSaveError(t.saveError);
+      });
   }
 
   async function deleteBox(current: Box) {
     if (!window.confirm(t.confirmDelete(current.code))) return;
     try {
       await repository.remove(current.code);
+      refreshList();
       void navigate(packingPaths.list);
     } catch {
       setSaveError(t.saveError);
@@ -175,6 +181,7 @@ export function useBoxDetailViewModel() {
       to: packingPaths.detail(child.code),
     })),
     backTo: packingPaths.list,
+    embedded: desktop,
     retry,
     saveError,
     tabs: TABS.map((tab) => ({ id: tab, to: packingPaths.tab(code, tab), label: t.tabs[tab] })),

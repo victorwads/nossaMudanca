@@ -24,6 +24,8 @@ const pt: PackingTranslation = {
     childrenTitle: 'Caixas dentro desta',
   },
   list: {
+    selectBox: 'Selecione uma caixa',
+    selectBoxHint: 'Use a lista ao lado para abrir os detalhes.',
     title: 'Encaixotar',
     subtitle: (count) => (count === 0 ? 'Nenhuma caixa ainda' : plural(count, 'caixa', 'caixas')),
     newBox: '+ Nova caixa',
