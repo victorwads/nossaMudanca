@@ -47,15 +47,15 @@ Os nomes anteriores não são aliases. Atualize chamadas salvas e redescubra as 
 
 ## Planejamento (apartamento e caminhão)
 
-Lógica pura (sem React/Firebase) fica em `packages/planner-core` (portada do appinterface: geometria de cômodos, móveis, carga do caminhão). Front e MCP usam o mesmo pacote.
+Lógica pura (sem React/Firebase) fica em `packages/planner-core`: geometria de cômodos, móveis e carga do caminhão. Front e MCP usam o mesmo pacote.
 
 ```text
 moves/{moveId}/plans/apartment
   version: 1, name, updatedAt, updatedBy,
-  rooms: Room[]                 # metros; formato do appinterface (id, name, kind, x, y, width, depth, outline?, walls?, openings?, fixtures?, wallHeight?, ceilingHeight? ...)
+  rooms: Room[]                 # metros; id, name, kind, x, y, width, depth, outline?, walls?, openings?, fixtures?, wallHeight?, ceilingHeight? ...
   furniture: Furniture[]        # { id, name, kind, roomId?, w, d, h (m), x, z, rotation (graus), transport: 'none' | 'truck' | 'car', weightKg?, modelId? }
-  source?: 'appinterface-json' | 'manual'
-  material?, materials?          # piso do appinterface (guardado mesmo sem uso no app)
+  source?: 'manual' | 'appinterface-json'  # proveniência legada; não define formato de importação
+  material?, materials?          # detalhes opcionais de piso (preservados mesmo sem uso no app)
   # Furniture opcionais: elevation (m, base acima do piso), color, notes. kind: furniture | appliance |
   # bed | box | electronics | fixture | decor | other.
 
@@ -264,11 +264,11 @@ Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, a
 
 ## Materiais, modelos e importação (revisão de 30/11 — substitui o catálogo de materiais no Firestore)
 
-- **Materiais = código**, não banco: registro versionado em `packages/materials` (TS, usado por app, MCP e docs) + assets de textura em `hosting/public/materials/**` (vão para o git). Todos os materiais existentes no appinterface (vidros, madeiras, plástico bolha translúcido, papelão, tecidos, metais…; pisos fora).
+- **Materiais = código**, não banco: registro versionado em `packages/materials` (TS, usado por app, MCP e docs) + assets de textura em `hosting/public/materials/**` (vão para o git). Inclui vidros, madeiras, plástico bolha translúcido, papelão, tecidos e metais (pisos fora).
   - Tipos: `textured` (mapas: albedo/normal/roughness…) e `tintable` (cor escolhível + parâmetros PBR; pode ter textura base, ex. plástico bolha com cor). Campos PBR: color, roughness, metalness, transmission, ior, thickness, clearcoat, opacity… (o que o ray tracing usa).
   - Prévia de material: esfera, cubo, cone/pirâmide e toro sobre um domo selecionável.
 - **Modelos**: sem modelos padrão de exemplo, exceto **Caixa** (papelão `tintable` + fita), usada para caixas no apartamento e no caminhão. Modelos da mudança: `moves/{moveId}/models/{modelId}`, onde o ID é o nome normalizado ao criar (minúsculas, sem acentos, palavras separadas por hífen). O móvel guarda apenas `modelId`; `cardboard-box` é reservado ao modelo padrão. Um modelo contém `parts` procedurais ou `file` relativo a `moves/{moveId}/models/**` no Storage. Só membros da mudança podem ler e escrever; todo modelo referencia materiais do registro (`materialId` + cor opcional se tintable). Lista de modelos separada: "Padrão" (só Caixa por enquanto) e "Desta mudança".
 - **Plano/objetos**: o plano guarda os cômodos, incluindo `wallHeight` e `ceilingHeight` opcionais em metros (`null` = sem teto), e os objetos em `furniture`. `modelId` é opcional; sem um modelo resolvível, o objeto continua como bloco. O app não inclui uma planta pré-configurada.
 - **Pacote Novo lar**: JSON `{ format: "nossa-mudanca/home", version: 1, plan, models }`, validado por `homeBundleSchema` em `planner-core`. `plan` usa `apartmentPlanSchema`; `models` contém definições `moveModelSchema` com `id` opcional (na ausência, usa o slug do nome) e, para modelos GLB portáveis, `glbBase64`. Materiais são referenciados por ID e não são duplicados no pacote. No `/home`, importe o pacote ou selecione uma pasta com JSONs de planta e modelos. Confira a prévia; o app grava os modelos antes da planta e baixa backup antes de substituir uma planta existente. **Exportar pacote** baixa a planta com os modelos da mudança.
-- **Viewer3D**: domos Natureza (céu + grama, chão de grama) e Urbano (camadas de prédios nos 4 lados, efeito parallax como no appinterface); modos de parede (inteira, meia parede, sem paredes) e teto, como no appinterface; barra de controles compacta com ícones.
+- **Viewer3D**: domos Natureza (céu + grama, chão de grama) e Urbano (camadas de prédios nos 4 lados, efeito parallax); modos de parede (inteira, meia parede, sem paredes) e teto; barra de controles compacta com ícones.
 - **MCP**: `home_list_materials` e `home_get_material` consultam o registro de materiais; `home_list_models`, `home_create_model` e `home_update_model` recebem `moveId` e exigem associação à mudança. As ferramentas têm paridade front/back.

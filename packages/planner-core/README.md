@@ -1,14 +1,14 @@
 # @nossa-mudanca/planner-core
 
-Lógica pura do planejamento da mudança (sem React, Firebase ou three), portada e generalizada do
-appinterface (Encaixe). Usada pelo front (`hosting/`) e pelo MCP (`functions/`). Contrato dos dados em
+Lógica pura do planejamento da mudança (sem React, Firebase ou three). Usada pelo front
+(`hosting/`) e pelo MCP (`functions/`). Contrato dos dados em
 [docs/data-model.md](../../docs/data-model.md#planejamento-apartamento-e-caminhão).
 
 ## Apartamento
 
-- `schemas.ts`: schemas zod e tipos `Room`, `Point`, `Furniture`, `FlooringMaterial`, `ApartmentPlan`,
-  `AppInterfaceProject`. Medidas em metros; móvel com centro `x,z` (z = y da planta), `rotation` em graus,
-  `elevation` opcional (altura da base).
+- `schemas.ts`: schemas Zod e tipos `Room`, `Point`, `Furniture`, `FlooringMaterial` e `ApartmentPlan`.
+  Medidas em metros; móvel com centro `x,z` (z = y da planta), `rotation` em graus e `elevation`
+  opcional (altura da base).
 - `apartment/geometry.ts`: `outlineOf`, `areaOf`, `roomArea`, `intersectionArea`, `clipByConvex`,
   `pointInPolygon`, `roomAt`, `boundsOf`, `planBounds`.
 - `apartment/furniture.ts`: `footprint`, `rotatedFootprint`, `furnitureBounds`, `furnitureWarnings`
@@ -16,14 +16,11 @@ appinterface (Encaixe). Usada pelo front (`hosting/`) e pelo MCP (`functions/`).
 
 ## Importação
 
-- `importApartmentJson(json)`: aceita string ou objeto; detecta ApartmentPlan ou projeto do appinterface e
-  nunca lança. Devolve `{ ok: true, plan, warnings }` ou `{ ok: false, errors }` com linhas como
-  `rooms[0].width: …`.
-- `importAppInterfaceProject`, `convertAppInterfaceProject`, `parseApartmentPlan`, `formatIssues`.
-- `furnitureFromCatalog(rooms, catalog, poses)`: cada conjunto do appinterface vira um volume; as poses
-  salvas (`furniturePoses`) movem/giram o conjunto e o `roomId` passa a ser o cômodo onde ele ficou.
-- Para migrar também os móveis e seus modelos, use `pnpm export:appinterface` na raiz do workspace.
-  O exportador lê o checkout irmão `appinterface` e escreve todos os dados fora do repositório.
+- `importApartmentJson(json)`: lê exclusivamente uma planta `ApartmentPlan` em string ou objeto.
+  Devolve `{ ok: true, plan, warnings }` ou `{ ok: false, errors }` com caminhos como `rooms[0].width`.
+- `homeBundleSchema`: valida um pacote JSON `nossa-mudanca/home` v1 com planta e modelos.
+- `detectHomeImport`, `collectHomeImport`, `applyHomeImport`: reconhecem pacote, planta e modelo,
+  agrupam os arquivos, detectam conflitos e persistem modelos antes da planta.
 
 ## Caminhão
 
