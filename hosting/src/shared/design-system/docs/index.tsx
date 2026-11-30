@@ -1,22 +1,24 @@
-import { useState, type ReactNode } from 'react';
-import { Button } from '../buttons';
+import type { ReactNode } from 'react';
 import './styles.css';
+
+export { AttributeTable } from './AttributeTable';
+export type { DocAttribute } from './AttributeTable';
+export { CodeBlock } from './CodeBlock';
+
+export interface DocIndexEntry {
+  id: string;
+  title: string;
+}
 
 interface GuideProps {
   title: string;
   subtitle: string;
   eyebrow: string;
-  indexLabel: string;
-  sections: readonly {
-    id: string;
-    title: string;
-    intro: string;
-    fields: Readonly<Record<string, string>>;
-    children?: ReactNode;
-  }[];
+  index: ReactNode;
+  children: ReactNode;
 }
 
-export function DocumentationGuide({ title, subtitle, eyebrow, indexLabel, sections }: GuideProps) {
+export function DocumentationGuide({ title, subtitle, eyebrow, index, children }: GuideProps) {
   return (
     <main className="ds-docs">
       <header className="ds-docs__hero">
@@ -25,88 +27,48 @@ export function DocumentationGuide({ title, subtitle, eyebrow, indexLabel, secti
         <p>{subtitle}</p>
       </header>
       <div className="ds-docs__layout">
-        <nav className="ds-docs__index" aria-label={indexLabel}>
-          <p>{indexLabel}</p>
-          <ol>
-            {sections.map(({ id, title }, index) => (
-              <li key={id}>
-                <a href={`#${id}`}>
-                  <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                  {title}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <div className="ds-docs__sections">
-          {sections.map(({ id, title, intro, fields, children }, index) => (
-            <section
-              key={id}
-              id={id}
-              className="ds-docs__section"
-              tabIndex={-1}
-              aria-labelledby={`${id}-title`}
-            >
-              <h2 id={`${id}-title`}>
-                <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                {title}
-              </h2>
-              <p>{intro}</p>
-              <dl>
-                {Object.entries(fields).map(([label, description]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{description}</dd>
-                  </div>
-                ))}
-              </dl>
-              {children}
-            </section>
-          ))}
-        </div>
+        {index}
+        <div className="ds-docs__sections">{children}</div>
       </div>
     </main>
   );
 }
 
-interface CodeExampleProps {
-  title: string;
-  code: string;
-  copy: string;
-  copied: string;
-  copyFailed: string;
+export function DocIndex({ label, entries }: { label: string; entries: readonly DocIndexEntry[] }) {
+  return (
+    <nav className="ds-docs__index" aria-label={label}>
+      <p>{label}</p>
+      <ol>
+        {entries.map(({ id, title }, index) => (
+          <li key={id}>
+            <a href={`#${id}`}>
+              <span aria-hidden="true">{formatSectionNumber(index + 1)}</span>
+              {title}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
 }
 
-export function CodeExample({ title, code, copy, copied, copyFailed }: CodeExampleProps) {
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setStatus('success');
-    } catch {
-      setStatus('error');
-    }
-  }
+const formatSectionNumber = (number: number) => String(number).padStart(2, '0');
+
+interface DocSectionProps extends DocIndexEntry {
+  number?: number;
+  intro?: string;
+  children: ReactNode;
+}
+
+export function DocSection({ id, title, number, intro, children }: DocSectionProps) {
   return (
-    <figure className="ds-docs-code">
-      <figcaption>
-        <span>{title}</span>
-        <Button
-          size="small"
-          variant="secondary"
-          onClick={() => {
-            void copyCode();
-          }}
-        >
-          {copy}
-        </Button>
-      </figcaption>
-      <pre tabIndex={0} aria-label={title}>
-        <code>{code}</code>
-      </pre>
-      <span className="ds-docs-code__status" role="status">
-        {status === 'success' ? copied : status === 'error' ? copyFailed : null}
-      </span>
-    </figure>
+    <section id={id} className="ds-docs__section" tabIndex={-1} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`}>
+        {number !== undefined && <span aria-hidden="true">{formatSectionNumber(number)}</span>}
+        {title}
+      </h2>
+      {intro && <p>{intro}</p>}
+      {children}
+    </section>
   );
 }

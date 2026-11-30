@@ -15,6 +15,14 @@ export default interface PlannerDocsTranslation extends Translation {
   copy: string;
   copied: string;
   copyFailed: string;
+  attributes: {
+    attribute: string;
+    type: string;
+    required: string;
+    description: string;
+    yes: string;
+    no: string;
+  };
   names: { plan: string; room: string; sofa: string; wood: string };
   plan: Section;
   rooms: Section;

@@ -10,6 +10,14 @@ const en: PlannerDocsTranslation = {
   copy: 'Copy JSON',
   copied: 'Copied!',
   copyFailed: 'Could not copy. Select the JSON and copy it manually.',
+  attributes: {
+    attribute: 'Attribute',
+    type: 'Type',
+    required: 'Required',
+    description: 'Description',
+    yes: 'Yes',
+    no: 'No',
+  },
   names: {
     plan: 'New apartment',
     room: 'Living room',
