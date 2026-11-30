@@ -203,6 +203,11 @@ export function useHomeTransferViewModel(
     conflicts,
     selection,
     replacement,
+    confirmLabel: replacement
+      ? t.confirmReplace
+      : conflicts.length && selection === 'replace'
+        ? t.confirmModels
+        : t.confirm,
     setSelection,
     preview: preview && {
       items: [

@@ -19,6 +19,9 @@
   border: 1px solid var(--ds-color-border);
   border-radius: var(--ds-radius-md);
 }
+.ds-stat-strip:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .ds-stat-strip dt {
   color: var(--ds-color-muted);
   font-size: 0.8rem;

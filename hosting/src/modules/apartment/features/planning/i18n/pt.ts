@@ -11,19 +11,26 @@ const pt: PlanningTranslation = {
   tabs: { planta: 'Planta 2D', '3d': '3D', moveis: 'Objetos', catalogo: 'Modelos e materiais' },
   exportJson: 'Exportar pacote',
   homeTransfer: {
-    description: 'Veja a prévia antes de salvar na mudança atual.',
-    files: 'Selecionar arquivos',
-    folder: 'Selecionar pasta',
-    drop: 'ou arraste o pacote, arquivos JSON ou uma pasta',
+    looseTitle: 'Arquivos separados',
+    looseHint: 'Escolha os JSONs da planta e dos modelos ou a pasta que os contém.',
+    looseFiles: 'Escolher arquivos',
+    conflictPolicy: 'Versões dos modelos repetidos',
+    modelsOnly: 'Somente modelos · a planta não muda',
+    confirmModels: 'Substituir modelos repetidos',
+    description:
+      'O pacote exportado reúne a planta e os modelos em um único arquivo. Você confere a prévia antes de importar.',
+    files: 'Selecionar pacote',
+    folder: 'Escolher pasta',
+    drop: 'ou solte os arquivos aqui',
     preview: 'Prévia da importação',
     rooms: 'Cômodos',
     objects: 'Objetos',
     models: 'Modelos',
-    replace: 'Substituir pelo importado',
-    keep: 'Manter o atual',
-    modelConflict: (name, id) => `${name} (${id}) já existe`,
+    replace: 'Usar as versões importadas',
+    keep: 'Manter as versões da mudança',
+    modelConflict: (name, id) => `${name} · ${id}`,
     replaceNotice: (name) =>
-      `A planta “${name}” será substituída. O app baixa um pacote de backup antes de alterar os dados.`,
+      `Ao confirmar, você baixa um backup de “${name}”. Depois, a planta importada substitui a atual.`,
     invalidNotice:
       'A planta anterior está inválida. O app baixa uma cópia dos dados antes de substituí-la.',
     confirm: 'Confirmar importação',
@@ -40,21 +47,25 @@ const pt: PlanningTranslation = {
       'Não foi possível consultar os modelos da mudança. Confira a conexão e selecione os arquivos novamente.',
     signIn: 'Entre e selecione uma mudança compartilhada para importar modelos personalizados.',
     dropError: 'Não foi possível ler o que você arrastou. Use os botões para selecionar.',
-    errors: 'Não foi possível preparar a importação',
+    errors: 'Confira a importação',
     tooLarge: 'A seleção passa de 200 MB.',
     unreadable: 'Não foi possível ler o arquivo.',
     badJson: 'JSON malformado.',
     unknown: 'Formato não reconhecido.',
     invalid: 'Dados fora do formato esperado.',
     noFiles: 'Selecione um pacote, uma planta ou modelos JSON.',
-    ignored: (count) => `${count} arquivo(s) de conferência ignorado(s).`,
+    ignored: (count) =>
+      count === 1
+        ? '1 lista de conferência ignorada.'
+        : `${count} listas de conferência ignoradas.`,
     missing: (names) => `Modelos não encontrados: ${names}. Os objetos aparecem como blocos.`,
     conflictingPlan: (first, second) =>
       `Plantas diferentes em ${first} e ${second}. Selecione apenas uma.`,
     conflictingModel: (id, first, second) =>
       `Duas versões de “${id}” em ${first} e ${second}. Selecione apenas uma.`,
     imported: 'Importação concluída.',
-    conflictTitle: (count) => `Modelos já existentes (${count})`,
+    conflictTitle: (count) =>
+      count === 1 ? 'Ver 1 modelo repetido' : `Ver ${count} modelos repetidos`,
     changeFiles: 'Trocar arquivos',
   },
   warningsSummary: (count) =>

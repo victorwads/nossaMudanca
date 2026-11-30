@@ -9,6 +9,12 @@ export default interface PlanningTranslation extends Translation {
   tabs: { planta: string; '3d': string; moveis: string; catalogo: string };
   exportJson: string;
   homeTransfer: {
+    looseTitle: string;
+    looseHint: string;
+    looseFiles: string;
+    conflictPolicy: string;
+    modelsOnly: string;
+    confirmModels: string;
     description: string;
     files: string;
     folder: string;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
 
 export interface SheetProps {
   open: boolean;
@@ -11,6 +11,7 @@ export interface SheetProps {
 
 /** Folha modal (diálogo nativo): fecha no Esc, no botão ou tocando fora. */
 export function Sheet({ open, onClose, title, closeLabel, children, busy }: SheetProps) {
+  const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -28,6 +29,7 @@ export function Sheet({ open, onClose, title, closeLabel, children, busy }: Shee
     <dialog
       ref={dialogRef}
       className="ds-sheet"
+      aria-labelledby={titleId}
       onClose={onClose}
       onClick={handleBackdrop}
       onCancel={(event) => {
@@ -36,7 +38,9 @@ export function Sheet({ open, onClose, title, closeLabel, children, busy }: Shee
     >
       <div className="ds-sheet__body">
         <div className="ds-sheet__header">
-          <h2 className="ds-title ds-title--2">{title}</h2>
+          <h2 id={titleId} className="ds-title ds-title--2">
+            {title}
+          </h2>
           <button
             type="button"
             className="ds-button ds-button--ghost ds-button--icon"

@@ -20,14 +20,14 @@ export function HomeTransferSheet({
     <Sheet
       open={vm.open}
       onClose={vm.closeDialog}
-      title={title}
+      title={preview ? t.preview : title}
       closeLabel={closeLabel}
       busy={!!phase}
     >
       <Stack gap={3}>
-        <Text variant="muted">{t.description}</Text>
         {!preview ? (
-          <Stack gap={2}>
+          <Stack gap={3}>
+            <Text>{t.description}</Text>
             <FileButton
               multiple
               accept=".json,.home,application/json"
@@ -38,20 +38,33 @@ export function HomeTransferSheet({
             >
               {t.files}
             </FileButton>
-            <FileButton multiple directory disabled={!!phase} onSelect={vm.choose}>
-              {t.folder}
-            </FileButton>
+            <Collapsible title={t.looseTitle}>
+              <Stack gap={2}>
+                <Text variant="muted">{t.looseHint}</Text>
+                <FileButton
+                  multiple
+                  accept=".json,.home,application/json"
+                  disabled={!!phase}
+                  onSelect={vm.choose}
+                >
+                  {t.looseFiles}
+                </FileButton>
+                <FileButton multiple directory disabled={!!phase} onSelect={vm.choose}>
+                  {t.folder}
+                </FileButton>
+              </Stack>
+            </Collapsible>
           </Stack>
         ) : (
           <Stack gap={2}>
-            {vm.planName && <Text variant="strong">{vm.planName}</Text>}
+            <Text variant="strong">{vm.planName ?? t.modelsOnly}</Text>
             <StatStrip label={t.preview} items={preview.items} />
             {preview.ignored && <Text variant="small">{preview.ignored}</Text>}
             {preview.missing && <Banner tone="warning">{preview.missing}</Banner>}
             {vm.conflicts.length > 0 && (
               <Stack gap={2}>
                 <SelectField
-                  label={t.models}
+                  label={t.conflictPolicy}
                   value={vm.selection}
                   options={[
                     { value: 'keep', label: t.keep },
@@ -73,9 +86,9 @@ export function HomeTransferSheet({
             )}
             {vm.replacement && <Banner tone="warning">{vm.replacement}</Banner>}
             <Button disabled={!!phase} onClick={vm.confirm}>
-              {vm.replacement ? t.confirmReplace : t.confirm}
+              {vm.confirmLabel}
             </Button>
-            <Button variant="secondary" disabled={!!phase} onClick={vm.reset}>
+            <Button variant="ghost" disabled={!!phase} onClick={vm.reset}>
               {t.changeFiles}
             </Button>
           </Stack>
