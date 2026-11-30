@@ -1,0 +1,32 @@
+import type { Translation } from '@wads.dev/i18n-ts';
+
+interface Section extends Translation {
+  title: string;
+  intro: string;
+  fields: Record<string, string>;
+}
+
+export default interface PlannerDocsTranslation extends Translation {
+  link: string;
+  title: string;
+  subtitle: string;
+  eyebrow: string;
+  index: string;
+  copy: string;
+  copied: string;
+  copyFailed: string;
+  names: { plan: string; room: string; sofa: string; wood: string };
+  plan: Section;
+  rooms: Section;
+  furniture: Section;
+  models: Section;
+  materials: Section;
+  transfer: Section;
+  completePlan: string;
+  roomExample: string;
+  furnitureExample: string;
+  procedural: string;
+  glb: string;
+  materialExample: string;
+  openApartment: string;
+}

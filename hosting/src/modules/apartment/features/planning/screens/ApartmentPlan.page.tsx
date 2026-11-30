@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router';
-import { Button } from '@design/buttons';
+import { PLANNER_DOCS_PATH } from '@/modules/shell';
+import { Button, ButtonLink } from '@design/buttons';
 import { Card, Row, Screen, Stack } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
 import { FileButton } from '@design/forms';
@@ -11,6 +12,13 @@ import { useApartmentPlanViewModel } from './ApartmentPlan.viewmodel';
 export function ApartmentPlanPage() {
   const vm = useApartmentPlanViewModel();
   const { scoped: commons } = useTranslation((translation) => translation.commons);
+
+  const { scoped: docs } = useTranslation((translation) => translation.shell.plannerDocs);
+  const guide = (
+    <ButtonLink variant="secondary" size="small" to={PLANNER_DOCS_PATH}>
+      {docs.link}
+    </ButtonLink>
+  );
 
   if (vm.status === 'loading') return <Loading label={vm.t.loading} />;
 
@@ -27,7 +35,7 @@ export function ApartmentPlanPage() {
 
   if (!vm.session) {
     return (
-      <Screen title={vm.t.title} subtitle={vm.subtitle}>
+      <Screen title={vm.t.title} subtitle={vm.subtitle} actions={guide}>
         {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
         {vm.storedErrors.length > 0 && (
           <Banner tone="warning">
@@ -82,7 +90,7 @@ export function ApartmentPlanPage() {
   }
 
   return (
-    <Screen title={vm.t.title} subtitle={vm.subtitle}>
+    <Screen title={vm.t.title} subtitle={vm.subtitle} actions={guide}>
       <TabBar items={vm.tabs} label={vm.t.tabsLabel} />
       {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
       {vm.importWarnings.length > 0 && (

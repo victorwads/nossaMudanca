@@ -9,6 +9,7 @@ import {
   CATALOG_COLLECTIONS,
   type CatalogMaterial,
 } from '../hosting/src/shared/catalog/types.ts';
+import { catalogMaterialSchema, catalogModelSchema } from '../packages/planner-core/src/catalogSchemas.ts';
 import { materials, models } from './catalog-data.ts';
 import { modelThumbnail } from './catalog-thumbnail.ts';
 
@@ -180,7 +181,7 @@ async function seed() {
     );
     const batch = db.batch();
     for (const { id, ...data } of surfaces)
-      batch.set(db.collection(CATALOG_COLLECTIONS.materials).doc(id), data);
+      batch.set(db.collection(CATALOG_COLLECTIONS.materials).doc(id), catalogMaterialSchema.parse(data));
     const modelEntries = await Promise.all(
       models.map(async ({ id, ...data }) => ({
         id,
@@ -196,7 +197,7 @@ async function seed() {
       })),
     );
     for (const { id, ...data } of modelEntries)
-      batch.set(db.collection(CATALOG_COLLECTIONS.models).doc(id), data);
+      batch.set(db.collection(CATALOG_COLLECTIONS.models).doc(id), catalogModelSchema.parse(data));
     await batch.commit();
     console.log(
       `${projectId}: ${models.length} models, ${surfaces.length} materials, ${surfaces.filter((s) => s.maps).length} texture maps.`,

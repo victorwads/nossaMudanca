@@ -4,6 +4,7 @@ import { RequireSession } from './features/auth';
 import { authRoutes } from './features/auth/router';
 import { notFoundRoutes } from './features/layout/router';
 import { phasesRoutes } from './features/phases/router';
+import { plannerDocsRoutes } from './features/planner-docs/router';
 import { createSettingsRoutes } from './features/settings/router';
 
 /**
@@ -39,6 +40,7 @@ export function createShellRoutes({
       element: layout,
       children: [
         ...authRoutes,
+        ...plannerDocsRoutes,
         {
           element: <RequireSession />,
           children: guard ? [{ element: guard, children: protectedRoutes }] : protectedRoutes,
