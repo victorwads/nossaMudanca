@@ -61,7 +61,7 @@ describe('first-person navigation', () => {
   it('locks walking height, stops at walls even after a long frame and allows vertical flight', () => {
     vi.stubGlobal('window', new EventTarget());
     const canvas = Object.assign(new EventTarget(), {
-      focus: () => {},
+      focus: vi.fn(),
     }) as unknown as HTMLCanvasElement;
     const camera = new PerspectiveCamera();
     const controls = new FirstPerson(camera, canvas);
