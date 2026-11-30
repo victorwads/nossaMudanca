@@ -156,10 +156,10 @@ users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só Fi
   # Conta requisições; a Prompt API via SDK não entrega contagem de tokens (0).
 
 moves/{moveId}/embeddings/{entity}__{id}__{chunk}       # índice vetorial compartilhado da mudança
-  entity: 'box'|'item'|'photo'|'audio', path (doc de origem), boxCode, itemId? (item e foto de item),
+  entity: 'box'|'item'|'photo'|'audio'|'furniture', path (doc de origem), boxCode (vazio para móvel), itemId? (item e foto de item),
   chunk, textHash, text (trecho embedado), model: 'embeddinggemma-300m', dims: 512,
   vector: number[] (512, normalizado), updatedAt
-  # id = código da caixa (box) ou ID do doc (item/foto/áudio)
+  # id = código da caixa, ID do doc (item/foto/áudio) ou ID do móvel (URL-encoded no índice)
 ```
 
 Rules: `users/**` leitura para qualquer usuário logado; escrita só no próprio uid (inclui `aiUsage`, porque o
@@ -173,15 +173,20 @@ Embeddings no aparelho (hosting/src/modules/assistant/features/embeddings):
 - Prefixos: documento `title: none | text: …`; consulta `task: search result | query: …`. Saída 768 → 512 (MRL)
   e renormalizada. Trechos de ~400 tokens com ~50 de sobreposição (estimativa 1,3 token/palavra).
 - Texto: caixa = código · nome · categoria · nota frágil; item = quantidade × nome. descrição; foto = descrição +
-  texto extraído; áudio = transcrição. Entidades sem texto não geram vetor.
+  texto extraído; áudio = transcrição; móvel = nome · tipo · dimensões em cm · cômodo · transporte · modelo.
+  Móveis vivos vêm de `moves/{moveId}/plans/apartment`. Entidades sem texto não geram vetor.
 - textHash = hash(modelo | dims | texto com prefixo): trocar modelo/dimensão refaz o índice.
 - Fila (ao abrir o app e a cada 3 min, em requestIdleCallback): lê as entidades do cache do Firestore (do servidor
   ao abrir e a cada 60 min), compara com o índice e embeda só o que falta/mudou, em lotes de 4; mesmo texto em
   outro caminho (troca de código) só regrava o vetor; vetores órfãos (soft-deleted, removidos, trecho a menos) só
   são apagados após leitura completa do servidor. Pausar/retomar é por aparelho; "Reindexar tudo" força todos.
   Qualquer aparelho grava; os outros reaproveitam. Escritas não esperam o servidor (funciona offline).
-- Busca: na lista de caixas, seção "Resultados por significado" — embed da consulta no aparelho e cosseno local
-  sobre os vetores em cache (melhor trecho por entidade, corte 0,3, até 8), funciona offline.
+- Busca: listas de caixas e móveis têm rankings separados em "Resultados por significado" — embed da consulta
+  no aparelho e cosseno local sobre os vetores em cache (melhor trecho por entidade, corte 0,3, até 8).
+  A lista de móveis também filtra por texto sem IA. `get_apartment_plan` e `search_furniture(moveId, query)`
+  devolvem `roomName` e `dimensionsCm` além das dimensões originais em metros. A ferramenta usa a mesma
+  busca textual nos dois transportes; no navegador, quando não há resultado textual, o assistente pode
+  consultar o índice consentido para a mudança atual, devolvendo os dados atuais da planta.
 
 ## Proposta original: IA por usuário e consumo de tokens (parcialmente implementada acima)
 

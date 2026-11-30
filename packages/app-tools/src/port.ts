@@ -8,6 +8,7 @@ import type {
   BoxDetails,
   BoxForReview,
   Furniture,
+  FurnitureSearchEntry,
   Item,
   Move,
   MoveOverview,
@@ -83,6 +84,7 @@ export interface OverviewPort {
 
 export interface ApartmentPort {
   getApartmentPlan(ctx: ToolContext, input: ToolInput<'get_apartment_plan'>): Promise<ApartmentPlanView>;
+  searchFurniture(ctx: ToolContext, input: ToolInput<'search_furniture'>): Promise<{ furniture: FurnitureSearchEntry[] }>;
   addRoom(ctx: ToolContext, input: ToolInput<'add_room'>): Promise<RoomSummary>;
   updateRoom(ctx: ToolContext, input: ToolInput<'update_room'>): Promise<RoomSummary>;
   addFurniture(ctx: ToolContext, input: ToolInput<'add_furniture'>): Promise<Furniture>;

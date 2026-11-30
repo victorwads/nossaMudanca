@@ -263,7 +263,17 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       modelId: 'sofa',
     });
     expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id });
+    const query = 'onde está o sofa?';
+    await rejectsWith(b.port.searchFurniture(bob, { moveId, query }), 'not_found');
+    expect(await a.port.searchFurniture(alice, { moveId, query })).toMatchObject({
+      furniture: [
+        { id: sofa.id, dimensionsCm: { width: 200, depth: 90, height: 80 }, transport: 'truck' },
+      ],
+    });
     await a.port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });
+    expect(await a.port.searchFurniture(alice, { moveId, query: 'sala de estar' })).toMatchObject({
+      furniture: [{ id: sofa.id, roomName: 'Sala de estar' }],
+    });
     await a.port.updateFurniture(alice, {
       moveId,
       furnitureId: sofa.id,
@@ -278,6 +288,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     await a.port.removeFurniture(alice, { moveId, furnitureId: sofa.id });
     plan = await a.port.getApartmentPlan(alice, { moveId });
     expect(plan.furniture).toEqual([]);
+    expect(await a.port.searchFurniture(alice, { moveId, query })).toEqual({ furniture: [] });
     await rejectsWith(
       a.port.updateFurniture(alice, { moveId, furnitureId: sofa.id, h: 1 }),
       'not_found',

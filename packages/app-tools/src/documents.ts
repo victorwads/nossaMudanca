@@ -6,6 +6,7 @@
 import { DEFAULT_BOX_CM, DEFAULT_TRUCK, furnitureTransportOf, parseApartmentPlan } from '@nossa-mudanca/planner-core';
 import { conflict, invalid, notFound } from './errors.js';
 import { BOX_PREFIXES, boxCodePrefix, parseAudioPath, parsePhotoPath, type BoxPrefix } from './paths.js';
+import { furnitureSearchEntry } from './furnitureSearch.js';
 import { normalizeName } from './text.js';
 import type { RoomSummary } from './types.js';
 import type { ToolInput } from './tools.js';
@@ -13,6 +14,7 @@ import { TRUCK_PRESETS, truckPresetOf } from './truck.js';
 import {
   PENDING_KINDS,
   type AiReview,
+  type ApartmentPlanView,
   type Audio,
   type Box,
   type BoxTransport,
@@ -648,9 +650,10 @@ export function defined<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
-export function apartmentPlanView(exists: boolean, data: DocData | undefined) {
+export function apartmentPlanView(exists: boolean, data: DocData | undefined): ApartmentPlanView {
   if (!exists || !data) return { exists: false, name: '', rooms: [], furniture: [] };
-  const rooms = Array.isArray(data.rooms) ? (data.rooms as DocData[]) : [];
+  const rooms = (Array.isArray(data.rooms) ? (data.rooms as DocData[]) : []).map(roomSummary);
+  const names = new Map(rooms.map(({ id, name }) => [id, name]));
   const furniture = Array.isArray(data.furniture) ? (data.furniture as DocData[]) : [];
   return {
     exists: true,
@@ -658,8 +661,11 @@ export function apartmentPlanView(exists: boolean, data: DocData | undefined) {
     ...(typeof data.source === 'string' ? { source: data.source } : {}),
     ...(typeof data.updatedAt === 'string' ? { updatedAt: data.updatedAt } : {}),
     ...(typeof data.updatedBy === 'string' ? { updatedBy: data.updatedBy } : {}),
-    rooms: rooms.map(roomSummary),
-    furniture: furniture.filter((f) => !isDeleted(f)).map(toFurniture),
+    rooms,
+    furniture: furniture.filter((f) => !isDeleted(f)).map((raw) => {
+      const item = toFurniture(raw);
+      return furnitureSearchEntry(item, names.get(item.roomId ?? '') ?? null);
+    }),
   };
 }
 

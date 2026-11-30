@@ -74,6 +74,11 @@ const en: PlanningTranslation = {
   furniture: {
     title: (count) => (count === 1 ? '1 piece of furniture' : `${count} pieces of furniture`),
     listLabel: (room) => `Furniture in ${room}`,
+    searchLabel: 'Search furniture',
+    searchExample: 'E.g. where is the sofa?',
+    searchEmpty: 'No furniture found.',
+    semanticTitle: 'Results by meaning',
+    semanticSearching: 'Searching furniture by meaning…',
     add: 'Add furniture',
     empty: 'No furniture yet.',
     noRoom: 'No room',

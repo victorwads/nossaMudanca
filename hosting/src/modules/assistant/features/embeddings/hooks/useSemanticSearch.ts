@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useEmbeddings } from '../context/embeddingsContext';
-import type { SemanticHit } from '../models/similarity';
+import type { RankOptions, SemanticHit } from '../models/similarity';
 
 export type SemanticSearchStatus = 'idle' | 'searching' | 'ready' | 'error';
 
@@ -24,7 +24,10 @@ interface Result {
 }
 
 /** Busca por significado sobre o índice local (funciona offline com o modelo em cache). */
-export function useSemanticSearch(query: string): SemanticSearch {
+export function useSemanticSearch(
+  query: string,
+  scope: RankOptions['scope'] = 'boxes',
+): SemanticSearch {
   const embeddings = useEmbeddings();
   const trimmed = query.trim();
   const available = embeddings.active && embeddings.indexSize > 0;
@@ -36,7 +39,7 @@ export function useSemanticSearch(query: string): SemanticSearch {
     if (!enabled) return;
     let current = true;
     const timer = window.setTimeout(() => {
-      search(trimmed).then(
+      search(trimmed, scope).then(
         (hits) => {
           if (current) setResult({ query: trimmed, status: 'ready', hits });
         },
@@ -49,7 +52,7 @@ export function useSemanticSearch(query: string): SemanticSearch {
       current = false;
       window.clearTimeout(timer);
     };
-  }, [enabled, trimmed, search]);
+  }, [enabled, trimmed, search, scope]);
 
   const fresh = enabled && result?.query === trimmed ? result : null;
   return {

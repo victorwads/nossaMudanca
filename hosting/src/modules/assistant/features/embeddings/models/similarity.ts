@@ -45,6 +45,8 @@ export interface SemanticHit {
 
 export interface RankOptions {
   limit?: number;
+  /** Ausente = só entidades das caixas (comportamento original). */
+  scope?: 'boxes' | 'furniture';
   /** Abaixo disso o resultado não é mostrado (EmbeddingGemma: ~0,3 = pouco relacionado). */
   minScore?: number;
 }
@@ -57,10 +59,11 @@ export function rankBySimilarity(
   query: readonly number[],
   entries: Iterable<EmbeddingEntry>,
   model: { id: string; dims: number },
-  { limit = 8, minScore = 0.3 }: RankOptions = {},
+  { limit = 8, minScore = 0.3, scope = 'boxes' }: RankOptions = {},
 ): SemanticHit[] {
   const best = new Map<string, SemanticHit>();
   for (const entry of entries) {
+    if ((entry.entity === 'furniture') !== (scope === 'furniture')) continue;
     if (entry.model !== model.id || entry.dims !== model.dims) continue;
     const score = cosineSimilarity(query, entry.vector);
     if (!Number.isFinite(score) || score < minScore) continue;

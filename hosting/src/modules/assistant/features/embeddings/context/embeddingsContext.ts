@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { SemanticHit } from '../models/similarity';
+import type { RankOptions, SemanticHit } from '../models/similarity';
 import type { ModelState } from '../services/embeddingClient';
 import type { IndexStatus } from '../services/indexQueue';
 
@@ -17,7 +17,7 @@ export interface EmbeddingsContextValue {
   /** Tamanho aproximado dos vetores em cache (bytes). */
   indexBytes: number;
   /** Busca por significado (embed da consulta no aparelho + cosseno local). */
-  search: (query: string) => Promise<SemanticHit[]>;
+  search: (query: string, scope?: RankOptions['scope']) => Promise<SemanticHit[]>;
 }
 
 export const IDLE_STATUS: IndexStatus = {

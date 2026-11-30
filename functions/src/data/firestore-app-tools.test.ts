@@ -242,6 +242,11 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     const room = await port.addRoom(alice, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 });
     const sofa = await port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, transport: 'truck', modelId: 'sofa', roomId: room.id });
     expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id, transport: 'truck', modelId: 'sofa' });
+    const query = 'onde está o sofa?';
+    await expectNotFound(port.searchFurniture(bob, { moveId, query }));
+    const furniture = { id: sofa.id, roomName: 'Sala', dimensionsCm: { width: 200, depth: 90, height: 80 }, transport: 'truck' };
+    expect((await port.getApartmentPlan(alice, { moveId })).furniture).toMatchObject([furniture]);
+    expect(await port.searchFurniture(alice, { moveId, query })).toMatchObject({ furniture: [furniture] });
     await port.updateFurniture(alice, { moveId, furnitureId: sofa.id, transport: 'car', materialId: 'linen', roomId: null });
     await port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });
     await expect(port.updateFurniture(alice, { moveId, furnitureId: sofa.id, roomId: 'nope' })).rejects.toBeInstanceOf(AppToolError);

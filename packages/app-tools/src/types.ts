@@ -146,6 +146,11 @@ export interface RoomSummary {
   hasOutline: boolean;
 }
 
+export type FurnitureSearchEntry = import('@nossa-mudanca/planner-core').Furniture & {
+  roomName: string | null;
+  dimensionsCm: { width: number; depth: number; height: number };
+};
+
 export interface ApartmentPlanView {
   exists: boolean;
   name: string;
@@ -153,7 +158,7 @@ export interface ApartmentPlanView {
   updatedAt?: string;
   updatedBy?: string;
   rooms: RoomSummary[];
-  furniture: import('@nossa-mudanca/planner-core').Furniture[];
+  furniture: FurnitureSearchEntry[];
 }
 
 export interface TruckPlanView {

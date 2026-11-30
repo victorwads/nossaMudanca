@@ -10,4 +10,5 @@ export * from './truck.js';
 export * from './prompts.js';
 export * from './parity.js';
 export * from './documents.js';
+export * from './furnitureSearch.js';
 export * from './boxCodes.js';

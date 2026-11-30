@@ -8,7 +8,8 @@ import { createAiUsageService } from '../../usage/services/aiUsageService';
 import type { EmbeddingEntry } from '../models/embeddingIndex';
 import { EMBEDDING_MODEL, LOCAL_PROVIDER } from '../models/embeddingModel';
 import { estimateIndexBytes } from '../models/indexSize';
-import { rankBySimilarity } from '../models/similarity';
+import { rankBySimilarity, type RankOptions } from '../models/similarity';
+import { registerFurnitureSearch } from '../services/activeFurnitureSearch';
 import {
   createEmbeddingClient,
   type EmbeddingClient,
@@ -169,14 +170,24 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
   const reindexAll = useCallback(() => {
     void queueRef.current?.reindexAll();
   }, []);
-  const search = useCallback(async (query: string) => {
+  const search = useCallback(async (query: string, scope: RankOptions['scope'] = 'boxes') => {
     const client = clientRef.current;
-    if (!client || indexRef.current.size === 0) return [];
+    if (
+      !client ||
+      ![...indexRef.current.values()].some(
+        ({ entity }) => (entity === 'furniture') === (scope === 'furniture'),
+      )
+    )
+      return [];
     const { vector, tokens } = await client.embedQuery(query);
     if (client !== clientRef.current) return [];
     usageRef.current?.(1, tokens);
-    return rankBySimilarity(vector, indexRef.current.values(), MODEL_REF);
+    return rankBySimilarity(vector, indexRef.current.values(), MODEL_REF, { scope });
   }, []);
+
+  useEffect(() => {
+    if (active) return registerFurnitureSearch(moveId, (query) => search(query, 'furniture'));
+  }, [active, moveId, search]);
 
   const indexBytes = useMemo(() => estimateIndexBytes(index.values()), [index]);
   const value = useMemo<EmbeddingsContextValue>(

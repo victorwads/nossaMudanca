@@ -37,6 +37,12 @@ describe('similaridade', () => {
     expect(cosineSimilarity([1, 0], [1, 0, 0])).toBe(0);
   });
 
+  it('móveis não ocupam vagas das caixas no ranking e vice-versa', () => {
+    const entries = [entry('furniture__sofa__0', [1, 0]), entry('box__c__0', [0.8, 0.6])];
+    expect(rankBySimilarity([1, 0], entries, model, { limit: 1 })[0]?.id).toBe('c');
+    expect(rankBySimilarity([1, 0], entries, model, { scope: 'furniture' })[0]?.id).toBe('sofa');
+  });
+
   it('ordena, aplica o corte, mostra cada entidade uma vez e ignora outro modelo', () => {
     const hits = rankBySimilarity(
       [1, 0],

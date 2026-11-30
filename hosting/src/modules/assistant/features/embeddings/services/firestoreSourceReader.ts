@@ -1,5 +1,9 @@
+import { apartmentPlanView, furnitureSearchText, type DocData } from '@nossa-mudanca/app-tools';
 import {
   collection,
+  doc,
+  getDocFromCache,
+  getDocFromServer,
   getDocsFromCache,
   getDocsFromServer,
   type CollectionReference,
@@ -42,6 +46,19 @@ interface AudioFields {
   deletedAt?: string;
 }
 
+export function furnitureSources(path: string, data: DocData | undefined): EmbeddingSource[] {
+  return apartmentPlanView(data !== undefined, data)
+    .furniture.filter(({ id }) => typeof id === 'string' && id.length > 0)
+    .map((item) => ({
+      entity: 'furniture',
+      id: item.id,
+      path,
+      boxCode: '',
+      itemId: null,
+      text: furnitureSearchText(item),
+    }));
+}
+
 export interface SourceRead {
   sources: EmbeddingSource[];
   /** Tudo veio do servidor: pode apagar vetores órfãos com segurança. */
@@ -52,7 +69,7 @@ export interface SourceRead {
 const empty = (count: number | undefined) => count === 0;
 
 /**
- * Lê as entidades vivas da mudança (caixas, itens, fotos de caixa e de item, áudios), ignorando
+ * Lê móveis do plano e entidades vivas das caixas (itens, fotos, áudios), ignorando
  * o que tem deletedAt e o que está dentro de algo removido. `fresh` lê do servidor (e atualiza o
  * cache); senão só do cache local do Firestore (sem custo, funciona offline).
  */
@@ -74,7 +91,26 @@ export async function readEmbeddingSources(
   }
 
   const sources: EmbeddingSource[] = [];
-  const boxes = await read(collection(db, 'moves', moveId, 'boxes'));
+  async function readFurniture() {
+    const ref = doc(db, 'moves', moveId, 'plans', 'apartment');
+    if (fresh) {
+      try {
+        return furnitureSources(ref.path, (await getDocFromServer(ref)).data());
+      } catch {
+        complete = false;
+      }
+    }
+    try {
+      return furnitureSources(ref.path, (await getDocFromCache(ref)).data());
+    } catch {
+      return [];
+    } // Sem documento em cache, ou sem leitura; não remove órfãos.
+  }
+  const [boxes, furniture] = await Promise.all([
+    read(collection(db, 'moves', moveId, 'boxes')),
+    readFurniture(),
+  ]);
+  sources.push(...furniture);
   await Promise.all(
     boxes.docs.map(async (boxDoc) => {
       const box = boxDoc.data() as BoxFields;

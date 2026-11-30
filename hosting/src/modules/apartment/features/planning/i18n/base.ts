@@ -65,6 +65,11 @@ export default interface PlanningTranslation extends Translation {
   furniture: {
     title: (count: number) => string;
     listLabel: (room: string) => string;
+    searchLabel: string;
+    searchExample: string;
+    searchEmpty: string;
+    semanticTitle: string;
+    semanticSearching: string;
     add: string;
     empty: string;
     noRoom: string;

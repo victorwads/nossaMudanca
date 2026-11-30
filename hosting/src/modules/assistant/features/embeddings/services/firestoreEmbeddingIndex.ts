@@ -23,16 +23,25 @@ interface EmbeddingDocument {
   updatedAt: string;
 }
 
-const ENTITIES: readonly EmbeddingEntity[] = ['box', 'item', 'photo', 'audio'];
+const ENTITIES: readonly EmbeddingEntity[] = ['box', 'item', 'photo', 'audio', 'furniture'];
 
 function toEntry(key: string, data: EmbeddingDocument): EmbeddingEntry | null {
   const parts = key.split('__');
   if (parts.length < 3 || !ENTITIES.includes(data.entity) || !Array.isArray(data.vector))
     return null;
+  const keyId = parts.slice(1, -1).join('__');
+  let id = keyId;
+  if (data.entity === 'furniture') {
+    try {
+      id = decodeURIComponent(keyId);
+    } catch {
+      return null;
+    }
+  }
   return {
     key,
     entity: data.entity,
-    id: parts.slice(1, -1).join('__'),
+    id,
     path: data.path,
     boxCode: data.boxCode,
     itemId: data.itemId ?? null,

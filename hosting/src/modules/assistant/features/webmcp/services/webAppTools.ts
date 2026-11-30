@@ -36,6 +36,7 @@ import {
   readString,
   sameName,
   scannedContributors,
+  searchFurnitureText,
   toAudio,
   toBox,
   toItem,
@@ -78,6 +79,7 @@ import {
   type Transaction,
 } from 'firebase/firestore';
 import { createWebBoxCodeStore } from '@/shared/config/webBoxCodeStore';
+import { searchActiveFurniture } from '../../embeddings/services/activeFurnitureSearch';
 import { base64ToBytes, bytesToBase64 } from '../models/base64';
 import type { WebMediaFiles } from './webMediaFiles';
 
@@ -316,7 +318,7 @@ export function createWebAppTools({
     return parents;
   }
 
-  const port = {
+  const port: AppToolsPort = {
     // ---- Mudanças (nunca excluídas) ----
     async listMoves(ctx) {
       const moves = collection(db, 'moves');
@@ -656,6 +658,17 @@ export function createWebAppTools({
       return apartmentPlanView(snapshot.exists(), snapshot.data());
     },
 
+    async searchFurniture(ctx, input) {
+      const plan = await port.getApartmentPlan(ctx, input);
+      const exact = searchFurnitureText(plan.furniture, input.query);
+      if (exact.length || !plan.furniture.length) return { furniture: exact };
+      // Text is always available (including on the server). Browser-only fallback reuses the
+      // consented embedding index, but returns current plan data, never stale indexed text.
+      const hits = await searchActiveFurniture(input.moveId, input.query);
+      const current = new Map(plan.furniture.map((item) => [item.id, item]));
+      return { furniture: hits.flatMap(({ id }) => current.get(id) ?? []) };
+    },
+
     addRoom(ctx, input) {
       return editPlan(ctx, input.moveId, planEdits.addRoom(input, 'room-' + newId()));
     },
@@ -698,7 +711,7 @@ export function createWebAppTools({
         return truckView({ ...data, ...patch });
       });
     },
-  } satisfies AppToolsPort;
+  };
 
   return denyAsNotFound(port);
 }

@@ -42,6 +42,7 @@ import {
   readString as str,
   sameName,
   scannedContributors,
+  searchFurnitureText,
   normalizeName,
   toAudio as audioFromDocument,
   toBox,
@@ -575,6 +576,11 @@ export class FirestoreAppTools implements AppToolsPort {
     await this.requireMember(ctx, input.moveId);
     const snapshot = await this.apartmentRef(input.moveId).get();
     return apartmentPlanView(snapshot.exists, snapshot.data());
+  }
+
+  async searchFurniture(ctx: ToolContext, input: ToolInput<'search_furniture'>) {
+    const plan = await this.getApartmentPlan(ctx, input);
+    return { furniture: searchFurnitureText(plan.furniture, input.query) };
   }
 
   /** Lê, altera e regrava o plano numa transação, validando como o app valida. */

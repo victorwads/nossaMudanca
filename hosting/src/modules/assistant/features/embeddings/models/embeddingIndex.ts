@@ -3,12 +3,12 @@ import { documentInput } from './embeddingModel';
 import { textHash } from './textHash';
 
 /** O que é indexado (docs/data-model.md, "Embeddings no aparelho"). */
-export type EmbeddingEntity = 'box' | 'item' | 'photo' | 'audio';
+export type EmbeddingEntity = 'box' | 'item' | 'photo' | 'audio' | 'furniture';
 
 /** Entidade viva da mudança com o texto a embedar (antes de dividir em trechos). */
 export interface EmbeddingSource {
   entity: EmbeddingEntity;
-  /** Código da caixa (box) ou ID do documento (item, foto, áudio). */
+  /** Código da caixa, ID do documento ou ID do móvel no plano. */
   id: string;
   /** Caminho do documento de origem no Firestore. */
   path: string;
@@ -41,7 +41,7 @@ export interface EmbeddingModelRef {
 }
 
 export const embeddingKey = (entity: EmbeddingEntity, id: string, chunk: number): string =>
-  `${entity}__${id}__${chunk}`;
+  `${entity}__${entity === 'furniture' ? encodeURIComponent(id) : id}__${chunk}`;
 
 const join = (parts: readonly (string | null | undefined)[], separator: string): string =>
   parts
