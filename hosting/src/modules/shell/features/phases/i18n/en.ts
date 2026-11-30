@@ -6,7 +6,9 @@ const en: PhasesTranslation = {
   unavailable: 'Coming soon',
   localModeNotice: 'Local mode: data is stored only in this browser.',
   unpackTitle: 'Unpack',
-  unpackDescription: 'Find boxes and check what arrived.',
+  unpackDescription: 'Find your things and plan each room',
+  askAssistant: 'Ask the assistant',
+  viewNewHome: 'View the new home',
 };
 
 export default en;

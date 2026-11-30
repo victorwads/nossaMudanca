@@ -3,11 +3,11 @@ import type PlanningTranslation from './base';
 const decimal = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
 const pt: PlanningTranslation = {
-  title: 'Apartamento novo',
+  title: 'Novo lar',
   loading: 'Carregando a planta…',
   loadError: 'Não foi possível carregar a planta.',
   saveError: 'Não foi possível salvar a última alteração.',
-  tabsLabel: 'Visualização do apartamento',
+  tabsLabel: 'Visualização do novo lar',
   tabs: { planta: 'Planta 2D', '3d': '3D', moveis: 'Móveis', catalogo: 'Modelos e materiais' },
   exportJson: 'Exportar JSON',
   replacePlan: 'Trocar planta',
@@ -24,7 +24,7 @@ const pt: PlanningTranslation = {
   dimensions: (width, depth, height) =>
     `${decimal(width)} × ${decimal(depth)} × ${decimal(height)} cm (L × P × A)`,
   setup: {
-    subtitle: 'Comece com a planta do apartamento novo.',
+    subtitle: 'Comece com a planta do novo lar.',
     importTitle: 'Importar',
     importDescription:
       'Envie um arquivo exportado por este app ou um projeto salvo no Encaixe (appinterface).',
@@ -39,13 +39,13 @@ const pt: PlanningTranslation = {
   },
   importWarningsTitle: 'Importado com observações:',
   plan2d: {
-    label: 'Planta do apartamento com os móveis',
+    label: 'Planta do novo lar com os móveis',
     rotate: 'Girar 90°',
     hint: 'Arraste um móvel para mudar de lugar; toque nele e use o botão de girar. Setas e R também funcionam.',
     edit: 'Editar móvel',
   },
   scene3d: {
-    label: 'Apartamento em 3D com os móveis',
+    label: 'Novo lar em 3D com os móveis',
     loading: 'Carregando o 3D…',
     unavailable: 'Este navegador não consegue mostrar o 3D.',
     hint: 'Arraste para girar, use dois dedos ou a roda do mouse para aproximar.',

@@ -3,11 +3,11 @@ import type PlanningTranslation from './base';
 const decimal = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 });
 
 const en: PlanningTranslation = {
-  title: 'New apartment',
+  title: 'New home',
   loading: 'Loading the floor plan…',
   loadError: 'Could not load the floor plan.',
   saveError: 'Could not save the last change.',
-  tabsLabel: 'Apartment view',
+  tabsLabel: 'New home views',
   tabs: { planta: '2D plan', '3d': '3D', moveis: 'Furniture', catalogo: 'Models and materials' },
   exportJson: 'Export JSON',
   replacePlan: 'Replace plan',
@@ -26,7 +26,7 @@ const en: PlanningTranslation = {
   dimensions: (width, depth, height) =>
     `${decimal(width)} × ${decimal(depth)} × ${decimal(height)} cm (W × D × H)`,
   setup: {
-    subtitle: 'Start with the floor plan of the new apartment.',
+    subtitle: 'Start with your new home’s floor plan.',
     importTitle: 'Import',
     importDescription:
       'Upload a file exported by this app or a project saved in Encaixe (appinterface).',
@@ -41,13 +41,13 @@ const en: PlanningTranslation = {
   },
   importWarningsTitle: 'Imported with notes:',
   plan2d: {
-    label: 'Apartment floor plan with furniture',
+    label: 'New home floor plan with furniture',
     rotate: 'Rotate 90°',
     hint: 'Drag a piece of furniture to move it; tap it and use the rotate button. Arrow keys and R work too.',
     edit: 'Edit furniture',
   },
   scene3d: {
-    label: 'Apartment in 3D with furniture',
+    label: 'New home in 3D with furniture',
     loading: 'Loading 3D…',
     unavailable: 'This browser cannot display 3D.',
     hint: 'Drag to orbit; pinch or use the mouse wheel to zoom.',

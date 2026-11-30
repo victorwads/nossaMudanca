@@ -87,7 +87,7 @@ export const homeModule = {
       annotations: read,
       result: "json",
       description:
-        "Gets the destination apartment plan: rooms (without detailed geometry) and furniture with room names, dimensions in centimeters, transport, and appearance.",
+        "Gets the new home’s floor plan: rooms (without detailed geometry) and furniture with room names, dimensions in centimeters, transport, and appearance.",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> =>
         port.getApartmentPlan(ctx, input),

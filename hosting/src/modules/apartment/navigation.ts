@@ -8,7 +8,7 @@ export function useApartmentNavigation(): ModuleNavigation {
     item: { id: 'apartment', to: planningPaths.root, label: t.label, icon: '📐' },
     phase: {
       id: 'apartment',
-      step: 2,
+      step: 3,
       title: t.phaseTitle,
       description: t.phaseDescription,
       to: planningPaths.root,

@@ -7,4 +7,6 @@ export default interface PhasesTranslation extends Translation {
   localModeNotice: string;
   unpackTitle: string;
   unpackDescription: string;
+  askAssistant: string;
+  viewNewHome: string;
 }

@@ -1,8 +1,8 @@
 import { ButtonLink } from '@design/buttons';
-import { Card, Screen, Stack } from '@design/containers';
+import { Card, Row, Screen, Stack } from '@design/containers';
 import { Banner } from '@design/feedback';
 import { PhaseTiles } from '@design/navigation';
-import { Text } from '@design/typography';
+import { Text, Title } from '@design/typography';
 import { usePhasesViewModel } from './Phases.viewmodel';
 
 export function PhasesPage() {
@@ -21,6 +21,20 @@ export function PhasesPage() {
         </Card>
       ))}
       <PhaseTiles items={vm.phases} unavailableLabel={vm.t.unavailable} />
+      <Card>
+        <Stack gap={2}>
+          <Title>
+            {vm.unpack.step}. {vm.unpack.title}
+          </Title>
+          <Text variant="muted">{vm.unpack.description}</Text>
+          <Row>
+            <ButtonLink to={vm.unpack.assistant.to}>{vm.unpack.assistant.label}</ButtonLink>
+            <ButtonLink to={vm.unpack.newHome.to} variant="secondary">
+              {vm.unpack.newHome.label}
+            </ButtonLink>
+          </Row>
+        </Stack>
+      </Card>
       {vm.localMode && <Banner tone="warning">{vm.t.localModeNotice}</Banner>}
     </Screen>
   );
