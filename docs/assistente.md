@@ -1,0 +1,15 @@
+# Assistente Beta
+
+O chat usa Gemini 3.8 Flash no [Firebase AI Logic](https://firebase.google.com/docs/ai-logic/models?api=dev), com Gemini Developer API. A pergunta e os resultados das ferramentas necessários para respondê-la são enviados ao modelo. A conversa fica no IndexedDB, por usuário e mudança. Em **Nova conversa**, o app apaga o histórico local daquela mudança.
+
+O modo Automático começa pelo Google AI Logic. O fallback para Genkit fica preparado, mas não há provedor de chat no backend nesta versão. Quando disponível, o fallback por cota ou indisponibilidade deve tentar Gemini, OpenAI e Anthropic, nessa ordem, conforme as chaves disponíveis no servidor.
+
+## App Check e ambiente local
+
+- O app web do projeto Nossa Mudança já está registrado no App Check com reCAPTCHA Enterprise. Para outro projeto: registre o app e seus domínios, configure `VITE_FIREBASE_APP_CHECK_SITE_KEY` com a site key pública e ative a exigência no Firebase AI Logic conforme a [documentação](https://firebase.google.com/docs/ai-logic/app-check). Não é necessário ativar enforcement no Firestore/Storage para usar o chat.
+- No Docker/Vite, Auth, Firestore e Storage são emulados, mas a geração usa o projeto Firebase **real**. Registre um token de depuração em App Check → app web → Gerenciar tokens de depuração; coloque `VITE_FIREBASE_APP_CHECK_DEBUG_TOKEN` em `hosting/.env.local` e reinicie o serviço `web`. Nunca publique esse token; ele só é usado em DEV.
+- Se a API retornar `429 RESOURCE_EXHAUSTED` com `Your prepayment credits are depleted`, verifique os créditos do projeto no [Google AI Studio](https://ai.studio/projects). O app não troca de provedor sem um backend disponível.
+
+## Smoke test
+
+Em uma mudança de teste com um item “Cabo HDMI”, ligue **Serviços de IA** em Configurações, abra **Assistente** e pergunte “Quais caixas têm cabo HDMI?”. Confira a chamada `get_move_overview` e o código da caixa na resposta. Recarregue a página para verificar o histórico. Para testar ações de escrita, peça a criação de uma caixa e confira que recusar não grava nada, enquanto confirmar grava.

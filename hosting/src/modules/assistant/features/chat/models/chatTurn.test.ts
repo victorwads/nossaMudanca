@@ -1,0 +1,141 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ChatMessage, ChatProvider, ChatRequest, ChatStreamEvent } from './chatProvider';
+import { runChatTurn, type ChatTool, type ChatTurnEvent } from './chatTurn';
+
+function scriptedProvider(
+  replies: ChatStreamEvent[][],
+): ChatProvider & { requests: ChatRequest[] } {
+  const requests: ChatRequest[] = [];
+  return {
+    id: 'google-ai-logic',
+    model: 'test',
+    requests,
+    async *send(request) {
+      requests.push({ ...request, messages: [...request.messages] });
+      const reply = replies.shift() ?? [];
+      for (const event of reply) {
+        await Promise.resolve();
+        yield event;
+      }
+    },
+  };
+}
+
+const tool = (name: string, needsConfirmation: boolean, result: unknown): ChatTool => ({
+  declaration: { name, description: name, parameters: { type: 'object' } },
+  title: name,
+  needsConfirmation,
+  execute: vi.fn(() => Promise.resolve({ result })),
+});
+
+const user: ChatMessage = { role: 'user', text: 'quais caixas têm cabo HDMI?' };
+
+describe('runChatTurn', () => {
+  it('executa ferramentas de leitura sem confirmar e devolve o resultado ao modelo', async () => {
+    const overview = tool('get_move_overview', false, { boxes: [{ code: 'CX-001' }] });
+    const provider = scriptedProvider([
+      [
+        {
+          type: 'message',
+          message: {
+            role: 'assistant',
+            text: '',
+            toolCalls: [{ id: 'c1', name: 'get_move_overview', args: {} }],
+          },
+        },
+      ],
+      [
+        { type: 'text', delta: 'Na CX-001.' },
+        { type: 'usage', usage: { inputTokens: 10, outputTokens: 3 } },
+        { type: 'message', message: { role: 'assistant', text: 'Na CX-001.', toolCalls: [] } },
+      ],
+    ]);
+    const events: ChatTurnEvent[] = [];
+    const confirm = vi.fn(() => Promise.resolve(true));
+    const messages = await runChatTurn({
+      provider,
+      system: 's',
+      messages: [user],
+      tools: [overview],
+      confirm,
+      onEvent: (event) => events.push(event),
+    });
+    expect(confirm).not.toHaveBeenCalled();
+    expect(overview.execute).toHaveBeenCalledWith({});
+    expect(messages.map((message) => message.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'assistant',
+    ]);
+    expect(provider.requests[1]?.messages.at(-1)).toEqual({
+      role: 'tool',
+      results: [
+        {
+          id: 'c1',
+          name: 'get_move_overview',
+          response: { result: { boxes: [{ code: 'CX-001' }] } },
+        },
+      ],
+    });
+    expect(events).toContainEqual({ type: 'usage', usage: { inputTokens: 10, outputTokens: 3 } });
+    expect(events).toContainEqual({ type: 'text', delta: 'Na CX-001.' });
+  });
+
+  it('pede confirmação antes de alterar dados e não executa se o usuário recusar', async () => {
+    const remove = tool('remove_box', true, { ok: true });
+    const provider = scriptedProvider([
+      [
+        {
+          type: 'message',
+          message: {
+            role: 'assistant',
+            text: 'Vou remover.',
+            toolCalls: [{ id: 'c1', name: 'remove_box', args: { boxCode: 'CX-001' } }],
+          },
+        },
+      ],
+      [{ type: 'message', message: { role: 'assistant', text: 'Ok, não removi.', toolCalls: [] } }],
+    ]);
+    const events: ChatTurnEvent[] = [];
+    await runChatTurn({
+      provider,
+      system: 's',
+      messages: [user],
+      tools: [remove],
+      confirm: () => Promise.resolve(false),
+      onEvent: (event) => events.push(event),
+    });
+    expect(remove.execute).not.toHaveBeenCalled();
+    expect(events.find((event) => event.type === 'tool-start')).toMatchObject({ awaiting: true });
+    expect(events.find((event) => event.type === 'tool-end')).toMatchObject({ status: 'rejected' });
+  });
+
+  it('executa a ação confirmada', async () => {
+    const create = tool('create_box', true, { code: 'CX-002' });
+    const provider = scriptedProvider([
+      [
+        {
+          type: 'message',
+          message: {
+            role: 'assistant',
+            text: '',
+            toolCalls: [{ id: 'c1', name: 'create_box', args: {} }],
+          },
+        },
+      ],
+      [{ type: 'message', message: { role: 'assistant', text: 'Criei a CX-002.', toolCalls: [] } }],
+    ]);
+    const events: ChatTurnEvent[] = [];
+    await runChatTurn({
+      provider,
+      system: 's',
+      messages: [user],
+      tools: [create],
+      confirm: () => Promise.resolve(true),
+      onEvent: (event) => events.push(event),
+    });
+    expect(create.execute).toHaveBeenCalledTimes(1);
+    expect(events.map((event) => event.type)).toContain('tool-running');
+  });
+});

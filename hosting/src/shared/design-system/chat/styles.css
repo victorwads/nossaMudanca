@@ -1,0 +1,195 @@
+/* Chat do assistente: bolhas, cartões de ferramenta, digitando, compositor e sugestões. */
+.ds-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+.ds-chat__log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+.ds-chat__row {
+  display: flex;
+  min-width: 0;
+}
+.ds-chat__row--user {
+  justify-content: flex-end;
+}
+.ds-chat__row--assistant {
+  justify-content: flex-start;
+}
+.ds-chat__bubble {
+  max-width: min(85%, 560px);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-lg);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ds-chat__bubble--user {
+  background: var(--ds-color-primary);
+  color: var(--ds-color-on-primary);
+  border-bottom-right-radius: var(--ds-radius-sm);
+}
+.ds-chat__bubble--assistant {
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  border: 1px solid var(--ds-color-border);
+  border-bottom-left-radius: var(--ds-radius-sm);
+}
+.ds-chat__bubble--error {
+  background: var(--ds-color-danger-soft);
+  border-color: var(--ds-color-danger);
+}
+.ds-chat__typing {
+  display: inline-flex;
+  gap: var(--ds-space-1);
+  align-items: center;
+  min-height: 2.25em;
+}
+.ds-chat__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-color-muted);
+  animation: ds-chat-blink 1.2s infinite ease-in-out;
+}
+.ds-chat__dot:nth-of-type(3) {
+  animation-delay: 0.2s;
+}
+.ds-chat__dot:nth-of-type(4) {
+  animation-delay: 0.4s;
+}
+@keyframes ds-chat-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-chat__dot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+.ds-chat__tool {
+  width: min(100%, 560px);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  border: 1px dashed var(--ds-color-border);
+  background: var(--ds-color-neutral-soft);
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.ds-chat__tool--awaiting {
+  border-style: solid;
+  border-color: var(--ds-color-alert);
+  background: var(--ds-color-warning-soft);
+}
+.ds-chat__tool--error {
+  border-color: var(--ds-color-danger);
+}
+.ds-chat__tool-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-1) var(--ds-space-2);
+}
+.ds-chat__tool-name {
+  font-family: var(--ds-mono);
+  font-size: 0.75rem;
+  color: var(--ds-color-muted);
+}
+.ds-chat__tool-status {
+  margin-left: auto;
+  color: var(--ds-color-muted);
+  font-size: 0.75rem;
+}
+.ds-chat__tool-details {
+  margin-top: var(--ds-space-1);
+}
+.ds-chat__tool-details > summary {
+  cursor: pointer;
+  color: var(--ds-color-muted);
+  font-size: 0.8125rem;
+}
+.ds-chat__tool-pre {
+  margin: var(--ds-space-1) 0 0;
+  padding: var(--ds-space-2);
+  max-height: 200px;
+  overflow: auto;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-color-surface);
+  font-family: var(--ds-mono);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ds-chat__tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-2);
+}
+.ds-chat__composer {
+  position: sticky;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2) 0;
+  background: var(--ds-color-bg);
+}
+.ds-chat__form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ds-space-2);
+}
+.ds-chat__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 160px;
+  resize: none;
+  field-sizing: content;
+  font: inherit;
+}
+.ds-chat__chips {
+  display: flex;
+  gap: var(--ds-space-2);
+  overflow-x: auto;
+  padding-bottom: var(--ds-space-1);
+  scrollbar-width: thin;
+}
+.ds-chat__chip {
+  flex: none;
+  min-height: 36px;
+  padding: var(--ds-space-1) var(--ds-space-3);
+  border-radius: 999px;
+  border: 1px solid var(--ds-color-border);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.ds-chat__chip:hover:not(:disabled) {
+  background: var(--ds-color-primary-soft);
+  border-color: var(--ds-color-primary);
+}
+.ds-chat__chip:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 2px;
+}
+.ds-chat__chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

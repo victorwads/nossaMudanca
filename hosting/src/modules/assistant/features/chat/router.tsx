@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { chatPaths } from './paths';
-import { AssistantSoonPage } from './screens/AssistantSoon.page';
+import { AssistantPage } from './screens/Assistant.page';
 
 export const chatRoutes: RouteObject[] = [
-  { path: chatPaths.home.slice(1), element: <AssistantSoonPage /> },
+  { path: chatPaths.home.slice(1), element: <AssistantPage /> },
 ];

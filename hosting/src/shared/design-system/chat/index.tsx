@@ -1,0 +1,225 @@
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { Button } from '../buttons';
+import './styles.css';
+
+/** Coluna do chat: mensagens rolam e o compositor fica preso no rodapé. */
+export function ChatLayout({ children, composer }: { children: ReactNode; composer: ReactNode }) {
+  return (
+    <div className="ds-chat">
+      {children}
+      <div className="ds-chat__composer">{composer}</div>
+    </div>
+  );
+}
+
+export interface ChatMessageListProps {
+  /** Nome acessível do histórico (ex.: "Conversa com o assistente"). */
+  label: string;
+  /** Muda a cada mensagem/trecho novo: a lista rola até o fim. */
+  scrollKey?: string | number;
+  children: ReactNode;
+}
+
+/** Histórico com role="log": leitores de tela anunciam as mensagens novas. */
+export function ChatMessageList({ label, scrollKey, children }: ChatMessageListProps) {
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [scrollKey]);
+  return (
+    <div className="ds-chat__log" role="log" aria-live="polite" aria-label={label}>
+      {children}
+      <div ref={endRef} aria-hidden="true" />
+    </div>
+  );
+}
+
+export type ChatRole = 'user' | 'assistant';
+
+export interface ChatBubbleProps {
+  role: ChatRole;
+  /** Quem fala, lido por leitores de tela (ex.: "Você", "Assistente"). */
+  author: string;
+  children: ReactNode;
+  tone?: 'normal' | 'error';
+}
+
+export function ChatBubble({ role, author, children, tone = 'normal' }: ChatBubbleProps) {
+  return (
+    <div className={`ds-chat__row ds-chat__row--${role}`}>
+      <div
+        className={[
+          'ds-chat__bubble',
+          `ds-chat__bubble--${role}`,
+          tone === 'error' ? 'ds-chat__bubble--error' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        <span className="ds-visually-hidden">{author}: </span>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Três pontos animados enquanto o assistente responde. */
+export function TypingIndicator({ label }: { label: string }) {
+  return (
+    <div className="ds-chat__row ds-chat__row--assistant">
+      <div className="ds-chat__bubble ds-chat__bubble--assistant ds-chat__typing" role="status">
+        <span className="ds-visually-hidden">{label}</span>
+        <span className="ds-chat__dot" aria-hidden="true" />
+        <span className="ds-chat__dot" aria-hidden="true" />
+        <span className="ds-chat__dot" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+export type ToolCallStatus = 'running' | 'awaiting' | 'done' | 'error' | 'rejected';
+
+export interface ToolCallCardProps {
+  /** Título legível da ferramenta (ex.: "Listar caixas"). */
+  title: string;
+  /** Nome técnico (ex.: list_boxes). */
+  name: string;
+  status: ToolCallStatus;
+  statusLabel: string;
+  argsLabel: string;
+  /** Argumentos já formatados (JSON). */
+  args: string;
+  resultLabel: string;
+  /** Resumo do resultado; null enquanto roda. */
+  result: string | null;
+  /** Botões de confirmação, quando a chamada espera o usuário. */
+  actions?: ReactNode;
+}
+
+const STATUS_ICON: Record<ToolCallStatus, string> = {
+  running: '⏳',
+  awaiting: '✋',
+  done: '✅',
+  error: '⚠️',
+  rejected: '🚫',
+};
+
+/** Cartão de uma chamada de ferramenta: nome, argumentos e resultado resumido. */
+export function ToolCallCard(props: ToolCallCardProps) {
+  const { title, name, status, statusLabel, argsLabel, args, resultLabel, result, actions } = props;
+  return (
+    <div className="ds-chat__row ds-chat__row--assistant">
+      <div className={`ds-chat__tool ds-chat__tool--${status}`}>
+        <div className="ds-chat__tool-head">
+          <span aria-hidden="true">{STATUS_ICON[status]}</span>
+          <strong>{title}</strong>
+          <code className="ds-chat__tool-name">{name}</code>
+          <span className="ds-chat__tool-status" role="status">
+            {statusLabel}
+          </span>
+        </div>
+        <details className="ds-chat__tool-details" open={status === 'awaiting'}>
+          <summary>{argsLabel}</summary>
+          <pre className="ds-chat__tool-pre">{args}</pre>
+        </details>
+        {result !== null && (
+          <details className="ds-chat__tool-details">
+            <summary>{resultLabel}</summary>
+            <pre className="ds-chat__tool-pre">{result}</pre>
+          </details>
+        )}
+        {actions ? <div className="ds-chat__tool-actions">{actions}</div> : null}
+      </div>
+    </div>
+  );
+}
+
+export interface ChatComposerProps {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  sendLabel: string;
+  /** Desliga o envio (ex.: enquanto o assistente responde). */
+  disabled?: boolean;
+  /** Botão extra ao lado de enviar (ex.: parar). */
+  secondaryAction?: ReactNode;
+}
+
+/** Caixa de texto que cresce; Enter envia e Shift+Enter quebra a linha. */
+export function ChatComposer(props: ChatComposerProps) {
+  const { label, placeholder, value, onChange, onSubmit, sendLabel, disabled = false } = props;
+  const id = useId();
+  const canSend = !disabled && value.trim().length > 0;
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      if (canSend) onSubmit();
+    }
+  }
+  return (
+    <form
+      className="ds-chat__form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (canSend) onSubmit();
+      }}
+    >
+      <label className="ds-visually-hidden" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className="ds-input ds-chat__input"
+        rows={1}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        onKeyDown={handleKeyDown}
+      />
+      {props.secondaryAction}
+      <Button type="submit" size="icon" disabled={!canSend} accessibleLabel={sendLabel}>
+        ➤
+      </Button>
+    </form>
+  );
+}
+
+export interface QuickReply {
+  id: string;
+  label: string;
+}
+
+/** Sugestões rápidas (chips) que enviam uma pergunta pronta. */
+export function QuickReplies({
+  label,
+  items,
+  onSelect,
+  disabled = false,
+}: {
+  label: string;
+  items: readonly QuickReply[];
+  onSelect: (id: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="ds-chat__chips" role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className="ds-chat__chip"
+          disabled={disabled}
+          onClick={() => {
+            onSelect(item.id);
+          }}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}

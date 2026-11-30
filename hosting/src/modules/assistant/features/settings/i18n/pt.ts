@@ -21,7 +21,8 @@ const pt: AiSettingsTranslation = {
   deviceWebGpu: 'WebGPU',
   deviceWasm: 'WASM',
   providerLabel: 'Provedor preferido',
-  providerHint: 'Preferência para os próximos recursos de IA; ainda não é usada.',
+  providerHint:
+    'No modo Automático, o chat começa com Gemini (Firebase AI Logic). Em caso de cota ou indisponibilidade, o fallback previsto é Gemini → OpenAI → Anthropic no servidor, conforme as chaves configuradas. Nesta versão o chat usa apenas Firebase AI Logic.',
   providerAuto: 'Automático',
   providerOpenAi: 'OpenAI',
   providerAnthropic: 'Anthropic',
