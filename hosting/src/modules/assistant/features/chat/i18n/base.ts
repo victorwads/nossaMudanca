@@ -149,6 +149,8 @@ export default interface ChatTranslation extends Translation {
   };
   errors: {
     appCheck: string;
+    retry: string;
+    cloudFailed: (provider: string) => string;
     nanoUnavailable: string;
     nanoNeedsTools: string;
     nanoContext: string;

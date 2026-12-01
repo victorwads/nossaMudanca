@@ -6,6 +6,7 @@ import {
   getGenerativeModel,
   GoogleAIBackend,
   AgentPlatformBackend,
+  FunctionCallingMode,
   type Content,
   type EnhancedGenerateContentResponse,
   type FunctionDeclaration,
@@ -89,6 +90,8 @@ function toProviderError(error: unknown): unknown {
   if (error instanceof DOMException && error.name === 'AbortError') {
     return new ChatProviderError('aborted', error.message);
   }
+  if (error instanceof TypeError && /failed to fetch|load failed|network/i.test(error.message))
+    return new ChatProviderError('unavailable', error.message);
   if (!(error instanceof AIError)) return error;
   const text = error.message;
   if (/app.?check/i.test(text)) return new ChatProviderError('app-check', text);
@@ -155,17 +158,23 @@ export function createFirebaseAiChatProvider(
       tools,
       inlineImages,
       signal,
+      forceTools,
     }): AsyncGenerator<ChatStreamEvent> {
-      const generative = getGenerativeModel(ai, {
-        model,
-        systemInstruction: system,
-        ...(tools.length > 0
-          ? { tools: [{ functionDeclarations: tools.map(toDeclaration) }] }
-          : {}),
-      });
       let response: EnhancedGenerateContentResponse;
       let streamedUsage: EnhancedGenerateContentResponse['usageMetadata'];
       try {
+        const generative = getGenerativeModel(ai, {
+          model,
+          systemInstruction: system,
+          ...(tools.length > 0
+            ? {
+                tools: [{ functionDeclarations: tools.map(toDeclaration) }],
+                ...(forceTools
+                  ? { toolConfig: { functionCallingConfig: { mode: FunctionCallingMode.ANY } } }
+                  : {}),
+              }
+            : {}),
+        });
         const result = await generative.generateContentStream(
           { contents: toGeminiContents(messages, inlineImages) },
           signal ? { signal } : undefined,

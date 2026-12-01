@@ -12,6 +12,7 @@ import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
 import { createStorageMediaFiles } from '../../webmcp/services/webMediaFiles';
 import { formatToolResult, type ChatEntry, type Conversation } from '../models/chatEntry';
+import { failedQuestion } from '../models/chatRetry';
 import { mediaOrigin, type ChatMediaRef } from '../models/chatMedia';
 import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
@@ -142,7 +143,7 @@ export function useAssistantViewModel() {
   );
 
   const send = useCallback(
-    (text: string, forceTools = false) => {
+    (text: string, forceTools = false, readOnly = false) => {
       const question = text.trim();
       if (
         !question ||
@@ -167,7 +168,13 @@ export function useAssistantViewModel() {
       const usage = createAiUsageService(firebase.db, uid);
       let entries: ChatEntry[] = [
         ...conversation.entries,
-        { id: newEntryId(), kind: 'user', text: question },
+        {
+          id: newEntryId(),
+          kind: 'user',
+          text: question,
+          ...(forceTools ? { forceTools } : {}),
+          ...(readOnly ? { readOnly } : {}),
+        },
       ];
       const history = [...conversation.messages, { role: 'user' as const, text: question }];
       const turn = newTurnId();
@@ -323,9 +330,12 @@ export function useAssistantViewModel() {
               chatProviderOrder(selected, nanoReady, true, nanoTools).includes(provider.id),
             )
           : providers,
-        system,
+        system: readOnly
+          ? `${system}
+This is a retry after an interrupted turn. A write may already have taken effect. Only read current data and report what happened. Do not repeat any change.`
+          : system,
         messages: history,
-        tools,
+        tools: readOnly ? tools.filter((tool) => tool.readOnly) : tools,
         confirm,
         isAutoConfirmed: isApproved,
         onEvent,
@@ -355,6 +365,7 @@ export function useAssistantViewModel() {
                 t.errors,
                 providerLabels,
                 firebase.app.options.projectId,
+                selected,
               ),
             },
           ];
@@ -505,6 +516,16 @@ export function useAssistantViewModel() {
       historyVm.open(id);
     },
     entries,
+    canRetryQuestion: (id: string) =>
+      !busy &&
+      !voice.dictating &&
+      availability === 'ready' &&
+      Boolean(failedQuestion(entries, id, tools)),
+    retryQuestion: (id: string) => {
+      if (voice.dictating) return;
+      const again = failedQuestion(entries, id, tools);
+      if (again) send(again.text, again.forceTools, again.readOnly);
+    },
     toolPresentation: (entry: Extract<ChatEntry, { kind: 'tool' }>) => {
       const lang = language.locale.startsWith('en') ? 'en' : 'pt';
       const summary =

@@ -8,7 +8,7 @@ export type ToolEntryStatus = 'running' | 'awaiting' | 'done' | 'error' | 'rejec
 
 /** O que a tela mostra (o transcript do provedor fica em Conversation.messages). */
 export type ChatEntry =
-  | { id: string; kind: 'user'; text: string }
+  | { id: string; kind: 'user'; text: string; forceTools?: boolean; readOnly?: boolean }
   | { id: string; kind: 'assistant'; text: string; source?: ChatSource }
   | {
       id: string;

@@ -162,6 +162,8 @@ const pt: ChatTranslation = {
       'O Gemini Nano precisa das ferramentas locais para responder.\n\nCole chrome://flags/#prompt-api-tool-use na barra de endereços do Chrome para computador. Em Prompt API Tool Use, selecione Enabled e reinicie o Chrome. Tente novamente depois de reabrir o app.\n\nSe a opção não aparecer, esta versão do Chrome não oferece o recurso. Esta tentativa não recebeu resposta de um modelo na nuvem.',
     nanoContext:
       'O pedido excede o contexto do Gemini Nano. Tente uma pergunta menor ou inicie uma nova conversa.',
+    retry: 'Tentar de novo',
+    cloudFailed: (provider) => `${provider} não conseguiu responder. Tente de novo.`,
     appCheck: 'O app não passou na verificação do App Check. Atualize a página e tente de novo.',
     quota: (provider) =>
       `Limite de uso em ${provider} atingido. Confira a cota do projeto ou tente mais tarde.`,

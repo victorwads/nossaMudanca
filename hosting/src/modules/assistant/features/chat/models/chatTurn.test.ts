@@ -8,6 +8,8 @@ import {
   type ChatStreamEvent,
 } from './chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from './chatTurn';
+import { chatProviderOrder } from './chatRouting';
+import { createNanoChatProvider } from '../services/nanoChatProvider';
 
 function scriptedProvider(
   replies: (ChatStreamEvent | Error)[][],
@@ -286,4 +288,85 @@ describe('runChatTurn', () => {
     ).rejects.toMatchObject({ failures: [{ provider: 'google-vertex', error }] });
     expect(studio.requests).toHaveLength(0);
   });
+});
+
+describe('pergunta de inventário sem a flag do Nano', () => {
+  const question: ChatMessage = {
+    role: 'user',
+    text: 'você consegue achar uma caixa onde guardei uma caixinha de ferramenta amarela',
+  };
+  const reply = {
+    type: 'message',
+    message: { role: 'assistant', text: 'Na CX-001.', toolCalls: [] },
+  } satisfies ChatStreamEvent;
+  it.each(['auto', 'gemini-nano-local', 'google-vertex', 'google-ai-studio'] as const)(
+    'respeita o modo %s',
+    async (selected) => {
+      vi.stubGlobal('isSecureContext', true);
+      vi.stubGlobal('LanguageModelToolCall', undefined);
+      const local = vi.fn().mockResolvedValue('{"needsTools":true,"answer":""}');
+      vi.stubGlobal('LanguageModel', {
+        availability: vi.fn().mockResolvedValue('available'),
+        create: vi.fn().mockResolvedValue({ destroy: vi.fn(), prompt: local }),
+      });
+      try {
+        const search = tool('boxes_search', false, { hits: [{ boxCode: 'CX-001' }] });
+        const vertex = scriptedProvider([
+          [
+            {
+              type: 'message',
+              message: {
+                role: 'assistant',
+                text: '',
+                toolCalls: [
+                  {
+                    id: 'c',
+                    name: 'boxes_search',
+                    args: { query: 'caixinha de ferramenta amarela' },
+                  },
+                ],
+              },
+            },
+          ],
+          [reply],
+        ]);
+        const studio = scriptedProvider([[reply]], 'google-ai-studio');
+        const clients = {
+          'gemini-nano-local': createNanoChatProvider(),
+          'google-vertex': vertex,
+          'google-ai-studio': studio,
+        };
+        const providers = chatProviderOrder(selected, true).flatMap((id) =>
+          id === 'openai' || id === 'anthropic' ? [] : [clients[id]],
+        );
+        const request = runChatTurn({
+          providers,
+          system: '',
+          messages: [question],
+          tools: [search],
+          confirm: vi.fn(),
+          onEvent: vi.fn(),
+        });
+        if (selected === 'gemini-nano-local') {
+          await expect(request).rejects.toMatchObject({
+            failures: [{ provider: selected, error: { code: 'requires-tools' } }],
+          });
+          expect(vertex.requests).toHaveLength(0);
+          expect(studio.requests).toHaveLength(0);
+        } else {
+          await expect(request).resolves.toContainEqual(
+            expect.objectContaining({ text: reply.message.text }),
+          );
+          expect(local).toHaveBeenCalledTimes(selected === 'auto' ? 1 : 0);
+          expect(vertex.requests[0]?.forceTools).toBe(selected === 'auto' ? true : undefined);
+          if (selected !== 'google-ai-studio') {
+            expect(search.execute).toHaveBeenCalledOnce();
+            expect(vertex.requests[1]?.forceTools).toBeUndefined();
+          }
+        }
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 });

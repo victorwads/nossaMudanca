@@ -1,5 +1,6 @@
 import {
   canFallback,
+  ChatProviderError,
   ChatProvidersError,
   type AssistantMessage,
   type ChatMessage,
@@ -26,6 +27,8 @@ export interface ChatTool {
   declaration: ChatToolDeclaration;
   /** Only operations tagged destructive require a human confirmation. */
   needsConfirmation: boolean;
+  /** True for queries and presentation; absent is not safe to replay. */
+  readOnly?: boolean;
   execute: (args: Record<string, unknown>) => Promise<ChatToolOutput>;
 }
 
@@ -81,6 +84,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
 
   for (let round = 0; round < maxRounds; round += 1) {
     let final: AssistantMessage | null = null;
+    let needsToolCall = round === 0 && options.forceTools === true;
     const failures: ChatProviderFailure[] = [];
     // Reenvia apenas a rodada do modelo, nunca as ferramentas já executadas.
     while (!final) {
@@ -95,7 +99,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
           messages,
           tools: declarations,
           ...(inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
-          ...(options.forceTools ? { forceTools: true } : {}),
+          ...(needsToolCall && declarations.length ? { forceTools: true } : {}),
           ...(signal ? { signal } : {}),
         })) {
           signal?.throwIfAborted();
@@ -106,9 +110,19 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         if (!reply) throw new Error('Provider completed without a message');
       } catch (error) {
         failures.push({ provider: provider.id, error });
-        if (signal?.aborted || !canFallback(error) || providerIndex + 1 >= providers.length) {
+        const local = provider.id === 'gemini-nano-local';
+        // An experimental local failure must not block an authorized cloud route.
+        const fallback = canFallback(error) || (local && !(error instanceof ChatProviderError));
+        if (signal?.aborted || !fallback || providerIndex + 1 >= providers.length) {
           throw new ChatProvidersError(failures);
         }
+        if (
+          round === 0 &&
+          local &&
+          error instanceof ChatProviderError &&
+          error.code === 'requires-tools'
+        )
+          needsToolCall = true;
         onEvent({ type: 'assistant-retry' });
         providerIndex += 1;
         continue;

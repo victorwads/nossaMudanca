@@ -67,6 +67,7 @@ export function createChatTools(
     return {
       declaration: { name: tool.name, description: tool.description, parameters },
       needsConfirmation: tool.annotations.destructiveHint === true,
+      readOnly: tool.annotations.readOnlyHint === true,
       execute: async (args) => {
         const input = takesMove && !args.moveId ? { ...args, moveId } : args;
         const result = await callAppTool(tool, port, ctx, input, {
@@ -84,6 +85,7 @@ export function createChatTools(
       parameters: assistantUiToolSchema(tool.input),
     },
     needsConfirmation: false,
+    readOnly: true,
     async execute(args) {
       const parsed = tool.input.safeParse(args);
       if (!parsed.success) return { response: { error: modelMessages.invalidPresentation } };

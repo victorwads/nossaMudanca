@@ -354,9 +354,21 @@ export function AssistantPage() {
                 ) : (
                   entry.text
                 )}
-                {entry.kind === 'error' && entry.actions?.length ? (
-                  <ChatErrorActions items={entry.actions} />
-                ) : null}
+                {entry.kind === 'error' && (
+                  <Stack gap={1}>
+                    {entry.actions?.length ? <ChatErrorActions items={entry.actions} /> : null}
+                    <Row>
+                      <Button
+                        size="small"
+                        variant="secondary"
+                        disabled={!vm.canRetryQuestion(entry.id)}
+                        onClick={() => vm.retryQuestion(entry.id)}
+                      >
+                        {t.errors.retry}
+                      </Button>
+                    </Row>
+                  </Stack>
+                )}
               </ChatBubble>
             );
           })}
