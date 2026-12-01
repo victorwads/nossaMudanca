@@ -35,6 +35,7 @@ export interface TextFieldProps {
   type?: 'text' | 'number' | 'search' | 'datetime-local' | 'color';
   inputMode?: 'text' | 'numeric' | 'decimal' | 'search';
   error?: string | null;
+  hint?: ReactNode;
   autoFocus?: boolean;
   compact?: boolean;
   /** Quando muda, o campo recebe foco de novo (ex.: após adicionar um item). */
@@ -53,6 +54,7 @@ export function TextField(props: TextFieldProps) {
     type = 'text',
     inputMode,
     error,
+    hint,
     autoFocus,
     compact,
     focusToken,
@@ -78,10 +80,19 @@ export function TextField(props: TextFieldProps) {
         autoFocus={autoFocus}
         data-sheet-autofocus={autoFocus}
         aria-invalid={error ? true : undefined}
+        aria-describedby={
+          [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') ||
+          undefined
+        }
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
       />
-      {error && <span className="ds-field__hint">{error}</span>}
+      {hint && <span id={`${id}-hint`}>{hint}</span>}
+      {error && (
+        <span className="ds-field__hint" id={`${id}-error`}>
+          {error}
+        </span>
+      )}
     </div>
   );
 }

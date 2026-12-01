@@ -78,6 +78,7 @@ export const reference = {
     AvatarButton: 'name; label; onClick',
     FileButton: 'onFiles; accept; multiple; disabled',
     MediaField: 'label; value; source; pendingLabel; emptyLabel',
+    MediaOrigin: 'source',
     PersonList: 'people; label',
     PhotoCardList: 'photos; label',
     PhotoView: 'url; alt',

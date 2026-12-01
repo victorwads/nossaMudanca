@@ -1,5 +1,6 @@
 import { useId, type ChangeEvent, type ReactNode } from 'react';
 import './thumbnail.css';
+import './origin.css';
 
 export { Thumbnail } from './thumbnail';
 
@@ -105,8 +106,21 @@ export interface MediaFieldProps {
   value: string | null;
   pendingLabel: string;
   emptyLabel?: string;
-  /** Quem preencheu (ex.: "IA", "você"). */
-  source?: string | null;
+  /** Origem e modelo de cada parte do texto, conforme registrado. */
+  source?: string | readonly string[] | null | undefined;
+}
+
+/** Metadado não interativo, exibido depois do conteúdo. */
+export function MediaOrigin({ source }: { source: MediaFieldProps['source'] }) {
+  const entries = typeof source === 'string' ? [source] : source;
+  if (!entries?.length) return null;
+  return (
+    <span className="ds-media-origin">
+      {entries.map((entry) => (
+        <span key={entry}>{entry}</span>
+      ))}
+    </span>
+  );
 }
 
 /** Um texto de mídia (descrição, OCR, transcrição) com rótulo, origem e estado pendente. */
@@ -117,12 +131,10 @@ export function MediaField({ label, value, pendingLabel, emptyLabel, source }: M
     <span className="ds-media-field">
       <span className="ds-media-field__label">
         {label}
-        {pending ? (
+        {pending && (
           <span className="ds-media-field__badge ds-media-field__badge--pending">
             {pendingLabel}
           </span>
-        ) : (
-          source && <span className="ds-media-field__badge">{source}</span>
         )}
       </span>
       {!pending && (
@@ -134,6 +146,7 @@ export function MediaField({ label, value, pendingLabel, emptyLabel, source }: M
           {empty ? emptyLabel : value}
         </span>
       )}
+      {!pending && <MediaOrigin source={source} />}
     </span>
   );
 }

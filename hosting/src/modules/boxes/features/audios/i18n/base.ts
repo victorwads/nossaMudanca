@@ -32,6 +32,8 @@ export default interface AudiosTranslation extends Translation {
   byAi: string;
   sourceDevice: string;
   sourceCloud: string;
+  sourceMcp: string;
+  noSpeech: string;
   sourceManual: string;
   aiTranscript: string;
   unknownAuthor: string;

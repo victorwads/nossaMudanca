@@ -24,6 +24,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
     manual: t.sourceManual,
     device: t.sourceDevice,
     cloud: t.sourceCloud,
+    mcp: t.sourceMcp,
     ai: t.byAi,
   };
   const repository = usePhotoRepository();

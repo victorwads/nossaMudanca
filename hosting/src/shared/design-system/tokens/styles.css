@@ -1148,9 +1148,7 @@ select.ds-input {
 .ds-media-field__badge {
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--ds-color-primary-soft);
-  color: var(--ds-color-primary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .ds-media-field__badge--pending {
@@ -1177,6 +1175,10 @@ select.ds-input {
   cursor: pointer;
   display: grid;
   place-items: center;
+}
+.ds-photo-thumb:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 2px;
 }
 .ds-photo-thumb img {
   width: 100%;

@@ -35,6 +35,7 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     manual: t.sourceManual,
     device: t.sourceDevice,
     cloud: t.sourceCloud,
+    mcp: t.sourceMcp,
     ai: t.byAi,
   };
   const repository = useAudioRepository();

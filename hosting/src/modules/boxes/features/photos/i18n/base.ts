@@ -17,7 +17,6 @@ export default interface PhotosTranslation extends Translation {
   sheetTitle: string;
   description: string;
   descriptionPlaceholder: string;
-  extractedText: string;
   listLabel: string;
   openPhoto: (index: number) => string;
   descriptionLabel: string;
@@ -27,6 +26,7 @@ export default interface PhotosTranslation extends Translation {
   byAi: string;
   sourceDevice: string;
   sourceCloud: string;
+  sourceMcp: string;
   sourceManual: string;
   byYou: string;
   saveDescription: string;

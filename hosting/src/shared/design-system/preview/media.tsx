@@ -5,6 +5,7 @@ import {
   AvatarButton,
   FileButton,
   MediaField,
+  MediaOrigin,
   PersonList,
   PhotoCardList,
   PhotoView,
@@ -48,6 +49,12 @@ export function MediaPreview({ name }: { name: ComponentName<'media'> }) {
           />
           <output>{message}</output>
         </>
+      );
+    case 'MediaOrigin':
+      return (
+        <MediaOrigin
+          source={['On device · gemini-nano', 'In the cloud (Vertex AI) · gemini-3.8-flash']}
+        />
       );
     case 'MediaField':
       return (

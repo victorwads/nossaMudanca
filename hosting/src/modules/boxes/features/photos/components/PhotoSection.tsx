@@ -2,7 +2,7 @@ import { Button } from '@design/buttons';
 import { Row, Stack } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
 import { TextField } from '@design/forms';
-import { FileButton, PhotoCardList, PhotoView } from '@design/media';
+import { FileButton, MediaField, MediaOrigin, PhotoCardList, PhotoView } from '@design/media';
 import { Sheet } from '@design/overlays';
 import { Text } from '@design/typography';
 import { usePhotoSectionViewModel, type PhotoSectionOptions } from './PhotoSection.viewmodel';
@@ -63,14 +63,16 @@ export function PhotoSection(props: PhotoSectionOptions) {
               placeholder={vm.t.descriptionPlaceholder}
               value={vm.open.description}
               onChange={vm.setDescription}
+              hint={vm.open.descriptionSource && <MediaOrigin source={vm.open.descriptionSource} />}
             />
-            {vm.open.descriptionSource && <Text variant="small">{vm.open.descriptionSource}</Text>}
             {vm.open.extractedText !== null && (
-              <Stack gap={1}>
-                <Text variant="small">{vm.t.extractedText}</Text>
-                <Text variant="muted">{vm.open.extractedText || vm.t.noText}</Text>
-                {vm.open.extractedSource && <Text variant="small">{vm.open.extractedSource}</Text>}
-              </Stack>
+              <MediaField
+                label={vm.t.extractedTextLabel}
+                value={vm.open.extractedText}
+                pendingLabel={vm.t.pending}
+                emptyLabel={vm.t.noText}
+                source={vm.open.extractedSource}
+              />
             )}
             {vm.feedback && <Text variant="small">{vm.feedback}</Text>}
             <Row gap={2}>
