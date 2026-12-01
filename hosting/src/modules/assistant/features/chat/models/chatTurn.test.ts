@@ -38,7 +38,7 @@ const tool = (name: string, needsConfirmation: boolean, result: unknown): ChatTo
   execute: vi.fn(() => Promise.resolve({ response: { result } })),
 });
 
-const user: ChatMessage = { role: 'user', text: 'quais caixas têm cabo HDMI?' };
+const user: ChatMessage = { role: 'user', text: 'Confira meu inventário.' };
 
 describe('runChatTurn', () => {
   it('executa ferramentas de leitura sem confirmar e devolve o resultado ao modelo', async () => {
@@ -357,8 +357,8 @@ describe('pergunta de inventário sem a flag do Nano', () => {
           await expect(request).resolves.toContainEqual(
             expect.objectContaining({ text: reply.message.text }),
           );
-          expect(local).toHaveBeenCalledTimes(selected === 'auto' ? 1 : 0);
-          expect(studio.requests[0]?.forceTools).toBe(selected === 'auto' ? true : undefined);
+          expect(local).not.toHaveBeenCalled();
+          expect(studio.requests[0]?.forceTools).toBe(true);
           expect(search.execute).toHaveBeenCalledOnce();
           expect(studio.requests[1]?.forceTools).toBeUndefined();
         }
@@ -367,4 +367,147 @@ describe('pergunta de inventário sem a flag do Nano', () => {
       }
     },
   );
+});
+
+describe('chat termination', () => {
+  const read = { role: 'user', text: 'Confira os dados de transporte' } as const;
+  const toolReply = (name: string, id = 'c1') =>
+    ({
+      type: 'message',
+      message: { role: 'assistant', text: '', toolCalls: [{ id, name, args: {} }] },
+    }) satisfies ChatStreamEvent;
+  const answer = {
+    type: 'message',
+    message: { role: 'assistant', text: 'Resultado parcial confirmado.', toolCalls: [] },
+  } satisfies ChatStreamEvent;
+
+  it('caps tool rounds at six and then requests one answer without tools', async () => {
+    const verify = tool('truck_get_plan', false, { result: 'confirmed' });
+    const provider = scriptedProvider([
+      ...Array.from({ length: 6 }, (_, n) => [toolReply('truck_get_plan', `step-${n}`)]),
+      [answer],
+    ]);
+    const result = await runChatTurn({
+      providers: [provider],
+      system: '',
+      messages: [read],
+      tools: [verify],
+      confirm: vi.fn(),
+      onEvent: vi.fn(),
+      maxRounds: 25,
+    });
+    expect(verify.execute).toHaveBeenCalledTimes(6);
+    expect(provider.requests).toHaveLength(7);
+    expect(provider.requests.at(-1)).toMatchObject({ tools: [], finalAnswer: true });
+    expect(result.at(-1)).toMatchObject({ text: answer.message.text });
+  });
+
+  it('finalizes after a tool timeout without executing the next mutation', async () => {
+    const slow = {
+      ...tool('truck_get_plan', false, {}),
+      execute: vi.fn(() => new Promise<never>(() => undefined)),
+    };
+    const write = tool('truck_update_config', false, {});
+    const batch = toolReply('truck_get_plan');
+    batch.message.toolCalls.push({ id: 'write', name: 'truck_update_config', args: {} });
+    const provider = scriptedProvider([[batch], [answer]]);
+    const events = vi.fn();
+    await expect(
+      runChatTurn({
+        providers: [provider],
+        messages: [read],
+        system: '',
+        tools: [slow, write],
+        confirm: vi.fn(),
+        onEvent: events,
+        stepTimeoutMs: 20,
+      }),
+    ).resolves.toContainEqual(expect.objectContaining({ text: answer.message.text }));
+    expect(write.execute).not.toHaveBeenCalled();
+    expect(provider.requests.at(-1)?.tools).toEqual([]);
+    expect(events).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'tool-end', status: 'error' }),
+    );
+  });
+
+  it('returns a terminal error if the provider fails even without tools', async () => {
+    const failed = new ChatProviderError('unavailable', 'simulated failure');
+    const provider = scriptedProvider([[toolReply('truck_get_plan')], [failed], [failed]]);
+    const verify = tool('truck_get_plan', false, { capacity: 15 });
+    await expect(
+      runChatTurn({
+        providers: [provider],
+        system: '',
+        messages: [read],
+        tools: [verify],
+        confirm: vi.fn(),
+        onEvent: vi.fn(),
+      }),
+    ).rejects.toMatchObject({ failures: [{ error: failed }] });
+    expect(provider.requests.at(-1)?.tools).toEqual([]);
+    expect(verify.execute).toHaveBeenCalledOnce();
+  });
+
+  it('answers the yellow toolbox question with verified inline photos without opening boxes', async () => {
+    const hits = [
+      {
+        boxCode: 'CR-001',
+        snippet: 'Alicate universal amarelo, trena amarela e maletas de ferramentas',
+        path: 'moves/fixture/boxes/CR-001/photos/trena',
+      },
+      {
+        boxCode: 'CX-007',
+        snippet: 'Ferramentas do Sofá Baú: caixas de ferramentas',
+        path: 'moves/fixture/boxes/CX-007/photos/sofa',
+      },
+      { boxCode: 'CX-005', snippet: 'Maleta de ferramentas preta' },
+    ];
+    const search = tool('boxes_search', false, { hits });
+    const details = tool('boxes_get_box', false, {});
+    const audios = tool('boxes_list_audios', false, {});
+    const show = {
+      ...tool('ui_show', false, {}),
+      execute: vi.fn(() =>
+        Promise.resolve({
+          response: { ok: true },
+          presentation: [
+            { kind: 'entity' as const, ref: { entity: { type: 'box' as const, id: 'CR-001' } } },
+          ],
+        }),
+      ),
+    };
+    const final = 'Provavelmente na CR-001 ou na CX-007.';
+    const provider = scriptedProvider([
+      [toolReply('boxes_search')],
+      [toolReply('boxes_get_box')],
+      [{ type: 'message', message: { role: 'assistant', text: final, toolCalls: [] } }],
+    ]);
+    const question =
+      'você consegue achar uma caixa onde guardei uma caixinha de ferramenta amarela';
+    const transcript = await runChatTurn({
+      providers: [provider],
+      messages: [{ role: 'user', text: question }],
+      system: '',
+      tools: [search, details, audios, show],
+      optimizeContext: true,
+      confirm: vi.fn(),
+      onEvent: vi.fn(),
+    });
+    expect(search.execute).toHaveBeenCalledOnce();
+    expect(details.execute).not.toHaveBeenCalled();
+    expect(audios.execute).not.toHaveBeenCalled();
+    expect(show.execute).toHaveBeenCalledWith({
+      display: 'inline',
+      items: [
+        { type: 'box', id: 'CR-001', caption: hits[0]?.snippet },
+        { type: 'box', id: 'CX-007', caption: hits[1]?.snippet },
+        { type: 'box', id: 'CX-005', caption: hits[2]?.snippet },
+        { type: 'photo', id: hits[0]?.path, caption: hits[0]?.snippet },
+        { type: 'photo', id: hits[1]?.path, caption: hits[1]?.snippet },
+      ],
+    });
+    expect(provider.requests[0]?.tools.map(({ name }) => name)).toContain('ui_show');
+    expect(provider.requests.at(-1)?.tools).toEqual([]);
+    expect(transcript.at(-1)).toMatchObject({ text: final });
+  });
 });

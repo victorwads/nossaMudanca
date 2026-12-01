@@ -21,6 +21,26 @@ export function createNanoChatProvider(): ChatProvider {
     model: NANO_MODEL,
     async *send(request) {
       const { system, messages, signal, forceTools, tools } = request;
+      if (request.finalAnswer) {
+        let usage: NanoUsage | undefined;
+        const raw = await promptNanoText(
+          [system, JSON.stringify(messages)].join('\n'),
+          signal,
+          { type: 'object', properties: { answer: { type: 'string' } }, required: ['answer'] },
+          (value) => {
+            usage = value;
+          },
+        );
+        if (usage) yield { type: 'usage', usage };
+        const result = JSON.parse(raw) as { answer?: unknown } | null;
+        if (typeof result?.answer !== 'string' || !result.answer.trim())
+          throw new Error('Empty final response');
+        yield {
+          type: 'message',
+          message: { role: 'assistant', text: result.answer.trim(), toolCalls: [] },
+        };
+        return;
+      }
       if (tools.length && nanoToolCallingEnabled()) {
         let usage: NanoUsage | undefined;
         try {

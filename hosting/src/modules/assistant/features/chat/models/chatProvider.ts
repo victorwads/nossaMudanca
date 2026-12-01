@@ -70,6 +70,8 @@ export interface ChatRequest {
   /** Transient vision data keyed by tool call id; never part of ChatMessage/history. */
   inlineImages?: ReadonlyMap<string, ChatInlineImage>;
   forceTools?: boolean;
+  /** Final answer after the tool loop, with evidence already in the text. */
+  finalAnswer?: boolean;
   signal?: AbortSignal;
 }
 

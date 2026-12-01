@@ -125,6 +125,8 @@ export default interface ChatTranslation extends Translation {
   };
   tool: {
     args: string;
+    actions: (n: number) => string;
+    boxesFound: (n: number) => string;
     result: string;
     unknown: string;
     duration: (value: string) => string;

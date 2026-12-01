@@ -31,8 +31,11 @@ describe('chatTimeline', () => {
     const search = tool('search', 'boxes_search', {
       entities: [{ entity: { type: 'box', id: 'CX-099' } }],
     });
-    const show = tool('s1', 'ui_show', { presentation: [first] });
-    const showMore = tool('s2', 'ui_show', { presentation: [second] });
+    const show = tool('s1', 'ui_show', { args: { display: 'references' }, presentation: [first] });
+    const showMore = tool('s2', 'ui_show', {
+      args: { display: 'references' },
+      presentation: [second],
+    });
     expect(chatTimeline([ask, show, search, showMore, reply])).toEqual([
       ask,
       search,
@@ -43,7 +46,7 @@ describe('chatTimeline', () => {
   it('embeds a chosen highlight between paragraphs and keeps navigation separate', () => {
     const items = [box('CX-026')];
     const show = tool('show', 'ui_show', { args: { display: 'inline' }, presentation: items });
-    const ref = tool('link', 'ui_show', { presentation: items });
+    const ref = tool('link', 'ui_show', { args: { display: 'references' }, presentation: items });
     const text = { ...reply, text: 'Veja a caixa.\n\nAbra para conferir.' };
     expect(chatTimeline([ask, ref, show, text])).toEqual([
       ask,
@@ -92,4 +95,27 @@ describe('chatTimeline', () => {
       reply,
     ]);
   });
+});
+
+it('collapses completed actions and keeps an outstanding approval outside the group', () => {
+  const search = tool('first', 'boxes_search', {
+    result: JSON.stringify({
+      result: { hits: [{ boxCode: 'CR-001' }, { boxCode: 'CX-007' }, { boxCode: 'CR-001' }] },
+    }),
+  });
+  const details = tool('second', 'boxes_get_box');
+  const waiting = tool('third', 'boxes_remove_item', { status: 'awaiting' });
+  expect(chatTimeline([ask, search, details, waiting])).toEqual([
+    ask,
+    { id: 'first', kind: 'tool-group', actions: [search, details], boxes: 2 },
+    waiting,
+  ]);
+});
+
+it('shows ui_show evidence inline by default', () => {
+  const items = [box('CR-001')];
+  expect(chatTimeline([ask, tool('show', 'ui_show', { presentation: items }), reply])).toEqual([
+    ask,
+    { ...reply, highlight: { before: reply.text, after: '', items } },
+  ]);
 });

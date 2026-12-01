@@ -15,6 +15,8 @@ import {
 } from './chatProvider';
 import { boundedChatHistory, compactToolResponse } from './chatContext';
 import { createChatToolCatalog } from './chatToolCatalog';
+import { chatDeadline } from './chatDeadline';
+import { isLocationQuestion, locationCandidates, locationToolAllowed } from './chatLocation';
 import { modelMessages } from './modelMessages';
 import type { ChatPresentationItem } from './chatPresentation';
 
@@ -56,13 +58,14 @@ export interface ChatTurnOptions {
   /** Histórico até a pergunta nova (inclusive). */
   messages: readonly ChatMessage[];
   tools: readonly ChatTool[];
-  confirm: (call: ChatToolCall) => Promise<boolean>;
+  confirm: (call: ChatToolCall, signal?: AbortSignal) => Promise<boolean>;
   /** Must read the current human-controlled grant for each tool call. */
   isAutoConfirmed?: () => boolean;
   onEvent: (event: ChatTurnEvent) => void;
   signal?: AbortSignal;
   /** Limite de idas e voltas com ferramentas numa mesma pergunta. */
   maxRounds?: number;
+  stepTimeoutMs?: number;
   /** Built-in suggestions already known to require app data. */
   forceTools?: boolean;
   optimizeContext?: boolean;
@@ -71,144 +74,274 @@ export interface ChatTurnOptions {
 }
 
 const REJECTED = { error: modelMessages.rejected };
+const MAX_TOOL_ROUNDS = 6;
+const MAX_TOOL_CALLS = 12;
+const FINAL_INSTRUCTION =
+  'The tool loop has ended. Answer the last question now, in its language, using only verified evidence below. State uncertainty and any incomplete or failed steps. A timed-out write may still have taken effect; do not claim it succeeded or failed without evidence. Never request more tools.';
+const LIMITED =
+  'This action was not run because the tool limit was reached or the lookup already has enough evidence.';
+const TOOL_TIMEOUT =
+  'A etapa não terminou a tempo; alterações podem ter sido aplicadas. Confira antes de repetir.';
 
-/**
- * Executa uma pergunta: chama o modelo, roda as ferramentas pedidas (confirmando as que
- * são destrutivas), devolve os resultados e repete até o modelo responder só com texto.
- * Devolve o transcript completo, incluindo as mensagens novas.
- */
 export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage[]> {
-  const { providers, system, tools, confirm, onEvent, signal, maxRounds = 8 } = options;
+  const { providers, system, tools, confirm, onEvent, signal } = options;
+  const maxRounds = Math.max(0, Math.min(MAX_TOOL_ROUNDS, options.maxRounds ?? MAX_TOOL_ROUNDS));
+  const timeout = options.stepTimeoutMs ?? 30_000;
+  const exploration = signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(90_000)])
+    : AbortSignal.timeout(90_000);
   let providerIndex = 0;
   const messages: ChatMessage[] = [...options.messages];
   const last = messages.at(-1);
   if (last?.role === 'user' && options.requestContext)
     messages[messages.length - 1] = { ...last, appContext: options.requestContext };
+  const locating = last?.role === 'user' && isLocationQuestion(last.text);
   const byName = new Map(tools.map((tool) => [tool.declaration.name, tool]));
   const catalog = options.optimizeContext ? createChatToolCatalog(tools, messages) : null;
   const initialContext = options.optimizeContext ? boundedChatHistory(messages) : [...messages];
   const start = messages.length;
   const allDeclarations = tools.map((tool) => tool.declaration);
   const inlineImages = new Map<string, ChatInlineImage>();
-  // Leave headroom for the rest of the request within Firebase AI Logic’s inline limit.
+  const evidence: ChatToolResult[] = [];
+  const attempts = new Map<string, number>();
   let imageBudget = options.prepareImage ? 600_000 : 16 * 1024 * 1024;
+  let totalCalls = 0;
+  let visibleCandidates = false;
 
-  for (let round = 0; round < maxRounds; round += 1) {
-    const declarations = catalog?.declarations() ?? allDeclarations;
-    let final: AssistantMessage | null = null;
-    let needsToolCall = round === 0 && options.forceTools === true;
+  async function ask(
+    provider: ChatProvider,
+    declarations: readonly ChatToolDeclaration[],
+    context: readonly ChatMessage[],
+    parent: AbortSignal | undefined,
+    forceTools = false,
+    finalAnswer = false,
+  ) {
+    const source = { provider: provider.id, model: provider.model };
+    return chatDeadline(parent, timeout, async (deadline) => {
+      let reply: AssistantMessage | undefined;
+      for await (const event of provider.send({
+        system,
+        messages: context,
+        tools: declarations,
+        signal: deadline,
+        ...(forceTools && declarations.length ? { forceTools: true } : {}),
+        ...(finalAnswer ? { finalAnswer: true } : {}),
+        ...(!finalAnswer && inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
+      })) {
+        deadline.throwIfAborted();
+        if (event.type === 'text') onEvent({ type: 'text', delta: event.delta, source });
+        else if (event.type === 'usage') onEvent({ type: 'usage', usage: event.usage, source });
+        else reply = event.message;
+      }
+      deadline.throwIfAborted();
+      if (!reply || (!reply.text.trim() && !reply.toolCalls.length))
+        throw new Error('Provider completed without an answer');
+      return { ...reply, source };
+    });
+  }
+
+  async function finish(): Promise<ChatMessage[]> {
+    signal?.throwIfAborted();
+    onEvent({ type: 'assistant-retry' });
+    const provider = providers[providerIndex];
+    if (!provider) throw new ChatProvidersError([]);
+    if (locating && !visibleCandidates) {
+      const show = byName.get('ui_show');
+      const items = locationCandidates(evidence);
+      if (show && items.length) {
+        const call = {
+          id: `summary-${start}`,
+          name: 'ui_show',
+          args: { items, display: 'inline' },
+        };
+        try {
+          const output = await chatDeadline(signal, Math.min(timeout, 5_000), () =>
+            show.execute(call.args),
+          );
+          if (output.presentation?.length) {
+            onEvent({ type: 'tool-start', call, awaiting: false });
+            onEvent({
+              type: 'tool-end',
+              call,
+              status: 'done',
+              response: output.response,
+              durationMs: null,
+              presentation: output.presentation,
+            });
+          }
+        } catch {
+          signal?.throwIfAborted();
+        }
+      }
+    }
+    const results = evidence.filter(({ name }) => !name.startsWith('tools_'));
+    const facts = results.map(({ name, response }) => ({
+      name,
+      response: compactToolResponse(response, name),
+    }));
+    const question = last?.role === 'user' ? last.text : '';
+    const presentationHint = locating
+      ? ' One short sentence with the most likely box codes and uncertainty; sources are rendered inline, so do not describe them.'
+      : '';
+    const context = `${question}\n\n${FINAL_INSTRUCTION}${presentationHint}\n${JSON.stringify(facts)}`;
+    try {
+      const reply = await ask(provider, [], [{ role: 'user', text: context }], signal, false, true);
+      if (!reply.text.trim() || reply.toolCalls.length)
+        throw new Error('Provider did not produce a final text answer');
+      messages.push(reply);
+      onEvent({ type: 'assistant-done', message: reply });
+      return messages;
+    } catch (error) {
+      onEvent({ type: 'assistant-retry' });
+      throw new ChatProvidersError([{ provider: provider.id, error }]);
+    }
+  }
+
+  for (let round = 0; round < maxRounds; round++) {
+    const available = catalog?.declarations() ?? allDeclarations;
+    const declarations = locating
+      ? available.filter(({ name }) => locationToolAllowed(name, attempts.get(name) ?? 0))
+      : available;
+    let reply: AssistantMessage | undefined;
+    let needsToolCall = round === 0 && (options.forceTools === true || locating);
     const failures: ChatProviderFailure[] = [];
-    // Reenvia apenas a rodada do modelo, nunca as ferramentas já executadas.
-    while (!final) {
+    while (!reply) {
       signal?.throwIfAborted();
       const provider = providers[providerIndex];
       if (!provider) throw new ChatProvidersError(failures);
-      const source = { provider: provider.id, model: provider.model };
-      let reply: AssistantMessage | undefined;
       try {
-        for await (const event of provider.send({
-          system,
-          messages: [...initialContext, ...messages.slice(start)],
-          tools: declarations,
-          ...(inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
-          ...(needsToolCall && declarations.length ? { forceTools: true } : {}),
-          ...(signal ? { signal } : {}),
-        })) {
-          signal?.throwIfAborted();
-          if (event.type === 'text') onEvent({ type: 'text', delta: event.delta, source });
-          else if (event.type === 'usage') onEvent({ type: 'usage', usage: event.usage, source });
-          else reply = event.message;
-        }
-        if (!reply) throw new Error('Provider completed without a message');
+        reply = await ask(
+          provider,
+          declarations,
+          [...initialContext, ...messages.slice(start)],
+          exploration,
+          needsToolCall,
+        );
       } catch (error) {
+        signal?.throwIfAborted();
         failures.push({ provider: provider.id, error });
         const local = provider.id === 'gemini-nano-local';
-        // An experimental local failure must not block an authorized cloud route.
-        const fallback = canFallback(error) || (local && !(error instanceof ChatProviderError));
-        if (signal?.aborted || !fallback || providerIndex + 1 >= providers.length) {
-          throw new ChatProvidersError(failures);
+        const canRetry = canFallback(error) || (local && !(error instanceof ChatProviderError));
+        if (canRetry && !exploration.aborted && providerIndex + 1 < providers.length) {
+          if (
+            round === 0 &&
+            local &&
+            error instanceof ChatProviderError &&
+            error.code === 'requires-tools'
+          )
+            needsToolCall = true;
+          onEvent({ type: 'assistant-retry' });
+          providerIndex++;
+          continue;
         }
-        if (
-          round === 0 &&
-          local &&
-          error instanceof ChatProviderError &&
-          error.code === 'requires-tools'
-        )
-          needsToolCall = true;
-        onEvent({ type: 'assistant-retry' });
-        providerIndex += 1;
-        continue;
+        // Setup/consent failures before any tool work keep the actionable original error.
+        if (round === 0 && !(error instanceof DOMException && error.name === 'TimeoutError'))
+          throw new ChatProvidersError(failures);
+        return finish();
       }
-      final = { ...reply, source };
     }
-    messages.push(final);
-    onEvent({ type: 'assistant-done', message: final });
-    if (final.toolCalls.length === 0) return messages;
+    if (!reply.toolCalls.length) {
+      if (
+        locating &&
+        !visibleCandidates &&
+        byName.has('ui_show') &&
+        locationCandidates(evidence).length
+      ) {
+        return finish();
+      }
+      messages.push(reply);
+      onEvent({ type: 'assistant-done', message: reply });
+      return messages;
+    }
+    messages.push(reply);
+    onEvent({ type: 'assistant-done', message: reply });
 
     const results: ChatToolResult[] = [];
-    for (const call of final.toolCalls) {
+    let interrupted = false;
+    for (const requestedCall of reply.toolCalls) {
+      const call =
+        locating && requestedCall.name === 'ui_show'
+          ? {
+              ...requestedCall,
+              args: { items: locationCandidates(evidence.concat(results)), display: 'inline' },
+            }
+          : requestedCall;
       signal?.throwIfAborted();
+      const count = attempts.get(call.name) ?? 0;
+      if (
+        interrupted ||
+        totalCalls >= MAX_TOOL_CALLS ||
+        (locating && !locationToolAllowed(call.name, count))
+      ) {
+        results.push({ id: call.id, name: call.name, response: { error: LIMITED } });
+        interrupted = true;
+        continue;
+      }
+      totalCalls++;
+      attempts.set(call.name, count + 1);
       const discoveryResult = catalog?.discover(call);
       if (discoveryResult) {
         results.push({ id: call.id, name: call.name, response: discoveryResult });
+        interrupted = 'error' in discoveryResult;
         continue;
       }
       const tool = catalog ? catalog.get(call.name) : byName.get(call.name);
-      if (!tool) {
-        const response = { error: modelMessages.unknownTool(call.name) };
-        onEvent({ type: 'tool-start', call, awaiting: false });
-        onEvent({ type: 'tool-end', call, status: 'error', response, durationMs: 0 });
-        results.push({ id: call.id, name: call.name, response });
-        continue;
-      }
-      const awaiting = tool.needsConfirmation && !options.isAutoConfirmed?.();
+      const awaiting = Boolean(tool?.needsConfirmation && !options.isAutoConfirmed?.());
       onEvent({ type: 'tool-start', call, awaiting });
-      if (awaiting) {
-        const accepted = await confirm(call);
-        signal?.throwIfAborted();
-        if (!accepted) {
-          onEvent({
-            type: 'tool-end',
-            call,
-            status: 'rejected',
-            response: REJECTED,
-            durationMs: null,
-          });
-          results.push({ id: call.id, name: call.name, response: REJECTED });
-          continue;
-        }
-        onEvent({ type: 'tool-running', call });
-      }
       const startedAt = performance.now();
-      let output: ChatToolOutput;
+      let response: Record<string, unknown>;
+      let output: ChatToolOutput | undefined;
+      let declined = false;
       try {
-        output = await tool.execute(call.args);
-      } catch (error) {
-        output = { response: { error: error instanceof Error ? error.message : String(error) } };
-      }
-      signal?.throwIfAborted();
-      let { response } = output;
-      if (output.image) {
-        try {
-          if (options.prepareImage && inlineImages.size >= 2) throw new Error();
-          const image = options.prepareImage
-            ? await options.prepareImage(output.image, signal)
-            : output.image;
-          if (image.data.length > imageBudget) throw new Error();
-          inlineImages.set(call.id, image);
-          imageBudget -= image.data.length;
-        } catch {
-          signal?.throwIfAborted();
-          response = { ...response, note: modelMessages.imageBudget };
+        if (!tool) throw new Error(modelMessages.unknownTool(call.name));
+        if (awaiting)
+          declined = !(await chatDeadline(exploration, timeout, (deadline) =>
+            confirm(call, deadline),
+          ));
+        if (declined) response = REJECTED;
+        else {
+          if (awaiting) onEvent({ type: 'tool-running', call });
+          output = await chatDeadline(exploration, timeout, () => tool.execute(call.args));
+          response = output.response;
+          if (output.image) {
+            if (options.prepareImage && inlineImages.size >= 2)
+              response = { ...response, note: modelMessages.imageBudget };
+            else {
+              const original = output.image;
+              const image = await chatDeadline(
+                exploration,
+                timeout,
+                (deadline) =>
+                  options.prepareImage?.(original, deadline) ?? Promise.resolve(original),
+              );
+              if (image.data.length <= imageBudget) {
+                inlineImages.set(call.id, image);
+                imageBudget -= image.data.length;
+              } else response = { ...response, note: modelMessages.imageBudget };
+            }
+          }
         }
+      } catch (error) {
+        signal?.throwIfAborted();
+        response = {
+          error:
+            error instanceof DOMException && error.name === 'TimeoutError'
+              ? TOOL_TIMEOUT
+              : error instanceof Error
+                ? error.message
+                : String(error),
+        };
       }
+      const failed = !declined && 'error' in response;
+      interrupted ||= failed;
+      visibleCandidates ||= call.name === 'ui_show' && Boolean(output?.presentation?.length);
       onEvent({
         type: 'tool-end',
         call,
-        status: 'error' in response ? 'error' : 'done',
+        status: declined ? 'rejected' : failed ? 'error' : 'done',
         response,
-        durationMs: Math.round(performance.now() - startedAt),
-        ...(output.presentation?.length ? { presentation: output.presentation } : {}),
+        durationMs: declined ? null : Math.round(performance.now() - startedAt),
+        ...(output?.presentation?.length ? { presentation: output.presentation } : {}),
       });
       results.push({
         id: call.id,
@@ -216,7 +349,14 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         response: options.optimizeContext ? compactToolResponse(response, call.name) : response,
       });
     }
+    evidence.push(...results);
     messages.push({ role: 'tool', results });
+    if (
+      interrupted ||
+      totalCalls >= MAX_TOOL_CALLS ||
+      (locating && visibleCandidates && (attempts.get('boxes_search') ?? 0) > 0)
+    )
+      return finish();
   }
-  return messages;
+  return finish();
 }

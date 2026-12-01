@@ -23,7 +23,7 @@ const thoughtSignature = 'c2ln';
 const call = { functionCall: { id: callId, name, args }, thoughtSignature };
 const message = 'Na caixa CX-001.';
 const response = { result: { hits: [{ boxCode: 'CX-001' }] } };
-const user = { role: 'user' as const, text: 'Onde está a caixinha amarela?' };
+const user = { role: 'user' as const, text: 'Confira a caixinha amarela.' };
 const tool = {
   declaration: {
     name,

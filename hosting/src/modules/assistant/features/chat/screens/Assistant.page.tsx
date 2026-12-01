@@ -15,7 +15,7 @@ import {
   ToolActivityRow,
   TypingIndicator,
 } from '@design/chat';
-import { Row, Screen, Stack } from '@design/containers';
+import { Collapsible, Row, Screen, Stack } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
 import { RangeField, SelectField } from '@design/forms';
 import { Icon, Text } from '@design/typography';
@@ -24,6 +24,7 @@ import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNo
 import { toolPaths } from '../../tools/paths';
 import { useAssistantViewModel } from './Assistant.viewmodel';
 import { ConversationHistory } from './ConversationHistory';
+import type { ChatEntry } from '../models/chatEntry';
 import { chatTimeline } from './chatTimeline';
 import { ChatToolPresentation } from './ChatToolPresentation';
 
@@ -280,43 +281,23 @@ export function AssistantPage() {
                 />
               );
             }
-            if (entry.kind === 'tool') {
+            if (entry.kind === 'tool-group') {
               return (
-                <ToolActivityRow
+                <Collapsible
                   key={entry.id}
-                  {...vm.toolPresentation(entry)}
-                  name={entry.name}
-                  status={entry.status}
-                  argsLabel={t.tool.args}
-                  args={vm.formatArgs(entry.args)}
-                  resultLabel={t.tool.result}
-                  result={entry.result}
-                  actions={
-                    entry.status === 'awaiting' ? (
-                      <>
-                        <Button size="small" onClick={() => vm.answer(entry.callId, 'accept')}>
-                          {t.tool.confirm}
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="secondary"
-                          onClick={() => vm.answer(entry.callId, 'approve-conversation')}
-                        >
-                          {t.tool.confirmAll}
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="secondary"
-                          onClick={() => vm.answer(entry.callId, 'decline')}
-                        >
-                          {t.tool.reject}
-                        </Button>
-                      </>
-                    ) : undefined
-                  }
-                />
+                  title={t.tool.actions(entry.actions.length)}
+                  summary={entry.boxes > 0 ? t.tool.boxesFound(entry.boxes) : undefined}
+                >
+                  <Stack gap={1}>
+                    {entry.actions.map((action) => (
+                      <AssistantToolActivity key={action.id} entry={action} vm={vm} />
+                    ))}
+                  </Stack>
+                </Collapsible>
               );
             }
+            if (entry.kind === 'tool')
+              return <AssistantToolActivity key={entry.id} entry={entry} vm={vm} />;
             return (
               <ChatBubble
                 key={entry.id}
@@ -376,5 +357,50 @@ export function AssistantPage() {
         </ChatMessageList>
       </ChatLayout>
     </Screen>
+  );
+}
+
+function AssistantToolActivity({
+  entry,
+  vm,
+}: {
+  entry: Extract<ChatEntry, { kind: 'tool' }>;
+  vm: ReturnType<typeof useAssistantViewModel>;
+}) {
+  const { t } = vm;
+  return (
+    <ToolActivityRow
+      key={entry.id}
+      {...vm.toolPresentation(entry)}
+      name={entry.name}
+      status={entry.status}
+      argsLabel={t.tool.args}
+      args={vm.formatArgs(entry.args)}
+      resultLabel={t.tool.result}
+      result={entry.result}
+      actions={
+        entry.status === 'awaiting' ? (
+          <>
+            <Button size="small" onClick={() => vm.answer(entry.callId, 'accept')}>
+              {t.tool.confirm}
+            </Button>
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => vm.answer(entry.callId, 'approve-conversation')}
+            >
+              {t.tool.confirmAll}
+            </Button>
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => vm.answer(entry.callId, 'decline')}
+            >
+              {t.tool.reject}
+            </Button>
+          </>
+        ) : undefined
+      }
+    />
   );
 }

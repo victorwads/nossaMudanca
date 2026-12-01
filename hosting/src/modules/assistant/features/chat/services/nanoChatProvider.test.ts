@@ -81,11 +81,14 @@ it('round-trips a native tool call and keeps mutation confirmation in the app', 
     expectedOutputs: [{ type: 'text' }, { type: 'tool-call' }],
     tools: [{ name: 'boxes_add_item' }],
   });
-  expect(confirm).toHaveBeenCalledWith({
-    id: 'call_1',
-    name: 'boxes_add_item',
-    args: { name: 'Copo' },
-  });
+  expect(confirm).toHaveBeenCalledWith(
+    {
+      id: 'call_1',
+      name: 'boxes_add_item',
+      args: { name: 'Copo' },
+    },
+    expect.any(AbortSignal),
+  );
   expect(execute).toHaveBeenCalledExactlyOnceWith({ name: 'Copo' });
   expect(prompt.mock.calls[1]?.[0]).toMatchObject([
     expect.anything(),

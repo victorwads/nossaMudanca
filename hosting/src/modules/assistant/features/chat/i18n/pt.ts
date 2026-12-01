@@ -131,6 +131,8 @@ const pt: ChatTranslation = {
   },
   tool: {
     args: 'Argumentos',
+    actions: (n) => (n === 1 ? '1 ação' : `${n} ações`),
+    boxesFound: (n) => (n === 1 ? '1 caixa encontrada' : `${n} caixas encontradas`),
     result: 'Resultado',
     unknown: 'Atividade do assistente',
     duration: (value) => `${value} ms`,

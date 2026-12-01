@@ -310,12 +310,19 @@ export function useAssistantViewModel() {
         commit();
         if (event.type === 'assistant-done' || event.type === 'tool-end') checkpoint();
       };
-      const confirm = (call: ChatToolCall) =>
+      const confirm = (call: ChatToolCall, signal?: AbortSignal) =>
         new Promise<boolean>((resolve) => {
-          confirmations.current.set(call.id, (accepted) => {
+          const cancel = () => finish(false);
+          const finish = (accepted: boolean) => {
             confirmations.current.delete(call.id);
+            signal?.removeEventListener('abort', cancel);
             resolve(accepted);
-          });
+          };
+          if (signal?.aborted) finish(false);
+          else {
+            confirmations.current.set(call.id, finish);
+            signal?.addEventListener('abort', cancel, { once: true });
+          }
         });
 
       checkpoint([], !routeId);

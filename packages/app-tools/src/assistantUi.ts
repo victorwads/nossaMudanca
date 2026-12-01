@@ -45,7 +45,7 @@ export const assistantUiTools = {
     description: "Present selected, directly relevant app references to the user in this chat. Data tools do not display cards or media automatically. Use exact IDs or media document paths from their results. Never pass URLs or blindly copy all search results. Captions are optional. This does not let you see a photo; use boxes_get_photo_image for inspection.",
     input: z.object({
       items: z.array(showItemSchema).min(1).max(20),
-      display: z.enum(["references", "inline"]).optional().describe("Use references (default) for compact navigation links. Use inline when the selected media or list is part of the answer; it appears after the opening paragraph of your next reply."),
+      display: z.enum(["references", "inline"]).optional().describe("Use inline (default) for evidence that answers the question; it appears within the reply. Use references for secondary navigation links."),
     }).strict(),
   },
 } as const;

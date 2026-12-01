@@ -32,7 +32,7 @@ const discovery: ChatToolDeclaration[] = [
 ];
 const invalidDomain = 'No valid tool domain requested.';
 const invalidTool = 'Activate the tool domains first, then request valid tool names.';
-const fastTools = new Set(['boxes_search', 'ui_show']);
+const fastTools = new Set(['boxes_search']);
 function strings(value: unknown, max: number): string[] {
   return Array.isArray(value)
     ? (value as unknown[]).slice(0, max).filter((item): item is string => typeof item === 'string')
@@ -46,7 +46,8 @@ export function createChatToolCatalog(
 ) {
   const byName = new Map(tools.map((tool) => [tool.declaration.name, tool]));
   const enabled = new Set<string>();
-  const schemas = new Set<string>();
+  enabled.add('chat');
+  const schemas = new Set<string>(byName.has('ui_show') ? ['ui_show'] : []);
   const enable = (names: readonly string[]) => {
     const catalog: { name: string; description: string }[] = [];
     for (const name of names) {
@@ -76,8 +77,6 @@ export function createChatToolCatalog(
       const likely = selectChatTools(tools, message.text);
       if (likely !== tools && likely.some(({ declaration }) => declaration.name === 'boxes_search'))
         enable(['boxes']);
-      // Showing the answer needs no additional discovery round once the inventory is active.
-      if (enabled.has('boxes')) enable(['chat']);
     } else if (message.role === 'tool') {
       for (const { name, response } of message.results) {
         if (name === ENABLE_DOMAINS) enable(strings(response.enabledDomains, 5));

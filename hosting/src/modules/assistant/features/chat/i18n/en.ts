@@ -129,6 +129,8 @@ const en: ChatTranslation = {
   },
   tool: {
     args: 'Arguments',
+    actions: (n) => (n === 1 ? '1 action' : `${n} actions`),
+    boxesFound: (n) => (n === 1 ? '1 box found' : `${n} boxes found`),
     result: 'Result',
     unknown: 'Assistant activity',
     duration: (value) => `${value} ms`,
