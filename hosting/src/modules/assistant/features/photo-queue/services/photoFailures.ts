@@ -13,14 +13,34 @@ export const PHOTO_FAILURE_REASONS = [
 export type PhotoFailureReason = (typeof PHOTO_FAILURE_REASONS)[number];
 
 export class PhotoProcessingError extends Error {
-  constructor(readonly reason: PhotoFailureReason) {
-    super(reason);
+  override name = 'PhotoProcessingError';
+
+  constructor(
+    readonly reason: PhotoFailureReason,
+    cause?: unknown,
+    readonly localError?: unknown,
+  ) {
+    super(reason, { cause });
   }
+}
+
+export function failureDetail(error: unknown): string | undefined {
+  if (error instanceof PhotoProcessingError) {
+    const details = [failureDetail(error.cause), failureDetail(error.localError)].filter(Boolean);
+    return details.length ? details.join(' · ').slice(0, 500) : undefined;
+  }
+  if (!(error instanceof Error)) return undefined;
+  // Provider messages may contain URLs with tokens; never store those URLs or entire responses.
+  return `${error.name}: ${error.message.replace(/https?:\/\/\S+/gi, '[URL]').replace(/\s+/g, ' ')}`.slice(
+    0,
+    360,
+  );
 }
 
 const MAX_PHOTO_ATTEMPTS = 4;
 export interface PhotoFailure {
   reason: PhotoFailureReason;
+  detail?: string;
   attempts: number;
   retryAt: number | null;
 }
@@ -29,9 +49,11 @@ export function nextPhotoFailure(
   reason: PhotoFailureReason,
   attempts: number,
   now: number,
+  detail?: string,
 ): PhotoFailure {
   return {
     reason,
+    ...(detail ? { detail } : {}),
     attempts,
     retryAt: attempts >= MAX_PHOTO_ATTEMPTS ? null : now + 60_000 * 2 ** (attempts - 1),
   };
@@ -54,6 +76,8 @@ export function createPhotoFailureStore(key: string) {
             return (
               value?.reason !== undefined &&
               PHOTO_FAILURE_REASONS.includes(value.reason) &&
+              (value.detail === undefined ||
+                (typeof value.detail === 'string' && value.detail.length <= 500)) &&
               typeof value.attempts === 'number' &&
               Number.isInteger(value.attempts) &&
               value.attempts > 0 &&

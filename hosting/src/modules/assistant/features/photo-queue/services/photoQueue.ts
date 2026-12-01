@@ -1,5 +1,6 @@
 import type { PhotoAnalysis, PhotoCandidate } from './localPhotoRepository';
 import {
+  failureDetail,
   isPhotoWorkAborted,
   nextPhotoFailure,
   PhotoProcessingError,
@@ -15,7 +16,7 @@ export interface PhotoQueueProgress {
   failed: number;
   exhausted: number;
   reasons: Partial<Record<PhotoFailureReason, number>>;
-  failureItems: { path: string; reason: PhotoFailureReason }[];
+  failureItems: { path: string; reason: PhotoFailureReason; detail?: string }[];
   retryAt: number | null;
 }
 
@@ -50,7 +51,11 @@ export async function runPhotoQueue({
     let exhausted = 0;
     let retryAt: number | null = null;
     for (const [path, failure] of failures) {
-      failureItems.push({ path, reason: failure.reason });
+      failureItems.push({
+        path,
+        reason: failure.reason,
+        ...(failure.detail ? { detail: failure.detail } : {}),
+      });
       reasons[failure.reason] = (reasons[failure.reason] ?? 0) + 1;
       if (failure.retryAt === null) exhausted += 1;
       else retryAt = Math.min(retryAt ?? failure.retryAt, failure.retryAt);
@@ -103,7 +108,7 @@ export async function runPhotoQueue({
       if (isPhotoWorkAborted(signal)) return null;
       const reason = error instanceof PhotoProcessingError ? error.reason : stage;
       const attempts = retryNow && previous?.retryAt === null ? 1 : (previous?.attempts ?? 0) + 1;
-      failures.set(photo.path, nextPhotoFailure(reason, attempts, now()));
+      failures.set(photo.path, nextPhotoFailure(reason, attempts, now(), failureDetail(error)));
       persist(failures);
     }
   }

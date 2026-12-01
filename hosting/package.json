@@ -28,6 +28,7 @@
     "@wads.dev/i18n-ts": "^0.0.1-alpha.1",
     "clipper-lib": "^6.4.2",
     "firebase": "^13.4.0",
+    "heic-to": "^1.6.7",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.84.0",
     "qrcode": "^1.5.4",

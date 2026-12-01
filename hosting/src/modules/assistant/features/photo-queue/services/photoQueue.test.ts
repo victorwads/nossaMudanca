@@ -44,7 +44,12 @@ describe('photo queue', () => {
     const input = setup();
     input.analyze
       .mockResolvedValueOnce(analysis)
-      .mockRejectedValueOnce(new PhotoProcessingError('decode'));
+      .mockRejectedValueOnce(
+        new PhotoProcessingError(
+          'decode',
+          new DOMException('Image could not be decoded', 'InvalidStateError'),
+        ),
+      );
     await runPhotoQueue({ ...input, now: () => 0 });
     expect(input.save.mock.calls.map((args: unknown[]) => args[0])).toEqual([
       photo('first'),
@@ -52,6 +57,7 @@ describe('photo queue', () => {
     ]);
     expect(input.failures.get('middle')).toEqual({
       reason: 'decode',
+      detail: 'InvalidStateError: Image could not be decoded',
       attempts: 1,
       retryAt: 60_000,
     });
@@ -63,7 +69,13 @@ describe('photo queue', () => {
       failed: 1,
       exhausted: 0,
       reasons: { decode: 1 },
-      failureItems: [{ path: 'middle', reason: 'decode' }],
+      failureItems: [
+        {
+          path: 'middle',
+          reason: 'decode',
+          detail: 'InvalidStateError: Image could not be decoded',
+        },
+      ],
       retryAt: 60_000,
     });
   });

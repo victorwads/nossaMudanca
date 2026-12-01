@@ -16,15 +16,37 @@ export type NanoStatus =
   | { state: Exclude<Availability, 'unavailable'> }
   | { state: 'unavailable'; reason: 'desktop' | 'secure' | 'browser' | 'model' };
 
+type MediaPrompt = {
+  role: 'user';
+  content: [{ type: 'text'; value: string }, { type: 'image'; value: Blob }];
+};
+interface NativeSession {
+  destroy(): void;
+  prompt(
+    messages: MediaPrompt[],
+    options: { signal: AbortSignal; responseConstraint?: object },
+  ): Promise<string>;
+  measureContextUsage?(
+    messages: MediaPrompt[],
+    options: { signal: AbortSignal; responseConstraint?: object },
+  ): Promise<number>;
+  contextWindow?: number;
+  contextUsage?: number;
+}
+
 interface PromptApi {
   availability(options: LanguageModelCreateOptions): Promise<Availability>;
-  create(options: LanguageModelCreateOptions): Promise<{ destroy(): void }>;
+  create(options: LanguageModelCreateOptions): Promise<NativeSession>;
 }
 
 const promptApi = () => (globalThis as { LanguageModel?: PromptApi }).LanguageModel;
 const optionsFor = (mode: NanoMode): LanguageModelCreateOptions => ({
-  expectedInputs: mode === 'image' ? [{ type: 'text' }, { type: 'image' }] : [{ type: 'text' }],
-  expectedOutputs: [{ type: 'text' }],
+  // The instructions are English; pt is not a documented Prompt API language hint.
+  expectedInputs: [
+    { type: 'text', languages: ['en'] },
+    ...(mode === 'text' ? [] : [{ type: mode }]),
+  ],
+  expectedOutputs: [{ type: 'text', languages: ['en'] }],
 });
 
 function isDesktopChrome(ua: string): boolean {
@@ -106,4 +128,48 @@ export async function generateWithNano(
   if (result.response.inferenceSource !== InferenceSource.ON_DEVICE)
     throw new Error('Expected local inference');
   return result.response.text();
+}
+
+export class NanoUnavailableError extends Error {
+  override name = 'NanoUnavailableError';
+}
+
+/** Use the native media types, without SDK base64 conversion or any network fallback. */
+export async function promptNanoMedia(
+  media: MediaPrompt['content'][1],
+  instructions: string,
+  signal: AbortSignal,
+  responseConstraint?: object,
+): Promise<string> {
+  signal.throwIfAborted();
+  const api = promptApi();
+  if (!api || !globalThis.isSecureContext)
+    throw new NanoUnavailableError('Chrome Prompt API is not available in this context');
+  const options = optionsFor(media.type);
+  // Preserve browser exceptions from both availability and create for diagnostics.
+  const availability = await api.availability(options);
+  signal.throwIfAborted();
+  if (availability !== 'available')
+    throw new NanoUnavailableError(`LanguageModel.availability(${media.type}): ${availability}`);
+  const session = await api.create({ ...options, signal });
+  try {
+    signal.throwIfAborted();
+    const messages: MediaPrompt[] = [
+      { role: 'user', content: [{ type: 'text', value: instructions }, media] },
+    ];
+    const promptOptions = { signal, ...(responseConstraint ? { responseConstraint } : {}) };
+    if (session.measureContextUsage && session.contextWindow !== undefined) {
+      const used = await session.measureContextUsage(messages, promptOptions);
+      const remaining = session.contextWindow - (session.contextUsage ?? 0);
+      if (used >= remaining) {
+        throw new DOMException(
+          `Prompt uses ${used} tokens; ${remaining} remain in the Nano session`,
+          'QuotaExceededError',
+        );
+      }
+    }
+    return await session.prompt(messages, promptOptions);
+  } finally {
+    session.destroy();
+  }
 }

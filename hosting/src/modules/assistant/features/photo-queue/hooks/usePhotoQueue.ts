@@ -56,7 +56,7 @@ export function usePhotoQueue(
       if (signal.aborted || busy) return;
       window.clearTimeout(timer);
       // Gate only the start of a pass. Losing Nano mid-pass is handled per photo.
-      if (!allowCloud && !localImageReady.current) {
+      if (!retryNow && !allowCloud && !localImageReady.current) {
         timer = window.setTimeout(() => run(false), 3000);
         return;
       }
@@ -72,8 +72,8 @@ export function usePhotoQueue(
           let file: Blob;
           try {
             file = await getBlob(ref(firebase.storage, photo.storagePath), LIMIT);
-          } catch {
-            throw new PhotoProcessingError('download');
+          } catch (error) {
+            throw new PhotoProcessingError('download', error);
           }
           abort.throwIfAborted();
           const result = await analyzePhoto(

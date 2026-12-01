@@ -142,7 +142,7 @@ Fotos (de caixa e de item) têm dois campos independentes preenchidos pela IA ou
 Áudios têm `transcript` (+ transcribedBy, transcribedAt).
 Pendente = campo ausente ou null.
 
-A fila **Configurações > IA** percorre fotos vivas da mudança compartilhada enquanto a aba está aberta e com IA ligada. Tenta descrição e OCR pelo Gemini Nano multimodal do Chrome. Se a pessoa autorizar a análise de fotos na nuvem, falhas locais usam Gemini 3.8 Flash via Firebase AI Logic (Vertex AI, com App Check); selecionar Gemini Nano como provedor impede o envio mesmo com a autorização salva. Veja [diagnóstico e política de repetição](photo-queue.md).
+A fila **Configurações > IA** percorre fotos vivas da mudança compartilhada enquanto a aba está aberta e com IA ligada. Tenta descrição e OCR pelo Gemini Nano multimodal do Chrome, com JPEG orientado e reduzido no aparelho. Se a pessoa autorizar a análise de fotos na nuvem, falhas locais usam Gemini 3.8 Flash via Firebase AI Logic (Vertex AI, com App Check); selecionar Gemini Nano como provedor impede o envio mesmo com a autorização salva. Veja [diagnóstico e política de repetição](photo-queue.md).
 
 A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, os carimbos de tempo e `model` (`gemini-nano` ou `gemini-3.8-flash`); não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura. A pausa e a repetição são por dispositivo; áudio não entra nesta fila.
 

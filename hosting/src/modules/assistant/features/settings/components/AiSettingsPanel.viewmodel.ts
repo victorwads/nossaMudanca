@@ -198,7 +198,7 @@ export function useAiSettingsPanelViewModel() {
               const count = photoProgress.reasons[reason as keyof typeof photoProgress.reasons];
               return count ? [t.nano.photosFailureLine(count, label)] : [];
             }),
-            items: photoProgress.failureItems.flatMap(({ path, reason }) => {
+            items: photoProgress.failureItems.flatMap(({ path, reason, detail }) => {
               const segments = path.split('/');
               const boxCode = segments[3];
               const photoId = segments.at(-1);
@@ -207,7 +207,7 @@ export function useAiSettingsPanelViewModel() {
                 {
                   key: path,
                   label: t.nano.photosFailurePhoto(boxCode, photoId.slice(-6)),
-                  reason: t.nano.photosFailureReasons[reason],
+                  reason: [t.nano.photosFailureReasons[reason], detail].filter(Boolean).join(' · '),
                 },
               ];
             }),
@@ -219,9 +219,9 @@ export function useAiSettingsPanelViewModel() {
       canRetry:
         !photoQueue.paused &&
         photoQueue.canControl &&
-        (imageReady || allowCloud) &&
-        (photoProgress?.phase === 'scanError' ||
-          (photoProgress?.phase === 'done' && photoProgress.failed > 0)),
+        (!photoProgress ||
+          photoProgress.phase === 'scanError' ||
+          (photoProgress.phase === 'done' && (photoProgress.failed > 0 || !imageReady))),
       retryNow: photoQueue.retryNow,
       value: photoProgress?.processed ?? 0,
       max: photoProgress?.total ?? 0,

@@ -34,8 +34,8 @@ export async function generatePhotoInCloud(app: FirebaseApp, parts: Part[], sign
     }
     // Do not send image bytes with a placeholder token when App Check fails.
     await getToken(appCheck);
-  } catch {
-    throw new PhotoProcessingError('appCheck');
+  } catch (error) {
+    throw new PhotoProcessingError('appCheck', error);
   }
   signal.throwIfAborted();
   try {
@@ -54,8 +54,9 @@ export async function generatePhotoInCloud(app: FirebaseApp, parts: Part[], sign
   } catch (error) {
     signal.throwIfAborted();
     const message = error instanceof Error ? error.message : '';
-    if (/app.?check/i.test(message)) throw new PhotoProcessingError('appCheck');
-    if (/\b429\b|quota|resource.exhausted/i.test(message)) throw new PhotoProcessingError('quota');
-    throw new PhotoProcessingError('cloud');
+    if (/app.?check/i.test(message)) throw new PhotoProcessingError('appCheck', error);
+    if (/\b429\b|quota|resource.exhausted/i.test(message))
+      throw new PhotoProcessingError('quota', error);
+    throw new PhotoProcessingError('cloud', error);
   }
 }

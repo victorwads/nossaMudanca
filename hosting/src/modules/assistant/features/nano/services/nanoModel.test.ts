@@ -1,6 +1,12 @@
 import { deleteApp, initializeApp } from 'firebase/app';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { downloadNano, generateWithNano, nanoNoticeKind, nanoStatus } from './nanoModel';
+import {
+  downloadNano,
+  generateWithNano,
+  nanoNoticeKind,
+  nanoStatus,
+  promptNanoMedia,
+} from './nanoModel';
 
 const app = initializeApp(
   { projectId: 'demo-nano', apiKey: 'demo', appId: '1:123:web:abc' },
@@ -76,4 +82,60 @@ describe('Gemini Nano availability and a mocked Chrome Prompt API', () => {
     expect(prompt).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
+});
+
+it('uses the same image and language configuration for availability and session creation, passing the Blob directly', async () => {
+  const image = new Blob();
+  const availability = vi.fn().mockResolvedValue('available');
+  const destroy = vi.fn();
+  const prompt = vi.fn().mockResolvedValue('hello');
+  const create = vi.fn().mockResolvedValue({ prompt, destroy });
+  vi.stubGlobal('isSecureContext', true);
+  vi.stubGlobal('LanguageModel', { availability, create });
+  const signal = new AbortController().signal;
+  await expect(promptNanoMedia({ type: 'image', value: image }, 'Describe', signal)).resolves.toBe(
+    'hello',
+  );
+  const options = {
+    expectedInputs: [{ type: 'text', languages: ['en'] }, { type: 'image' }],
+    expectedOutputs: [{ type: 'text', languages: ['en'] }],
+  };
+  expect(availability).toHaveBeenCalledWith(options);
+  expect(create).toHaveBeenCalledWith({ ...options, signal });
+  expect(prompt).toHaveBeenCalledWith(
+    [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', value: 'Describe' },
+          { type: 'image', value: image },
+        ],
+      },
+    ],
+    { signal },
+  );
+  expect(destroy).toHaveBeenCalledOnce();
+});
+
+it('reports an oversized prompt without generation and destroys the session', async () => {
+  vi.stubGlobal('isSecureContext', true);
+  const prompt = vi.fn();
+  const destroy = vi.fn();
+  vi.stubGlobal('LanguageModel', {
+    availability: vi.fn().mockResolvedValue('available'),
+    create: vi
+      .fn()
+      .mockResolvedValue({
+        prompt,
+        destroy,
+        measureContextUsage: vi.fn().mockResolvedValue(2000),
+        contextWindow: 2048,
+        contextUsage: 50,
+      }),
+  });
+  await expect(
+    promptNanoMedia({ type: 'image', value: new Blob() }, 'Describe', new AbortController().signal),
+  ).rejects.toMatchObject({ name: 'QuotaExceededError' });
+  expect(prompt).not.toHaveBeenCalled();
+  expect(destroy).toHaveBeenCalledOnce();
 });
