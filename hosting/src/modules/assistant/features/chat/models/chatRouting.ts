@@ -20,9 +20,10 @@ export function chatProviderOrder(
 ): readonly ChatProviderId[] {
   switch (selected) {
     case 'auto':
+      // A provider the user has a key for comes first, then the device, then Google AI.
       return [
-        ...(nanoReady && (!forceTools || nanoTools) ? ['gemini-nano-local' as const] : []),
         ...(hasOpenAiKey ? ['openai' as const] : []),
+        ...(nanoReady && (!forceTools || nanoTools) ? ['gemini-nano-local' as const] : []),
         'google-ai-studio',
       ];
     case 'gemini-nano-local':

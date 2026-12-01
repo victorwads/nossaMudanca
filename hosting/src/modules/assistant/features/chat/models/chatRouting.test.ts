@@ -26,9 +26,10 @@ describe('chat provider routing', () => {
     ]);
     expect(chatProviderOrder('auto', true, true, true)[0]).toBe('gemini-nano-local');
     expect(chatProviderOrder('openai', true)).toEqual(['openai']);
+    // A configured key wins: OpenAI first, then the device, then Google AI.
     expect(chatProviderOrder('auto', true, false, false, true)).toEqual([
-      'gemini-nano-local',
       'openai',
+      'gemini-nano-local',
       'google-ai-studio',
     ]);
     expect(chatProviderOrder('anthropic', true)).toEqual([]);

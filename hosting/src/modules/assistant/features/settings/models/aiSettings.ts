@@ -27,15 +27,16 @@ export interface AiSettings {
   itemReviewAllBoxes: boolean;
 }
 
+/** Every AI feature is on by default (opt-out); only media cloud fallbacks stay opt-in. */
 export const DEFAULT_AI_SETTINGS: AiSettings = {
-  enabled: false,
+  enabled: true,
   onDeviceEmbeddings: true,
-  textProvider: 'openai',
+  textProvider: 'auto',
   photoCloudFallback: false,
   audioCloudFallback: false,
-  itemReviewEnabled: false,
+  itemReviewEnabled: true,
   itemReviewProvider: 'chat',
-  itemReviewCloud: false,
+  itemReviewCloud: true,
   itemReviewAllBoxes: false,
 };
 
@@ -47,19 +48,19 @@ export function isAiTextProvider(value: unknown): value is AiTextProvider {
 export function parseAiSettings(value: unknown): AiSettings {
   const raw = (value ?? {}) as Partial<Record<keyof AiSettings, unknown>>;
   return {
-    enabled: raw.enabled === true,
+    enabled: raw.enabled !== false,
     onDeviceEmbeddings:
       typeof raw.onDeviceEmbeddings === 'boolean'
         ? raw.onDeviceEmbeddings
         : DEFAULT_AI_SETTINGS.onDeviceEmbeddings,
     photoCloudFallback: raw.photoCloudFallback === true,
     audioCloudFallback: raw.audioCloudFallback === true,
-    itemReviewEnabled: raw.itemReviewEnabled === true,
+    itemReviewEnabled: raw.itemReviewEnabled !== false,
     itemReviewProvider:
       raw.itemReviewProvider === 'gemini-nano-local' || raw.itemReviewProvider === 'openai'
         ? raw.itemReviewProvider
         : 'chat',
-    itemReviewCloud: raw.itemReviewCloud === true,
+    itemReviewCloud: raw.itemReviewCloud !== false,
     itemReviewAllBoxes: raw.itemReviewAllBoxes === true,
     textProvider:
       raw.textProvider === 'google' || raw.textProvider === 'google-vertex'

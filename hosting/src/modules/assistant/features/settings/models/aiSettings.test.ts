@@ -4,17 +4,22 @@ import { embeddingsActive, parseAiSettings } from './aiSettings';
 describe('preferências de IA', () => {
   it('usa padrões para campos ausentes ou inválidos', () => {
     expect(parseAiSettings(undefined)).toEqual({
-      enabled: false,
+      enabled: true,
       onDeviceEmbeddings: true,
-      textProvider: 'openai',
+      textProvider: 'auto',
       photoCloudFallback: false,
       audioCloudFallback: false,
-      itemReviewEnabled: false,
+      itemReviewEnabled: true,
       itemReviewProvider: 'chat',
-      itemReviewCloud: false,
+      itemReviewCloud: true,
       itemReviewAllBoxes: false,
     });
-    expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('openai');
+    expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('auto');
+    // Opt-out: only an explicit false turns features off.
+    expect(parseAiSettings({ enabled: false, itemReviewEnabled: false })).toMatchObject({
+      enabled: false,
+      itemReviewEnabled: false,
+    });
     expect(parseAiSettings({ textProvider: 'anthropic' }).textProvider).toBe('anthropic');
     expect(parseAiSettings({ textProvider: 'google' }).textProvider).toBe('google-ai-studio');
     expect(parseAiSettings({ textProvider: 'google-vertex' }).textProvider).toBe(
@@ -35,7 +40,8 @@ describe('preferências de IA', () => {
       false,
     );
     expect(embeddingsActive(parseAiSettings({ enabled: true }))).toBe(true);
-    expect(embeddingsActive(parseAiSettings(undefined))).toBe(false);
+    expect(embeddingsActive(parseAiSettings({ enabled: false }))).toBe(false);
+    expect(embeddingsActive(parseAiSettings(undefined))).toBe(true);
   });
 
   it('só autoriza fotos na nuvem com uma preferência booleana explícita', () => {
