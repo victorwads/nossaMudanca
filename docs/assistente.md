@@ -24,6 +24,8 @@ Dentro de uma pergunta, o histórico só recebe novos turnos. Entre perguntas, a
 
 O [cache implícito do Google](https://ai.google.dev/gemini-api/docs/caching) para Gemini 3.8 Flash tem piso documentado de 4.096 tokens e não garante acerto. O app não aumenta o prompt para atingir esse piso. Alterar esquemas ou deslocar a janela pode reduzir hits. O SDK informa `cachedContentTokenCount`: o app guarda esse subconjunto dos tokens de entrada, com desconto conforme tabela do provedor, não como tokens gratuitos. O [cache explícito do Firebase AI Logic](https://firebase.google.com/docs/ai-logic/context-caching) requer templates e gerenciamento externo; não está habilitado neste chat dinâmico.
 
+O contador por conversa usa o total de tokens de entrada e saída das rodadas registradas desde a implantação. Tokens em cache integram a entrada, sem contagem dupla. A 90% de 128 mil tokens surge um aviso, e atingir o limite impede novas perguntas na conversa sem apagar o histórico. Contagens estimadas do Nano também entram.
+
 ## OpenAI com sua chave
 
 Em **Configurações → IA → Geral**, salve ou remova a sua chave da OpenAI. Use uma chave restrita de um projeto próprio: qualquer script da origem, extensão maliciosa ou pessoa com acesso ao navegador pode tentar extraí-la. Apagar a chave aqui não a revoga na OpenAI. O valor não é copiado para o Firestore nem para os logs do app. O navegador envia solicitações diretamente à [Responses API](https://platform.openai.com/docs/api-reference/responses), sem proxy do Nossa Mudança, com `store: false`.

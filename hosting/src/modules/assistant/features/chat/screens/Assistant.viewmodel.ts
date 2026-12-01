@@ -14,6 +14,7 @@ import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
 import { createStorageMediaFiles } from '../../webmcp/services/webMediaFiles';
 import { formatToolResult, type ChatEntry, type Conversation } from '../models/chatEntry';
+import { addConversationTokens, conversationTokenBudget } from '../models/conversationTokens';
 import { failedQuestion } from '../models/chatRetry';
 import { mediaOrigin, type ChatMediaRef } from '../models/chatMedia';
 import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
@@ -158,6 +159,7 @@ export function useAssistantViewModel() {
         !question ||
         controller.current ||
         !conversation ||
+        conversationTokenBudget(conversation.entries).reached ||
         !key ||
         !repository ||
         !providers.length ||
@@ -264,7 +266,17 @@ export function useAssistantViewModel() {
             setStreaming(false);
             break;
           }
-          case 'usage':
+          case 'usage': {
+            const userEntry = entries[offset];
+            if (userEntry?.kind === 'user') {
+              const updated = {
+                ...userEntry,
+                tokenUsage: addConversationTokens(userEntry.tokenUsage, event.usage),
+              };
+              entries = entries.map((entry) => (entry.id === userEntry.id ? updated : entry));
+              // Rewrite the same private question fragment; no additional read or provider input.
+              track(repository.writeRecords(conversation.key, turn, [updated], []));
+            }
             usage.record(
               {
                 provider: event.source.provider,
@@ -281,6 +293,7 @@ export function useAssistantViewModel() {
               new Date(),
             );
             break;
+          }
           case 'tool-start': {
             const id = newEntryId();
             toolEntryIds.set(event.call.id, id);
@@ -450,6 +463,11 @@ export function useAssistantViewModel() {
 
   const entries = conversation?.entries ?? [];
   const lastEntry = entries.at(-1);
+  const tokenBudget = conversationTokenBudget(entries);
+  const compactTokens = new Intl.NumberFormat(language.locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
   const number = new Intl.NumberFormat(language.locale);
   const modelText = t.nextModel;
   const cloudModel = chatModelName(GEMINI_CHAT_MODEL);
@@ -538,7 +556,15 @@ export function useAssistantViewModel() {
     loading: historyVm.loading,
     history: historyVm,
     locale: language.locale,
-    canSend: availability === 'ready' && conversation !== null,
+    canSend: availability === 'ready' && conversation !== null && !tokenBudget.reached,
+    tokenBudget: {
+      ...tokenBudget,
+      visible: conversation !== null,
+      text: t.tokenBudget.amount(
+        compactTokens.format(tokenBudget.total),
+        compactTokens.format(tokenBudget.limit),
+      ),
+    },
     openConversation: (id: string) => {
       if (controller.current) return;
       setDraft('');
@@ -548,6 +574,7 @@ export function useAssistantViewModel() {
     canRetryQuestion: (id: string) =>
       !busy &&
       !voice.dictating &&
+      !tokenBudget.reached &&
       availability === 'ready' &&
       Boolean(failedQuestion(entries, id, tools)),
     retryQuestion: (id: string) => {

@@ -1,5 +1,6 @@
 import type { ToolSummary } from '@nossa-mudanca/app-tools';
 import type { ChatMessage, ChatSource } from './chatProvider';
+import type { ConversationTokens } from './conversationTokens';
 import type { ChatMediaRef } from './chatMedia';
 import type { ChatEntityRef } from './chatEntity';
 import type { ChatPresentationItem } from './chatPresentation';
@@ -8,7 +9,14 @@ export type ToolEntryStatus = 'running' | 'awaiting' | 'done' | 'error' | 'rejec
 
 /** O que a tela mostra (o transcript do provedor fica em Conversation.messages). */
 export type ChatEntry =
-  | { id: string; kind: 'user'; text: string; forceTools?: boolean; readOnly?: boolean }
+  | {
+      id: string;
+      kind: 'user';
+      text: string;
+      forceTools?: boolean;
+      readOnly?: boolean;
+      tokenUsage?: ConversationTokens;
+    }
   | { id: string; kind: 'assistant'; text: string; source?: ChatSource }
   | {
       id: string;

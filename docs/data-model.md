@@ -219,6 +219,7 @@ users/{uid}/assistantMoves/{moveId}/conversations/{conversationId}
 
 users/{uid}/assistantMoves/{moveId}/conversations/{conversationId}/records/{fragmentId}
   kind: 'entry' | 'message', turn, position, part, total, payload: string (JSON fragmentado)
+  # Em entry de usuário, tokenUsage? guarda totais do turno (entrada, saída, cache, estimativa).
 ```
 
 - Somente o dono do histórico que ainda está em `moves/{moveId}.members` pode listar, ler ou escrever.

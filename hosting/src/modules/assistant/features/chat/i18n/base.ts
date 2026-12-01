@@ -17,6 +17,13 @@ export default interface ChatTranslation extends Translation {
   you: string;
   assistant: string;
   typing: string;
+  tokenBudget: {
+    label: string;
+    near: string;
+    reached: string;
+    newConversation: string;
+    amount: (used: string, limit: string) => string;
+  };
   voice: {
     holdHint: string;
     recording: string;

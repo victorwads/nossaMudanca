@@ -11,6 +11,13 @@ const pt: ChatTranslation = {
   you: 'Você',
   assistant: 'Assistente',
   typing: 'O assistente está escrevendo',
+  tokenBudget: {
+    label: 'Uso de tokens nesta conversa',
+    near: 'Esta conversa está perto do limite de tokens.',
+    reached: 'Esta conversa chegou ao limite.',
+    newConversation: 'Nova conversa',
+    amount: (used, limit) => `${used} / ${limit} tokens`,
+  },
   voice: {
     holdHint: 'Segure para falar',
     recording: 'Gravando… Solte para enviar ou arraste para fora para cancelar.',
