@@ -17,6 +17,8 @@ export async function readPendingReviews(
   signal?: AbortSignal,
   versions?: Map<string, unknown>,
   page?: { limit: number; boxCode?: string | undefined },
+  /** Only boxes this user contributed to (automatic review default, avoids two members reviewing the same box). */
+  onlyContributor?: string,
 ) {
   let complete = true;
   async function read(ref: CollectionReference) {
@@ -38,6 +40,7 @@ export async function readPendingReviews(
     const raw = row.data();
     const box = toBox(raw);
     if (box.aiReview?.status === 'validated') continue;
+    if (onlyContributor && !box.contributors.includes(onlyContributor)) continue;
     const [items, photos, audios] = await Promise.all([
       raw.itemCount === 0 ? null : read(collection(row.ref, 'items')),
       raw.photoCount === 0 ? null : read(collection(row.ref, 'photos')),

@@ -62,6 +62,9 @@ const en: AiSettingsTranslation = {
     googleConfirmTitle: 'Send text to Google AI?',
     googleConfirmDescription:
       'Google AI may receive item data, photo descriptions, text read from photos, and transcripts. No photo or audio files are sent.',
+    allBoxesLabel: 'Review boxes from all members',
+    allBoxesDescription:
+      'Off: only reviews boxes you worked on, so two members do not review the same box.',
     autoTitle: 'Automatic review',
     autoQuestion: (codes) =>
       `Review the boxes pending review: ${codes}. One at a time, register the items and fill in the box name and description when missing.`,

@@ -37,6 +37,13 @@ export function ReviewQueueSettings({
             disabled={!vm.enabled}
             onChange={review.setEnabled}
           />
+          <SwitchField
+            label={t.review.allBoxesLabel}
+            description={t.review.allBoxesDescription}
+            checked={review.allBoxes}
+            disabled={!vm.enabled || !review.enabledOnAccount}
+            onChange={review.setAllBoxes}
+          />
           {vm.enabled && <Text live>{review.status}</Text>}
           {cleared && progress.failed === 0 && (
             <Text variant="small" live>

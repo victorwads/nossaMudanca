@@ -64,6 +64,9 @@ const pt: AiSettingsTranslation = {
     googleConfirmTitle: 'Enviar texto ao Google AI?',
     googleConfirmDescription:
       'O Google AI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado.',
+    allBoxesLabel: 'Revisar caixas de todos os membros',
+    allBoxesDescription:
+      'Desligado: revisa só as caixas em que você mexeu, para dois membros não revisarem a mesma caixa.',
     autoTitle: 'Revisão automática',
     autoQuestion: (codes) =>
       `Revise as caixas pendentes de revisão: ${codes}. Uma por vez, cadastre os itens e preencha o nome e a descrição da caixa quando faltarem.`,

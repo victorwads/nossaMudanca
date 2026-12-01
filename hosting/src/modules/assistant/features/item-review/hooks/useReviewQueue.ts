@@ -80,6 +80,14 @@ export function useReviewQueue(locale: string) {
   const controllerRef = useRef<ReturnType<typeof createReviewController> | null>(null);
   const canControl = Boolean(enabled && uid && moveId && firebase);
   const order = routing.order;
+  const orderKey = order.join(',');
+  const allBoxes = settings.itemReviewAllBoxes;
+  // Values read when a review starts; kept in a ref so new object identities do not restart the
+  // controller (a restart cancels the running review conversations).
+  const latest = useRef({ order, openAi, locale, copy, chat, selected });
+  useEffect(() => {
+    latest.current = { order, openAi, locale, copy, chat, selected };
+  });
 
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -102,19 +110,27 @@ export function useReviewQueue(locale: string) {
     const tools = createChatTools(port, ctx, moveId);
     const repository = createConversationRepository(firebase.db, uid, moveId);
     const usage = createAiUsageService(firebase.db, uid);
-    const labels: Record<ChatProviderId, string> = {
-      'gemini-nano-local': copy.providerNano,
-      'google-ai-studio': copy.providerAiStudio,
-      openai: copy.providerOpenAi,
-      anthropic: copy.providerAnthropic,
-    };
     const controller = createReviewController({
       list: async (listSignal) => {
-        const result = await readPendingReviews(firebase.db, moveId, listSignal);
+        const result = await readPendingReviews(
+          firebase.db,
+          moveId,
+          listSignal,
+          undefined,
+          undefined,
+          allBoxes ? undefined : uid,
+        );
         return { boxes: result.boxes.map(readyBox), complete: result.complete };
       },
-      start: (codes) =>
-        startReviewConversation(
+      start: (codes) => {
+        const { order, openAi, locale, copy, chat, selected } = latest.current;
+        const labels: Record<ChatProviderId, string> = {
+          'gemini-nano-local': copy.providerNano,
+          'google-ai-studio': copy.providerAiStudio,
+          openai: copy.providerOpenAi,
+          anthropic: copy.providerAnthropic,
+        };
+        return startReviewConversation(
           {
             runs,
             uid,
@@ -135,9 +151,10 @@ export function useReviewQueue(locale: string) {
               presentChatError(error, aborted, chat.errors, labels, selected),
           },
           codes,
-        ),
+        );
+      },
       failures: store,
-      canRun: () => !paused && navigator.onLine && order.length > 0,
+      canRun: () => !paused && navigator.onLine && latest.current.order.length > 0,
       publish: (value) => setLive({ key: scopeKey, value }),
       signal,
       initialConversationId: store.loadConversation(),
@@ -154,6 +171,7 @@ export function useReviewQueue(locale: string) {
       window.removeEventListener('online', online);
       if (controllerRef.current === controller) controllerRef.current = null;
     };
+    // A new provider, key or scope restarts the controller; translations and locale do not.
   }, [
     canControl,
     lease,
@@ -161,15 +179,13 @@ export function useReviewQueue(locale: string) {
     uid,
     moveId,
     runs,
-    order,
-    openAi,
-    locale,
-    copy,
-    chat,
+    orderKey,
+    openAi.apiKey,
+    openAi.tier,
     store,
     paused,
     scopeKey,
-    selected,
+    allBoxes,
   ]);
 
   const saved = useMemo<ReviewQueueState>(

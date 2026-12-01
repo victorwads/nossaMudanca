@@ -23,6 +23,8 @@ export interface AiSettings {
   itemReviewEnabled: boolean;
   itemReviewProvider: ItemReviewProvider;
   itemReviewCloud: boolean;
+  /** Off by default: the automatic review only takes boxes this user contributed to. */
+  itemReviewAllBoxes: boolean;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -34,6 +36,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   itemReviewEnabled: false,
   itemReviewProvider: 'chat',
   itemReviewCloud: false,
+  itemReviewAllBoxes: false,
 };
 
 export function isAiTextProvider(value: unknown): value is AiTextProvider {
@@ -57,6 +60,7 @@ export function parseAiSettings(value: unknown): AiSettings {
         ? raw.itemReviewProvider
         : 'chat',
     itemReviewCloud: raw.itemReviewCloud === true,
+    itemReviewAllBoxes: raw.itemReviewAllBoxes === true,
     textProvider:
       raw.textProvider === 'google' || raw.textProvider === 'google-vertex'
         ? 'google-ai-studio'

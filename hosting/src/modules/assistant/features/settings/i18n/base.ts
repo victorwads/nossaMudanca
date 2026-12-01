@@ -46,6 +46,8 @@ export default interface AiSettingsTranslation extends Translation {
     openAiConfirmDescription: string;
     googleConfirmTitle: string;
     googleConfirmDescription: string;
+    allBoxesLabel: string;
+    allBoxesDescription: string;
     autoTitle: string;
     autoQuestion: (codes: string) => string;
     openConversation: string;

@@ -149,7 +149,8 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
     add('images', 'image', photoQueue.progress.processed, photoQueue.progress.total);
   if (audioQueue.canControl)
     add('audio', 'audio-lines', audioQueue.progress.processed, audioQueue.progress.total);
-  if (review.canControl)
+  // Only while reviews can actually run; the settings tab explains why they are blocked or paused.
+  if (review.canControl && review.ready && !review.paused)
     add('reviews', 'clipboard-check', review.progress.processed, review.progress.total);
   return items;
 }

@@ -279,6 +279,8 @@ export function useAiSettingsPanelViewModel() {
       },
       enabledOnAccount: settings.itemReviewEnabled,
       setEnabled: (value: boolean) => ai.update({ itemReviewEnabled: value }),
+      allBoxes: settings.itemReviewAllBoxes,
+      setAllBoxes: (value: boolean) => ai.update({ itemReviewAllBoxes: value }),
       cloudAllowed: settings.itemReviewCloud && !reviewLocalOnly,
       confirmTitle:
         review.selected === 'openai'

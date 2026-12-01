@@ -12,6 +12,7 @@ describe('preferências de IA', () => {
       itemReviewEnabled: false,
       itemReviewProvider: 'chat',
       itemReviewCloud: false,
+      itemReviewAllBoxes: false,
     });
     expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('openai');
     expect(parseAiSettings({ textProvider: 'anthropic' }).textProvider).toBe('anthropic');
