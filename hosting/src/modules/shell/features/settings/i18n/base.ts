@@ -13,12 +13,15 @@ export default interface SettingsTranslation extends Translation {
   storageTitle: string;
   aiTitle: string;
   deviceTitle: string;
+  mediaCacheTitle: string;
+  offlineDataTitle: string;
+  megabytes: (value: string) => string;
   measuring: string;
   measureError: string;
   deviceUsage: (used: string, quota: string) => string;
   deviceUsageUnknown: string;
-  cachedPhotos: (megabytes: string) => string;
-  cachedAudios: (megabytes: string) => string;
+  cachedPhotos: string;
+  cachedAudios: string;
   cachedAiModel: (megabytes: string) => string;
   cachedOther: (megabytes: string) => string;
   clearMedia: string;

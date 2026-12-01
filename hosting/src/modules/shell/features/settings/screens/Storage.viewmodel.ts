@@ -32,13 +32,19 @@ export function useStorageViewModel() {
   const mb = (bytes: number) => formatMegabytes(bytes, current.locale);
 
   const usage = device.status === 'ready' ? device.usage : null;
-  const deviceLines = usage
+  const usageLine = !usage
+    ? null
+    : usage.usage !== null && usage.quota !== null
+      ? t.deviceUsage(mb(usage.usage), mb(usage.quota))
+      : t.deviceUsageUnknown;
+  const mediaStats = usage
     ? [
-        usage.usage !== null && usage.quota !== null
-          ? t.deviceUsage(mb(usage.usage), mb(usage.quota))
-          : t.deviceUsageUnknown,
-        t.cachedPhotos(mb(usage.photos)),
-        t.cachedAudios(mb(usage.audios)),
+        { label: t.cachedPhotos, value: t.megabytes(mb(usage.photos)) },
+        { label: t.cachedAudios, value: t.megabytes(mb(usage.audios)) },
+      ]
+    : [];
+  const otherLines = usage
+    ? [
         ...(usage.aiModel > 0 ? [t.cachedAiModel(mb(usage.aiModel))] : []),
         t.cachedOther(mb(usage.other)),
       ]
@@ -72,7 +78,9 @@ export function useStorageViewModel() {
     t,
     measuring: device.status === 'loading',
     measureFailed: device.status === 'error',
-    deviceLines,
+    usageLine,
+    mediaStats,
+    otherLines,
     busy,
     feedback,
     clearMedia: () => void clearMedia(),
