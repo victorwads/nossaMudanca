@@ -63,6 +63,7 @@ describe('photo queue', () => {
       failed: 1,
       exhausted: 0,
       reasons: { decode: 1 },
+      failureItems: [{ path: 'middle', reason: 'decode' }],
       retryAt: 60_000,
     });
   });

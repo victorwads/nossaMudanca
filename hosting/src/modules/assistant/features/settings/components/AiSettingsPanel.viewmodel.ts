@@ -198,6 +198,19 @@ export function useAiSettingsPanelViewModel() {
               const count = photoProgress.reasons[reason as keyof typeof photoProgress.reasons];
               return count ? [t.nano.photosFailureLine(count, label)] : [];
             }),
+            items: photoProgress.failureItems.flatMap(({ path, reason }) => {
+              const segments = path.split('/');
+              const boxCode = segments[3];
+              const photoId = segments.at(-1);
+              if (!boxCode || !photoId) return [];
+              return [
+                {
+                  key: path,
+                  label: t.nano.photosFailurePhoto(boxCode, photoId.slice(-6)),
+                  reason: t.nano.photosFailureReasons[reason],
+                },
+              ];
+            }),
             retry: photoProgress.exhausted ? t.nano.photosExhausted(photoProgress.exhausted) : null,
             autoRetry:
               photoProgress.retryAt !== null && !photoQueue.paused && (imageReady || allowCloud),

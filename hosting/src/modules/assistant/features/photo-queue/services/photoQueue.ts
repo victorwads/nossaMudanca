@@ -15,6 +15,7 @@ export interface PhotoQueueProgress {
   failed: number;
   exhausted: number;
   reasons: Partial<Record<PhotoFailureReason, number>>;
+  failureItems: { path: string; reason: PhotoFailureReason }[];
   retryAt: number | null;
 }
 
@@ -45,15 +46,26 @@ export async function runPhotoQueue({
   let processed = 0;
   function progress(phase: PhotoQueueProgress['phase']) {
     const reasons: PhotoQueueProgress['reasons'] = {};
+    const failureItems: PhotoQueueProgress['failureItems'] = [];
     let exhausted = 0;
     let retryAt: number | null = null;
-    for (const failure of failures.values()) {
+    for (const [path, failure] of failures) {
+      failureItems.push({ path, reason: failure.reason });
       reasons[failure.reason] = (reasons[failure.reason] ?? 0) + 1;
       if (failure.retryAt === null) exhausted += 1;
       else retryAt = Math.min(retryAt ?? failure.retryAt, failure.retryAt);
     }
     if (!signal.aborted)
-      report({ phase, total, processed, failed: failures.size, exhausted, reasons, retryAt });
+      report({
+        phase,
+        total,
+        processed,
+        failed: failures.size,
+        exhausted,
+        reasons,
+        failureItems,
+        retryAt,
+      });
     return retryAt;
   }
 
