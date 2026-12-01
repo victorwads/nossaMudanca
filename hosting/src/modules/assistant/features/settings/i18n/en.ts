@@ -3,11 +3,8 @@ import type AiSettingsTranslation from './base';
 const en: AiSettingsTranslation = {
   unavailable: 'Sign in to use the AI features.',
   sectionsLabel: 'AI sections',
-  headerProgress: {
-    search: (done, total) => `${done} of ${total} items to index`,
-    images: (done, total) => `${done} of ${total} photos`,
-    audio: (done, total) => `${done} of ${total} recordings`,
-  },
+  headerProgress: (done, total) => `${done} of ${total}`,
+  headerQueues: { search: 'Search index', images: 'Photos', audio: 'Audio' },
   sections: { general: 'General', search: 'Search', images: 'Images', audio: 'Audio' },
   servicesOff: 'AI services are off for your account.',
   openGeneral: 'Open General',

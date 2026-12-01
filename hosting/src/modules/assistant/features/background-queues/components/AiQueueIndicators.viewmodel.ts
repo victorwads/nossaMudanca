@@ -17,7 +17,8 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
       icon,
       value,
       max,
-      label: t.headerProgress[section](number.format(value), number.format(max)),
+      label: t.headerQueues[section],
+      count: t.headerProgress(number.format(value), number.format(max)),
     });
   }
   if (embeddings.active)
@@ -25,6 +26,6 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
   if (photoQueue.canControl)
     add('images', 'image', photoQueue.progress.processed, photoQueue.progress.total);
   if (audioQueue.canControl)
-    add('audio', 'mic', audioQueue.progress.processed, audioQueue.progress.total);
+    add('audio', 'audio-lines', audioQueue.progress.processed, audioQueue.progress.total);
   return items;
 }

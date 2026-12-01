@@ -12,9 +12,9 @@ export function AppShell() {
         <>
           <UploadIndicator />
           <MoveSwitcher />
-          <AiQueueIndicators />
         </>
       }
+      headerActivity={<AiQueueIndicators />}
       accountContent={<MyInviteCard />}
     />
   );

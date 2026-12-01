@@ -3,11 +3,8 @@ import type AiSettingsTranslation from './base';
 const pt: AiSettingsTranslation = {
   unavailable: 'Entre com sua conta para usar os recursos de IA.',
   sectionsLabel: 'Seções de IA',
-  headerProgress: {
-    search: (done, total) => `${done} de ${total} itens para indexar`,
-    images: (done, total) => `${done} de ${total} fotos`,
-    audio: (done, total) => `${done} de ${total} áudios`,
-  },
+  headerProgress: (done, total) => `${done} de ${total}`,
+  headerQueues: { search: 'Indexação', images: 'Fotos', audio: 'Áudios' },
   sections: { general: 'Geral', search: 'Pesquisa', images: 'Imagens', audio: 'Áudios' },
   servicesOff: 'Os serviços de IA estão desligados para sua conta.',
   openGeneral: 'Abrir Geral',

@@ -13,11 +13,17 @@ export interface AppLayoutProps {
   navigation: readonly ModuleNavigation[];
   /** Conteúdo extra no cabeçalho, composto pela aplicação (ex.: troca de mudança). */
   headerAccessory?: ReactNode;
+  headerActivity?: ReactNode;
   /** Conteúdo extra na folha da conta (ex.: QR de convite). */
   accountContent?: ReactNode;
 }
 
-export function AppLayout({ navigation, headerAccessory, accountContent }: AppLayoutProps) {
+export function AppLayout({
+  navigation,
+  headerAccessory,
+  headerActivity,
+  accountContent,
+}: AppLayoutProps) {
   const { scoped: t } = useTranslation((translation) => translation.shell.layout);
   const items: NavItem[] = [
     { id: 'home', to: '/', label: t.home, icon: '🏠', end: true },
@@ -30,12 +36,9 @@ export function AppLayout({ navigation, headerAccessory, accountContent }: AppLa
           <TopBar
             brand={t.appName}
             homeTo="/"
-            trailing={
-              <>
-                {headerAccessory}
-                <UserMenu>{accountContent}</UserMenu>
-              </>
-            }
+            trailing={headerAccessory}
+            activity={headerActivity}
+            account={<UserMenu>{accountContent}</UserMenu>}
           />
         }
         navigation={<AppNavigation items={items} label={t.navigationLabel} />}

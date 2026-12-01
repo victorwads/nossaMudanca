@@ -38,7 +38,25 @@ export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
     case 'ProgressRings':
       return (
         <ProgressRings
-          items={[{ to: '#photos', icon: 'image', label: '3 of 5 photos', value: 3, max: 5 }]}
+          items={[
+            {
+              to: '#search',
+              icon: 'search',
+              label: 'Search index',
+              count: '7 of 12',
+              value: 7,
+              max: 12,
+            },
+            { to: '#photos', icon: 'image', label: 'Photos', count: '3 of 8', value: 3, max: 8 },
+            {
+              to: '#audio',
+              icon: 'audio-lines',
+              label: 'Audio',
+              count: '0 of 4',
+              value: 0,
+              max: 4,
+            },
+          ]}
         />
       );
     case 'ProgressBar':

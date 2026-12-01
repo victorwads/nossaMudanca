@@ -3,7 +3,8 @@ import type { Translation } from '@wads.dev/i18n-ts';
 export default interface AiSettingsTranslation extends Translation {
   unavailable: string;
   sectionsLabel: string;
-  headerProgress: Record<'search' | 'images' | 'audio', (done: string, total: string) => string>;
+  headerProgress: (done: string, total: string) => string;
+  headerQueues: Record<'search' | 'images' | 'audio', string>;
   sections: Record<'general' | 'search' | 'images' | 'audio', string>;
   servicesOff: string;
   openGeneral: string;

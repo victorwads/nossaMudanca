@@ -1,54 +1,116 @@
 .ds-progress-rings {
+  grid-area: activity;
   display: flex;
   align-items: center;
-  flex: none;
+  min-inline-size: 0;
 }
 
 .ds-progress-ring {
   position: relative;
-  display: grid;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-inline-size: 44px;
+  min-block-size: 44px;
   color: var(--ds-color-primary);
   border-radius: var(--ds-radius-sm);
+  text-decoration: none;
 }
-
+.ds-progress-ring:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: -2px;
+  background: var(--ds-color-primary-soft);
+}
+.ds-progress-ring__mark {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  flex: none;
+  position: relative;
+}
 .ds-progress-ring__meter {
   position: absolute;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
   transform: rotate(-90deg);
-  stroke-width: 2;
+  stroke-width: 3;
 }
-
 .ds-progress-ring__track {
-  stroke: currentColor;
-  opacity: 0.35;
+  stroke: color-mix(in srgb, var(--ds-color-muted) 80%, var(--ds-color-surface));
+  stroke-dasharray: 2 2;
 }
-
 .ds-progress-ring__value {
   stroke: currentColor;
-  stroke-linecap: round;
 }
-
+.ds-progress-ring__count,
+.ds-progress-ring__tooltip {
+  display: none;
+}
 .ds-progress-ring__tooltip {
   position: absolute;
   inset-block-start: 100%;
   inset-inline-end: 0;
   z-index: 1;
-  display: none;
-  white-space: nowrap;
+  inline-size: max-content;
+  max-inline-size: min(15rem, 65vw);
   padding: var(--ds-space-1) var(--ds-space-2);
   background: var(--ds-color-surface);
   color: var(--ds-color-text);
   border: 1px solid var(--ds-color-border);
   border-radius: var(--ds-radius-sm);
   box-shadow: var(--ds-shadow);
-  pointer-events: none;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }
-
-.ds-progress-ring:hover .ds-progress-ring__tooltip,
-.ds-progress-ring:focus-visible .ds-progress-ring__tooltip {
+.ds-progress-rings:not([data-tooltip-dismissed])
+  .ds-progress-ring:focus-visible
+  .ds-progress-ring__tooltip {
   display: block;
+}
+@media (hover: hover) {
+  .ds-progress-ring:hover {
+    background: var(--ds-color-primary-soft);
+  }
+  .ds-progress-rings:not([data-tooltip-dismissed])
+    .ds-progress-ring:hover
+    .ds-progress-ring__tooltip {
+    display: block;
+  }
+}
+@media (max-width: 640px), (hover: none) {
+  .ds-progress-rings {
+    gap: var(--ds-space-1);
+  }
+  .ds-progress-ring {
+    padding-inline: var(--ds-space-1);
+  }
+  .ds-progress-ring__count {
+    display: grid;
+    min-inline-size: 0;
+    color: var(--ds-color-muted);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .ds-progress-ring__count strong {
+    color: var(--ds-color-text);
+  }
+}
+@media (max-width: 640px) {
+  .ds-topbar > .ds-progress-rings {
+    width: 100%;
+    background: var(--ds-color-neutral-soft);
+    border-radius: var(--ds-radius-md);
+  }
+  .ds-topbar > .ds-progress-rings .ds-progress-ring {
+    flex: 1 1 0;
+    gap: var(--ds-space-1);
+  }
+  .ds-topbar > .ds-progress-rings .ds-progress-ring:first-child .ds-progress-ring__tooltip {
+    inset-inline: 0 auto;
+  }
 }

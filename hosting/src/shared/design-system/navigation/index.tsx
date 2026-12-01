@@ -14,10 +14,14 @@ export function TopBar({
   brand,
   homeTo,
   trailing,
+  activity,
+  account,
 }: {
   brand: string;
   homeTo: string;
   trailing?: ReactNode;
+  activity?: ReactNode;
+  account?: ReactNode;
 }) {
   return (
     <header className="ds-topbar">
@@ -25,6 +29,8 @@ export function TopBar({
         {brand}
       </Link>
       {trailing && <div className="ds-topbar__trailing">{trailing}</div>}
+      {account && <div className="ds-topbar__account">{account}</div>}
+      {activity}
     </header>
   );
 }
