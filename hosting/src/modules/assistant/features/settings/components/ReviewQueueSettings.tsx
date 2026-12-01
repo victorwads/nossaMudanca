@@ -106,7 +106,7 @@ export function ReviewQueueSettings({
         </Card>
         <Card>
           <Stack gap={2}>
-            <Title level={2}>{t.cloudTitle}</Title>
+            <Title level={2}>{t.review.cloudTitle}</Title>
             <SwitchField
               label={t.review.cloudLabel}
               description={review.cloudDescription}
@@ -123,8 +123,8 @@ export function ReviewQueueSettings({
       <CloudConsentSheet
         open={confirm && !review.cloudDisabled && !review.cloudAllowed}
         onClose={() => setConfirm(false)}
-        title={t.review.confirmTitle}
-        description={t.review.confirmDescription}
+        title={review.confirmTitle}
+        description={review.confirmDescription}
         scope={t.nano.photosConfirmScope}
         cancelLabel={t.nano.photosCancel}
         allowLabel={t.review.confirmAllow}

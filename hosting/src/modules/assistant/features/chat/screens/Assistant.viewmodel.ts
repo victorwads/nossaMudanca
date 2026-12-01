@@ -495,7 +495,9 @@ export function useAssistantViewModel() {
       : selected === 'auto' && canUseCloud
         ? nanoReady
           ? modelText.autoHint
-          : modelText.autoCloudHint
+          : hasOpenAiKey
+            ? modelText.autoOpenAiHint
+            : modelText.autoCloudHint
         : hasNano && nanoReady
           ? modelText.deviceHint
           : canUseCloud

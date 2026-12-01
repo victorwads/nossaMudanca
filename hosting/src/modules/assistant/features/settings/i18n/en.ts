@@ -33,11 +33,11 @@ const en: AiSettingsTranslation = {
     nanoError: 'Gemini Nano could not review the box.',
     cloudLabel: 'Allow sending text for reviews',
     cloudDescription:
-      'Off by default and separate from automatic reviews. Allows sending only text to Google AI, not photos or audio files.',
+      'Off by default. Allows sending text to the selected provider without attaching photos or recordings.',
     cloudLocalOnly: 'Gemini Nano does not send data to the cloud.',
-    confirmTitle: 'Send text to Google AI?',
+    confirmTitle: 'Send text to a cloud provider?',
     confirmDescription:
-      'For box reviews, Google AI may receive item data, photo descriptions and text read from photos, and transcripts. This permission does not send photos or recordings.',
+      'The selected provider may receive item data, photo descriptions, text read from photos, and transcripts. If reviews follow Automatic chat, text may go to OpenAI (with a key in this browser) or Google AI. OpenAI usage is billed to your project. No photo or audio files are sent.',
     progress: (done, total) => `${done} of ${total} boxes reviewed`,
     failed: (count) => (count === 1 ? '1 box failed' : `${count} boxes failed`),
     exhausted: (count) =>
@@ -55,6 +55,13 @@ const en: AiSettingsTranslation = {
     contextError:
       'This box exceeds Gemini Nano’s context even in smaller parts. No changes were applied.',
     confirmAllow: 'Allow text',
+    cloudTitle: 'Sharing permission',
+    openAiConfirmTitle: 'Send text to OpenAI?',
+    openAiConfirmDescription:
+      'OpenAI may receive item data, photo descriptions, text read from photos, and transcripts. No photo or audio files are sent. A key in this browser is required, and usage is billed to your OpenAI project.',
+    googleConfirmTitle: 'Send text to Google AI?',
+    googleConfirmDescription:
+      'Google AI may receive item data, photo descriptions, text read from photos, and transcripts. No photo or audio files are sent.',
   },
   nanoModalities: { text: 'Chat and reviews', image: 'Images', audio: 'Audio' },
   nanoShort: (state) =>
@@ -90,26 +97,33 @@ const en: AiSettingsTranslation = {
   deviceWasm: 'WASM',
   providerLabel: 'Assistant provider',
   providerHint:
-    'Automatic tries Gemini Nano on your device first and uses Google AI if needed. The chat choice does not authorize queue uploads.',
+    'Automatic tries Gemini Nano, OpenAI if this browser has a key, and finally Google AI. The chat choice does not authorize queue uploads.',
   providerAuto: 'Automatic',
   providerOpenAi: 'OpenAI (your key)',
   reviewOpenAiMissing: 'Add your OpenAI key under General to use it for reviews.',
   byok: {
     title: 'OpenAI (your key)',
-    risk: 'The key is not synced, but malicious scripts, extensions, or someone with device access could capture it. Use a dedicated restricted project key. When you use OpenAI, prompts and tool results are sent directly to OpenAI and billed to your account.',
-    saved: 'Key saved in this browser.',
-    missing: 'No key in this browser.',
+    risk: 'The key does not sync. Anyone with access to this browser profile, or a malicious extension or script, could copy it. Use a restricted project key and avoid shared devices.',
+    saved: 'Key saved in this browser',
+    missing: 'No key in this browser',
     key: 'OpenAI API key',
-    save: 'Save key on this device',
-    remove: 'Remove key from this device',
+    save: 'Save key',
+    remove: 'Remove key',
     tier: 'Processing tier',
-    flex: 'Flex (lower cost)',
-    standard: 'Standard',
+    flex: 'Flex · lower cost',
+    standard: 'Standard · shorter wait',
     flexHint:
-      'Flex costs half the standard rate but can take longer. The app retries once after a timeout or temporary capacity error.',
-    defaultHint: 'Uses OpenAI standard pricing without the extra Flex wait.',
+      'Flex costs less, but responses can take longer and capacity may be temporarily unavailable.',
+    defaultHint: 'Standard uses OpenAI’s regular rate and avoids the extra wait of Flex.',
     storageError: 'Could not update the local settings.',
-    model: (model) => `Model: ${model}`,
+    model: (model) => `Fixed model: ${model}`,
+    riskTitle: 'Storing a key in your browser has risks',
+    billing:
+      'When OpenAI is used, this browser sends request data and tool results directly to OpenAI. API usage is billed to your OpenAI project.',
+    missingHint:
+      'Without a key, Automatic skips OpenAI. Saving a key adds OpenAI as a paid option in Automatic.',
+    savedHint: 'The saved key is not shown or validated here. Enter a new key only to replace it.',
+    replace: 'New OpenAI API key',
   },
   providerAnthropic: 'Anthropic (server, coming soon)',
   providerAiStudio: 'Google AI',
@@ -250,7 +264,7 @@ const en: AiSettingsTranslation = {
   usageTitle: (month) => `Usage in ${month}`,
   usageLoading: 'Loading…',
   usageEmpty: 'No AI usage this month.',
-  usageCachedTokens: (uncached, cached) => `${uncached} uncached + ${cached} cached`,
+  usageCachedTokens: (uncached, cached) => `${uncached} new + ${cached} reused (cached)`,
   usageEstimatedTokens: (tokens) => `${tokens} (estimated)`,
   usageLine: (provider, model, requests, tokens) =>
     `${provider} · ${model}: ${requests} requests · ${tokens} tokens`,

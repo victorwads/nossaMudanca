@@ -45,9 +45,11 @@ const en: ChatTranslation = {
     trigger: (destination) => `Model for the next message: ${destination}`,
     nanoChoice: 'Gemini Nano',
     autoCloudHint:
-      'Automatic tries Gemini Nano first. It isn’t ready on this device, so the next message goes to Google AI.',
+      'Nano is not ready on this device. Without an OpenAI key, Automatic uses Google AI.',
+    autoOpenAiHint:
+      'Nano is not ready on this device. Automatic tries OpenAI with your key, then Google AI if needed. OpenAI usage is billed to your project.',
     autoHint:
-      'Automatic tries Gemini Nano on this device first. It uses Google AI if Nano can’t handle the request. Suggestions go directly to Google AI.',
+      'Automatic tries Gemini Nano, then OpenAI if this browser has a key, and finally Google AI. OpenAI usage is billed to your project.',
     nano: 'Gemini Nano · on device',
     nanoUnavailable: 'Gemini Nano · unavailable',
     cloud: (model) => `${model} · cloud`,

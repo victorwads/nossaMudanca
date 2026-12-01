@@ -250,6 +250,18 @@ export function useAiSettingsPanelViewModel() {
       enabledOnAccount: settings.itemReviewEnabled,
       setEnabled: (value: boolean) => ai.update({ itemReviewEnabled: value }),
       cloudAllowed: settings.itemReviewCloud && !reviewLocalOnly,
+      confirmTitle:
+        review.selected === 'openai'
+          ? t.review.openAiConfirmTitle
+          : review.selected === 'google-ai-studio'
+            ? t.review.googleConfirmTitle
+            : t.review.confirmTitle,
+      confirmDescription:
+        review.selected === 'openai'
+          ? t.review.openAiConfirmDescription
+          : review.selected === 'google-ai-studio'
+            ? t.review.googleConfirmDescription
+            : t.review.confirmDescription,
       cloudDisabled: !settings.enabled || reviewLocalOnly,
       cloudDescription: reviewLocalOnly ? t.review.cloudLocalOnly : t.review.cloudDescription,
       setCloud: (value: boolean) => {

@@ -40,6 +40,11 @@ export default interface AiSettingsTranslation extends Translation {
     localUnavailable: string;
     contextError: string;
     confirmAllow: string;
+    cloudTitle: string;
+    openAiConfirmTitle: string;
+    openAiConfirmDescription: string;
+    googleConfirmTitle: string;
+    googleConfirmDescription: string;
   };
   indexNeedsDownload: string;
   nanoModalities: Record<'text' | 'image' | 'audio', string>;
@@ -70,6 +75,11 @@ export default interface AiSettingsTranslation extends Translation {
   byok: Record<
     | 'title'
     | 'risk'
+    | 'riskTitle'
+    | 'billing'
+    | 'missingHint'
+    | 'savedHint'
+    | 'replace'
     | 'saved'
     | 'missing'
     | 'key'

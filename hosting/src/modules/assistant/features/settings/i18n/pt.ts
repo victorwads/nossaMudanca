@@ -33,11 +33,11 @@ const pt: AiSettingsTranslation = {
     nanoError: 'O Gemini Nano não conseguiu revisar a caixa.',
     cloudLabel: 'Permitir envio de texto para revisão',
     cloudDescription:
-      'Desligada por padrão e separada da revisão automática. Autoriza somente o envio de texto ao Google AI, sem fotos nem áudios.',
+      'Desligado por padrão. Autoriza enviar apenas texto ao provedor escolhido, sem anexar fotos ou áudios.',
     cloudLocalOnly: 'O provedor Gemini Nano não envia dados à nuvem.',
-    confirmTitle: 'Enviar texto ao Google AI?',
+    confirmTitle: 'Enviar texto a um provedor na nuvem?',
     confirmDescription:
-      'Para revisar caixas, o Google AI pode receber dados dos itens, descrições e textos lidos nas fotos e transcrições. Nenhuma foto ou gravação é enviada por esta permissão.',
+      'O provedor escolhido pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Se seguir o chat no modo Automático, o texto pode ir à OpenAI (com chave neste navegador) ou ao Google AI. O uso da OpenAI é cobrado no seu projeto. Nenhum arquivo de foto ou áudio é enviado.',
     progress: (done, total) => `${done} de ${total} caixas revisadas`,
     failed: (count) => (count === 1 ? '1 caixa com falha' : `${count} caixas com falha`),
     exhausted: (count) =>
@@ -57,6 +57,13 @@ const pt: AiSettingsTranslation = {
     contextError:
       'A caixa excede o contexto do Gemini Nano mesmo em partes. Nenhuma alteração foi aplicada.',
     confirmAllow: 'Autorizar texto',
+    cloudTitle: 'Permissão de envio',
+    openAiConfirmTitle: 'Enviar texto à OpenAI?',
+    openAiConfirmDescription:
+      'A OpenAI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado. É preciso ter uma chave neste navegador, e o uso é cobrado no seu projeto OpenAI.',
+    googleConfirmTitle: 'Enviar texto ao Google AI?',
+    googleConfirmDescription:
+      'O Google AI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado.',
   },
   nanoModalities: { text: 'Chat e revisões', image: 'Imagens', audio: 'Áudios' },
   nanoShort: (state) =>
@@ -92,26 +99,32 @@ const pt: AiSettingsTranslation = {
   deviceWasm: 'WASM',
   providerLabel: 'Provedor do Assistente',
   providerHint:
-    'Automático tenta o Gemini Nano no aparelho primeiro e usa o Google AI se necessário. A escolha do chat não autoriza os envios das filas.',
+    'Automático tenta o Gemini Nano, a OpenAI se houver chave neste navegador e, por fim, o Google AI. A escolha do chat não autoriza os envios das filas.',
   providerAuto: 'Automático',
   providerOpenAi: 'OpenAI (sua chave)',
   reviewOpenAiMissing: 'Adicione sua chave da OpenAI em Geral para usá-la nas revisões.',
   byok: {
     title: 'OpenAI (sua chave)',
-    risk: 'A chave não é sincronizada, mas scripts, extensões maliciosas ou quem tiver acesso ao aparelho podem capturá-la. Use uma chave de projeto dedicada e restrita. Ao usar OpenAI, prompts e resultados das ferramentas são enviados diretamente à OpenAI e cobrados na sua conta.',
-    saved: 'Chave salva neste navegador.',
-    missing: 'Nenhuma chave neste navegador.',
+    risk: 'A chave não é sincronizada. Quem tiver acesso ao perfil do navegador, ou uma extensão ou script malicioso, pode copiá-la. Use uma chave de projeto com permissões restritas e evite aparelhos compartilhados.',
+    saved: 'Chave salva neste navegador',
+    missing: 'Sem chave neste navegador',
     key: 'Chave de API da OpenAI',
-    save: 'Salvar chave no aparelho',
-    remove: 'Apagar chave deste aparelho',
+    save: 'Salvar chave',
+    remove: 'Remover chave',
     tier: 'Modo de processamento',
-    flex: 'Flex (mais econômico)',
-    standard: 'Padrão',
-    flexHint:
-      'Flex custa metade do preço padrão, mas pode demorar mais. O app tenta mais uma vez após timeout ou indisponibilidade temporária.',
-    defaultHint: 'Usa a tarifa padrão da OpenAI, sem a espera adicional do modo Flex.',
+    flex: 'Flex · menor custo',
+    standard: 'Padrão · menor espera',
+    flexHint: 'Flex tem tarifa menor, mas pode demorar mais ou ficar temporariamente indisponível.',
+    defaultHint: 'Padrão usa a tarifa normal da OpenAI e evita a espera adicional do Flex.',
     storageError: 'Não foi possível atualizar a configuração local.',
-    model: (model) => `Modelo: ${model}`,
+    model: (model) => `Modelo fixo: ${model}`,
+    riskTitle: 'Guardar a chave no navegador tem riscos',
+    billing:
+      'Quando a OpenAI for usada, este navegador envia diretamente os dados do pedido e os resultados das ferramentas. O uso da API é cobrado no seu projeto OpenAI.',
+    missingHint:
+      'Sem uma chave, o modo Automático pula a OpenAI. Salvar uma chave a inclui como opção de uso pago no Automático.',
+    savedHint: 'A chave salva não é exibida nem validada aqui. Preencha apenas para substituí-la.',
+    replace: 'Nova chave de API da OpenAI',
   },
   providerAnthropic: 'Anthropic (servidor, em breve)',
   providerAiStudio: 'Google AI',
@@ -250,7 +263,7 @@ const pt: AiSettingsTranslation = {
   usageTitle: (month) => `Consumo de ${month}`,
   usageLoading: 'Carregando…',
   usageEmpty: 'Nenhum uso de IA neste mês.',
-  usageCachedTokens: (uncached, cached) => `${uncached} sem cache + ${cached} em cache`,
+  usageCachedTokens: (uncached, cached) => `${uncached} novos + ${cached} reutilizados (cache)`,
   usageEstimatedTokens: (tokens) => `${tokens} (estimativa)`,
   usageLine: (provider, model, requests, tokens) =>
     `${provider} · ${model}: ${requests} requisições · ${tokens} tokens`,

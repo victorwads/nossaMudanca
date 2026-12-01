@@ -51,6 +51,7 @@ export default interface ChatTranslation extends Translation {
     trigger: (model: string) => string;
     nanoChoice: string;
     autoCloudHint: string;
+    autoOpenAiHint: string;
     autoHint: string;
     nano: string;
     nanoUnavailable: string;
