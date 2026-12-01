@@ -37,11 +37,13 @@ export interface LabelPrintPanelProps {
   sources: readonly LabelSource[];
   /** Quantas etiquetas aparecem na prévia (todas são impressas). */
   previewLimit?: number;
+  /** Código cuja etiqueta normal foi enviada com sucesso à PD01. */
+  onBoxPrinted?: (code: string) => void;
 }
 
 /** Prévia + ações de impressão. Pode ser usada por qualquer módulo que produza etiquetas. */
-export function LabelPrintPanel({ sources, previewLimit = 1 }: LabelPrintPanelProps) {
-  const vm = useLabelPrinting(sources);
+export function LabelPrintPanel({ sources, previewLimit = 1, onBoxPrinted }: LabelPrintPanelProps) {
+  const vm = useLabelPrinting(sources, onBoxPrinted);
   if (vm.count === 0) return <Text variant="muted">{vm.t.empty}</Text>;
   const preview = vm.preview(previewLimit);
   const hidden = vm.count - Math.min(previewLimit, vm.count);

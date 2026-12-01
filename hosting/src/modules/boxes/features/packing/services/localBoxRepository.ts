@@ -111,8 +111,15 @@ export function createLocalBoxRepository(
     return run(() => {
       const data = read();
       const existing = data.boxes.find((candidate) => candidate.code === box.code);
-      const { placement: _placement, destinationRoomId: _destination, ...fields } = box;
-      const updated = existing ? { ...fields, ...boxDestinationFields(existing) } : box;
+      const {
+        placement: _placement,
+        destinationRoomId: _destination,
+        labeledAt: _labeled,
+        ...fields
+      } = box;
+      const updated = existing
+        ? { ...fields, ...boxDestinationFields(existing), labeledAt: existing.labeledAt }
+        : box;
       const boxes = existing
         ? data.boxes.map((candidate) => (candidate.code === box.code ? updated : candidate))
         : [...data.boxes, box];
@@ -145,6 +152,17 @@ export function createLocalBoxRepository(
 
   return {
     list: () => run(() => sortBoxes(read().boxes.map(upgrade))),
+    setLabel: ({ code }, labeledAt) =>
+      run(() => {
+        const data = read();
+        const updatedAt = labeledAt ?? now();
+        write({
+          ...data,
+          boxes: data.boxes.map((box) =>
+            box.code === code ? { ...box, labeledAt: labeledAt ?? undefined, updatedAt } : box,
+          ),
+        });
+      }),
     layoutHomeBoxes: (changes) =>
       run(() => {
         const data = read();

@@ -3,6 +3,7 @@ import type { Translation } from '@wads.dev/i18n-ts';
 export default interface PackingTranslation extends Translation {
   marks: {
     closed: string;
+    labeled: string;
     aiPending: string;
     mediaPending: string;
     mediaProcessed: string;
@@ -44,9 +45,12 @@ export default interface PackingTranslation extends Translation {
     noCategory: string;
     rowSubtitle: (category: string, summary: string) => string;
     filtersLabel: string;
-    filterMine: string;
-    filterOpen: string;
-    filterEmpty: string;
+    filterGroups: Record<
+      'owner' | 'status' | 'content' | 'label',
+      { title: string; states: Record<string, string> }
+    >;
+    filterAria: (group: string, state: string) => string;
+    filterOff: string;
     noFiltered: string;
     clearFilters: string;
     noMine: string;
@@ -70,6 +74,7 @@ export default interface PackingTranslation extends Translation {
   };
   /** Tela de impressão de etiquetas em lote (/boxes/labels). */
   batchLabels: {
+    labelSaveError: string;
     title: string;
     subtitle: (count: number) => string;
     back: string;
@@ -134,6 +139,8 @@ export default interface PackingTranslation extends Translation {
     closeAction: string;
     reopenAction: string;
     closedShort: string;
+    clearLabelAction: string;
+    markLabelAction: string;
     closedOff: string;
     closedSince: (date: Date) => string;
     confirmDelete: (code: string) => string;

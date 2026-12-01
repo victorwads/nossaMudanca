@@ -223,6 +223,29 @@ export function useBoxDetailViewModel() {
     commitBox: (next) => {
       commit(next, (repo) => repo.saveBox(next));
     },
+    setLabel: (labeledAt) => {
+      const updatedAt = labeledAt ?? new Date().toISOString();
+      const saved = repository.setLabel(box, labeledAt);
+      setLoaded((current) =>
+        current?.code === code && current.state.status === 'ready'
+          ? {
+              code,
+              state: {
+                status: 'ready',
+                box: withContributor(
+                  { ...current.state.box, labeledAt: labeledAt ?? undefined, updatedAt },
+                  uid,
+                ),
+              },
+            }
+          : current,
+      );
+      refreshList();
+      void saved.then(refreshList).catch(() => {
+        setSaveError(t.saveError);
+        void fetchBox();
+      });
+    },
     commitItem: (next, itemId) => {
       const item = findItem(next, itemId);
       if (item) commit(next, (repo) => repo.saveItem(next, item));

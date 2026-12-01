@@ -12,6 +12,7 @@ export function useBatchLabelsViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.boxes.packing.batchLabels);
   const repository = useBoxRepository();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const [labelSaveError, setLabelSaveError] = useState(false);
 
   const fetchBoxes = useCallback(
     () =>
@@ -56,6 +57,14 @@ export function useBatchLabelsViewModel() {
           ? t.onlyFragileSubtitle(shown.length)
           : t.subtitle(boxes.length),
     labelSources: shown.map(toLabelSource),
+    labelSaveError,
+    onBoxPrinted: (code: string) => {
+      const box = shown.find((candidate) => candidate.code === code);
+      if (!box) return;
+      void repository.setLabel(box, new Date().toISOString()).catch(() => {
+        setLabelSaveError(true);
+      });
+    },
     onlyFragile: {
       available: fragileBoxes.length > 0,
       active: onlyFragile,

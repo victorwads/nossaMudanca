@@ -91,6 +91,23 @@ describe('callAppTool', () => {
     expect(updateBox).toHaveBeenCalledTimes(2);
   });
 
+  it('aplica o mesmo patch em lote, retorna falha por caixa e valida as alternativas', async () => {
+    const updateBox = vi.fn().mockResolvedValueOnce({ code: 'CX-001', labeled: true })
+      .mockRejectedValueOnce(notFound('Caixa ausente')).mockResolvedValueOnce({ code: 'CX-002', labeled: true });
+    const port = fakePort({ updateBox });
+    const update = (args: Record<string, unknown>) => callAppTool(tool('boxes_update_box'), port, ctx, { moveId: 'm', ...args });
+    const result = await update({ boxCodes: ['CX-001', 'CX-999', 'CX-002'], labeled: true });
+    expect(result.content).toEqual([{ type: 'text', text: JSON.stringify({
+      updated: [{ code: 'CX-001', labeled: true }, { code: 'CX-002', labeled: true }],
+      errors: [{ boxCode: 'CX-999', code: 'not_found', message: 'Caixa ausente' }],
+    }) }]);
+    expect(updateBox.mock.calls).toEqual(['CX-001', 'CX-999', 'CX-002'].map((boxCode) => [ctx, { moveId: 'm', boxCode, labeled: true }]));
+    for (const args of [{}, { boxCodes: [] }, { boxCodes: Array(101).fill('CX-001') }, { boxCode: 'CX-001', boxCodes: ['CX-002'] }]) {
+      expect((await update(args)).isError).toBe(true);
+    }
+    expect(updateBox).toHaveBeenCalledTimes(3);
+  });
+
   it('aplica defaults e repassa o contexto', async () => {
     const upsertItem = vi.fn().mockResolvedValue({ id: 'i' });
     await callAppTool(tool('boxes_upsert_item'), fakePort({ upsertItem }), ctx, { moveId: 'm', boxCode: 'CX-001', name: 'Copo' });

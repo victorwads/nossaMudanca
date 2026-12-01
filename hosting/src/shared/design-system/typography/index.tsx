@@ -50,11 +50,13 @@ export function Text({
 
 const CHECK_PATH = 'M7.5 12.5l3 3 6-6.5';
 const CLOCK_HANDS = 'M12 7.5V12l3 2';
+const TAG_BODY = 'M3 3h8l10 10-8 8L3 11z';
 
 const EMPTY_BOX_BODY = 'M4 10h16v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V10z';
 const EMPTY_BOX_FLAPS = 'M4 10L2 6.5h7.5L12 10M20 10l2-3.5h-7.5L12 10';
 
-export type StatusMarkTone = 'fragile' | 'success' | 'pending' | 'empty' | 'car' | 'internal';
+export type StatusMarkTone =
+  'fragile' | 'success' | 'pending' | 'empty' | 'car' | 'internal' | 'labeled';
 /** Carro (caixa que vai no carro, código CR). */
 const CAR_BODY = 'M3 16.5V13l2-4.5h14L21 13v3.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h18';
 /** Caixa pequena dentro de uma maior (caixa interna, código CI). */
@@ -123,6 +125,11 @@ export function StatusMark({ tone, label }: { tone: StatusMarkTone; label: strin
             <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
               <path d={INNER_BOX_OUTER} strokeDasharray="3 2" />
               <path d={INNER_BOX_INNER} fill="currentColor" fillOpacity="0.25" />
+            </g>
+          ) : tone === 'labeled' ? (
+            <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+              <path d={TAG_BODY} />
+              <circle cx="7.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
             </g>
           ) : tone === 'empty' ? (
             <g

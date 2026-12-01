@@ -94,6 +94,25 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     }
   });
 
+  it('marca e desmarca etiqueta pelo mesmo patch do MCP', async () => {
+    const box = await a.port.createBox(alice, { moveId, name: 'Keep', category: 'Kitchen' });
+    const boxCode = box.code;
+    const ref = doc(a.db, 'moves', moveId, 'boxes', boxCode);
+    expect(
+      await a.port.updateBox(alice, { moveId, boxCode, parentBoxCode: null, labeled: true }),
+    ).toMatchObject({ name: 'Keep', category: 'Kitchen', labeled: true });
+    expect((await getDoc(ref)).data()).toMatchObject({ labeledBy: alice.uid });
+    expect(
+      (await a.port.listBoxes(alice, { moveId })).boxes.find((entry) => entry.code === boxCode),
+    ).toMatchObject({ labeled: true });
+    expect(await a.port.updateBox(alice, { moveId, boxCode, labeled: false })).toMatchObject({
+      labeled: false,
+      labeledAt: null,
+      category: 'Kitchen',
+    });
+    expect((await getDoc(ref)).data()).not.toHaveProperty('labeledBy');
+  });
+
   it('cria mudança com o usuário como membro e lista só as dele', async () => {
     const move = (await a.port.listMoves(alice)).moves.find((item) => item.id === moveId);
     expect(move).toMatchObject({ name: 'Casa nova', members: [alice.uid], createdBy: alice.uid });

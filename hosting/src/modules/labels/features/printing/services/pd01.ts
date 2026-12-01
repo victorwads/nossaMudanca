@@ -226,6 +226,7 @@ export class Pd01Printer {
     /** Percentual do trabalho e etiqueta (1-based) sendo enviada. */
     onProgress: (percent: number, label: number) => void,
     energy: number = DEFAULT_PRINT_ENERGY,
+    onLabelSent?: (index: number) => void,
   ): Promise<void> {
     if (this.busy) throw new Pd01Error('busy');
     if (!this.connected) throw new Pd01Error('notConnected');
@@ -248,6 +249,7 @@ export class Pd01Printer {
           sent++;
           onProgress(Math.round((sent / total) * 100), index + 1);
         }
+        onLabelSent?.(index);
         if (index < labels.length - 1) await wait(2000);
       }
     } finally {

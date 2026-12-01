@@ -16,6 +16,7 @@ import {
   boxSequencesOf,
   boxTouch,
   boxUpdatePatch,
+  type BoxUpdateInput,
   changeBoxCode,
   DEFAULT_BOX_PREFIX,
   missingBoxError,
@@ -84,6 +85,7 @@ import {
   query,
   runTransaction,
   serverTimestamp,
+  Timestamp,
   setDoc,
   updateDoc,
   where,
@@ -465,12 +467,19 @@ export function createWebAppTools({
       });
     },
 
-    async updateBox(ctx, input) {
+    async updateBox(ctx: ToolContext, input: BoxUpdateInput) {
       const ref = await requireBox(ctx, input.moveId, input.boxCode);
-      const patch = boxUpdatePatch(input, boxFields(ctx, ref));
+      const at = now();
+      const patch = boxUpdatePatch(input, boxFields(ctx, ref, at));
+      const label =
+        input.labeled === undefined
+          ? {}
+          : input.labeled
+            ? { labeledAt: Timestamp.fromDate(new Date(at)), labeledBy: ctx.uid }
+            : { labeledAt: deleteField(), labeledBy: deleteField() };
       const { parentBoxCode, destinationRoomId } = input;
       if (parentBoxCode === undefined && destinationRoomId === undefined) {
-        await updateDoc(ref, patch);
+        await updateDoc(ref, { ...patch, ...label });
         return toBox((await getDoc(ref)).data());
       }
       return runTransaction(db, async (transaction) => {
@@ -495,8 +504,15 @@ export function createWebAppTools({
           ...(parentBoxCode !== undefined ? { parentBoxCode } : {}),
           ...(destinationRoomId !== undefined ? boxDestinationPatch(data, destinationRoomId) : {}),
         };
-        transaction.update(ref, fields);
-        return toTouchedBox(data, fields, ctx.uid);
+        transaction.update(ref, { ...fields, ...label });
+        return toTouchedBox(
+          data,
+          {
+            ...fields,
+            ...(input.labeled === undefined ? {} : { labeledAt: input.labeled ? at : null }),
+          },
+          ctx.uid,
+        );
       });
     },
 

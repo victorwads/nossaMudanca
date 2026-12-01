@@ -57,6 +57,8 @@ interface BoxDocument {
   aiReview?: { status?: 'pending' | 'validated'; contentChangedAt?: unknown };
   /** Caixa fechada manualmente; ausente = aberta. */
   closed?: { at?: unknown; by?: string } | null;
+  labeledAt?: Timestamp;
+  labeledBy?: string;
   /** uids de quem escreveu na caixa (arrayUnion); caixas antigas derivam de createdBy/updatedBy. */
   contributors?: string[];
   /** Caixa frágil (docs/data-model.md, "Caixa frágil"); ausente = não frágil. */
@@ -172,6 +174,7 @@ export function createFirestoreBoxRepository(
       category: data.category ?? '',
       dimensions: data.dimensions ?? null,
       ...boxDestinationFields({ ...data }),
+      labeledAt: toIsoOrNull(data.labeledAt) ?? undefined,
       parentBoxCode: data.parentBoxCode ?? null,
       items,
       photoCount: data.photoCount ?? 0,
@@ -326,6 +329,13 @@ export function createFirestoreBoxRepository(
       });
       await batch.commit();
     },
+    setLabel: (box, labeledAt) =>
+      updateDoc(boxRef(box.code), {
+        labeledAt: labeledAt ? Timestamp.fromDate(new Date(labeledAt)) : deleteField(),
+        labeledBy: labeledAt ? userId : deleteField(),
+        ...contributionFields(userId, labeledAt ?? now(), box.contributors),
+        ...syncStamp(),
+      }),
     saveItem: async (box, item) => {
       const batch = writeBatch(db);
       // photoCount não é sobrescrito aqui: é mantido por incremento ao subir/remover fotos.

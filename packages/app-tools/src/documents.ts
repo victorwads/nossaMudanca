@@ -225,6 +225,7 @@ export function validateBoxDestination(plan: DocData | undefined, roomId: string
 
 export function toBox(data: DocData = {}): Box {
   const legacyItems = Array.isArray(data.items) ? data.items.length : undefined;
+  const labeledAt = isoDate(data.labeledAt);
   return {
     code: str(data.code),
     sequence: num(data.sequence),
@@ -232,6 +233,8 @@ export function toBox(data: DocData = {}): Box {
     category: str(data.category),
     dimensions: (data.dimensions as Box['dimensions'] | undefined) ?? null,
     ...boxDestinationFields(data),
+    labeled: labeledAt !== null,
+    labeledAt,
     parentBoxCode: typeof data.parentBoxCode === 'string' && data.parentBoxCode ? data.parentBoxCode : null,
     itemCount: legacyItems ?? num(data.itemCount),
     photoCount: num(data.photoCount),
@@ -305,6 +308,8 @@ export function newBox(sequence: number, code: string, input: ToolInput<'boxes_c
     contributors: [uid],
     fragile: false,
     fragileNote: null,
+    labeled: false,
+    labeledAt: null,
     transport: transportForPrefix(boxCodePrefix(code)),
     renamedFrom: null,
     renamedTo: null,
@@ -317,6 +322,8 @@ export function newBox(sequence: number, code: string, input: ToolInput<'boxes_c
     aiReview: _aiReview,
     fragile: _fragile,
     fragileNote: _fragileNote,
+    labeled: _labeled,
+    labeledAt: _labeledAt,
     renamedFrom: _renamedFrom,
     renamedTo: _renamedTo,
     ...fields

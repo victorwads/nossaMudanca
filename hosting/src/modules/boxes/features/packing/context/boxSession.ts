@@ -10,6 +10,7 @@ export interface BoxSession {
   replace: (update: (box: Box) => Box) => void;
   /** Atualizações otimistas: mostram a mudança e persistem em seguida. */
   commitBox: (next: Box) => void;
+  setLabel: (labeledAt: string | null) => void;
   commitItem: (next: Box, itemId: string) => void;
   commitRemoval: (next: Box, itemId: string) => void;
   deleteBox: () => void;

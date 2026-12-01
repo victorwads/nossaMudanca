@@ -15,7 +15,7 @@ export function BoxLabelPage() {
         description={vm.closedSummary}
       />
       <Section title={vm.title}>
-        <LabelPrintPanel sources={vm.sources} />
+        <LabelPrintPanel sources={vm.sources} onBoxPrinted={vm.onBoxPrinted} />
       </Section>
     </Stack>
   );

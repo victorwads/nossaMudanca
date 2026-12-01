@@ -5,6 +5,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const pt: PackingTranslation = {
   marks: {
     closed: 'Caixa fechada',
+    labeled: 'Caixa etiquetada',
     aiPending: 'Itens a revisar',
     mediaPending: 'Mídia a processar',
     mediaProcessed: 'Mídia processada',
@@ -46,9 +47,14 @@ const pt: PackingTranslation = {
     noCategory: 'Sem categoria',
     rowSubtitle: (category, summary) => `${category} · ${summary}`,
     filtersLabel: 'Filtrar',
-    filterMine: 'Só minhas',
-    filterOpen: 'Só abertas',
-    filterEmpty: 'Só vazias',
+    filterGroups: {
+      owner: { title: 'Dono', states: { mine: 'Minhas', others: 'Dos outros' } },
+      status: { title: 'Situação', states: { open: 'Abertas', closed: 'Fechadas' } },
+      content: { title: 'Conteúdo', states: { empty: 'Vazias', filled: 'Com itens' } },
+      label: { title: 'Etiqueta', states: { unlabeled: 'Sem etiqueta', labeled: 'Etiquetadas' } },
+    },
+    filterAria: (group, state) => `Filtro ${group}: ${state}`,
+    filterOff: 'desligado',
     noFiltered: 'Nenhuma caixa com esses filtros.',
     clearFilters: 'Limpar filtros',
     noMine: 'Você ainda não mexeu em nenhuma caixa.',
@@ -70,6 +76,7 @@ const pt: PackingTranslation = {
     cancelOther: 'Cancelar',
   },
   batchLabels: {
+    labelSaveError: 'Não foi possível salvar o estado da etiqueta de todas as caixas impressas.',
     title: 'Etiquetas em lote',
     subtitle: (count) => plural(count, 'caixa', 'caixas'),
     back: 'Caixas',
@@ -140,6 +147,8 @@ const pt: PackingTranslation = {
     closeAction: 'Fechar caixa',
     reopenAction: 'Reabrir caixa',
     closedShort: 'Fechada',
+    clearLabelAction: 'Desmarcar etiqueta',
+    markLabelAction: 'Marcar como etiquetada',
     closedOff: 'Caixa aberta',
     closedSince: (date) => `Desde ${date.toLocaleString('pt-BR')}`,
     confirmDelete: (code) => `Excluir a caixa ${code} e todos os itens?`,

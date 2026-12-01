@@ -25,7 +25,7 @@ export function toolPortMethods(): Record<ToolName, PortMethod> {
       },
     });
     const run = tool.run as (port: AppToolsPort, ctx: ToolContext, input: unknown) => Promise<unknown>;
-    void run(spy, ctx, {});
+    void run(spy, ctx, tool.example);
     const [method] = called;
     if (called.length !== 1 || !method) throw new Error(`Ferramenta ${tool.name} deve chamar exatamente um método da porta.`);
     methods[tool.name] = method;

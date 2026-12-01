@@ -161,12 +161,12 @@ function createBluetoothPrinter() {
      * printSequence) em trabalhos de até 20 etiquetas, mantém a tela acesa e desconecta ao
      * terminar, cancelar ou falhar: a impressora é compartilhada por mais de uma pessoa.
      */
-    print: async (labels: readonly PrintableLabel[]) => {
+    print: async (labels: readonly PrintableLabel[], onBoxPrinted?: (code: string) => void) => {
       if (state.phase !== 'idle') return;
       const { energy, orientation } = state;
       const total = labels.length;
       control.cancelled = false;
-      update({ progress: 0, current: 0, total, feedback: null });
+      update({ phase: 'connecting', progress: 0, current: 0, total, feedback: null });
       const release = await keepScreenAwake();
       try {
         if (!printer.connected) await connect();
@@ -184,6 +184,7 @@ function createBluetoothPrinter() {
         const rendered = labels.map((label) => rasters.get(label) ?? []);
         const jobs = chunk(rendered, PD01_MAX_LABELS);
         let done = 0;
+        const marked = new Set<string>();
         for (const [index, job] of jobs.entries()) {
           if (index > 0) await wait(BETWEEN_JOBS_MS);
           if (isCancelled()) throw new Pd01Error('cancelled');
@@ -194,6 +195,12 @@ function createBluetoothPrinter() {
               update({ current, progress: Math.round(((current - 1) / total) * 100) });
             },
             energy,
+            (labelIndex) => {
+              const label = labels[done + labelIndex];
+              if (label?.kind !== 'box' || marked.has(label.text.code)) return;
+              marked.add(label.text.code);
+              onBoxPrinted?.(label.text.code);
+            },
           );
           done += job.length;
         }

@@ -4,7 +4,10 @@ import { useSemanticSearch, type SemanticHit } from '@/modules/assistant';
 import { useSession } from '@/modules/shell';
 import { useTranslation } from '@/shared/i18n';
 import {
+  BOX_FILTER_CYCLES,
+  hasBoxFilters,
   matchesBoxFilters,
+  nextBoxFilter,
   matchesBoxQuery,
   NO_BOX_FILTERS,
   totalUnits,
@@ -31,13 +34,13 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
   const uid = session.status === 'signedIn' ? session.user.uid : null;
   const [query, setQuery] = useState('');
   const [stored, setStored] = useState<BoxFilters>(() => boxScopeStorage.get());
-  // Sem usuário (mudança local), não há "minhas": o filtro fica desligado.
+  // Sem usuário (mudança local), não há "minhas": o filtro de dono fica desligado.
   const filters = useMemo<BoxFilters>(
-    () => ({ ...stored, mineOnly: !!uid && stored.mineOnly }),
+    () => ({ ...stored, owner: uid ? stored.owner : null }),
     [stored, uid],
   );
-  const setFilter = (key: keyof BoxFilters, value: boolean) => {
-    const next = { ...stored, [key]: value };
+  const cycleFilter = (key: keyof BoxFilters) => {
+    const next = { ...stored, [key]: nextBoxFilter(key, stored[key]) };
     setStored(next);
     boxScopeStorage.set(next);
   };
@@ -125,50 +128,41 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
     }
   }
 
+  const hasActiveFilters = hasBoxFilters(filters);
+  const chips = (Object.keys(BOX_FILTER_CYCLES) as (keyof BoxFilters)[])
+    .filter((key) => key !== 'owner' || uid)
+    .map((key) => {
+      const group = t.filterGroups[key];
+      const state = filters[key];
+      const stateLabel = state ? (group.states as Record<string, string>)[state] : null;
+      return {
+        id: key,
+        label: stateLabel ?? group.title,
+        ariaLabel: t.filterAria(group.title, stateLabel ?? t.filterOff),
+        active: state !== null,
+        onCycle: () => {
+          cycleFilter(key);
+        },
+      };
+    });
+
   return {
     t,
     status: state.status,
     total: boxes.length,
     printBatchTo: packingPaths.batchLabels,
-    filters: [
-      ...(uid
-        ? [
-            {
-              id: 'mine',
-              label: t.filterMine,
-              pressed: filters.mineOnly,
-              onToggle: (checked: boolean) => {
-                setFilter('mineOnly', checked);
-              },
-            },
-          ]
-        : []),
-      {
-        id: 'open',
-        label: t.filterOpen,
-        pressed: filters.openOnly,
-        onToggle: (checked: boolean) => {
-          setFilter('openOnly', checked);
-        },
-      },
-      {
-        id: 'empty',
-        label: t.filterEmpty,
-        pressed: filters.emptyOnly,
-        onToggle: (checked: boolean) => {
-          setFilter('emptyOnly', checked);
-        },
-      },
-    ],
-    hasActiveFilters: filters.mineOnly || filters.openOnly || filters.emptyOnly,
+    filters: chips,
+    hasActiveFilters,
     clearFilters: () => {
       setStored(NO_BOX_FILTERS);
       boxScopeStorage.set(NO_BOX_FILTERS);
     },
     noResultsText:
-      !query.trim() && filters.mineOnly && !filters.openOnly && !filters.emptyOnly
+      !query.trim() &&
+      filters.owner === 'mine' &&
+      Object.values(filters).filter(Boolean).length === 1
         ? t.noMine
-        : !query.trim() && (filters.mineOnly || filters.openOnly || filters.emptyOnly)
+        : !query.trim() && hasActiveFilters
           ? t.noFiltered
           : t.noResults,
     query,

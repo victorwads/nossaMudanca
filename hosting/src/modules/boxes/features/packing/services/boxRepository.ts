@@ -28,6 +28,8 @@ export interface BoxRepository {
   changeCode(box: Box, prefix: BoxPrefix): Promise<Box>;
   /** Salva os campos da caixa (categoria, medidas); `box` já reflete a mudança. */
   saveBox(box: Box): Promise<void>;
+  /** Atualiza só o estado da etiqueta, sem sobrescrever os demais campos da caixa. */
+  setLabel(box: Pick<Box, 'code' | 'contributors'>, labeledAt: string | null): Promise<void>;
   /** Salva um item criado/alterado; `box` já contém o item (para contadores). */
   saveItem(box: Box, item: BoxItem): Promise<void>;
   /** Remove o item; `box` já está sem ele. */

@@ -5,6 +5,8 @@ export const reference = {
     ButtonLink: 'to; variant; size; block',
   },
   forms: {
+    CycleChips:
+      'label; items: id, label, ariaLabel, active, onCycle (each click advances the state)',
     CheckboxField: 'label; checked; onChange; description',
     DimensionsInput: 'fields: [width, height, depth]',
     FileButton: 'accept; multiple; onSelect; disabled',

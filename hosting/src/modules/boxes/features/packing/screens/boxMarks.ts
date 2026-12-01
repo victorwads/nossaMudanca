@@ -3,7 +3,7 @@ import { aiReviewOf, boxKind, type Box } from '../models/box';
 import type { BoxMediaStatus } from '../models/boxMediaStatus';
 
 export interface BoxMark {
-  tone: 'fragile' | 'success' | 'pending' | 'empty' | 'car' | 'internal';
+  tone: 'fragile' | 'success' | 'pending' | 'empty' | 'car' | 'internal' | 'labeled';
   label: string;
   /** Início do tempo decorrido mostrado ao lado do ícone. */
   elapsedSince?: string | null;
@@ -17,7 +17,7 @@ export interface BoxMark {
  */
 export function boxMarks(
   box: Parameters<typeof aiReviewOf>[0] &
-    Pick<Box, 'closed' | 'aiReviewChangedAt' | 'fragile' | 'fragileNote'> &
+    Pick<Box, 'closed' | 'aiReviewChangedAt' | 'fragile' | 'fragileNote' | 'labeledAt'> &
     Partial<Pick<Box, 'code' | 'transport' | 'parentBoxCode'>>,
   t: PackingTranslation['marks'],
   media: BoxMediaStatus = null,
@@ -34,6 +34,7 @@ export function boxMarks(
     // Taça em tom de alerta: caixa frágil (docs/data-model.md, "Caixa frágil").
     ...(box.fragile ? [{ tone: 'fragile' as const, label: t.fragile(box.fragileNote) }] : []),
     ...(box.closed ? [{ tone: 'success' as const, label: t.closed }] : []),
+    ...(box.labeledAt ? [{ tone: 'labeled' as const, label: t.labeled }] : []),
     ...(media === 'processed'
       ? [{ tone: 'success' as const, label: t.mediaProcessed, caption: t.mediaProcessed }]
       : []),

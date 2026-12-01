@@ -47,12 +47,14 @@ export interface MovesPort {
   upsertMove(ctx: ToolContext, input: ToolInput<'move_upsert'>): Promise<Move>;
 }
 
+export type BoxUpdateInput = Omit<ToolInput<'boxes_update_box'>, 'boxCode' | 'boxCodes'> & { boxCode: string };
+
 export interface BoxesPort {
   searchBoxes(ctx: ToolContext, input: ToolInput<'boxes_search'>): Promise<BoxSearchResult>;
   listBoxes(ctx: ToolContext, input: ToolInput<'boxes_list_boxes'>): Promise<{ boxes: Box[] }>;
   getBox(ctx: ToolContext, input: ToolInput<'boxes_get_box'>): Promise<BoxDetails>;
   createBox(ctx: ToolContext, input: ToolInput<'boxes_create_box'>): Promise<Box>;
-  updateBox(ctx: ToolContext, input: ToolInput<'boxes_update_box'>): Promise<Box>;
+  updateBox(ctx: ToolContext, input: BoxUpdateInput): Promise<Box>;
   /** Troca o prefixo do código (docs/data-model.md); implementar com changeBoxCode (boxCodes.ts). */
   changeBoxCode(ctx: ToolContext, input: ToolInput<'boxes_change_box_code'>): Promise<Box>;
 }

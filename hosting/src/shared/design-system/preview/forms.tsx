@@ -4,6 +4,7 @@ import { Button } from '../buttons';
 
 import {
   CheckboxField,
+  CycleChips,
   DimensionsInput,
   FileButton,
   FilterChips,
@@ -24,6 +25,7 @@ export function FormsPreview({ name }: { name: ComponentName<'forms'> }) {
   const [category, setCategory] = useState('home');
   const [checked, setChecked] = useState(false);
   const [enabled, setEnabled] = useState(true);
+  const [cycle, setCycle] = useState(0);
   const [complete, setComplete] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [range, setRange] = useState(50);
@@ -38,6 +40,21 @@ export function FormsPreview({ name }: { name: ComponentName<'forms'> }) {
           description="Handle with care"
           checked={checked}
           onChange={setChecked}
+        />
+      );
+    case 'CycleChips':
+      return (
+        <CycleChips
+          label="Filter"
+          items={[
+            {
+              id: 'status',
+              label: cycle === 0 ? 'Status' : cycle === 1 ? 'Open' : 'Closed',
+              ariaLabel: 'Status filter',
+              active: cycle !== 0,
+              onCycle: () => setCycle((value) => (value + 1) % 3),
+            },
+          ]}
         />
       );
     case 'DimensionsInput':

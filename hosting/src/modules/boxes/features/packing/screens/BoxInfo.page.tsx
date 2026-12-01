@@ -23,6 +23,11 @@ export function BoxInfoPage() {
           </>
         }
       >
+        <Row gap={2}>
+          <Button variant="subtle" size="small" onClick={vm.toggleLabel}>
+            {vm.labeled ? vm.t.clearLabelAction : vm.t.markLabelAction}
+          </Button>
+        </Row>
         <TextField
           label={vm.t.name}
           placeholder={vm.t.namePlaceholder}

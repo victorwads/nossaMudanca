@@ -48,6 +48,8 @@ export interface Box extends Pick<HomeBox, 'destinationRoomId' | 'placement'> {
   aiReviewChangedAt: string | null;
   /** Caixa fechada pelo usuário (docs/data-model.md, "Caixa fechada"); null = aberta. */
   closed: BoxClosed | null;
+  /** Data da última etiqueta PD01; ausente em caixas sem etiqueta. */
+  labeledAt?: string | undefined;
   /** uids de quem escreveu na caixa ou no conteúdo dela (docs/data-model.md, "Contribuidores"). */
   contributors: string[];
   /** Caixa frágil (docs/data-model.md, "Caixa frágil"): selo e etiqueta FRÁGIL. */
@@ -175,26 +177,54 @@ export function compareBoxes(
   );
 }
 
-/** Filtros combináveis da lista; ambos desligados = todas as caixas. */
+/** Filtros combináveis da lista; cada um tem dois estados e `null` (desligado). */
 export interface BoxFilters {
-  /** "Só minhas": caixas em que o usuário contribuiu. */
-  mineOnly: boolean;
-  /** "Só abertas": esconde as caixas fechadas. */
-  openOnly: boolean;
-  /** "Só vazias": caixas sem nenhum item cadastrado. */
-  emptyOnly: boolean;
+  /** Minhas (contribuí) ou dos outros (não contribuí). */
+  owner: 'mine' | 'others' | null;
+  /** Abertas ou fechadas. */
+  status: 'open' | 'closed' | null;
+  /** Sem itens cadastrados ou com itens. */
+  content: 'empty' | 'filled' | null;
+  /** Sem etiqueta (`labeledAt` ausente) ou etiquetadas. */
+  label: 'unlabeled' | 'labeled' | null;
 }
 
-export const NO_BOX_FILTERS: BoxFilters = { mineOnly: false, openOnly: false, emptyOnly: false };
+export const NO_BOX_FILTERS: BoxFilters = { owner: null, status: null, content: null, label: null };
+
+/** Estados de cada filtro na ordem do clique: desligado → A → B → desligado. */
+export const BOX_FILTER_CYCLES = {
+  owner: ['mine', 'others'],
+  status: ['open', 'closed'],
+  content: ['empty', 'filled'],
+  label: ['unlabeled', 'labeled'],
+} as const satisfies { [Key in keyof BoxFilters]: readonly NonNullable<BoxFilters[Key]>[] };
+
+/** Próximo estado do filtro ao clicar. */
+export function nextBoxFilter<Key extends keyof BoxFilters>(
+  key: Key,
+  current: BoxFilters[Key],
+): BoxFilters[Key] {
+  const states: readonly unknown[] = BOX_FILTER_CYCLES[key];
+  const index = current === null ? -1 : states.indexOf(current);
+  return (states[index + 1] ?? null) as BoxFilters[Key];
+}
+
+export const hasBoxFilters = (filters: BoxFilters) => Object.values(filters).some(Boolean);
 
 export function matchesBoxFilters(
-  box: Pick<Box, 'contributors' | 'closed' | 'items'>,
+  box: Pick<Box, 'contributors' | 'closed' | 'items' | 'labeledAt'>,
   filters: BoxFilters,
   uid: string | null,
 ) {
-  if (filters.openOnly && box.closed) return false;
-  if (filters.emptyOnly && box.items.length > 0) return false;
-  return !filters.mineOnly || (!!uid && box.contributors.includes(uid));
+  if (filters.status === 'open' && box.closed) return false;
+  if (filters.status === 'closed' && !box.closed) return false;
+  if (filters.content === 'empty' && box.items.length > 0) return false;
+  if (filters.content === 'filled' && box.items.length === 0) return false;
+  if (filters.label === 'unlabeled' && box.labeledAt) return false;
+  if (filters.label === 'labeled' && !box.labeledAt) return false;
+  const mine = !!uid && box.contributors.includes(uid);
+  if (filters.owner === 'mine') return mine;
+  return filters.owner !== 'others' || !mine;
 }
 
 export function totalUnits(box: Pick<Box, 'items'>): number {

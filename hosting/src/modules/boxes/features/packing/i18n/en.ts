@@ -5,6 +5,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const en: PackingTranslation = {
   marks: {
     closed: 'Box closed',
+    labeled: 'Box labeled',
     aiPending: 'Items to review',
     mediaPending: 'Media to process',
     mediaProcessed: 'Media processed',
@@ -46,9 +47,14 @@ const en: PackingTranslation = {
     noCategory: 'No category',
     rowSubtitle: (category, summary) => `${category} · ${summary}`,
     filtersLabel: 'Filter',
-    filterMine: 'Mine only',
-    filterOpen: 'Open only',
-    filterEmpty: 'Empty only',
+    filterGroups: {
+      owner: { title: 'Owner', states: { mine: 'Mine', others: "Others'" } },
+      status: { title: 'Status', states: { open: 'Open', closed: 'Closed' } },
+      content: { title: 'Contents', states: { empty: 'Empty', filled: 'With items' } },
+      label: { title: 'Label', states: { unlabeled: 'Unlabeled', labeled: 'Labeled' } },
+    },
+    filterAria: (group, state) => `${group} filter: ${state}`,
+    filterOff: 'off',
     noFiltered: 'No boxes match these filters.',
     clearFilters: 'Clear filters',
     noMine: 'You have not worked on any box yet.',
@@ -70,6 +76,7 @@ const en: PackingTranslation = {
     cancelOther: 'Cancel',
   },
   batchLabels: {
+    labelSaveError: 'Could not save the label status of every printed box.',
     title: 'Batch labels',
     subtitle: (count) => plural(count, 'box', 'boxes'),
     back: 'Boxes',
@@ -138,6 +145,8 @@ const en: PackingTranslation = {
     closeAction: 'Close box',
     reopenAction: 'Reopen box',
     closedShort: 'Closed',
+    clearLabelAction: 'Clear label status',
+    markLabelAction: 'Mark as labeled',
     closedOff: 'Box open',
     closedSince: (date) => `Since ${date.toLocaleString('en')}`,
     confirmDelete: (code) => `Delete box ${code} and all its items?`,

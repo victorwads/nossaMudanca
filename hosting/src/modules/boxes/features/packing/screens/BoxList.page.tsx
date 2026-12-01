@@ -1,7 +1,7 @@
 import { Button, ButtonLink } from '@design/buttons';
 import { Row, Screen, Section, Stack } from '@design/containers';
 import { Banner, EmptyState, Loading } from '@design/feedback';
-import { FilterChips, TextField } from '@design/forms';
+import { CycleChips, TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
 import { CodeTitle, Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
@@ -81,7 +81,7 @@ export function BoxListPage({
               value={vm.query}
               onChange={vm.setQuery}
             />
-            <FilterChips label={vm.t.filtersLabel} items={vm.filters} />
+            <CycleChips label={vm.t.filtersLabel} items={vm.filters} />
           </Stack>
           {vm.hasResults ? (
             <List>

@@ -52,6 +52,17 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
   const expectNotFound = (promise: Promise<unknown>) =>
     expect(promise).rejects.toSatisfy((error) => error instanceof AppToolError && error.code === 'not_found');
 
+  it('atualiza e limpa etiqueta sem sobrescrever campos omitidos', async () => {
+    const box = await port.createBox(alice, { moveId, name: 'Keep', category: 'Kitchen' });
+    const boxCode = box.code;
+    const ref = db.doc(`moves/${moveId}/boxes/${boxCode}`);
+    expect(await port.updateBox(alice, { moveId, boxCode, labeled: true })).toMatchObject({ name: 'Keep', category: 'Kitchen', labeled: true });
+    expect((await ref.get()).data()).toMatchObject({ labeledBy: alice.uid });
+    expect(await port.getBox(alice, { moveId, boxCode })).toMatchObject({ labeled: true });
+    expect(await port.updateBox(alice, { moveId, boxCode, parentBoxCode: null, labeled: false })).toMatchObject({ labeled: false, labeledAt: null, category: 'Kitchen' });
+    expect((await ref.get()).data()).not.toHaveProperty('labeledAt');
+  });
+
   it('lista só as mudanças em que o usuário é membro', async () => {
     const ids = (await port.listMoves(alice)).moves.map((move) => move.id);
     expect(ids).toContain(moveId);

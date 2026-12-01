@@ -51,7 +51,10 @@ export type RenderedFragileLabel = FragilePrintable & {
 export type RenderedLabel = RenderedBoxLabel | RenderedFragileLabel;
 
 /** Comportamento de impressão de etiquetas: navegador (window.print) e Bluetooth (PD01). */
-export function useLabelPrinting(sources: readonly LabelSource[]) {
+export function useLabelPrinting(
+  sources: readonly LabelSource[],
+  onBoxPrinted?: (code: string) => void,
+) {
   const { scoped: t } = useTranslation((translation) => translation.labels.printing);
   const bluetooth = useSyncExternalStore(bluetoothPrinter.subscribe, bluetoothPrinter.getState);
 
@@ -164,7 +167,7 @@ export function useLabelPrinting(sources: readonly LabelSource[]) {
       setEnergy: (energy: number) => bluetoothPrinter.setEnergy(energy),
       disconnect: () => bluetoothPrinter.disconnect(),
       cancel: () => bluetoothPrinter.cancel(),
-      print: () => void bluetoothPrinter.print(sequence),
+      print: () => void bluetoothPrinter.print(sequence, onBoxPrinted),
     },
   };
 }

@@ -13,6 +13,7 @@ export function useBoxLabelViewModel() {
     t,
     title: t.labelTitle,
     sources: [toLabelSource(box)],
+    onBoxPrinted: () => session.setLabel(now()),
     closed: !!box.closed,
     closedSummary: box.closed ? t.closedSince(new Date(box.closed.at)) : null,
     setClosed: (closed: boolean) => {

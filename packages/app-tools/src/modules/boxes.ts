@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { AppToolError } from "../errors.js";
+import type { Box } from "../types.js";
 import { MAX_REVIEW_ITEMS } from "../reviewInstructions.js";
 import { defineTool, edit, read, softDelete } from "../declaration.js";
 import { summarizeBox, summarizeBoxSearch, summarizeLists, summarizePendingReview } from "../toolSummaries.js";
@@ -81,7 +83,7 @@ export const boxesModule = {
       annotations: read,
       result: "json",
       description:
-        "Lists boxes in a move without their items. For locating items use boxes_search; for details use boxes_get_box. Includes contributor user IDs (names are in move_get’s memberProfiles), fragile, and fragileNote.",
+        "Lists boxes in a move without their items. For locating items use boxes_search; for details use boxes_get_box. Includes contributor user IDs (names are in move_get’s memberProfiles), fragile, fragileNote, labeled and labeledAt (ISO timestamp or null).",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> => port.listBoxes(ctx, input),
     }),
@@ -93,7 +95,7 @@ export const boxesModule = {
       annotations: read,
       result: "json",
       description:
-        "Gets a box with its items, box and item photos, parentBoxCode, childBoxes, and contributor user IDs. Contributor names are in move_get’s memberProfiles.",
+        "Gets a box with its items, box and item photos, parentBoxCode, childBoxes, labeled, labeledAt (ISO timestamp or null), and contributor user IDs. Contributor names are in move_get’s memberProfiles.",
       example: exampleBox,
       run: (port, ctx, input): Promise<unknown> => port.getBox(ctx, input),
     }),
@@ -126,7 +128,9 @@ export const boxesModule = {
       "update_box",
       z.object({
         moveId,
-        boxCode,
+        boxCode: boxCode.optional(),
+        boxCodes: z.array(boxCode).min(1).max(100).optional().describe("1–100 box codes, instead of boxCode."),
+        labeled: z.boolean().optional().describe("True records label status; false clears it."),
         name: boxName.optional(),
         category: category.optional(),
         dimensions: dimensionsSchema
@@ -162,21 +166,37 @@ export const boxesModule = {
           .describe(
             "Whether the box travels by truck or car. Does not change the box code; use boxes_change_box_code for CR.",
           ),
+      }).refine(({ boxCode, boxCodes }) => (boxCode === undefined) !== (boxCodes === undefined), {
+        message: "Informe boxCode ou boxCodes, não ambos.",
       }),
       {
         icon: "package",
-        progressLabel: { pt: "Atualizando a caixa", en: "Updating the box" },
+        progressLabel: { pt: "Atualizando caixas", en: "Updating boxes" },
         title: "Update box",
         annotations: edit,
         result: "json",
         description:
-          "Updates the box name, category, dimensions, parent box, destination room, fragile flag and note, or transport. Use boxes_change_box_code to give a car box the CR prefix or a nested box the CI prefix.",
+          "Updates only supplied fields on one box (boxCode) or up to 100 boxes (boxCodes). A batch returns updated boxes and per-box errors.",
         example: {
           ...exampleBox,
           fragile: true,
           fragileNote: "Contains glass",
         },
-        run: (port, ctx, input): Promise<unknown> => port.updateBox(ctx, input),
+        async run(port, ctx, { boxCode, boxCodes, ...patch }): Promise<unknown> {
+          if (boxCode !== undefined) return port.updateBox(ctx, { ...patch, boxCode });
+          const updated: Box[] = [];
+          const errors: { boxCode: string; code: string; message: string }[] = [];
+          for (const code of new Set(boxCodes)) {
+            try {
+              updated.push(await port.updateBox(ctx, { ...patch, boxCode: code }));
+            } catch (error) {
+              errors.push(error instanceof AppToolError
+                ? { boxCode: code, code: error.code, message: error.message }
+                : { boxCode: code, code: "internal_error", message: "Não foi possível atualizar a caixa." });
+            }
+          }
+          return { updated, errors };
+        },
       },
     ),
     defineTool(

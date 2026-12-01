@@ -3,6 +3,7 @@ import { standardModels, modelSlug, moveModelsPath, registeredModel, type MoveMo
 import { randomUUID } from 'node:crypto';
 import {
   FieldValue,
+  Timestamp,
   type DocumentReference,
   type DocumentSnapshot,
   type Firestore,
@@ -16,6 +17,7 @@ import {
   boxSequencesOf,
   boxTouch,
   boxUpdatePatch,
+  type BoxUpdateInput,
   changeBoxCode,
   DEFAULT_BOX_PREFIX,
   missingBoxError,
@@ -302,12 +304,16 @@ export class FirestoreAppTools implements AppToolsPort {
     });
   }
 
-  async updateBox(ctx: ToolContext, input: ToolInput<'boxes_update_box'>): Promise<Box> {
+  async updateBox(ctx: ToolContext, input: BoxUpdateInput): Promise<Box> {
     const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
-    const patch = boxUpdatePatch(input, this.boxTouch(ctx, ref));
+    const at = this.now();
+    const patch = boxUpdatePatch(input, this.boxTouch(ctx, ref, { updatedAt: at, updatedBy: ctx.uid }));
+    const label = input.labeled === undefined ? {} : input.labeled
+      ? { labeledAt: Timestamp.fromDate(new Date(at)), labeledBy: ctx.uid }
+      : { labeledAt: FieldValue.delete(), labeledBy: FieldValue.delete() };
     const { parentBoxCode, destinationRoomId } = input;
     if (parentBoxCode === undefined && destinationRoomId === undefined) {
-      await ref.update(patch);
+      await ref.update({ ...patch, ...label });
       return toBox((await ref.get()).data() ?? {});
     }
     return this.db.runTransaction(async (transaction) => {
@@ -331,8 +337,8 @@ export class FirestoreAppTools implements AppToolsPort {
         ...(parentBoxCode !== undefined ? { parentBoxCode } : {}),
         ...(destinationRoomId !== undefined ? boxDestinationPatch(current, destinationRoomId) : {}),
       };
-      transaction.update(ref, fields);
-      return toTouchedBox(current, fields, ctx.uid);
+      transaction.update(ref, { ...fields, ...label });
+      return toTouchedBox(current, { ...fields, ...(input.labeled === undefined ? {} : { labeledAt: input.labeled ? at : null }) }, ctx.uid);
     });
   }
 

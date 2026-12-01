@@ -329,6 +329,8 @@ export function useBoxInfoViewModel() {
         setCodeChange(null);
       },
     },
+    labeled: !!box.labeledAt,
+    toggleLabel: () => session.setLabel(box.labeledAt ? null : now()),
     closed: !!box.closed,
     toggleClosed: () => {
       session.commitBox(setClosed(box, !box.closed, now()));

@@ -30,7 +30,14 @@ export function BatchLabelsPage() {
           {vm.onlyFragile.label}
         </Button>
       )}
-      {vm.status === 'ready' && <LabelPrintPanel sources={vm.labelSources} previewLimit={0} />}
+      {vm.labelSaveError && <Banner tone="error">{vm.t.labelSaveError}</Banner>}
+      {vm.status === 'ready' && (
+        <LabelPrintPanel
+          sources={vm.labelSources}
+          previewLimit={0}
+          onBoxPrinted={vm.onBoxPrinted}
+        />
+      )}
     </Screen>
   );
 }

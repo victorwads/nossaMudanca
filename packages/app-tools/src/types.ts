@@ -55,6 +55,9 @@ export interface Box extends Pick<HomeBox, 'destinationRoomId' | 'placement'> {
   contributors: string[];
   /** Caixa frágil (docs/data-model.md, "Caixa frágil"); ausente no documento = false. */
   fragile: boolean;
+  labeled: boolean;
+  /** Última impressão da etiqueta da caixa em ISO, ou null se não etiquetada. */
+  labeledAt: string | null;
   /** Observação curta da caixa frágil (ex.: "Contém vidro"); null = sem observação. */
   fragileNote: string | null;
   /** Como a caixa vai: caminhão (padrão) ou carro (código CR). */

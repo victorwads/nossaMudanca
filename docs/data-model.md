@@ -12,6 +12,7 @@ moves/{moveId}
 moves/{moveId}/boxes/{boxCode}            # boxCode = "CX-001"
   code, name?,                            # nome livre ("Panelas"); o código CX-NNN não muda
   category?, dimensions?: { widthCm, heightCm, depthCm },
+  labeledAt?: timestamp, labeledBy?: uid,
   itemCount, photoCount, audioCount?, createdAt, updatedAt, updatedBy, deletedAt?, deletedBy?
 
 moves/{moveId}/boxes/{boxCode}/items/{itemId}
@@ -180,12 +181,20 @@ Campo na caixa: `closed?: { at, by }` (ausente = aberta). Marcado/desmarcado pel
 - Check verde ao lado do nome = caixa fechada (decisão do usuário), NÃO a revisão da IA.
 - Relógio = revisão da IA pendente (aiReview.status = 'pending'); independe de fechada.
 
+## Caixa etiquetada
+
+- `labeledAt` (Timestamp) e `labeledBy` (uid) registram a marcação manual ou a última impressão bem-sucedida da etiqueta de identificação pela PD01, individual ou em lote. Cópias adicionais não duplicam a marcação; reimprimir atualiza o horário. Etiquetas avulsas de FRÁGIL e o diálogo de impressão do navegador não confirmam a impressão da etiqueta de identificação pela PD01.
+- `labeledAt` ausente significa sem etiqueta, inclusive em caixas antigas. Em Detalhes, é possível marcar caixas etiquetadas antes da implementação ou desmarcar uma caixa (remove ambos os campos). A gravação inclui `syncedAt` e não altera o estado aberto/fechado.
+- Lista e detalhe mostram um ícone de etiqueta independente do fechamento. Os filtros da lista (Dono, Situação, Conteúdo e Etiqueta) têm dois estados cada e o desligado, combinam entre si e são lembrados no aparelho; o de etiqueta alterna entre **Sem etiqueta** e **Etiquetadas**.
+- `boxes_get_box` e `boxes_list_boxes` retornam `labeled` (boolean) e `labeledAt` (ISO UTC ou `null`) em MCP e WebMCP.
+- `boxes_update_box` recebe `boxCode` ou `boxCodes` (1–100). Atualiza apenas os campos enviados: `labeled: true` grava os dois campos da etiqueta, `false` os remove. Em lote, devolve `updated` (caixas atualizadas) e `errors` (erros por código); as caixas são atualizadas independentemente.
+
 ## Contribuidores e ordenação das caixas
 
 - Campo na caixa: `contributors: string[]` (uids). Toda escrita de um usuário na caixa ou dentro dela (criar, editar, item, foto, áudio, fechar), pelo app ou pelo MCP, faz arrayUnion do uid; `updatedAt` é atualizado no mesmo batch. Caixas antigas: derivar de createdBy/uploadedBy/updatedBy na leitura até serem regravadas.
 - Nomes vêm de `memberProfiles` da mudança.
 - Lista de caixas — ordem: (1) abertas com itens, por `updatedAt` desc; (2) vazias (sem itens), por `updatedAt` desc; (3) fechadas, por `updatedAt` desc.
-- Filtro "Minhas caixas": caixas em que o usuário está em `contributors` (mesma ordenação).
+- Filtros locais da lista (ciclo desligado → A → B → desligado): Dono (Minhas → Dos outros, por `contributors`), Situação (Abertas → Fechadas), Conteúdo (Vazias → Com itens) e Etiqueta (Sem etiqueta → Etiquetadas); mesma ordenação.
 
 ## Caixa frágil
 

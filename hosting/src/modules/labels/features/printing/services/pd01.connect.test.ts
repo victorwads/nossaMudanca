@@ -57,6 +57,23 @@ describe('conexão PD01', () => {
     expect(printer.deviceId).toBe('NEW');
   });
 
+  it('notifica só as etiquetas completas em um lote parcialmente cancelado', async () => {
+    vi.useFakeTimers();
+    try {
+      const printer = new Pd01Printer({ requestDevice: () => Promise.resolve(fakeDevice('X')) });
+      await printer.connect();
+      const sent = vi.fn(() => printer.cancel());
+      const row = new Uint8Array(48);
+      const job = printer.print([[row], [row]], () => undefined, undefined, sent);
+      const cancelled = expect(job).rejects.toEqual(new Pd01Error('cancelled'));
+      await vi.runAllTimersAsync();
+      await cancelled;
+      expect(sent.mock.calls).toEqual([[0]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('cancela o envio em andamento', async () => {
     const writes: Uint8Array[] = [];
     const printer = new Pd01Printer({

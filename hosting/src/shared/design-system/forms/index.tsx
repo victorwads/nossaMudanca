@@ -381,6 +381,39 @@ export function FilterChips({ label, items }: { label: string; items: readonly F
   );
 }
 
+export interface CycleChip {
+  id: string;
+  /** Rótulo visível do estado atual (ou o nome do filtro quando desligado). */
+  label: string;
+  /** Nome acessível com o estado atual, ex.: "Filtro Situação: Fechadas". */
+  ariaLabel: string;
+  /** Ativo em qualquer estado diferente de desligado. */
+  active: boolean;
+  onCycle: () => void;
+}
+
+/** Filtros de vários estados: cada clique avança o estado; o chip fica em destaque quando ativo. */
+export function CycleChips({ label, items }: { label: string; items: readonly CycleChip[] }) {
+  return (
+    <div className="ds-chips" role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          aria-label={item.ariaLabel}
+          className={item.active ? 'ds-chip ds-chip--on' : 'ds-chip'}
+          onClick={item.onCycle}
+        >
+          <span className="ds-chip__check" aria-hidden="true">
+            ✓
+          </span>
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export type FileButtonProps = {
   /** Texto do botão (já traduzido). */
   children: ReactNode;
