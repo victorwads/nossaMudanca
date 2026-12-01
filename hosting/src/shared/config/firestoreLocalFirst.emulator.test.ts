@@ -67,7 +67,7 @@ describe.skipIf(!endpoint)('shared Firestore replica (emulator)', () => {
           ...syncStamp(),
         });
         await expect.poll(() => events).toContain('deleted');
-        expect((await readLocalDocument(box))?.data()?.['deleted']).toBe(true);
+        expect((await readLocalDocument(box))?.data()?.deleted).toBe(true);
       } finally {
         stop();
       }

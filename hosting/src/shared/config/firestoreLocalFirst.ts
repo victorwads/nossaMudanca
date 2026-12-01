@@ -97,6 +97,7 @@ function targetFor(query: Query, path: string): Target {
   const target: Target = { query, stop: () => undefined, subscribers: new Set() };
   targets.add(target);
   const lifecycle = { closed: false };
+  const isClosed = () => lifecycle.closed;
   let unlisten: (() => void) | undefined;
   let generation = 0;
   let deliveredIds: Set<string> | undefined;
@@ -105,7 +106,7 @@ function targetFor(query: Query, path: string): Target {
     unlisten?.();
   };
   const onError = (error: unknown) => {
-    if (lifecycle.closed) return;
+    if (isClosed()) return;
     target.error = error;
     target.stop();
     targets.delete(target);
@@ -128,7 +129,7 @@ function targetFor(query: Query, path: string): Target {
       (snapshot) => {
         serial = serial
           .then(async () => {
-            if (lifecycle.closed || index !== generation) return;
+            if (isClosed() || index !== generation) return;
             const changes = snapshot.docChanges();
             for (const observer of observers) observer(changes);
             if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
@@ -139,7 +140,7 @@ function targetFor(query: Query, path: string): Target {
               }
             }
             const local = delta ? await getDocsFromCache(query) : snapshot;
-            if (lifecycle.closed || index !== generation) return;
+            if (isClosed() || index !== generation) return;
             if (
               delta &&
               current &&
@@ -188,13 +189,13 @@ function targetFor(query: Query, path: string): Target {
       ));
       useDelta = await enabled;
     }
-    if (lifecycle.closed) return;
+    if (isClosed()) return;
     if (useDelta) {
       const checkpoint = loadCursor(scope);
       if (checkpoint && hasReplica(checkpoint, (await getDocsFromCache(query)).docs))
         current = checkpoint;
     }
-    if (!lifecycle.closed) listen(current);
+    if (!isClosed()) listen(current);
   };
   void start().catch(onError);
   return target;
