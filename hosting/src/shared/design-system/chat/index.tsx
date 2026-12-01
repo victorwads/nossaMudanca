@@ -11,6 +11,7 @@ export {
   ChatReadAloud,
   ChatVoiceFeedback,
   ChatVoiceOptions,
+  ChatOptions,
 } from './voice';
 
 /** Coluna do chat: mensagens rolam e o compositor fica preso no rodapé. */
@@ -33,14 +34,25 @@ export interface ChatMessageListProps {
 
 /** Histórico com role="log": leitores de tela anunciam as mensagens novas. */
 export function ChatMessageList({ label, scrollKey, children }: ChatMessageListProps) {
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    const log = logRef.current;
+    if (log && follow.current) log.scrollTop = log.scrollHeight;
   }, [scrollKey]);
   return (
-    <div className="ds-chat__log" role="log" aria-live="polite" aria-label={label}>
+    <div
+      className="ds-chat__log"
+      ref={logRef}
+      role="log"
+      tabIndex={0}
+      aria-live="polite"
+      aria-label={label}
+      onScroll={({ currentTarget: log }) => {
+        follow.current = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+      }}
+    >
       {children}
-      <div ref={endRef} aria-hidden="true" />
     </div>
   );
 }
@@ -230,7 +242,7 @@ export function ChatEntityCards({
               <strong>{title}</strong>
               {typeLabel && <span>{typeLabel}</span>}
             </span>
-            <Icon name="arrow-up-right" size={16} />
+            <Icon name="chevron-right" size={16} />
           </Link>
         </li>
       ))}

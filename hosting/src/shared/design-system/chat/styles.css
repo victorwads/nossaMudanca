@@ -9,13 +9,62 @@
   width: min(100%, 52rem);
   margin-inline: auto;
 }
-.ds-chat:not(:has(.ds-chat__row)) .ds-chat__composer {
-  position: static;
-}
-@media (min-width: 1024px) {
-  .ds-chat > .ds-chat__composer {
-    bottom: 0;
+/* Let the shell measure its real navigation height (labels can wrap). On short
+   viewports, e.g. with a keyboard open, fall back to ordinary page scrolling. */
+@media screen and (min-height: 36rem) {
+  .ds-frame:has(.ds-screen > .ds-chat) {
+    height: 100dvh;
   }
+  .ds-frame__content:has(.ds-screen > .ds-chat),
+  .ds-screen:has(> .ds-chat),
+  .ds-screen > .ds-chat {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .ds-frame__content:has(.ds-screen > .ds-chat) {
+    overflow: auto;
+  }
+  .ds-screen > .ds-chat > .ds-chat__log {
+    flex: 1 1 auto;
+    min-height: 6rem;
+    overflow-y: auto;
+    padding: 2px;
+  }
+  .ds-chat__log > * {
+    flex-shrink: 0;
+  }
+  .ds-chat > .ds-chat__composer {
+    flex: none;
+  }
+}
+@media screen and (max-width: 768px) and (min-height: 36rem) {
+  .ds-frame:has(.ds-screen > .ds-chat) > .ds-frame__navigation {
+    order: 1;
+  }
+  .ds-frame:has(.ds-screen > .ds-chat) .ds-nav {
+    position: static;
+  }
+  .ds-frame__content:has(.ds-screen > .ds-chat) {
+    padding-bottom: var(--ds-space-1);
+  }
+}
+.ds-chat > .ds-chat__log:empty {
+  flex: 0;
+  min-height: 0;
+  padding: 0;
+}
+.ds-chat:not(:has(.ds-chat__log > *)) .ds-chat__composer {
+  margin-top: auto;
+}
+.ds-screen:has(> .ds-chat) .ds-screen__heading p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-chat__log:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
 }
 .ds-chat__log {
   display: flex;
@@ -210,14 +259,16 @@
   gap: var(--ds-space-2);
 }
 .ds-chat__composer {
-  position: sticky;
-  bottom: calc(72px + env(safe-area-inset-bottom));
-  z-index: 5;
+  border-block-start: 1px solid var(--ds-color-border);
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-2);
   padding: var(--ds-space-2) 0;
   background: var(--ds-color-bg);
+}
+.ds-chat__composer > .ds-row > .ds-text {
+  flex: 1;
+  min-width: 6rem;
 }
 .ds-chat__form {
   display: flex;
@@ -241,6 +292,10 @@
   resize: none;
   field-sizing: content;
   font: inherit;
+}
+.ds-chat__input::placeholder {
+  color: var(--ds-color-muted);
+  opacity: 1;
 }
 .ds-chat__chips {
   display: flex;
@@ -278,7 +333,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--ds-space-2);
-  margin: var(--ds-space-1) 0 var(--ds-space-2);
+  margin: 0;
   min-width: 0;
 }
 .ds-chat__media {
@@ -293,7 +348,7 @@
 }
 .ds-chat__media--audio,
 .ds-chat__media--featured {
-  width: min(100%, 31rem);
+  width: min(100%, 35rem);
 }
 .ds-chat__media img,
 .ds-chat__media-placeholder {
@@ -302,6 +357,28 @@
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: var(--ds-color-neutral-soft);
+}
+.ds-chat__tool:has(.ds-chat__media-list) {
+  width: min(100%, 35rem);
+}
+.ds-chat__media--photo:not(.ds-chat__media--featured) {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+}
+.ds-chat__media--photo:not(.ds-chat__media--featured) > :is(img, .ds-chat__media-placeholder) {
+  width: 4.5rem;
+  aspect-ratio: 1;
+  flex: none;
+}
+.ds-chat__media--photo:not(.ds-chat__media--featured) figcaption {
+  min-width: 0;
+}
+.ds-chat__media--photo:not(.ds-chat__media--featured) .ds-chat__media-placeholder {
+  width: 6.5rem;
+  aspect-ratio: auto;
+  min-height: 4.5rem;
 }
 .ds-chat__media--featured img {
   aspect-ratio: auto;
@@ -353,7 +430,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: var(--ds-space-2);
-  width: min(100%, 36rem);
+  width: min(100%, 35rem);
   padding: 0;
   margin: 0;
   list-style: none;

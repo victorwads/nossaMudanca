@@ -9,13 +9,14 @@ import {
   ChatMicrophone,
   ChatReadAloud,
   ChatVoiceFeedback,
-  ChatVoiceOptions,
+  ChatOptions,
   QuickReplies,
   ToolActivityRow,
   TypingIndicator,
 } from '@design/chat';
-import { Row, Screen } from '@design/containers';
+import { Row, Screen, Stack } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
+import { SelectField } from '@design/forms';
 import { Icon, Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
@@ -36,10 +37,9 @@ export function AssistantPage() {
     </ButtonLink>
   );
   const title = (
-    <Row gap={2}>
-      {t.title}
-      <Badge tone="neutral">{t.beta}</Badge>
-    </Row>
+    <>
+      {t.title} <Badge tone="neutral">{t.beta}</Badge>
+    </>
   );
 
   const nanoNotice = vm.nanoNotice && <NanoAvailabilityNotice kind={vm.nanoNotice} />;
@@ -84,22 +84,7 @@ export function AssistantPage() {
   }
 
   return (
-    <Screen
-      title={title}
-      subtitle={subtitle}
-      actions={
-        <>
-          {voice.readerSupported && (
-            <ChatAutoRead
-              label={t.voice.auto}
-              enabled={voice.auto}
-              onToggle={() => voice.toggleAuto()}
-            />
-          )}
-          {historyActions}
-        </>
-      }
-    >
+    <Screen title={title} subtitle={subtitle} actions={historyActions}>
       {vm.history.writeError && <Banner tone="warning">{t.history.writeError}</Banner>}
       {vm.history.currentState === 'error' && (
         <Banner tone="warning">
@@ -115,7 +100,7 @@ export function AssistantPage() {
       <ChatLayout
         composer={
           <>
-            {vm.entries.length === 0 && (
+            {vm.canSend && vm.entries.length === 0 && (
               <QuickReplies
                 label={t.suggestionsLabel}
                 items={vm.suggestions}
@@ -123,40 +108,86 @@ export function AssistantPage() {
                 disabled={vm.busy || vm.loading || !vm.canSend || voice.dictating}
               />
             )}
-            <ChatComposer
-              label={t.composerLabel}
-              placeholder={t.placeholder}
-              value={vm.draft}
-              onChange={vm.setDraft}
-              onSubmit={vm.send}
-              sendLabel={t.send}
-              disabled={vm.busy || vm.loading || !vm.canSend || voice.dictating}
-              secondaryAction={
-                vm.busy ? (
-                  <Button variant="ghost" size="small" onClick={vm.stop}>
-                    {t.stop}
-                  </Button>
-                ) : voice.microphoneSupported ? (
-                  <ChatMicrophone
-                    label={t.voice.holdHint}
-                    active={voice.dictating}
-                    disabled={vm.loading || !vm.canSend}
-                    onStart={() => voice.startDictation()}
-                    onRelease={vm.sendDictation}
-                    onCancel={voice.cancelDictation}
-                    onHint={voice.hintDictation}
-                  />
-                ) : undefined
-              }
-            />
+            {vm.canSend ? (
+              <ChatComposer
+                label={t.composerLabel}
+                placeholder={t.placeholder}
+                value={vm.draft}
+                onChange={vm.setDraft}
+                onSubmit={vm.send}
+                sendLabel={t.send}
+                disabled={vm.busy || vm.loading || !vm.canSend || voice.dictating}
+                secondaryAction={
+                  vm.busy ? (
+                    <Button variant="ghost" size="small" onClick={vm.stop}>
+                      {t.stop}
+                    </Button>
+                  ) : voice.microphoneSupported ? (
+                    <ChatMicrophone
+                      label={t.voice.holdHint}
+                      active={voice.dictating}
+                      disabled={vm.loading || !vm.canSend}
+                      onStart={() => voice.startDictation()}
+                      onRelease={vm.sendDictation}
+                      onCancel={voice.cancelDictation}
+                      onHint={voice.hintDictation}
+                    />
+                  ) : undefined
+                }
+              />
+            ) : (
+              vm.availability !== 'ready' && (
+                <Banner tone="info">
+                  <Row justify="between">
+                    {t.readOnly}
+                    <ButtonLink to={vm.settingsPath} variant="secondary">
+                      {t.unavailable.openSettings}
+                    </ButtonLink>
+                  </Row>
+                </Banner>
+              )
+            )}
             <ChatVoiceFeedback
               status={voice.status}
               partial={voice.partial}
               active={voice.dictating}
             />
             {voice.playbackNotice && <Banner tone="warning">{voice.playbackNotice}</Banner>}
-            {!voice.readerSupported && <Text variant="small">{t.voice.playbackUnsupported}</Text>}
-            <Text variant="small">{t.disclaimer}</Text>
+            <Row justify="between" gap={1}>
+              <Text variant="small">{t.disclaimer}</Text>
+              <Row gap={1} wrap={false}>
+                {voice.readerSupported && (
+                  <ChatAutoRead
+                    label={t.voice.auto}
+                    enabled={voice.auto}
+                    onToggle={() => voice.toggleAuto()}
+                  />
+                )}
+                <ChatOptions label={t.options} title={t.optionsTitle} closeLabel={t.voice.close}>
+                  <Stack>
+                    {voice.readerSupported ? (
+                      <>
+                        <SelectField
+                          label={t.voice.preferredVoice}
+                          options={[{ value: '', label: t.voice.defaultVoice }, ...voice.ptVoices]}
+                          value={voice.preferredVoice}
+                          onChange={(uri) => voice.chooseVoice(uri)}
+                        />
+                        {voice.preferredMissing || !voice.ptVoices.length ? (
+                          <Text variant="muted">
+                            {voice.preferredMissing ? t.voice.voiceUnavailable : t.voice.noPtVoices}
+                          </Text>
+                        ) : null}
+                      </>
+                    ) : (
+                      <Text variant="muted">{t.voice.playbackUnsupported}</Text>
+                    )}
+                    {nanoNotice}
+                    <Row>{toolsLink}</Row>
+                  </Stack>
+                </ChatOptions>
+              </Row>
+            </Row>
           </>
         }
       >
@@ -169,7 +200,11 @@ export function AssistantPage() {
             description={t.emptyDescription}
           />
         ) : null}
-        <ChatMessageList label={t.conversationLabel} scrollKey={vm.scrollKey}>
+        <ChatMessageList
+          key={vm.history.routeId ?? 'draft'}
+          label={t.conversationLabel}
+          scrollKey={vm.scrollKey}
+        >
           {vm.entries.map((entry) => {
             if (entry.kind === 'tool') {
               if (entry.entities?.length)
@@ -255,27 +290,6 @@ export function AssistantPage() {
           {vm.typing && <TypingIndicator label={t.typing} />}
         </ChatMessageList>
       </ChatLayout>
-      {nanoNotice}
-      <Row justify="between">
-        {toolsLink}
-        {voice.readerSupported && (
-          <ChatVoiceOptions
-            label={t.voice.preferredVoice}
-            triggerLabel={t.voice.options}
-            closeLabel={t.voice.close}
-            options={[{ value: '', label: t.voice.defaultVoice }, ...voice.ptVoices]}
-            value={voice.preferredVoice}
-            onChange={(uri) => voice.chooseVoice(uri)}
-            hint={
-              voice.preferredMissing
-                ? t.voice.voiceUnavailable
-                : !voice.ptVoices.length
-                  ? t.voice.noPtVoices
-                  : undefined
-            }
-          />
-        )}
-      </Row>
     </Screen>
   );
 }

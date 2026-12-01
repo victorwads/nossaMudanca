@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { Mic, SlidersHorizontal, Square, Volume2, VolumeX } from 'lucide-react';
 import { SelectField, type SelectOption } from '../forms';
 import { Sheet } from '../overlays';
@@ -200,6 +200,25 @@ export function ChatVoiceOptions({
   hint?: string | undefined;
   onChange: (value: string) => void;
 }) {
+  return (
+    <ChatOptions title={label} label={triggerLabel} closeLabel={closeLabel}>
+      <SelectField label={label} options={options} value={value} onChange={onChange} />
+      {hint && <Text variant="muted">{hint}</Text>}
+    </ChatOptions>
+  );
+}
+
+export function ChatOptions({
+  label,
+  title,
+  closeLabel,
+  children,
+}: {
+  label: string;
+  title: string;
+  closeLabel: string;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -207,14 +226,13 @@ export function ChatVoiceOptions({
         type="button"
         className="ds-button ds-button--subtle ds-button--small ds-chat-voice-button"
         aria-haspopup="dialog"
-        title={label}
+        title={title}
         onClick={() => setOpen(true)}
       >
-        <SlidersHorizontal aria-hidden="true" size={16} /> {triggerLabel}
+        <SlidersHorizontal aria-hidden="true" size={16} /> {label}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={label} closeLabel={closeLabel}>
-        <SelectField label={label} options={options} value={value} onChange={onChange} />
-        {hint && <Text variant="muted">{hint}</Text>}
+      <Sheet open={open} onClose={() => setOpen(false)} title={title} closeLabel={closeLabel}>
+        {children}
       </Sheet>
     </>
   );

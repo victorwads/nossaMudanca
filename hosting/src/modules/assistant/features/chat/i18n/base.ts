@@ -38,6 +38,9 @@ export default interface ChatTranslation extends Translation {
     voiceUnavailable: string;
     noPtVoices: string;
   };
+  options: string;
+  optionsTitle: string;
+  readOnly: string;
   composerLabel: string;
   placeholder: string;
   send: string;

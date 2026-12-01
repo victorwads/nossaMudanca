@@ -6,6 +6,7 @@ import {
   ChatMicrophone,
   ChatReadAloud,
   ChatVoiceFeedback,
+  ChatOptions,
   ChatVoiceOptions,
   ChatBubble,
   ChatComposer,
@@ -41,6 +42,12 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
           playing={active}
           onToggle={() => setActive(!active)}
         />
+      );
+    case 'ChatOptions':
+      return (
+        <ChatOptions label="Options" title="Assistant options" closeLabel="Close">
+          Chat preferences
+        </ChatOptions>
       );
     case 'ChatVoiceOptions':
       return (

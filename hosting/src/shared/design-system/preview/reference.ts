@@ -102,6 +102,7 @@ export const reference = {
     ChatMicrophone: 'hold (pointer or keyboard); onStart; onRelease; onCancel',
     ChatReadAloud: 'readLabel; stopLabel; playing; onToggle',
     ChatVoiceFeedback: 'status; partial; active',
+    ChatOptions: 'label; title; closeLabel; children',
     ChatVoiceOptions: 'preferred voice; options; value; onChange',
     ChatMediaList: 'children: media cards from tool results',
     ChatMediaCard: 'kind: photo | audio; src; caption; origin; sourcePath; featured',
