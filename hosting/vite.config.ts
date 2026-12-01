@@ -74,6 +74,7 @@ export default defineConfig({
       },
     }),
   ],
+  server: { port: 2300, strictPort: true },
   // Worker do modelo de embeddings (transformers.js) usa import dinâmico: precisa de ES module.
   worker: { format: 'es' },
   resolve: {

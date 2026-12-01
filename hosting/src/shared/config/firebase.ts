@@ -11,7 +11,7 @@ import {
 } from 'firebase/firestore';
 import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
 import { bindLocalFirestoreAuth } from './firestoreLocalFirst';
-import { firebaseConfig, useFirebaseEmulators } from './env';
+import { firebaseConfig, firebaseEmulatorPorts, useFirebaseEmulators } from './env';
 
 export interface FirebaseServices {
   app: FirebaseApp;
@@ -19,10 +19,6 @@ export interface FirebaseServices {
   db: Firestore;
   storage: FirebaseStorage;
 }
-
-const AUTH_EMULATOR_PORT = 9099;
-const FIRESTORE_EMULATOR_PORT = 8080;
-const STORAGE_EMULATOR_PORT = 9199;
 
 let services: FirebaseServices | null = null;
 
@@ -39,11 +35,11 @@ export function getFirebase(): FirebaseServices | null {
     const storage = getStorage(app);
     if (useFirebaseEmulators) {
       const host = window.location.hostname;
-      connectAuthEmulator(auth, `http://${host}:${AUTH_EMULATOR_PORT}`, {
+      connectAuthEmulator(auth, `http://${host}:${firebaseEmulatorPorts.auth}`, {
         disableWarnings: true,
       });
-      connectFirestoreEmulator(db, host, FIRESTORE_EMULATOR_PORT);
-      connectStorageEmulator(storage, host, STORAGE_EMULATOR_PORT);
+      connectFirestoreEmulator(db, host, firebaseEmulatorPorts.firestore);
+      connectStorageEmulator(storage, host, firebaseEmulatorPorts.storage);
     }
     bindLocalFirestoreAuth(db, auth);
     services = { app, auth, db, storage };

@@ -1,7 +1,7 @@
 import { getAuth } from 'firebase/auth';
 import { doc, runTransaction, type Firestore } from 'firebase/firestore';
 import { getDownloadURL, getMetadata, ref, type FirebaseStorage } from 'firebase/storage';
-import { useFirebaseEmulators } from '@/shared/config/env';
+import { firebaseEmulatorPorts, useFirebaseEmulators } from '@/shared/config/env';
 import { syncStamp } from '@/shared/config/firestoreLocalFirst';
 import {
   MAX_MEDIA_BYTES,
@@ -101,7 +101,7 @@ export function createFirebaseMedia(
   const origin =
     options?.origin ??
     (useFirebaseEmulators && typeof location !== 'undefined'
-      ? `http://${location.hostname}:9199`
+      ? `http://${location.hostname}:${firebaseEmulatorPorts.storage}`
       : STORAGE_ORIGIN);
   const currentUid = options?.currentUid ?? (() => getAuth(storage.app).currentUser?.uid ?? null);
   const bucket = () => ref(storage).bucket;

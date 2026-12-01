@@ -4,9 +4,9 @@ Execute da raiz do repositório com Node 24 e `pnpm install`. O modo padrão é 
 
 ```sh
 # No Docker firebase que já está rodando:
-node scripts/backfill-synced-at/run.mts --project nossamudanca --emulator 127.0.0.1:8080 --dry-run
-node scripts/backfill-synced-at/run.mts --project nossamudanca --emulator 127.0.0.1:8080 --apply
-node scripts/backfill-synced-at/run.mts --project nossamudanca --emulator 127.0.0.1:8080 --verify
+node scripts/backfill-synced-at/run.mts --project nossamudanca --emulator 127.0.0.1:2303 --dry-run
+node scripts/backfill-synced-at/run.mts --project nossamudanca --emulator 127.0.0.1:2303 --apply
+node scripts/backfill-synced-at/run.mts --project nossamudanca --emulator 127.0.0.1:2303 --verify
 ```
 
 Para produção, use credenciais ADC com acesso IAM ao Firestore (por exemplo, `gcloud auth application-default login` ou um arquivo `authorized_user` do Firebase CLI via `GOOGLE_APPLICATION_CREDENTIALS`). Nunca versione credenciais. Confirme que `FIRESTORE_EMULATOR_HOST` não está definido.

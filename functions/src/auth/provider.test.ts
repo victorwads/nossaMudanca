@@ -6,7 +6,7 @@ import { AppOAuthProvider } from './provider.js';
 import { MemoryOAuthStore } from './store.js';
 import { requireAppIdentity, validateRedirect, type Identity } from './security.js';
 
-const BASE = 'http://127.0.0.1:5001/nossamudanca/southamerica-east1/mcp';
+const BASE = 'http://127.0.0.1:2305/nossamudanca/southamerica-east1/mcp';
 const alice: Identity = { uid: 'alice', email: 'a@x.com', emailVerified: true, provider: 'google.com', disabled: false, validAfter: 0 };
 
 function setup(identity: Identity = alice) {

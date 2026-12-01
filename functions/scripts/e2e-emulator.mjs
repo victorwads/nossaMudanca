@@ -1,14 +1,14 @@
-// Teste ponta a ponta contra os emuladores do Docker (Auth :9099, Firestore :8080,
-// Storage :9199, Functions :5001): login Google sintético, OAuth (registro, PKCE,
+// Teste ponta a ponta contra os emuladores do Docker (Auth :2302, Firestore :2303,
+// Storage :2304, Functions :2305): login Google sintético, OAuth (registro, PKCE,
 // consentimento, token) e chamadas MCP agindo como o usuário.
 // Uso: pnpm --filter ./functions test:e2e
 import { createHash, randomBytes } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
-process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
-const BASE = process.env.MCP_BASE_URL ?? 'http://127.0.0.1:5001/nossamudanca/southamerica-east1/mcp';
-const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:2303';
+const BASE = process.env.MCP_BASE_URL ?? 'http://127.0.0.1:2305/nossamudanca/southamerica-east1/mcp';
+const AUTH = 'http://127.0.0.1:2302/identitytoolkit.googleapis.com/v1';
 const REDIRECT = 'http://127.0.0.1:3334/callback';
 const assert = (ok, message) => { if (!ok) throw new Error('FALHOU: ' + message); };
 

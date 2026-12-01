@@ -3,7 +3,7 @@
 export const PROJECT_ID = 'nossamudanca';
 export const REGION = 'southamerica-east1';
 export const PRODUCTION_BASE_URL = 'https://nossamudanca.web.app';
-export const EMULATOR_BASE_URL = `http://127.0.0.1:5001/${PROJECT_ID}/${REGION}/mcp`;
+export const EMULATOR_BASE_URL = `http://127.0.0.1:2305/${PROJECT_ID}/${REGION}/mcp`;
 
 /** Configuração web (pública) do Firebase, usada pela página de login do OAuth. */
 export const FIREBASE_WEB_CONFIG = {

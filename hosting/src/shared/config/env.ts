@@ -50,5 +50,8 @@ export const firebaseConfig = readFirebaseConfig({
 });
 
 export const isFirebaseConfigured = firebaseConfig !== null;
+
+// As mesmas portas são publicadas pelo Compose e configuradas em firebase.json.
+export const firebaseEmulatorPorts = { auth: 2302, firestore: 2303, storage: 2304 } as const;
 /** Em desenvolvimento o app sempre usa os emuladores locais (Docker); o build de produção usa o Firebase real. */
 export const useFirebaseEmulators = import.meta.env.DEV;

@@ -1,6 +1,6 @@
 # Revisão do caminhão
 
-No Docker em `localhost:5173`, a tela anterior disputava atenção entre baú, cena e listas. Agora `/truck` abre a cena; medidas e carga têm URLs próprias. O primeiro item da ordem abre sua posição no 3D. A ordem é recolhível para que uma lista grande não prenda o usuário antes dos demais grupos no celular.
+No Docker em `localhost`, a tela anterior disputava atenção entre baú, cena e listas. Agora `/truck` abre a cena; medidas e carga têm URLs próprias. O primeiro item da ordem abre sua posição no 3D. A ordem é recolhível para que uma lista grande não prenda o usuário antes dos demais grupos no celular.
 
 A configuração dispensa presets. Cada cartão informa a unidade uma vez; cada trio de campos fica na mesma linha, inclusive a 360 px. Avisos ocupam uma faixa só, descartável enquanto a pessoa permanece no caminhão. O resumo prioriza ocupação, volume carregado, peso estimado e itens carregados.
 

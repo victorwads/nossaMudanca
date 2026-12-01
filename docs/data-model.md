@@ -236,7 +236,7 @@ users/{uid}/assistantMoves/{moveId}/conversations/{conversationId}/records/{frag
 - Ao conectar, o histórico legado em IndexedDB (`uid__moveId`) migra para um ID derivado do hash do
   snapshot, sem sobrescrever conversas de outros aparelhos. A cópia fica oculta com `importing` até
   o servidor confirmar os registros; só então a cópia antiga é apagada do cache legado.
-- Para validar privacidade, migração e fila offline com o emulador existente: `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 pnpm test -- conversationRepository.emulator.test.ts`.
+- Para validar privacidade, migração e fila offline com o emulador existente: `FIRESTORE_EMULATOR_HOST=127.0.0.1:2303 pnpm test -- conversationRepository.emulator.test.ts`.
 
 ## IA por usuário, consumo e embeddings no aparelho (implementado)
 

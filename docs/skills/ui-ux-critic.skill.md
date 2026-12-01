@@ -8,6 +8,10 @@ A revisão externa é obrigatória após toda feature de tela e deve ser feita p
 - Pergunte antes de supor: "Para que serve esta tela? Qual é a intenção principal do usuário aqui? O que ele faz com mais frequência? Em que contexto (celular na mão, caixa aberta, pressa)?". Faça essas perguntas ao lead/Victor quando a intenção não estiver clara.
 - Depois de criticar, RESOLVA você mesmo, dentro dos padrões do projeto (skill de arquitetura modular, Design System, i18n, linters).
 
+## Ambiente de QA
+
+- Use o Compose existente do projeto, em `http://localhost:2300`, inclusive como base do Playwright. Não suba outra instância. Para testar login e dados, use contas e dados sintéticos nos emuladores; a UI do Firebase está em `http://localhost:2301`.
+
 ## Checklist
 1. **Hierarquia**: uma ação principal clara por tela; secundárias discretas; informação agrupada e separada por relevância (abas, seções recolhíveis, painéis).
 2. **Poluição**: remover redundâncias, rótulos repetidos, textos longos; preferir ícones com tooltip/aria quando o significado for óbvio.

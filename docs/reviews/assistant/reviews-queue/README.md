@@ -15,7 +15,7 @@ Antes, o texto da fila misturava a dependência de mídia com o que a IA pode mu
 
 ## Validação
 
-Chrome em `localhost:5173`, usando o Docker existente e contas sintéticas no emulador: 20 combinações de pt/en, claro/escuro e 360, 390, 768, 1024 e 1440 px. Sem rolagem horizontal. Verifiquei os opt-ins desligados, cancelamento com Esc, autorização de texto sem ligar a fila e ativação da fila sem permitir a nuvem.
+Chrome em `localhost`, usando o Docker existente e contas sintéticas no emulador: 20 combinações de pt/en, claro/escuro e 360, 390, 768, 1024 e 1440 px. Sem rolagem horizontal. Verifiquei os opt-ins desligados, cancelamento com Esc, autorização de texto sem ligar a fila e ativação da fila sem permitir a nuvem.
 
 Mais 60 combinações com componentes reais e dados simulados: [sem caixa pronta](state-waiting-360-dark-pt.png), [processando](state-processing-360-dark-pt.png) e [falha com retentativa](state-failed-1440-light-en.png); também verifiquei o nome acessível do quarto indicador e a abertura da aba por toque. Não houve chamada real a um modelo para gerar ou corrigir itens.
 

@@ -13,6 +13,6 @@ O diálogo usa a mesma confirmação do Design System, com **Cancelar** em foco,
 
 ## Validação
 
-As capturas antes e depois são do Chrome no Docker existente (`localhost:5173`), com uma caixa sintética no emulador. Foram verificadas 20 combinações de idioma (pt/en), tema (claro/escuro) e largura (360, 390, 768, 1024 e 1440 px), sem rolagem horizontal. Testei as três contagens (2, 3 e 2), a abertura por Enter, o foco em Cancelar e o retorno ao botão por Escape. O servidor deixou de responder na checagem adicional de confirmação definitiva; por isso, este teste de navegador não comprova a remoção no Firestore.
+As capturas antes e depois são do Chrome no Docker existente (`localhost`), com uma caixa sintética no emulador. Foram verificadas 20 combinações de idioma (pt/en), tema (claro/escuro) e largura (360, 390, 768, 1024 e 1440 px), sem rolagem horizontal. Testei as três contagens (2, 3 e 2), a abertura por Enter, o foco em Cancelar e o retorno ao botão por Escape. O servidor deixou de responder na checagem adicional de confirmação definitiva; por isso, este teste de navegador não comprova a remoção no Firestore.
 
 Checks no host: lint, typecheck, build e paridade MCP/WebMCP passaram. Na suíte de hosting, 332 testes passaram e 20 foram ignorados.

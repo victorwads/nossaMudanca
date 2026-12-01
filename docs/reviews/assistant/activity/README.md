@@ -17,6 +17,6 @@ No restante da tela, “Nova conversa” foi para o cabeçalho; a introdução f
 
 [Detalhe aberto por teclado](after-open-dark.png) · [Conversa vazia](after-empty-360-dark.png) · [Execução, falha e confirmação](after-states-360-dark.png).
 
-Capturas no Chrome, usando o Docker web existente em `localhost:5173/assistant`. O teste visual fixa o estado de sessão e o histórico fictício **no navegador**, sem login, geração por IA ou alteração de dados. Sem rolagem horizontal em 360, 390, 768, 1024 e 1440 px nos dois temas. O spinner respeita movimento reduzido.
+Capturas no Chrome, usando o Docker web existente em `/assistant`. O teste visual fixa o estado de sessão e o histórico fictício **no navegador**, sem login, geração por IA ou alteração de dados. Sem rolagem horizontal em 360, 390, 768, 1024 e 1440 px nos dois temas. O spinner respeita movimento reduzido.
 
 Menu lateral: os cinco rótulos em [português](after-open-dark.png) e [inglês](after-open-en-dark.png) cabem sem cortes em 1024 px. Validado nos dois temas em 360, 390, 768, 769, 1023, 1024, 1280 e 1440 px, sem rolagem horizontal.

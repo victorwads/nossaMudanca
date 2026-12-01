@@ -6,7 +6,7 @@ import { MemoryOAuthStore } from '../auth/store.js';
 import type { AppToolsPort } from '@nossa-mudanca/app-tools';
 import { createApp, rejectionReason } from './app.js';
 
-const BASE = 'http://127.0.0.1:5001/nossamudanca/southamerica-east1/mcp';
+const BASE = 'http://127.0.0.1:2305/nossamudanca/southamerica-east1/mcp';
 
 async function withServer<T>(run: (url: string) => Promise<T>) {
   const identities = {

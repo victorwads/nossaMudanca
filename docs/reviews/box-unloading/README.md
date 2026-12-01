@@ -1,6 +1,6 @@
 # Revisão de UI: descarga de caixas
 
-Revisão com GPT-6.2 Astra seguindo a skill `ui-ux-critic`, no Docker existente em `localhost:5173`, com uma mudança fictícia no emulador.
+Revisão com GPT-6.2 Astra seguindo a skill `ui-ux-critic`, no Docker existente em `localhost`, com uma mudança fictícia no emulador.
 
 - A lista chamava cinco caixas e um sofá de “6 móveis”. A aba **Objetos**, a contagem e a busca agora nomeiam o conteúdo misto; **Adicionar móvel** continua sendo uma ação específica.
 - Os botões de direção do 3D mostravam setas, mas não encaminhavam os nomes acessíveis ao DOM. O painel usa o contrato `accessibleLabel` do Design System. A movimentação da caixa selecionada foi verificada usando a seta rotulada.

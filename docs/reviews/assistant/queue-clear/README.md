@@ -19,6 +19,6 @@ Em **Configurações → IA → Imagens / Áudios**, o botão anterior podia diz
 
 ## Validação
 
-Chrome em `localhost:5173`, no Docker existente, com conta e mudança de teste nos emuladores. Foram verificadas **80 combinações**: duas filas, dois estados, pt/en, claro/escuro, larguras de 360, 390, 768, 1024 e 1440 px. Não houve rolagem horizontal; os alvos do diálogo têm ao menos 44 × 44 px. Os erros esgotados foram preparados com registros sintéticos locais. Testei cancelamento, as duas formas de confirmar e a recarga com fila pausada — os erros limpos não voltaram, e a fila continuou pausada. Não foi usado leitor de tela físico.
+Chrome em `localhost`, no Docker existente, com conta e mudança de teste nos emuladores. Foram verificadas **80 combinações**: duas filas, dois estados, pt/en, claro/escuro, larguras de 360, 390, 768, 1024 e 1440 px. Não houve rolagem horizontal; os alvos do diálogo têm ao menos 44 × 44 px. Os erros esgotados foram preparados com registros sintéticos locais. Testei cancelamento, as duas formas de confirmar e a recarga com fila pausada — os erros limpos não voltaram, e a fila continuou pausada. Não foi usado leitor de tela físico.
 
 A revisão não altera ViewModels, a lógica de repetição nem as permissões de acesso.

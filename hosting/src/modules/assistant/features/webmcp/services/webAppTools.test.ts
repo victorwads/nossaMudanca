@@ -1,5 +1,5 @@
 /**
- * Adaptador web contra os emuladores (docker compose: Firestore 8080, Storage 9199), com as rules
+ * Adaptador web contra os emuladores (docker compose: Firestore 2303, Storage 2304), com as rules
  * reais e tokens simulados por usuário. Pulado quando FIRESTORE_EMULATOR_HOST não está definido.
  */
 import {
@@ -29,7 +29,7 @@ import { createStorageMediaFiles, type WebMediaFiles } from './webMediaFiles';
 const env =
   (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const firestoreHost = env.FIRESTORE_EMULATOR_HOST;
-const storageHost = env.FIREBASE_STORAGE_EMULATOR_HOST ?? '127.0.0.1:9199';
+const storageHost = env.FIREBASE_STORAGE_EMULATOR_HOST ?? '127.0.0.1:2304';
 
 const split = (value: string) => {
   const [host = '127.0.0.1', port = '0'] = value.split(':');

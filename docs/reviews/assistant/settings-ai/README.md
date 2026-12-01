@@ -21,7 +21,7 @@ A intenção das abas é separar preferências da conta do trabalho que acontece
 - [Confirmação de fotos (en)](consent-images-en.png) · [Confirmação de áudio (en)](consent-audio-en.png).
 - Fotos: [processamento](processing-images-pt.png) · [falha por foto](failed-images-pt.png). Áudios: [processamento](processing-audio-pt.png) · [falha por áudio](failed-audio-pt.png) · [sem rede](offline-audio-pt.png).
 
-Chrome no Docker existente (`localhost:5173`): 80 combinações das quatro abas em pt/en, nos temas claro/escuro, a 360, 390, 768, 1024 e 1440 px, sem rolagem horizontal. Abas com foco visível e alvos de ao menos 44 × 44 px; contraste do texto ativo de 5,18:1 no claro e 5,96:1 no escuro. Teclado: seleção por Enter, histórico com Voltar, ativação do interruptor por Espaço, foco em Cancelar no diálogo e Escape devolvendo o foco ao interruptor.
+Chrome no Docker existente (`localhost`): 80 combinações das quatro abas em pt/en, nos temas claro/escuro, a 360, 390, 768, 1024 e 1440 px, sem rolagem horizontal. Abas com foco visível e alvos de ao menos 44 × 44 px; contraste do texto ativo de 5,18:1 no claro e 5,96:1 no escuro. Teclado: seleção por Enter, histórico com Voltar, ativação do interruptor por Espaço, foco em Cancelar no diálogo e Escape devolvendo o foco ao interruptor.
 
 Foram verificados Nano indisponível, IA desligada, cancelamento do download da busca, filas vazias, pausa/retomada, permissões independentes com persistência e revogação, falhas e retentativa. As falhas vieram de registros sintéticos com mídia ausente no emulador; o retorno 404 foi retardado no navegador para capturar o estado em andamento. Nenhuma mídia foi enviada ao Vertex AI; não foi testada inferência real nem um leitor de tela físico.
 

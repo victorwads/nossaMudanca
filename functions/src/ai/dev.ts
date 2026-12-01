@@ -10,7 +10,7 @@ import { PROJECT_ID } from '../config.js';
 import { createAiRuntime } from './runtime.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) {
-  throw new Error('Genkit dev só roda contra o emulador: defina FIRESTORE_EMULATOR_HOST (ex.: 127.0.0.1:8080).');
+  throw new Error('Genkit dev só roda contra o emulador: defina FIRESTORE_EMULATOR_HOST (ex.: 127.0.0.1:2303).');
 }
 
 initializeApp({ projectId: process.env.GCLOUD_PROJECT ?? PROJECT_ID });

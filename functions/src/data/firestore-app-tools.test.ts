@@ -1,5 +1,5 @@
 /**
- * Testes contra o emulador do Firestore (docker compose: 127.0.0.1:8080).
+ * Testes contra o emulador do Firestore (docker compose: 127.0.0.1:2303).
  * Pulados quando FIRESTORE_EMULATOR_HOST não está definido.
  */
 import { randomUUID } from 'node:crypto';

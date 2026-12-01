@@ -81,7 +81,7 @@ Adicione um servidor Streamable HTTP com OAuth no gerenciador de MCP do DSH (con
 
 | Ambiente | URL do MCP (`url`) |
 | --- | --- |
-| Emulador (Docker) | `http://127.0.0.1:5001/nossamudanca/southamerica-east1/mcp/mcp` |
+| Emulador (Docker) | `http://127.0.0.1:2305/nossamudanca/southamerica-east1/mcp/mcp` |
 | Produção (com rewrites do Hosting) | `https://nossamudanca.web.app/mcp` |
 
 Use exatamente essa URL (o token fica preso a ela como *resource*) e o mesmo host
@@ -107,7 +107,7 @@ No emulador, o popup do Auth Emulator aceita qualquer conta Google sintética. P
 
 `src/config.ts` define a raiz pública das rotas e nunca a deriva de cabeçalhos:
 
-- Emulador (`FUNCTIONS_EMULATOR=true`): `http://127.0.0.1:5001/nossamudanca/southamerica-east1/mcp`. Como o
+- Emulador (`FUNCTIONS_EMULATOR=true`): `http://127.0.0.1:2305/nossamudanca/southamerica-east1/mcp`. Como o
   issuer tem caminho, a descoberta usa `{issuer}/.well-known/openid-configuration`, que também é servido.
 - Produção: `https://nossamudanca.web.app`, o que **exige rewrites no Hosting** antes do `**` (função `mcp`,
   região `southamerica-east1`) para `/mcp`, `/mcp/**`, `/.well-known/**`, `/authorize`, `/token`, `/register`
@@ -125,7 +125,7 @@ para limpeza automática.
 ```sh
 pnpm --filter ./functions build      # tsc (typecheck) + esbuild -> lib/index.js
 pnpm --filter ./functions test       # unitários; os de Firestore rodam com o emulador:
-FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 pnpm --filter ./functions test
+FIRESTORE_EMULATOR_HOST=127.0.0.1:2303 pnpm --filter ./functions test
 pnpm --filter ./functions test:e2e   # OAuth + MCP ponta a ponta contra os emuladores do Docker
 ```
 

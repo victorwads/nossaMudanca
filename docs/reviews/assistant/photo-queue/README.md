@@ -15,7 +15,7 @@ Em Configurações → IA, a primeira pergunta é “o que falta processar?”, 
 
 ## Como foi validado
 
-Chrome em `localhost:5173/settings/ai`, com Docker existente, conta e mudança de teste nos emuladores. Nas 20 combinações de pt/en, claro/escuro e 360, 390, 768, 1024 e 1440 px, a página e o cartão ficaram sem rolagem horizontal. [Celular em inglês](after-360-dark-en.png) · [Desktop em inglês](after-1440-dark-en.png).
+Chrome em `/settings/ai`, com Docker existente, conta e mudança de teste nos emuladores. Nas 20 combinações de pt/en, claro/escuro e 360, 390, 768, 1024 e 1440 px, a página e o cartão ficaram sem rolagem horizontal. [Celular em inglês](after-360-dark-en.png) · [Desktop em inglês](after-1440-dark-en.png).
 
 Contraste calculado pelos tokens do DS (claro / escuro): texto secundário e trilho desligado sobre o cartão, 5,59:1 / 7,13:1; aviso de falhas, 7,06:1 / 8,77:1.
 

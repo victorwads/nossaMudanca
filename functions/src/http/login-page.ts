@@ -45,7 +45,7 @@ const flow = new URLSearchParams(location.search).get('flow') || '';
 const $ = (id) => document.getElementById(id);
 const fail = (message) => { $('status').textContent = message; $('status').className = 'error'; };
 const auth = getAuth(initializeApp(boot.config));
-if (boot.emulator) connectAuthEmulator(auth, 'http://' + location.hostname + ':9099', { disableWarnings: true });
+if (boot.emulator) connectAuthEmulator(auth, 'http://' + location.hostname + ':2302', { disableWarnings: true });
 try {
   const response = await fetch('flow?flow=' + encodeURIComponent(flow));
   if (!response.ok) throw new Error();

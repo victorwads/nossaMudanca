@@ -15,7 +15,7 @@ services:
       && (pnpm --filter ./hosting build || echo 'hosting build falhou; emulador de hosting serve o último dist')
       && touch /tmp/ready
       && (pnpm --filter ./functions build:watch --preserveWatchOutput &)
-      && pnpm --filter ./hosting dev --host 0.0.0.0 --port 5173"
+      && pnpm --filter ./hosting dev --host 0.0.0.0"
     healthcheck:
       test: ['CMD', 'test', '-f', '/tmp/ready']
       interval: 5s
@@ -23,7 +23,7 @@ services:
       retries: 60
       start_period: 10s
     ports:
-      - '5173:5173'
+      - '2300:2300'
     volumes:
       - .:/app
       - node-modules:/app/node_modules
@@ -41,22 +41,22 @@ services:
       web:
         condition: service_healthy
     ports:
-      - '4000:4000'
-      - '4400:4400'
-      - '4500:4500'
-      - '5002:5002' # 5000 é usada pelo AirPlay no macOS
-      - '5001:5001'
-      - '8080:8080'
-      - '9099:9099'
-      - '9150:9150'
-      - '9199:9199'
+      - '2301:2301' # Emulator UI
+      - '2302:2302' # Auth
+      - '2303:2303' # Firestore
+      - '2304:2304' # Storage
+      - '2305:2305' # Functions
+      - '2306:2306' # Hosting
+      - '2308:2308' # Hub
+      - '2309:2309' # Logging
+      - '2310:2310' # WebSocket do Firestore
     volumes:
       - .:/app
       - node-modules:/app/node_modules
       - functions-node-modules:/app/functions/node_modules
       - ./firebase:/data
 
-  # Genkit Developer UI (http://127.0.0.1:4033): roda os flows de functions/src/ai contra os
+  # Genkit Developer UI (http://127.0.0.1:2307): roda os flows de functions/src/ai contra os
   # emuladores. O Emulator Suite não emula AI Logic nem Genkit; aqui a chamada ao provedor é REAL
   # (paga) e usa as chaves de functions/.secret.local (opcional; sem ele os flows só aparecem).
   genkit:
@@ -76,17 +76,16 @@ services:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
       npm_config_store_dir: /pnpm-store
       GCLOUD_PROJECT: nossamudanca
-      FIRESTORE_EMULATOR_HOST: firebase:8080
-      FIREBASE_AUTH_EMULATOR_HOST: firebase:9099
-      FIREBASE_STORAGE_EMULATOR_HOST: firebase:9199
+      FIRESTORE_EMULATOR_HOST: firebase:2303
+      FIREBASE_AUTH_EMULATOR_HOST: firebase:2302
+      FIREBASE_STORAGE_EMULATOR_HOST: firebase:2304
     # O install é idempotente (o web já instalou); garante deps novas sem reiniciar o web.
     command: >-
       sh -c "corepack enable && pnpm install --frozen-lockfile
       && pnpm --filter ./functions genkit:docker"
     ports:
-      # Dentro do container a UI usa 4000 (a API de telemetria do Genkit ocupa 4033);
-      # no host fica em 4033 para não colidir com a UI dos emuladores (4000).
-      - '4033:4000'
+      # A UI usa 4000 dentro do contêiner; a telemetria (4033) não é publicada.
+      - '2307:4000'
     volumes:
       - .:/app
       - node-modules:/app/node_modules

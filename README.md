@@ -22,9 +22,23 @@ compose.yaml        # web (Vite) + firebase (emuladores) + genkit (Developer UI)
 docker compose up -d
 ```
 
-- App: http://localhost:5173 — em modo dev sempre usa os emuladores.
-- Emulator UI: http://localhost:4000 (Auth 9099, Firestore 8080). Dados persistem em `./firebase/emulators`.
-- O build de produção ignora os emuladores e usa o projeto `nossamudanca`.
+Portas publicadas no host (`localhost`):
+
+| Serviço | Porta |
+| --- | ---: |
+| App (Vite, usa os emuladores) | [2300](http://localhost:2300) |
+| Firebase Emulator UI | [2301](http://localhost:2301) |
+| Auth | 2302 |
+| Firestore | 2303 |
+| Storage | 2304 |
+| Functions | 2305 |
+| Hosting (serve o build de produção) | [2306](http://localhost:2306) |
+| Genkit Developer UI | [2307](http://localhost:2307) |
+| Emulator Hub | 2308 |
+| Logging | 2309 |
+| WebSocket do Firestore | 2310 |
+
+Os dados dos emuladores persistem em `./firebase/emulators`. O build de produção do app usa o Firebase real.
 
 ### Gemini Nano no Chrome
 
@@ -41,9 +55,9 @@ O adaptador local do Firebase não suporta function calling, sessão de chat mul
 ### IA local (Genkit)
 
 O Emulator Suite **não** emula Firebase AI Logic nem Genkit. Os flows de IA (`functions/src/ai`) rodam
-na **Genkit Developer UI**, serviço `genkit` do compose: http://localhost:4033 (dentro do container a
-UI usa 4000; a API de telemetria do Genkit usa 4033). Ela roda `genkit start -- tsx --watch src/ai/dev.ts`
-apontando para os emuladores (`FIRESTORE_EMULATOR_HOST=firebase:8080`, Auth 9099, Storage 9199), então o
+na **Genkit Developer UI**, serviço `genkit` do Compose: http://localhost:2307 (porta interna 4000,
+com telemetria na 4033 interna). Ela aponta para os emuladores (`FIRESTORE_EMULATOR_HOST=firebase:2303`,
+Auth `firebase:2302` e Storage `firebase:2304`), então o
 consumo gravado em `users/{uid}/aiUsage` aparece na Emulator UI.
 
 - Chaves: `cp functions/.secret.local.example functions/.secret.local` e preencha `OPENAI_API_KEY`,
@@ -52,7 +66,7 @@ consumo gravado em `users/{uid}/aiUsage` aparece na Emulator UI.
   `FAILED_PRECONDITION`. **A chamada ao provedor é real e paga.**
 - Ao rodar um flow na UI, informe o contexto `{"auth": {"uid": "<uid do emulador>"}}` (o uid nunca vem da entrada).
 - Pela linha de comando: `docker compose exec genkit sh -c "cd functions && pnpm exec genkit flow:run describePhoto '{...}' --context '{\"auth\":{\"uid\":\"u1\"}}'"`.
-- Fora do Docker: `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 pnpm --filter functions genkit:start`.
+- Fora do Docker: `FIRESTORE_EMULATOR_HOST=127.0.0.1:2303 pnpm --filter functions genkit:start`.
 
 Detalhes e decisões pendentes: [functions/src/ai/README.md](functions/src/ai/README.md).
 
@@ -63,6 +77,16 @@ pnpm lint        # ESLint + Prettier + testes das regras próprias
 pnpm typecheck
 pnpm test
 pnpm build
+```
+
+Com o Compose já em execução, rode os testes de emulador a partir da raiz:
+
+```sh
+export FIRESTORE_EMULATOR_HOST=127.0.0.1:2303
+export FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:2304
+pnpm test
+pnpm --filter ./functions test
+pnpm --filter ./functions test:e2e
 ```
 
 ## Deploy (GitHub Actions)

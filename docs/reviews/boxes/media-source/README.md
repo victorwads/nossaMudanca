@@ -14,6 +14,6 @@ A descrição, o texto da foto e a transcrição são o conteúdo principal. Ant
 
 ## Validação
 
-Chrome, Docker web existente em `localhost:5173`, com conta, foto, áudio e resultados sintéticos no emulador. Verificação em cinco larguras (360, 390, 768, 1024 e 1440 px), nos temas claro e escuro, em português e inglês. Sem inferência real e sem alterações no armazenamento ou na geração dos textos. Foram 60 verificações de superfície, sem rolagem horizontal. Escape fecha o detalhe e devolve o foco à miniatura.
+Chrome, Docker web existente em `localhost`, com conta, foto, áudio e resultados sintéticos no emulador. Verificação em cinco larguras (360, 390, 768, 1024 e 1440 px), nos temas claro e escuro, em português e inglês. Sem inferência real e sem alterações no armazenamento ou na geração dos textos. Foram 60 verificações de superfície, sem rolagem horizontal. Escape fecha o detalhe e devolve o foco à miniatura.
 
 Checks: lint, typecheck, build e paridade MCP/WebMCP passaram. Na suíte de hosting, 306 testes passaram e 17 foram ignorados.
