@@ -28,8 +28,8 @@ export interface EmbedResult {
 
 /** Dependências da fila (Firestore, worker do modelo, consumo): trocadas por mocks nos testes. */
 export interface IndexQueueDeps {
-  /** `fresh` lê do servidor; senão do cache. `complete` = leitura confiável para apagar órfãos. */
-  readSources(fresh: boolean): Promise<{ sources: EmbeddingSource[]; complete: boolean }>;
+  /** Lê a réplica local; só uma visão completa permite apagar órfãos. */
+  readSources(): Promise<{ sources: EmbeddingSource[]; complete: boolean }>;
   /** Índice atual (snapshot em memória). */
   index(): ReadonlyMap<string, EmbeddingEntry>;
   embedDocuments(texts: string[]): Promise<EmbedResult>;
@@ -43,9 +43,9 @@ export interface IndexQueueDeps {
 
 export interface IndexQueue {
   /** Compara entidades e índice e processa o que falta (não roda duas vezes em paralelo). */
-  run(options?: { fresh?: boolean }): Promise<void>;
+  run(): Promise<void>;
   pause(): void;
-  resume(): void;
+  resume(options?: { schedule?: boolean }): void;
   /** Embeda tudo de novo, mesmo o que já está atualizado. */
   reindexAll(): Promise<void>;
   status(): IndexStatus;
@@ -69,7 +69,7 @@ export function createIndexQueue(
   let paused = options.paused ?? false;
   let stopped = false;
   let running: Promise<void> | null = null;
-  let rerun: { fresh: boolean } | null = null;
+  let rerun = false;
   let forceAll = false;
   const force = new Set<string>();
   // Lidos por função: mudam durante os await (pause/stop vindos da tela).
@@ -87,9 +87,9 @@ export function createIndexQueue(
     onStatus(state);
   };
 
-  async function process(fresh: boolean): Promise<void> {
+  async function process(): Promise<void> {
     emit({ phase: 'scanning', current: null });
-    const { sources, complete } = await deps.readSources(fresh);
+    const { sources, complete } = await deps.readSources();
     if (isStopped()) return;
     const chunks = toChunks(sources, model);
     const live = new Set(chunks.map((chunk) => chunk.key));
@@ -100,8 +100,8 @@ export function createIndexQueue(
     // Não descarte pedidos de reindexação quando o cache pode estar incompleto.
     if (complete) for (const key of force) if (!live.has(key)) force.delete(key);
     const plan = planIndex(chunks, deps.index(), { force, removeOrphans: complete });
-    if (plan.orphans.length > 0) await deps.remove(plan.orphans);
-    if (plan.relocate.length > 0) {
+    if (!isPaused() && plan.orphans.length > 0) await deps.remove(plan.orphans);
+    if (!isPaused() && plan.relocate.length > 0) {
       const updatedAt = deps.now();
       await deps.save(
         plan.relocate.map(({ chunk, vector }) => ({
@@ -141,15 +141,15 @@ export function createIndexQueue(
     }
   }
 
-  function run({ fresh = false }: { fresh?: boolean } = {}): Promise<void> {
-    if (stopped || paused) return Promise.resolve();
+  function run(): Promise<void> {
+    if (stopped) return Promise.resolve();
     if (running) {
-      rerun = { fresh: fresh || (rerun?.fresh ?? false) };
+      rerun = true;
       return running;
     }
     running = (async () => {
       try {
-        await process(fresh);
+        await process();
         if (!isStopped())
           emit({ phase: isPaused() ? 'paused' : 'idle', current: null, lastRunAt: deps.now() });
       } catch {
@@ -158,8 +158,8 @@ export function createIndexQueue(
         running = null;
       }
       const next = rerun;
-      rerun = null;
-      if (next && !isStopped() && !isPaused()) await run(next);
+      rerun = false;
+      if (next && !isStopped()) await run();
     })();
     return running;
   }
@@ -170,14 +170,14 @@ export function createIndexQueue(
       paused = true;
       if (!running) emit({ phase: 'paused', current: null });
     },
-    resume: () => {
+    resume: ({ schedule = true } = {}) => {
       paused = false;
       emit({ phase: 'idle' });
-      void run();
+      if (schedule) void run();
     },
     reindexAll: () => {
       forceAll = true;
-      return run({ fresh: true });
+      return run();
     },
     status: () => state,
     stop: () => {

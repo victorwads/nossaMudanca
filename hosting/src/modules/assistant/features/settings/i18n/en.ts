@@ -3,6 +3,11 @@ import type AiSettingsTranslation from './base';
 const en: AiSettingsTranslation = {
   unavailable: 'Sign in to use the AI features.',
   sectionsLabel: 'AI sections',
+  headerProgress: {
+    search: (done, total) => `${done} of ${total} items to index`,
+    images: (done, total) => `${done} of ${total} photos`,
+    audio: (done, total) => `${done} of ${total} recordings`,
+  },
   sections: { general: 'General', search: 'Search', images: 'Images', audio: 'Audio' },
   servicesOff: 'AI services are off for your account.',
   openGeneral: 'Open General',
@@ -63,7 +68,7 @@ const en: AiSettingsTranslation = {
       'The app scales down the copy used for analysis and removes metadata such as location. The original photo is unchanged.',
     photosTitle: 'Photo queue',
     photosHint:
-      'The queue describes box and item photos and reads visible text. Analysis runs on your device by default. Keep Settings → AI open to process photos.',
+      'The queue describes box and item photos and reads visible text. Analysis runs on your device by default. The queue runs on any screen while an app tab is visible.',
     photosProgress: (done, total) => `${done} of ${total} photos processed`,
     photosNoMove: 'Open a shared move to process photos.',
     photosOff: 'Turn on AI services to process photos.',
@@ -105,7 +110,7 @@ const en: AiSettingsTranslation = {
       save: 'Could not save the result.',
       timeout: 'Processing took too long.',
     },
-    photosAutoRetry: 'Keep this page open for the remaining automatic retries.',
+    photosAutoRetry: 'Keep the app visible for the remaining automatic retries.',
     photosRetryNow: 'Retry now',
   },
   mediaErrors: {
@@ -116,13 +121,13 @@ const en: AiSettingsTranslation = {
       'This clears error records and resets retry counts on this device. No files or saved results will be deleted.',
     clearOnly: 'Clear only',
     clearTiming:
-      'Clear only does not retry immediately. The queue continues at its next automatic run.',
+      'Clear only does not retry immediately. The queue checks again when the local replica changes.',
     clearKeepsPaused: 'The queue stays paused until you select Resume.',
     cleared: 'Errors cleared on this device.',
   },
   audio: {
     title: 'Transcription queue',
-    hint: 'The queue creates transcripts of box recordings. Transcription runs on your device by default. Keep Settings → AI open to process recordings.',
+    hint: 'The queue creates transcripts of box recordings. Transcription runs on your device by default. The queue runs on any screen while an app tab is visible.',
     noMove: 'Open a shared move to transcribe audio.',
     off: 'Turn on AI services to transcribe audio.',
     localWaiting:

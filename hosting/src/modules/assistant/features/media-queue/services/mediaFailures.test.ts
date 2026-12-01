@@ -36,7 +36,8 @@ describe('clearing media queue failures', () => {
       expect(other.load()).toEqual(failures);
       expect(otherMove.load()).toEqual(failures);
       await runMediaQueue({
-        list: () => Promise.resolve([{ path: 'exhausted' }, { path: 'backoff' }]),
+        list: () =>
+          Promise.resolve({ items: [{ path: 'exhausted' }, { path: 'backoff' }], complete: true }),
         analyze: () => Promise.reject(new Error('new failure')),
         save: vi.fn(),
         signal: new AbortController().signal,

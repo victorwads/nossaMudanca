@@ -1,3 +1,4 @@
+import { AiQueueIndicators } from '@/modules/assistant';
 import { UploadIndicator } from '@/modules/boxes';
 import { MoveSwitcher, MyInviteCard } from '@/modules/moves';
 import { AppLayout } from '@/modules/shell';
@@ -11,6 +12,7 @@ export function AppShell() {
         <>
           <UploadIndicator />
           <MoveSwitcher />
+          <AiQueueIndicators />
         </>
       }
       accountContent={<MyInviteCard />}

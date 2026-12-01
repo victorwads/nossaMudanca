@@ -1,5 +1,5 @@
 import { RouterProvider } from 'react-router';
-import { AiSettingsProvider, EmbeddingsProvider, WebMcpBridge } from '@/modules/assistant';
+import { AiBackgroundQueuesProvider, AiSettingsProvider, WebMcpBridge } from '@/modules/assistant';
 import { UploadQueueProvider } from '@/modules/boxes';
 import { MoveProvider } from '@/modules/moves';
 import { PreferencesGate, SessionProvider } from '@/modules/shell';
@@ -16,10 +16,10 @@ export function App() {
             <UploadQueueProvider>
               {/* IA: preferências da conta e fila de embeddings da mudança atual. */}
               <AiSettingsProvider>
-                <EmbeddingsProvider>
+                <AiBackgroundQueuesProvider>
                   <WebMcpBridge />
                   <RouterProvider router={router} />
-                </EmbeddingsProvider>
+                </AiBackgroundQueuesProvider>
               </AiSettingsProvider>
             </UploadQueueProvider>
           </MoveProvider>

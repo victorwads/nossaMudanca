@@ -27,6 +27,15 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
     );
   }, [service, uid]);
 
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === aiDeviceStorage.consentKey || event.key === null)
+        setConsentState(aiDeviceStorage.hasModelConsent());
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
   const settings = loaded?.uid === uid ? loaded.settings : DEFAULT_AI_SETTINGS;
   const update = useCallback(
     (patch: Partial<AiSettings>) => {

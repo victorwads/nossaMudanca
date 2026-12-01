@@ -99,6 +99,8 @@ export async function downloadNano(mode: NanoMode, progress: (fraction: number) 
       monitor.addEventListener('downloadprogress', (event) => progress(event.loaded)),
   });
   session.destroy();
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(new Event('nossaMudanca.nano.downloaded'));
 }
 
 export class NanoUnavailableError extends Error {

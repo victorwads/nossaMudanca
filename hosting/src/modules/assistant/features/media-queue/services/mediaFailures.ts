@@ -75,6 +75,7 @@ export function createMediaFailureStore(scope: 'photo' | 'audio', key: string) {
     }
   }
   return {
+    storageKey,
     load(): MediaFailures {
       const fallback = memory.get(storageKey);
       if (fallback) return new Map(fallback);

@@ -59,12 +59,14 @@ export function photoAnalysisPatch(photo: PhotoFields, result: PhotoAnalysis, no
 export function createLocalPhotoRepository(db: Firestore, moveId: string) {
   return {
     async list(signal: AbortSignal) {
+      let complete = true;
       const pending: PhotoCandidate[] = [];
       const readOwner = async (boxPath: string, ownerPath: string, count: unknown) => {
         if (count === 0) return;
         signal.throwIfAborted();
         const ref = collection(db, ownerPath, 'photos');
         const photos = await readLocalCollection(ref, ref.path, { signal });
+        complete &&= !photos.metadata.fromCache && !photos.metadata.hasPendingWrites;
         for (const photo of photos.docs) {
           const fields = photo.data() as PhotoFields;
           if (fields.deletedAt || !fields.storagePath || !fields.contentType) continue;
@@ -83,6 +85,7 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
       };
       const ref = collection(db, 'moves', moveId, 'boxes');
       const boxes = await readLocalCollection(ref, ref.path, { signal });
+      complete &&= !boxes.metadata.fromCache && !boxes.metadata.hasPendingWrites;
       for (const box of boxes.docs) {
         signal.throwIfAborted();
         const data = box.data();
@@ -92,12 +95,13 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
         signal.throwIfAborted();
         const ref = collection(box.ref, 'items');
         const items = await readLocalCollection(ref, ref.path, { signal });
+        complete &&= !items.metadata.fromCache && !items.metadata.hasPendingWrites;
         for (const item of items.docs) {
           const fields = item.data();
           if (!fields.deletedAt) await readOwner(box.ref.path, item.ref.path, fields.photoCount);
         }
       }
-      return pending;
+      return { items: pending, complete };
     },
     async save(candidate: PhotoCandidate, result: PhotoAnalysis, signal: AbortSignal) {
       const photo = doc(db, candidate.path);

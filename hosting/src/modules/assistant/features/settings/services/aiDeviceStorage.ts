@@ -23,6 +23,8 @@ function write(key: string, value: boolean) {
 }
 
 export const aiDeviceStorage = {
+  consentKey: CONSENT_KEY,
+  indexPauseKey: PAUSED_KEY,
   hasModelConsent: () => read(CONSENT_KEY),
   setModelConsent: (value: boolean) => {
     write(CONSENT_KEY, value);

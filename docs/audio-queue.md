@@ -1,6 +1,6 @@
 # Fila de transcrição de áudio
 
-Com Serviços de IA ligados e Configurações → IA aberta, o app procura áudios de caixas vivas na mudança ativa. O [guia do Chrome](https://developer.chrome.com/docs/ai/prompt-api#multimodal_capabilities) aceita `AudioBuffer` na Prompt API. O [adaptador híbrido do Firebase](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started#limitations) não oferece áudio no aparelho, por isso a transcrição chama a API nativa. A disponibilidade e o download verificam a modalidade `audio`.
+Com Serviços de IA ligados, o app procura áudios de caixas vivas na réplica da mudança ativa, em qualquer tela enquanto houver uma aba visível. O [guia do Chrome](https://developer.chrome.com/docs/ai/prompt-api#multimodal_capabilities) aceita `AudioBuffer` na Prompt API. O [adaptador híbrido do Firebase](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started#limitations) não oferece áudio no aparelho, por isso a transcrição chama a API nativa. A disponibilidade e o download verificam a modalidade `audio`.
 
 O navegador decodifica WebM/Opus e outros formatos que suporta para PCM a 16 kHz. O app converte para mono e usa trechos de até 20 s, cada um em uma sessão nova, para limitar o contexto. Os trechos são unidos na ordem original. O áudio e a transcrição mantêm o idioma original; o Prompt API não anuncia `pt` como opção de idioma da sessão. Qualidade em pt-BR depende do modelo do Chrome.
 

@@ -66,10 +66,11 @@ export async function runMediaQueue<
   failures,
   persist,
   retryNow = false,
+  execute = true,
   now = Date.now,
   timeoutMs = 90_000,
 }: {
-  list: (signal: AbortSignal) => Promise<Candidate[]>;
+  list: (signal: AbortSignal) => Promise<{ items: Candidate[]; complete: boolean }>;
   analyze: (item: Candidate, signal: AbortSignal) => Promise<Result>;
   save: (item: Candidate, result: Result, signal: AbortSignal) => Promise<void>;
   signal: AbortSignal;
@@ -77,6 +78,7 @@ export async function runMediaQueue<
   failures: MediaFailures;
   persist: (failures: MediaFailures) => void;
   retryNow?: boolean;
+  execute?: boolean;
   now?: () => number;
   timeoutMs?: number;
 }) {
@@ -89,22 +91,31 @@ export async function runMediaQueue<
   }
 
   let items: Candidate[];
+  let complete: boolean;
   try {
-    progress('scanning');
-    items = await runMediaStep(signal, timeoutMs, list);
+    // Keep the last published count visible during a rescan.
+    ({ items, complete } = await runMediaStep(signal, timeoutMs, list));
     signal.throwIfAborted();
   } catch {
     progress('scanError');
     return null;
   }
-  total = items.length;
   const candidates = new Map(items.map((item) => [item.path, item]));
+  total =
+    items.length +
+    (complete ? 0 : [...failures.keys()].filter((path) => !candidates.has(path)).length);
   let pruned = false;
   for (const [path, failure] of failures) {
     const item = candidates.get(path);
-    if (!item || item.reprocessId !== failure.reprocessId) pruned = failures.delete(path) || pruned;
+    if (item ? item.reprocessId !== failure.reprocessId : complete)
+      pruned = failures.delete(path) || pruned;
   }
   if (pruned) persist(failures);
+
+  if (!execute) {
+    progress(total ? 'idle' : 'done');
+    return null;
+  }
 
   for (const item of items) {
     if (signal.aborted) return null;
@@ -130,5 +141,12 @@ export async function runMediaQueue<
       persist(failures);
     }
   }
-  return progress('done');
+  progress('done');
+  // Missing candidates in a partial cache wait for the replica, not a hot retry loop.
+  let retryAt: number | null = null;
+  for (const [path, failure] of failures) {
+    if (candidates.has(path) && failure.retryAt !== null)
+      retryAt = Math.min(retryAt ?? failure.retryAt, failure.retryAt);
+  }
+  return retryAt;
 }

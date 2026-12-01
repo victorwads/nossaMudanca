@@ -11,9 +11,8 @@ import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { downloadNano, nanoNoticeKind, type NanoMode } from '../../nano/services/nanoModel';
-import { useAudioQueue } from '../../audio-queue/hooks/useAudioQueue';
+import { useMediaQueues } from '../../background-queues/context/mediaQueuesContext';
 import { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
-import { usePhotoQueue } from '../../photo-queue/hooks/usePhotoQueue';
 import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
 import { EMBEDDING_MODEL } from '../../embeddings/models/embeddingModel';
 import { usagePeriod, usageTokens, type AiUsage } from '../../usage/models/aiUsage';
@@ -41,25 +40,10 @@ export function useAiSettingsPanelViewModel() {
   const embeddings = useEmbeddings();
   const { settings } = ai;
   const nanoText = useNanoStatus('text');
-  const nanoImage = useNanoStatus('image');
-  const nanoAudio = useNanoStatus('audio');
+  const { photoQueue, audioQueue, nanoImage, nanoAudio } = useMediaQueues();
   const localOnly = settings.textProvider === 'gemini-nano-local';
   const allowCloud = settings.photoCloudFallback && !localOnly;
-  const photoQueue = usePhotoQueue(
-    ai.uid,
-    settings.enabled,
-    allowCloud,
-    nanoImage?.state === 'available',
-    current.locale,
-  );
   const allowAudioCloud = settings.audioCloudFallback && !localOnly;
-  const audioQueue = useAudioQueue(
-    ai.uid,
-    settings.enabled,
-    allowAudioCloud,
-    nanoAudio?.state === 'available',
-    current.locale,
-  );
   const [download, setDownload] = useState<{ mode: NanoMode; progress: number | 'error' } | null>(
     null,
   );

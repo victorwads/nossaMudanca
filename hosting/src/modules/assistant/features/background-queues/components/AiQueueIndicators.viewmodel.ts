@@ -1,0 +1,30 @@
+import type { ProgressRingItem } from '@design/feedback';
+import { settingsPaths } from '@/modules/shell';
+import { useTranslation } from '@/shared/i18n';
+import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
+import { useMediaQueues } from '../context/mediaQueuesContext';
+
+export function useAiQueueIndicators(): ProgressRingItem[] {
+  const { scoped: t, current } = useTranslation((translation) => translation.assistant.settings);
+  const embeddings = useEmbeddings();
+  const { photoQueue, audioQueue } = useMediaQueues();
+  const number = new Intl.NumberFormat(current.locale);
+  const items: ProgressRingItem[] = [];
+  function add(section: 'search' | 'images' | 'audio', icon: string, value: number, max: number) {
+    if (value >= max) return;
+    items.push({
+      to: `${settingsPaths.ai}?section=${section}`,
+      icon,
+      value,
+      max,
+      label: t.headerProgress[section](number.format(value), number.format(max)),
+    });
+  }
+  if (embeddings.active)
+    add('search', 'search', embeddings.status.indexed, embeddings.status.total);
+  if (photoQueue.canControl)
+    add('images', 'image', photoQueue.progress.processed, photoQueue.progress.total);
+  if (audioQueue.canControl)
+    add('audio', 'mic', audioQueue.progress.processed, audioQueue.progress.total);
+  return items;
+}

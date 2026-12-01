@@ -3,6 +3,11 @@ import type AiSettingsTranslation from './base';
 const pt: AiSettingsTranslation = {
   unavailable: 'Entre com sua conta para usar os recursos de IA.',
   sectionsLabel: 'Seções de IA',
+  headerProgress: {
+    search: (done, total) => `${done} de ${total} itens para indexar`,
+    images: (done, total) => `${done} de ${total} fotos`,
+    audio: (done, total) => `${done} de ${total} áudios`,
+  },
   sections: { general: 'Geral', search: 'Pesquisa', images: 'Imagens', audio: 'Áudios' },
   servicesOff: 'Os serviços de IA estão desligados para sua conta.',
   openGeneral: 'Abrir Geral',
@@ -64,7 +69,7 @@ const pt: AiSettingsTranslation = {
       'O app reduz a cópia usada na análise e remove seus metadados, como a localização. A foto original não muda.',
     photosTitle: 'Fila de fotos',
     photosHint:
-      'A fila descreve fotos de caixas e itens e lê o texto visível. A análise é local por padrão. Mantenha Configurações → IA aberta para processar.',
+      'A fila descreve fotos de caixas e itens e lê o texto visível. A análise é local por padrão. A fila funciona em qualquer tela enquanto uma aba do app estiver visível.',
     photosProgress: (done, total) => `${done} de ${total} fotos processadas`,
     photosNoMove: 'Abra uma mudança compartilhada para processar fotos.',
     photosOff: 'Ligue os Serviços de IA para processar fotos.',
@@ -105,7 +110,7 @@ const pt: AiSettingsTranslation = {
       save: 'Não foi possível salvar o resultado.',
       timeout: 'O processamento demorou demais.',
     },
-    photosAutoRetry: 'Mantenha a página aberta para repetir as tentativas restantes.',
+    photosAutoRetry: 'Mantenha o app visível para repetir as tentativas restantes.',
     photosRetryNow: 'Tentar agora',
   },
   mediaErrors: {
@@ -116,13 +121,13 @@ const pt: AiSettingsTranslation = {
       'Os registros de erro serão apagados e as tentativas zeradas neste aparelho. Nenhum arquivo ou resultado salvo será apagado.',
     clearOnly: 'Só limpar',
     clearTiming:
-      'Só limpar não inicia outra tentativa agora. A fila seguirá no próximo ciclo automático.',
+      'Só limpar não inicia outra tentativa agora. A fila volta a verificar quando houver mudanças na réplica.',
     clearKeepsPaused: 'A fila continuará pausada até você selecionar Retomar.',
     cleared: 'Erros limpos neste aparelho.',
   },
   audio: {
     title: 'Fila de transcrição',
-    hint: 'A fila cria transcrições dos áudios das caixas. A transcrição é local por padrão. Mantenha Configurações → IA aberta para processar.',
+    hint: 'A fila cria transcrições dos áudios das caixas. A transcrição é local por padrão. A fila funciona em qualquer tela enquanto uma aba do app estiver visível.',
     noMove: 'Abra uma mudança compartilhada para transcrever áudios.',
     off: 'Ligue os Serviços de IA para transcrever áudios.',
     localWaiting:

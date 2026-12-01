@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LOCAL_MOVE_ID, useMoves } from '@/modules/moves';
+import { useQueueLeadership } from '../../background-queues/context/queueLeadershipContext';
+import { useQueueChannel } from '../../background-queues/hooks/useQueueChannel';
+import { observeQueueReplica } from '../../background-queues/services/observeQueueReplica';
 import { getFirebase } from '@/shared/config/firebase';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { embeddingsActive } from '../../settings/models/aiSettings';
@@ -22,8 +25,6 @@ import { whenIdle } from '../services/idle';
 import { createIndexQueue, type IndexQueue, type IndexStatus } from '../services/indexQueue';
 import { EmbeddingsContext, IDLE_STATUS, type EmbeddingsContextValue } from './embeddingsContext';
 
-/** Nova passada da fila (só cache local, sem custo de leitura). */
-const RUN_EVERY_MS = 3 * 60 * 1000;
 /** O consumo é somado em memória e gravado de tempos em tempos (menos escritas). */
 const USAGE_FLUSH_MS = 20 * 1000;
 
@@ -32,7 +33,7 @@ const MODEL_REF = { id: EMBEDDING_MODEL.id, dims: EMBEDDING_MODEL.dims };
 /**
  * Fila de embeddings da mudança atual: com a IA e a busca no aparelho ligadas (e o download
  * aceito neste aparelho), compara as entidades com o índice e processa o que falta, ao abrir
- * o app e a cada poucos minutos, quando o navegador está ocioso.
+ * o app e quando a réplica muda, na aba líder visível, quando o navegador está ocioso.
  */
 export function EmbeddingsProvider({ children }: { children: ReactNode }) {
   const ai = useAiSettings();
@@ -48,7 +49,11 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
     moveId !== null &&
     moveId !== LOCAL_MOVE_ID;
 
-  const [status, setStatus] = useState<IndexStatus>(IDLE_STATUS);
+  const lease = useQueueLeadership();
+  const key = JSON.stringify([uid, moveId]);
+  const [statusState, setStatus] = useState<{ key: string; status: IndexStatus } | null>(null);
+  const status = active && statusState?.key === key ? statusState.status : IDLE_STATUS;
+  const [indexReady, setIndexReady] = useState<string | null>(null);
   const [model, setModel] = useState<ModelState>({ status: 'idle' });
   const [paused, setPaused] = useState(aiDeviceStorage.isIndexPaused);
   const [index, setIndex] = useState<ReadonlyMap<string, EmbeddingEntry>>(new Map());
@@ -58,12 +63,22 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
   const usageRef = useRef<((requests: number, tokens: number) => void) | null>(null);
   const pausedRef = useRef(paused);
 
+  const reindexRef = useRef<(() => void) | null>(null);
+  const bus = useQueueChannel<IndexStatus, 'reindex'>(
+    active ? `index:${key}` : null,
+    (message, respond) => {
+      if (message.type === 'hello' && lease) respond({ type: 'progress', value: status });
+      else if (message.type === 'progress' && !lease) setStatus({ key, status: message.value });
+      else if (message.type === 'command' && lease) reindexRef.current?.();
+    },
+  );
+  const resumeRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
     if (!active) return;
     const store = createFirestoreEmbeddingIndex(firebase.db, moveId);
     const usage = createAiUsageService(firebase.db, uid);
     let disposed = false;
-    const controller = new AbortController();
     const client = createEmbeddingClient((next) => {
       if (!disposed) setModel(next);
     });
@@ -96,69 +111,150 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
       pending.tokens += tokens;
     };
 
-    const queue = createIndexQueue(
-      {
-        readSources: () => readEmbeddingSources(firebase.db, moveId, controller.signal),
-        index: () => indexRef.current,
-        embedDocuments: (texts) => client.embedDocuments(texts),
-        save: store.save,
-        remove: store.remove,
-        recordUsage: ({ requests, tokens }) => {
-          pending.requests += requests;
-          pending.tokens += tokens;
-        },
-        now: () => new Date().toISOString(),
-        yieldToIdle: () => whenIdle(),
-      },
-      MODEL_REF,
-      setStatus,
-      { paused: pausedRef.current },
-    );
-    queueRef.current = queue;
-
-    const schedule = () => {
-      if (document.visibilityState === 'hidden') return;
-      void whenIdle(5000).then(() => {
-        if (disposed || pausedRef.current || document.visibilityState === 'hidden') return;
-        return queue.run();
-      });
-    };
-
-    let started = false;
     const unsubscribe = store.subscribe(
       (entries) => {
         indexRef.current = entries;
         setIndex(entries);
-        // Só planeja depois de conhecer o índice (senão tudo pareceria pendente).
-        if (!started) {
-          started = true;
-          schedule();
-        }
+        setIndexReady(key);
       },
-      () => setStatus({ ...IDLE_STATUS, phase: 'error' }),
+      () => {
+        setIndexReady(null);
+        setStatus({ key, status: { ...IDLE_STATUS, phase: 'error' } });
+      },
     );
-    const timer = window.setInterval(schedule, RUN_EVERY_MS);
     const usageTimer = window.setInterval(flushUsage, USAGE_FLUSH_MS);
 
     return () => {
       disposed = true;
-      controller.abort();
-      queue.stop();
       unsubscribe();
       unregisterQueryEmbedder();
-      window.clearInterval(timer);
       window.clearInterval(usageTimer);
       flushUsage();
       client.dispose();
-      queueRef.current = null;
       clientRef.current = null;
       usageRef.current = null;
       indexRef.current = new Map();
       setIndex(new Map());
-      setStatus(IDLE_STATUS);
+      setIndexReady(null);
       setModel({ status: 'idle' });
     };
-  }, [active, firebase, moveId, uid]);
+  }, [active, firebase, key, moveId, uid]);
+
+  useEffect(() => {
+    if (!active || !lease || indexReady !== key) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, lease.signal]);
+    const runUnderLease = lease.run;
+    const cancelled = () => signal.aborted;
+    const store = createFirestoreEmbeddingIndex(firebase.db, moveId);
+    // A separate worker for indexing can be stopped immediately on leadership loss, without
+    // interrupting an explicit search from this tab. Both reuse the persisted model files.
+    const client = createEmbeddingClient((next) => {
+      if (!signal.aborted) setModel(next);
+    });
+    let timer: number | undefined;
+    let busy = false;
+    let dirty = false;
+    let reindex = false;
+    let attempts = 0;
+    const queue = createIndexQueue(
+      {
+        readSources: () => readEmbeddingSources(firebase.db, moveId, signal),
+        index: () => indexRef.current,
+        embedDocuments: (texts) => {
+          signal.throwIfAborted();
+          return client.embedDocuments(texts);
+        },
+        save: (entries) => {
+          signal.throwIfAborted();
+          return store.save(entries);
+        },
+        remove: (keys) => {
+          signal.throwIfAborted();
+          return store.remove(keys);
+        },
+        recordUsage: ({ requests, tokens }) => usageRef.current?.(requests, tokens),
+        now: () => new Date().toISOString(),
+        yieldToIdle: () => whenIdle(2000, signal),
+      },
+      MODEL_REF,
+      (next) => {
+        if (!signal.aborted) {
+          setStatus({ key, status: next });
+          bus.current?.postMessage({ type: 'progress', value: next });
+        }
+      },
+      { paused: pausedRef.current },
+    );
+    queueRef.current = queue;
+    function schedule() {
+      if (signal.aborted) return;
+      dirty = true;
+      if (busy) return;
+      busy = true;
+      void runUnderLease(async () => {
+        await whenIdle(2000, signal);
+        if (signal.aborted) return;
+        dirty = false;
+        window.clearTimeout(timer);
+        if (reindex) {
+          reindex = false;
+          await queue.reindexAll();
+        } else {
+          await queue.run();
+        }
+        if (cancelled()) return;
+        if (queue.status().phase === 'error' && !pausedRef.current && attempts < 3) {
+          timer = window.setTimeout(schedule, 60_000 * 2 ** attempts++);
+        } else if (queue.status().phase !== 'error') attempts = 0;
+      })
+        .catch(() => undefined)
+        .finally(() => {
+          busy = false;
+          if (dirty && !signal.aborted) schedule();
+        });
+    }
+    const stopQueue = () => {
+      queue.stop();
+      client.dispose();
+    };
+    signal.addEventListener('abort', stopQueue, { once: true });
+    reindexRef.current = () => {
+      reindex = true;
+      schedule();
+    };
+    resumeRef.current = () => {
+      queue.resume({ schedule: false });
+      schedule();
+    };
+    const unobserve = observeQueueReplica(firebase.db, moveId, 'index', schedule);
+    window.addEventListener('online', schedule);
+    schedule();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      window.removeEventListener('online', schedule);
+      unobserve();
+      if (queueRef.current === queue) {
+        queueRef.current = null;
+        reindexRef.current = null;
+        resumeRef.current = null;
+      }
+    };
+  }, [active, bus, firebase, indexReady, key, lease, moveId]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== aiDeviceStorage.indexPauseKey && event.key !== null) return;
+      const next = aiDeviceStorage.isIndexPaused();
+      pausedRef.current = next;
+      setPaused(next);
+      if (next) queueRef.current?.pause();
+      else resumeRef.current?.();
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
 
   const pause = useCallback(() => {
     pausedRef.current = true;
@@ -170,11 +266,12 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
     pausedRef.current = false;
     aiDeviceStorage.setIndexPaused(false);
     setPaused(false);
-    queueRef.current?.resume();
+    resumeRef.current?.();
   }, []);
   const reindexAll = useCallback(() => {
-    void queueRef.current?.reindexAll();
-  }, []);
+    if (lease && !lease.signal.aborted) reindexRef.current?.();
+    else bus.current?.postMessage({ type: 'command', value: 'reindex' });
+  }, [bus, lease]);
   const search = useCallback(async (query: string, scope: RankOptions['scope'] = 'boxes') => {
     const client = clientRef.current;
     if (

@@ -100,6 +100,15 @@ function sessionFor(db: Firestore): Session {
   return session;
 }
 
+const replicaObservers = new Set<(db: Firestore, path: string) => void>();
+/** Notify after the shared target has materialized a new view of its local replica. */
+export function observeLocalReplica(observer: (db: Firestore, path: string) => void) {
+  replicaObservers.add(observer);
+  return () => {
+    replicaObservers.delete(observer);
+  };
+}
+
 const observers = new Set<(changes: readonly DocumentChange[]) => void>();
 export function observeLocalFirestoreChanges(
   observer: (changes: readonly DocumentChange[]) => void,
@@ -177,6 +186,7 @@ function targetFor(query: Query, path: string): Target {
             const docs = local.docs.filter(
               (row) => !ids || ids.has(row.id) || row.metadata.hasPendingWrites,
             );
+            const previous = target.snapshot;
             target.snapshot = {
               docs,
               empty: docs.length === 0,
@@ -185,6 +195,12 @@ function targetFor(query: Query, path: string): Target {
               ...(delta ? { deltaAt: delta.at } : {}),
             };
             for (const subscriber of target.subscribers) subscriber.next(target.snapshot);
+            if (
+              changes.length ||
+              previous?.metadata.fromCache !== snapshot.metadata.fromCache ||
+              previous.metadata.hasPendingWrites !== snapshot.metadata.hasPendingWrites
+            )
+              for (const observer of replicaObservers) observer(query.firestore, path);
             if (
               !snapshot.metadata.fromCache &&
               !snapshot.metadata.hasPendingWrites &&

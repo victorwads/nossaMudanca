@@ -1,0 +1,54 @@
+.ds-progress-rings {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.ds-progress-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2.75rem;
+  color: var(--ds-color-primary);
+  border-radius: var(--ds-radius-sm);
+}
+
+.ds-progress-ring__meter {
+  position: absolute;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  transform: rotate(-90deg);
+  stroke-width: 2;
+}
+
+.ds-progress-ring__track {
+  stroke: currentColor;
+  opacity: 0.35;
+}
+
+.ds-progress-ring__value {
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+
+.ds-progress-ring__tooltip {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: none;
+  white-space: nowrap;
+  padding: var(--ds-space-1) var(--ds-space-2);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-sm);
+  box-shadow: var(--ds-shadow);
+  pointer-events: none;
+}
+
+.ds-progress-ring:hover .ds-progress-ring__tooltip,
+.ds-progress-ring:focus-visible .ds-progress-ring__tooltip {
+  display: block;
+}

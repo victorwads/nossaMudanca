@@ -50,14 +50,17 @@ export function createLocalAudioRepository(db: Firestore, moveId: string) {
   return {
     async list(signal: AbortSignal) {
       signal.throwIfAborted();
+      let complete = true;
       const pending: AudioCandidate[] = [];
       const ref = collection(db, 'moves', moveId, 'boxes');
       const boxes = await readLocalCollection(ref, ref.path, { signal });
+      complete &&= !boxes.metadata.fromCache && !boxes.metadata.hasPendingWrites;
       for (const box of boxes.docs) {
         signal.throwIfAborted();
         if (box.data().deletedAt || box.data().audioCount === 0) continue;
         const ref = collection(box.ref, 'audios');
         const audios = await readLocalCollection(ref, ref.path, { signal });
+        complete &&= !audios.metadata.fromCache && !audios.metadata.hasPendingWrites;
         for (const audio of audios.docs) {
           const fields = audio.data() as AudioFields;
           const { deletedAt, storagePath, contentType } = fields;
@@ -73,7 +76,7 @@ export function createLocalAudioRepository(db: Firestore, moveId: string) {
           }
         }
       }
-      return pending;
+      return { items: pending, complete };
     },
     async save(candidate: AudioCandidate, result: AudioTranscription, signal: AbortSignal) {
       const audio = doc(db, candidate.path);

@@ -7,6 +7,7 @@ import {
   EmptyState,
   Loading,
   ProgressBar,
+  ProgressRings,
 } from '../feedback';
 
 export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
@@ -34,6 +35,12 @@ export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
       return <EmptyState title="No items yet" description="Add an item to get started." />;
     case 'Loading':
       return <Loading label="Loading" />;
+    case 'ProgressRings':
+      return (
+        <ProgressRings
+          items={[{ to: '#photos', icon: 'image', label: '3 of 5 photos', value: 3, max: 5 }]}
+        />
+      );
     case 'ProgressBar':
       return <ProgressBar label="Packing progress" value={3} max={5} valueText="3 of 5 items" />;
   }
