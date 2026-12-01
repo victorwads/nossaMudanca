@@ -70,6 +70,14 @@ function fixture() {
     [M + '/plans/truck']: { placements: [{ id: 'box:CX-012', name: 'Panelas (CX-012)' }, { id: 'box:CX-013' }], unplaced: ['box:CX-012'] },
   });
 }
+function expectOldSubtreeTombstones(docs: Map<string, DocData>) {
+  const descendants = [...docs.entries()].filter(([path]) => path.startsWith(B + '/CX-012/'));
+  expect(descendants.map(([path]) => path.slice((B + '/CX-012/').length)).sort()).toEqual([
+    'audios/a1', 'items/i1', 'items/i1/photos/p1', 'photos/p2',
+  ]);
+  for (const [, data] of descendants) expect(data).toMatchObject({ deleted: true, deletedAt: 't1', deletedBy: 'u', updatedAt: 't1' });
+}
+
 const request = (prefix: 'CX' | 'CR' | 'CI', boxCode = 'CX-012') => ({ moveId: 'm', boxCode, prefix, uid: 'u', now: () => 't1' });
 
 describe('prefixos e sequências', () => {
@@ -121,7 +129,7 @@ describe('changeBoxCode', () => {
     expect(docs.get(B + '/CR-001')).toMatchObject({ codeMigration: { from: 'CX-012', state: 'done' } });
     expect(docs.get(B + '/CX-012')).toMatchObject({ deletedAt: 't1', renamedTo: 'CR-001' });
     expect(docs.get(B + '/CX-012')).not.toHaveProperty('codeChange');
-    expect([...docs.keys()].filter((path) => path.startsWith(B + '/CX-012/'))).toEqual([]);
+    expectOldSubtreeTombstones(docs);
     expect(docs.get(B + '/CX-013')).toMatchObject({ parentBoxCode: 'CR-001' });
     expect(docs.get(M + '/plans/truck')).toMatchObject({
       placements: [{ id: 'box:CR-001', name: 'Panelas (CR-001)' }, { id: 'box:CX-013' }],
@@ -157,9 +165,9 @@ describe('changeBoxCode', () => {
     state.failAtCommit = 2; // 1 = cópia, 2 = limpeza
     await expect(changeBoxCode(store, request('CR'))).rejects.toThrow('falha simulada');
     expect(docs.get(B + '/CX-012')).toMatchObject({ renamedTo: 'CR-001' });
-    expect(docs.get(B + '/CX-012/items/i1')).toBeDefined();
+    expect(docs.get(B + '/CX-012/items/i1')).not.toHaveProperty('deletedAt');
     await changeBoxCode(store, request('CR'));
-    expect([...docs.keys()].filter((path) => path.startsWith(B + '/CX-012/'))).toEqual([]);
+    expectOldSubtreeTombstones(docs);
     expect(docs.get(B + '/CR-001')).toMatchObject({ codeMigration: { state: 'done' } });
   });
 
@@ -181,7 +189,7 @@ describe('changeBoxCode', () => {
     await changeBoxCode(store, request('CR'));
     expect(changed).toBe(true);
     expect(docs.get(B + '/CR-001/items/i2')).toMatchObject({ name: 'Tampa' });
-    expect(docs.has(B + '/CR-001/photos/p2')).toBe(false);
+    expect(docs.get(B + '/CR-001/photos/p2')).toMatchObject({ deleted: true, deletedAt: 't1', deletedBy: 'u' });
   });
 
   it('recusa o mesmo prefixo, caixa removida e quem não é membro', async () => {
