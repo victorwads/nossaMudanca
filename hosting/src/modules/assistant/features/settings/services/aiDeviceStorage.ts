@@ -1,8 +1,4 @@
-/**
- * Escolhas deste aparelho (não sincronizam): o usuário aceitou baixar o modelo aqui e a fila
- * de indexação está pausada aqui.
- */
-const CONSENT_KEY = 'nossaMudanca.ai.modelConsent';
+/** Pausa da fila de indexação neste aparelho, sem sincronização. */
 const PAUSED_KEY = 'nossaMudanca.ai.indexPaused';
 
 function read(key: string): boolean {
@@ -23,12 +19,7 @@ function write(key: string, value: boolean) {
 }
 
 export const aiDeviceStorage = {
-  consentKey: CONSENT_KEY,
   indexPauseKey: PAUSED_KEY,
-  hasModelConsent: () => read(CONSENT_KEY),
-  setModelConsent: (value: boolean) => {
-    write(CONSENT_KEY, value);
-  },
   isIndexPaused: () => read(PAUSED_KEY),
   setIndexPaused: (value: boolean) => {
     write(PAUSED_KEY, value);

@@ -131,7 +131,7 @@ export const modelCache = {
       return false;
     }
   },
-  /** Apaga o modelo baixado (volta a pedir confirmação antes de baixar). */
+  /** Apaga os arquivos locais do modelo. */
   clear: async (): Promise<void> => {
     if ('caches' in globalThis) await caches.delete(MODEL_CACHE);
   },

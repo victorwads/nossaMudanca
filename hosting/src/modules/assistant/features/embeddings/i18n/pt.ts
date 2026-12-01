@@ -9,7 +9,7 @@ const pt: EmbeddingsTranslation = {
   storageModelMissing: 'Modelo de IA não baixado neste aparelho.',
   deleteModel: 'Apagar modelo de IA deste aparelho',
   confirmDeleteModel:
-    'Apagar o modelo de busca inteligente deste aparelho? A busca por significado para aqui até baixar de novo.',
+    'Apagar o modelo e pausar a indexação neste aparelho? O app volta a baixá-lo quando você retomar a fila ou usar a busca inteligente.',
   modelDeleted: 'Modelo apagado.',
 };
 

@@ -31,8 +31,8 @@ const USAGE_FLUSH_MS = 20 * 1000;
 const MODEL_REF = { id: EMBEDDING_MODEL.id, dims: EMBEDDING_MODEL.dims };
 
 /**
- * Fila de embeddings da mudança atual: com a IA e a busca no aparelho ligadas (e o download
- * aceito neste aparelho), compara as entidades com o índice e processa o que falta, ao abrir
+ * Fila de embeddings da mudança atual: com a IA e a busca no aparelho ligadas,
+ * compara as entidades com o índice e processa o que falta ao abrir
  * o app e quando a réplica muda, na aba líder visível, quando o navegador está ocioso.
  */
 export function EmbeddingsProvider({ children }: { children: ReactNode }) {
@@ -44,7 +44,6 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
     ai.available &&
     uid !== null &&
     embeddingsActive(ai.settings) &&
-    ai.modelConsent &&
     firebase !== null &&
     moveId !== null &&
     moveId !== LOCAL_MOVE_ID;
@@ -157,6 +156,7 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
     let dirty = false;
     let reindex = false;
     let attempts = 0;
+    let prepared = false;
     const queue = createIndexQueue(
       {
         readSources: () => readEmbeddingSources(firebase.db, moveId, signal),
@@ -203,10 +203,18 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
         } else {
           await queue.run();
         }
+        // Prepare even when the move is empty. The index and preflight share this worker.
+        if (!prepared && !cancelled() && !pausedRef.current && queue.status().phase !== 'error') {
+          prepared = await client.load().then(
+            () => true,
+            () => false,
+          );
+        }
         if (cancelled()) return;
-        if (queue.status().phase === 'error' && !pausedRef.current && attempts < 3) {
+        const failed = queue.status().phase === 'error' || !prepared;
+        if (failed && !pausedRef.current && attempts < 3) {
           timer = window.setTimeout(schedule, 60_000 * 2 ** attempts++);
-        } else if (queue.status().phase !== 'error') attempts = 0;
+        } else if (!failed) attempts = 0;
       })
         .catch(() => undefined)
         .finally(() => {

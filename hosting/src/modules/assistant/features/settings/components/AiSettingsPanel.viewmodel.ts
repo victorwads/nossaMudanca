@@ -11,7 +11,7 @@ import { getFirebase } from '@/shared/config/firebase';
 import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
-import { downloadNano, nanoNoticeKind, type NanoMode } from '../../nano/services/nanoModel';
+import { downloadNano, type NanoMode } from '../../nano/services/nanoModel';
 import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
 import { useMediaQueues } from '../../background-queues/context/mediaQueuesContext';
 import { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
@@ -230,7 +230,7 @@ export function useAiSettingsPanelViewModel() {
       rows: nanoRows,
       toolsMissing: nanoText?.state === 'available' && !nanoToolCallingEnabled(),
       generalLink: settingsPaths.ai + aiSettingsSectionQuery('general', query) + '#gemini-nano',
-      notice: nanoNoticeKind(nanoText, nanoImage) ?? nanoNoticeKind(nanoAudio, null),
+      downloadMode: download?.mode,
       progress: percent,
       progressLine: percent !== null ? t.nano.downloadPercent(number.format(percent)) : null,
       error: download?.progress === 'error' && modalities[download.mode]?.state !== 'available',
@@ -355,25 +355,14 @@ export function useAiSettingsPanelViewModel() {
     embeddingsOn: settings.onDeviceEmbeddings,
     embeddingsDisabled: !settings.enabled,
     embeddingsDescription: t.embeddingsDescription(megabytes),
-    setEmbeddings: (value: boolean) => {
-      if (value && !ai.modelConsent) {
-        if (!window.confirm(t.confirmDownload(megabytes))) return;
-        ai.setModelConsent(true);
-      }
-      ai.update({ onDeviceEmbeddings: value });
-    },
-    /** Ligada na conta, mas este aparelho ainda não aceitou baixar o modelo. */
-    needsDownload: embeddingsOn && !ai.modelConsent,
-    downloadNeededText: t.downloadNeeded(megabytes),
-    downloadLabel: t.downloadModel(megabytes),
-    download: () => {
-      if (window.confirm(t.confirmDownload(megabytes))) ai.setModelConsent(true);
-    },
+    setEmbeddings: (value: boolean) => ai.update({ onDeviceEmbeddings: value }),
     modelLine,
     modelProgress:
       embeddings.active && model.status === 'loading' && model.total > 0
         ? { value: model.loaded, max: model.total }
         : null,
+    showNano: settings.textProvider === 'auto' || localOnly,
+    showOpenAi: settings.textProvider === 'auto' || settings.textProvider === 'openai',
     provider: settings.textProvider,
     providerOptions,
     setProvider: (value: string) => {

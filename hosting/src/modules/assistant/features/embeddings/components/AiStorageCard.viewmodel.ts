@@ -37,7 +37,7 @@ export function useAiStorageCardViewModel() {
 
   async function deleteModel() {
     if (!window.confirm(t.confirmDeleteModel)) return;
-    ai.setModelConsent(false);
+    embeddings.pause();
     await modelCache.clear();
     setFeedback(t.modelDeleted);
     setToken((value) => value + 1);

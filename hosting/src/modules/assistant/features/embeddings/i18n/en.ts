@@ -8,7 +8,7 @@ const en: EmbeddingsTranslation = {
   storageModelMissing: 'AI model not downloaded on this device.',
   deleteModel: 'Delete AI model from this device',
   confirmDeleteModel:
-    'Delete the smart search model from this device? Search by meaning stops here until it is downloaded again.',
+    'Delete the model and pause indexing on this device? The app downloads it again when you resume the queue or use smart search.',
   modelDeleted: 'Model deleted.',
 };
 

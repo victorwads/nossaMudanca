@@ -27,8 +27,8 @@ export interface AiSettings {
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   enabled: false,
-  onDeviceEmbeddings: false,
-  textProvider: 'auto',
+  onDeviceEmbeddings: true,
+  textProvider: 'openai',
   photoCloudFallback: false,
   audioCloudFallback: false,
   itemReviewEnabled: false,
@@ -45,7 +45,10 @@ export function parseAiSettings(value: unknown): AiSettings {
   const raw = (value ?? {}) as Partial<Record<keyof AiSettings, unknown>>;
   return {
     enabled: raw.enabled === true,
-    onDeviceEmbeddings: raw.onDeviceEmbeddings === true,
+    onDeviceEmbeddings:
+      typeof raw.onDeviceEmbeddings === 'boolean'
+        ? raw.onDeviceEmbeddings
+        : DEFAULT_AI_SETTINGS.onDeviceEmbeddings,
     photoCloudFallback: raw.photoCloudFallback === true,
     audioCloudFallback: raw.audioCloudFallback === true,
     itemReviewEnabled: raw.itemReviewEnabled === true,
@@ -59,7 +62,7 @@ export function parseAiSettings(value: unknown): AiSettings {
         ? 'google-ai-studio'
         : isAiTextProvider(raw.textProvider)
           ? raw.textProvider
-          : 'auto',
+          : DEFAULT_AI_SETTINGS.textProvider,
   };
 }
 

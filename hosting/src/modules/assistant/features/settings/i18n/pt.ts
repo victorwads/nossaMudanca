@@ -4,6 +4,7 @@ const pt: AiSettingsTranslation = {
   unavailable: 'Entre com sua conta para usar os recursos de IA.',
   sectionsLabel: 'Seções de IA',
   headerProgress: (done, total) => `${done} de ${total}`,
+  headerDownload: (percent) => `Baixando ${percent}%`,
   headerQueues: { search: 'Indexação', images: 'Fotos', audio: 'Áudios', reviews: 'Revisões' },
   sections: {
     general: 'Geral',
@@ -15,7 +16,6 @@ const pt: AiSettingsTranslation = {
   servicesOff: 'Os serviços de IA estão desligados para sua conta.',
   openGeneral: 'Abrir Geral',
   cloudTitle: 'Permissão para Google AI',
-  indexNeedsDownload: 'A indexação começa depois que o modelo for baixado.',
   review: {
     title: 'Fila de revisão de itens',
     hint: 'A IA pode adicionar e corrigir itens da caixa. Não exclui itens nem altera fotos ou áudios.',
@@ -75,22 +75,15 @@ const pt: AiSettingsTranslation = {
       unavailable: 'Indisponível',
     })[state],
   nanoSetupLink: 'Configurar Gemini Nano',
-  nanoSetupHint:
-    'Confira a disponibilidade neste navegador e baixe o modelo para os recursos que pretende usar.',
   nanoDownloadFor: (mode) => `Baixar para ${mode}`,
   enabledLabel: 'Serviços de IA',
   enabledDescription:
     'Ativa os recursos de IA do app para sua conta. As permissões de envio de mídia são separadas.',
   embeddingsLabel: 'Busca inteligente no aparelho',
   embeddingsDescription: (megabytes) =>
-    `Encontra caixas pelo significado (ex.: "coisas de cozinha"), mesmo offline. Usa um modelo aberto (EmbeddingGemma, ~${megabytes} MB) baixado uma vez neste aparelho.`,
-  confirmDownload: (megabytes) =>
-    `Baixar o modelo de busca inteligente (~${megabytes} MB) neste aparelho? O download acontece uma vez só; prefira Wi-Fi.`,
-  downloadNeeded: (megabytes) =>
-    `A busca inteligente está ligada na sua conta, mas o modelo (~${megabytes} MB) ainda não foi baixado neste aparelho.`,
-  downloadModel: (megabytes) => `Baixar modelo (~${megabytes} MB)`,
-  modelIdle: 'O modelo abre quando houver algo para indexar ou buscar.',
-  modelOpening: 'Abrindo o modelo…',
+    `Encontre caixas por significado. O app baixa o modelo (~${megabytes} MB) automaticamente e processa a busca no aparelho.`,
+  modelIdle: 'Preparando a busca local…',
+  modelOpening: 'Preparando o modelo…',
   modelDownloading: (percent, loaded, total) =>
     `Baixando o modelo: ${percent}% (${loaded} de ${total} MB)`,
   modelReady: (device) => `Modelo pronto (${device}).`,
@@ -98,8 +91,7 @@ const pt: AiSettingsTranslation = {
   deviceWebGpu: 'WebGPU',
   deviceWasm: 'WASM',
   providerLabel: 'Provedor do Assistente',
-  providerHint:
-    'Automático tenta o Gemini Nano, a OpenAI se houver chave neste navegador e, por fim, o Google AI. A escolha do chat não autoriza os envios das filas.',
+  providerHint: 'As filas têm permissões de envio próprias.',
   providerAuto: 'Automático',
   providerOpenAi: 'OpenAI (sua chave)',
   reviewOpenAiMissing: 'Adicione sua chave da OpenAI em Geral para usá-la nas revisões.',
@@ -122,7 +114,9 @@ const pt: AiSettingsTranslation = {
     billing:
       'Quando a OpenAI for usada, este navegador envia diretamente os dados do pedido e os resultados das ferramentas. O uso da API é cobrado no seu projeto OpenAI.',
     missingHint:
-      'Sem uma chave, o modo Automático pula a OpenAI. Salvar uma chave a inclui como opção de uso pago no Automático.',
+      'Sem chave, o Automático pula a OpenAI. A chave fica no navegador; o uso é cobrado no seu projeto.',
+    requiredHint:
+      'Cole sua chave para usar o Assistente. Ela fica no navegador; o uso é cobrado no seu projeto.',
     savedHint: 'A chave salva não é exibida nem validada aqui. Preencha apenas para substituí-la.',
     replace: 'Nova chave de API da OpenAI',
   },

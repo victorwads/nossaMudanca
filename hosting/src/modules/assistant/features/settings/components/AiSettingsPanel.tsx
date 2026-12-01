@@ -6,7 +6,6 @@ import { Badge, Banner, Loading, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
 import { TabBar } from '@design/navigation';
 import { Icon, Text, Title } from '@design/typography';
-import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { NanoToolsSetup } from '../../nano/components/NanoToolsSetup';
 import { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
 import { OpenAiSettings } from './OpenAiSettings';
@@ -37,7 +36,7 @@ export function AiSettingsPanel() {
       {vm.section === 'general' && (
         <>
           <GeneralSettings vm={vm} />
-          <OpenAiSettings copy={vm.t.byok} />
+
           <Collapsible title={vm.usage.title}>
             <Stack gap={2}>
               {vm.usage.loading && <Loading label={vm.t.usageLoading} />}
@@ -61,10 +60,11 @@ export function AiSettingsPanel() {
           showStatus={vm.enabled}
           t={vm.section === 'images' ? vm.photoCopy : vm.audioCopy}
           cloudTitle={vm.t.cloudTitle}
+          setup={<NanoSettings vm={vm} mode={vm.section === 'images' ? 'image' : 'audio'} />}
           localNote={vm.section === 'images' ? vm.t.nano.photosPreparation : undefined}
         />
       )}
-      {vm.section !== 'general' && <NanoStatusLink vm={vm} />}
+      {vm.section === 'reviews' && vm.showNano && <NanoStatusLink vm={vm} />}
     </Stack>
   );
 }
@@ -92,7 +92,12 @@ function GeneralSettings({ vm }: { vm: Panel }) {
           </Stack>
         </Stack>
       </Card>
-      <NanoSettings vm={vm} />
+      {(vm.showOpenAi || vm.showNano) && (
+        <Stack gap={3}>
+          {vm.showOpenAi && <OpenAiSettings copy={vm.t.byok} automatic={vm.provider === 'auto'} />}
+          {vm.showNano && <NanoSettings vm={vm} mode="text" />}
+        </Stack>
+      )}
     </PanelGrid>
   );
 }
@@ -109,16 +114,6 @@ function SearchSettings({ vm }: { vm: Panel }) {
             disabled={vm.embeddingsDisabled}
             onChange={vm.setEmbeddings}
           />
-          {vm.needsDownload && (
-            <Stack gap={2}>
-              <Banner tone="warning">{vm.downloadNeededText}</Banner>
-              <Row>
-                <Button variant="secondary" onClick={vm.download}>
-                  {vm.downloadLabel}
-                </Button>
-              </Row>
-            </Stack>
-          )}
           {vm.modelLine && (
             <Text variant="small" live>
               {vm.modelLine}
@@ -137,7 +132,7 @@ function SearchSettings({ vm }: { vm: Panel }) {
         <Card>
           <Stack gap={2}>
             <Title level={2}>{vm.t.queueTitle}</Title>
-            <Text live>{vm.needsDownload ? vm.t.indexNeedsDownload : vm.queue.statusLine}</Text>
+            <Text live>{vm.queue.statusLine}</Text>
             {vm.queue.max > 0 && (
               <ProgressBar
                 label={vm.t.queueTitle}
@@ -177,40 +172,41 @@ function NanoStatusLink({ vm }: { vm: Panel }) {
   );
 }
 
-function NanoSettings({ vm }: { vm: Panel }) {
+function NanoSettings({ vm, mode }: { vm: Panel; mode: 'text' | 'image' | 'audio' }) {
   const title = useRef<HTMLHeadingElement>(null);
   const { hash, key } = useLocation();
   useEffect(() => {
-    if (hash !== '#gemini-nano') return;
+    if (mode !== 'text' || hash !== '#gemini-nano') return;
     title.current?.focus({ preventScroll: true });
     title.current?.scrollIntoView({ block: 'start' });
-  }, [hash, key]);
-  const unavailable = [...new Set(vm.nano.rows.flatMap((row) => (row.detail ? [row.detail] : [])))];
+  }, [hash, key, mode]);
+  const row = vm.nano.rows.find((row) => row.id === mode);
+  const compact = mode !== 'text';
   return (
     <Card>
-      <Stack gap={3}>
-        <Stack gap={1}>
-          <Title level={2} id="gemini-nano" focusRef={title}>
-            {vm.t.providerNano}
-          </Title>
-          <Text variant="small">{vm.t.nanoSetupHint}</Text>
-        </Stack>
-        {vm.nano.rows.map((row) => (
-          <Row key={row.id} gap={2} justify="between">
-            <Stack gap={1}>
-              <Text variant="strong">{row.label}</Text>
-              <Text variant="small" live>
-                <Badge tone={row.state === 'available' ? 'primary' : 'neutral'}>{row.short}</Badge>
-              </Text>
-            </Stack>
-            {row.canDownload && (
-              <Button variant="secondary" onClick={row.download}>
-                {vm.t.nanoDownloadFor(row.label)}
-              </Button>
-            )}
+      <Stack gap={2}>
+        <Row justify="between">
+          {compact ? (
+            <Text variant="strong">{vm.t.providerNano}</Text>
+          ) : (
+            <Title level={2} id="gemini-nano" focusRef={title}>
+              {vm.t.providerNano}
+            </Title>
+          )}
+          {row && (
+            <Text variant="small" live>
+              <Badge tone={row.state === 'available' ? 'primary' : 'neutral'}>{row.short}</Badge>
+            </Text>
+          )}
+        </Row>
+        {row?.canDownload && (
+          <Row>
+            <Button variant="secondary" onClick={row.download}>
+              {vm.t.nanoDownloadFor(row.label)}
+            </Button>
           </Row>
-        ))}
-        {vm.nano.progress !== null && (
+        )}
+        {vm.nano.progress !== null && vm.nano.downloadMode === mode && (
           <ProgressBar
             label={vm.t.providerNano}
             value={vm.nano.progress}
@@ -218,16 +214,13 @@ function NanoSettings({ vm }: { vm: Panel }) {
             {...(vm.nano.progressLine ? { valueText: vm.nano.progressLine } : {})}
           />
         )}
-        {vm.nano.error && <Banner tone="warning">{vm.t.nano.downloadError}</Banner>}
-        {unavailable.map((detail) => (
-          <Text key={detail} variant="small">
-            {detail}
+        {vm.nano.error && vm.nano.downloadMode === mode && (
+          <Text variant="small" live>
+            {vm.t.nano.downloadError}
           </Text>
-        ))}
-        {vm.nano.notice === 'chrome-ai-settings' && (
-          <NanoAvailabilityNotice kind={vm.nano.notice} embedded />
         )}
-        {vm.nano.toolsMissing && <NanoToolsSetup />}
+        {row?.detail && <Text variant="small">{row.detail}</Text>}
+        {!compact && vm.nano.toolsMissing && <NanoToolsSetup />}
       </Stack>
     </Card>
   );

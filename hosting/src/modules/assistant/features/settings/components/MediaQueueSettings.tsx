@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@design/buttons';
 import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
 import { Banner, ProgressBar } from '@design/feedback';
@@ -45,12 +45,14 @@ export function MediaQueueSettings({
   cloudTitle,
   localNote,
   showStatus,
+  setup,
 }: {
   queue: Queue;
   t: MediaQueueCopy;
   cloudTitle: string;
   localNote: string | undefined;
   showStatus: boolean;
+  setup: ReactNode;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { cloud, failures } = queue;
@@ -144,7 +146,8 @@ export function MediaQueueSettings({
           {localNote && <Text variant="small">{localNote}</Text>}
         </Stack>
       </Card>
-      <Stack gap={4}>
+      <Stack gap={3}>
+        {setup}
         <Card>
           <Stack gap={2}>
             <Title level={2}>{cloudTitle}</Title>

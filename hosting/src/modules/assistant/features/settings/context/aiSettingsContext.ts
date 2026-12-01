@@ -8,9 +8,6 @@ export interface AiSettingsContextValue {
   uid: string | null;
   settings: AiSettings;
   update: (patch: Partial<AiSettings>) => void;
-  /** Este aparelho aceitou baixar o modelo (ou ele já está em cache). */
-  modelConsent: boolean;
-  setModelConsent: (value: boolean) => void;
 }
 
 export const AiSettingsContext = createContext<AiSettingsContextValue>({
@@ -18,8 +15,6 @@ export const AiSettingsContext = createContext<AiSettingsContextValue>({
   uid: null,
   settings: DEFAULT_AI_SETTINGS,
   update: () => undefined,
-  modelConsent: false,
-  setModelConsent: () => undefined,
 });
 
 export function useAiSettings(): AiSettingsContextValue {

@@ -26,8 +26,24 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
       count: t.headerProgress(number.format(value), number.format(max)),
     });
   }
-  if (embeddings.active)
+  const { model } = embeddings;
+  if (embeddings.active && model.status === 'loading') {
+    const knownSize = model.total > 0;
+    const max = knownSize ? model.total : 1;
+    const value = Math.min(model.loaded, max);
+    items.push({
+      to: `${settingsPaths.ai}?section=search`,
+      icon: 'search',
+      label: t.headerQueues.search,
+      value,
+      max,
+      count: knownSize
+        ? t.headerDownload(number.format(Math.floor((value / max) * 100)))
+        : t.modelOpening,
+    });
+  } else if (embeddings.active) {
     add('search', 'search', embeddings.status.indexed, embeddings.status.total);
+  }
   if (photoQueue.canControl)
     add('images', 'image', photoQueue.progress.processed, photoQueue.progress.total);
   if (audioQueue.canControl)

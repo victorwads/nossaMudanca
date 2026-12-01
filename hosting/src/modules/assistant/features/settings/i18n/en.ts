@@ -4,6 +4,7 @@ const en: AiSettingsTranslation = {
   unavailable: 'Sign in to use the AI features.',
   sectionsLabel: 'AI sections',
   headerProgress: (done, total) => `${done} of ${total}`,
+  headerDownload: (percent) => `Downloading ${percent}%`,
   headerQueues: { search: 'Search index', images: 'Photos', audio: 'Audio', reviews: 'Reviews' },
   sections: {
     general: 'General',
@@ -15,7 +16,6 @@ const en: AiSettingsTranslation = {
   servicesOff: 'AI services are off for your account.',
   openGeneral: 'Open General',
   cloudTitle: 'Google AI permission',
-  indexNeedsDownload: 'Indexing starts after the model is downloaded.',
   review: {
     title: 'Item review queue',
     hint: 'AI can add and correct items in a box. It does not delete items or change photos or recordings.',
@@ -73,22 +73,15 @@ const en: AiSettingsTranslation = {
       unavailable: 'Unavailable',
     })[state],
   nanoSetupLink: 'Set up Gemini Nano',
-  nanoSetupHint:
-    'Check availability in this browser and download the model for the features you want to use.',
   nanoDownloadFor: (mode) => `Download for ${mode}`,
   enabledLabel: 'AI services',
   enabledDescription:
     'Turns on AI features for your account. Media uploads for AI analysis require separate permission.',
   embeddingsLabel: 'Smart search on this device',
   embeddingsDescription: (megabytes) =>
-    `Finds boxes by meaning (e.g. "kitchen stuff"), even offline. Uses an open model (EmbeddingGemma, ~${megabytes} MB) downloaded once on this device.`,
-  confirmDownload: (megabytes) =>
-    `Download the smart search model (~${megabytes} MB) on this device? It is downloaded only once; Wi-Fi is recommended.`,
-  downloadNeeded: (megabytes) =>
-    `Smart search is on for your account, but the model (~${megabytes} MB) has not been downloaded on this device yet.`,
-  downloadModel: (megabytes) => `Download model (~${megabytes} MB)`,
-  modelIdle: 'The model opens when there is something to index or search.',
-  modelOpening: 'Opening the model…',
+    `Find boxes by meaning. The app downloads the model (~${megabytes} MB) automatically and runs search on this device.`,
+  modelIdle: 'Preparing local search…',
+  modelOpening: 'Preparing the model…',
   modelDownloading: (percent, loaded, total) =>
     `Downloading the model: ${percent}% (${loaded} of ${total} MB)`,
   modelReady: (device) => `Model ready (${device}).`,
@@ -96,8 +89,7 @@ const en: AiSettingsTranslation = {
   deviceWebGpu: 'WebGPU',
   deviceWasm: 'WASM',
   providerLabel: 'Assistant provider',
-  providerHint:
-    'Automatic tries Gemini Nano, OpenAI if this browser has a key, and finally Google AI. The chat choice does not authorize queue uploads.',
+  providerHint: 'Cloud permissions for queues are separate.',
   providerAuto: 'Automatic',
   providerOpenAi: 'OpenAI (your key)',
   reviewOpenAiMissing: 'Add your OpenAI key under General to use it for reviews.',
@@ -121,7 +113,9 @@ const en: AiSettingsTranslation = {
     billing:
       'When OpenAI is used, this browser sends request data and tool results directly to OpenAI. API usage is billed to your OpenAI project.',
     missingHint:
-      'Without a key, Automatic skips OpenAI. Saving a key adds OpenAI as a paid option in Automatic.',
+      'Without a key, Automatic skips OpenAI. The key stays in this browser; usage is billed to your project.',
+    requiredHint:
+      'Paste your key to use the Assistant. It stays in this browser; usage is billed to your project.',
     savedHint: 'The saved key is not shown or validated here. Enter a new key only to replace it.',
     replace: 'New OpenAI API key',
   },

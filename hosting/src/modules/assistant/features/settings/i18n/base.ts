@@ -4,6 +4,7 @@ export default interface AiSettingsTranslation extends Translation {
   unavailable: string;
   sectionsLabel: string;
   headerProgress: (done: string, total: string) => string;
+  headerDownload: (percent: string) => string;
   headerQueues: Record<'search' | 'images' | 'audio' | 'reviews', string>;
   sections: Record<'general' | 'search' | 'images' | 'audio' | 'reviews', string>;
   servicesOff: string;
@@ -46,21 +47,16 @@ export default interface AiSettingsTranslation extends Translation {
     googleConfirmTitle: string;
     googleConfirmDescription: string;
   };
-  indexNeedsDownload: string;
   nanoModalities: Record<'text' | 'image' | 'audio', string>;
   nanoShort: (
     state: 'checking' | 'available' | 'downloadable' | 'downloading' | 'unavailable',
   ) => string;
   nanoSetupLink: string;
-  nanoSetupHint: string;
   nanoDownloadFor: (modality: string) => string;
   enabledLabel: string;
   enabledDescription: string;
   embeddingsLabel: string;
   embeddingsDescription: (megabytes: number) => string;
-  confirmDownload: (megabytes: number) => string;
-  downloadNeeded: (megabytes: number) => string;
-  downloadModel: (megabytes: number) => string;
   modelIdle: string;
   modelOpening: string;
   modelDownloading: (percent: string, loaded: string, total: string) => string;
@@ -78,6 +74,7 @@ export default interface AiSettingsTranslation extends Translation {
     | 'riskTitle'
     | 'billing'
     | 'missingHint'
+    | 'requiredHint'
     | 'savedHint'
     | 'replace'
     | 'saved'
