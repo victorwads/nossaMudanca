@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@design/buttons';
 import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
 import { Banner, ProgressBar } from '@design/feedback';
-import { SwitchField } from '@design/forms';
+import { SelectField, SwitchField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
 import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
@@ -22,7 +22,6 @@ export function ReviewQueueSettings({
     review.ready &&
     progress.phase !== 'processing' &&
     (progress.failed > 0 || progress.phase === 'scanError');
-  const provider = vm.providerOptions.find((option) => option.value === vm.provider)?.label;
   return (
     <PanelGrid>
       <Card>
@@ -96,19 +95,13 @@ export function ReviewQueueSettings({
         <Card>
           <Stack gap={2}>
             <Title level={2}>{t.review.modelTitle}</Title>
-            {provider && <Text variant="strong">{provider}</Text>}
+            <SelectField
+              label={t.review.providerLabel}
+              value={review.provider}
+              options={review.providerOptions}
+              onChange={review.setProvider}
+            />
             <Text variant="small">{t.review.modelHint}</Text>
-            {review.modelBlocked && (
-              <Row>
-                {vm.tabs
-                  .filter(({ id }) => id === 'general')
-                  .map((tab) => (
-                    <Button key={tab.id} variant="secondary" onClick={tab.onSelect}>
-                      {t.openGeneral}
-                    </Button>
-                  ))}
-              </Row>
-            )}
           </Stack>
         </Card>
         <Card>

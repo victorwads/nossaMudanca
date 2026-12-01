@@ -22,9 +22,14 @@ describe('chat provider routing', () => {
     expect(chatProviderOrder('google-vertex', false)).toEqual(['google-vertex']);
   });
 
-  it('offers ready models, not future providers or an unready Nano', () => {
-    expect(availableChatModels(false)).toEqual(['auto', 'google-vertex', 'google-ai-studio']);
-    expect(availableChatModels(true)).toContain('gemini-nano-local');
+  it('offers Nano even when unavailable, but not future providers', () => {
+    expect(availableChatModels()).toEqual([
+      'auto',
+      'gemini-nano-local',
+      'google-vertex',
+      'google-ai-studio',
+    ]);
+    expect(chatProviderOrder('auto', true, true, true)[0]).toBe('gemini-nano-local');
     expect(chatProviderOrder('openai', true)).toEqual([]);
     expect(chatProviderOrder('anthropic', true)).toEqual([]);
   });

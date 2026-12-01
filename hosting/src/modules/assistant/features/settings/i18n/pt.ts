@@ -48,14 +48,27 @@ const pt: AiSettingsTranslation = {
     activationHint:
       'Uma caixa só entra na fila quando todas as descrições de fotos, leituras de texto e transcrições estiverem prontas.',
     modelTitle: 'Provedor do Assistente',
-    modelHint: 'A revisão segue a preferência do chat, mas só usa a nuvem com a permissão abaixo.',
+    modelHint:
+      'Escolha o Gemini Nano para revisar só no aparelho. Se seguir o chat, o uso da nuvem ainda exige permissão.',
+    providerLabel: 'Modelo de revisão',
+    followChat: (provider) => `Seguir chat (${provider})`,
+    localUnavailable:
+      'O Gemini Nano não está pronto neste aparelho. Consulte a aba Geral. A revisão não usará a nuvem.',
+    contextError:
+      'A caixa excede o contexto do Gemini Nano mesmo em partes. Nenhuma alteração foi aplicada.',
     confirmAllow: 'Autorizar texto',
   },
-  nanoReady: {
-    text: 'Pronto para o chat.',
-    image: 'Pronto para analisar imagens.',
-    audio: 'Pronto para transcrever áudios.',
-  },
+  nanoModalities: { text: 'Chat e revisões', image: 'Imagens', audio: 'Áudios' },
+  nanoShort: (state) =>
+    ({
+      checking: 'Verificando…',
+      available: 'Pronto',
+      downloadable: 'Precisa baixar',
+      downloading: 'Baixando…',
+      unavailable: 'Indisponível',
+    })[state],
+  nanoSummary: (status) => `Gemini Nano: ${status}`,
+  nanoDownloadFor: (mode) => `Baixar para ${mode}`,
   enabledLabel: 'Serviços de IA',
   enabledDescription:
     'Ativa os recursos de IA do app para sua conta. As permissões de envio de mídia são separadas.',

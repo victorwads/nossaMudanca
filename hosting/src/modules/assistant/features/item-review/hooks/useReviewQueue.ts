@@ -18,16 +18,17 @@ export function useReviewQueue(locale: string) {
   const { uid, settings } = useAiSettings();
   const enabled = settings.enabled && settings.itemReviewEnabled;
   const local = useNanoStatus('text', enabled, false);
-  const { textProvider, itemReviewCloud } = settings;
+  const { textProvider, itemReviewCloud, itemReviewProvider } = settings;
+  const selected = itemReviewProvider === 'gemini-nano-local' ? itemReviewProvider : textProvider;
   const ready = local?.state === 'available';
   const providers = useMemo(
-    () => reviewProviderOrder(textProvider, ready, itemReviewCloud),
-    [textProvider, ready, itemReviewCloud],
+    () => reviewProviderOrder(selected, ready, itemReviewCloud),
+    [selected, ready, itemReviewCloud],
   );
   const worker = useMemo<BackgroundProcessor<Candidate, ReviewPlan>>(
     () => ({
       scope: 'review',
-      timeoutMs: 90_000,
+      timeoutMs: 180_000,
       createRepository: (firebase, moveId, owner) => {
         const usage = createAiUsageService(firebase.db, owner);
         return {
@@ -51,5 +52,5 @@ export function useReviewQueue(locale: string) {
     [providers, locale],
   );
   const queue = useBackgroundWorkQueue(worker, uid, enabled, providers.length > 0);
-  return { queue, enabled, ready: providers.length > 0 };
+  return { queue, enabled, ready: providers.length > 0, selected };
 }

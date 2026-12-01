@@ -1,4 +1,4 @@
-import { Button } from '@design/buttons';
+import { Button, ButtonLink } from '@design/buttons';
 import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
 import { Banner, Loading, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
@@ -32,6 +32,7 @@ export function AiSettingsPanel() {
       )}
       {vm.section === 'general' && <GeneralSettings vm={vm} />}
       {vm.section === 'search' && <SearchSettings vm={vm} />}
+      {vm.section !== 'general' && <NanoStatusLink vm={vm} />}
       {vm.section === 'reviews' && <ReviewQueueSettings vm={vm} />}
       {media && (
         <MediaQueueSettings
@@ -39,7 +40,6 @@ export function AiSettingsPanel() {
           queue={vm.section === 'images' ? vm.photos : vm.audio}
           showStatus={vm.enabled}
           t={vm.section === 'images' ? vm.photoCopy : vm.audioCopy}
-          setup={<NanoSettings vm={vm} />}
           cloudTitle={vm.t.cloudTitle}
           localNote={vm.section === 'images' ? vm.t.nano.photosPreparation : undefined}
         />
@@ -160,25 +160,50 @@ function SearchSettings({ vm }: { vm: Panel }) {
   );
 }
 
+function NanoStatusLink({ vm }: { vm: Panel }) {
+  return (
+    <Row gap={2}>
+      <Text variant="small" live>
+        {vm.t.nanoSummary(vm.nano.short)}
+      </Text>
+      <ButtonLink to={vm.nano.generalLink} variant="ghost" size="small">
+        {vm.t.openGeneral}
+      </ButtonLink>
+    </Row>
+  );
+}
+
 function NanoSettings({ vm }: { vm: Panel }) {
   return (
     <Card>
-      <Stack gap={2}>
+      <Stack gap={3}>
         <Title level={2}>{vm.t.providerNano}</Title>
-        <Text live>{vm.nano.line}</Text>
+        {vm.nano.rows.map((row) => (
+          <Stack gap={1} key={row.id}>
+            <Row gap={2} justify="between">
+              <Text>
+                {row.label}: {row.short}
+              </Text>
+              {row.canDownload && (
+                <Button variant="secondary" size="small" onClick={row.download}>
+                  {vm.t.nanoDownloadFor(row.label)}
+                </Button>
+              )}
+            </Row>
+            {row.detail && <Text variant="small">{row.detail}</Text>}
+          </Stack>
+        ))}
         {vm.nano.notice === 'chrome-ai-settings' && (
           <NanoAvailabilityNotice kind={vm.nano.notice} embedded />
         )}
         {vm.nano.error && <Banner tone="warning">{vm.t.nano.downloadError}</Banner>}
         {vm.nano.progress !== null && (
-          <ProgressBar label={vm.t.providerNano} value={vm.nano.progress} max={100} />
-        )}
-        {vm.nano.canDownload && (
-          <Row>
-            <Button variant="secondary" onClick={vm.nano.download}>
-              {vm.t.nano.download}
-            </Button>
-          </Row>
+          <ProgressBar
+            label={vm.t.providerNano}
+            value={vm.nano.progress}
+            max={100}
+            {...(vm.nano.progressLine ? { valueText: vm.nano.progressLine } : {})}
+          />
         )}
       </Stack>
     </Card>

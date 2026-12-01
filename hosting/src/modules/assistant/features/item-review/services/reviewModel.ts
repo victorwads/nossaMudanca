@@ -9,9 +9,10 @@ import {
 import { chatProviderOrder } from '../../chat/models/chatRouting';
 import { createChatProviders } from '../../chat/services/chatProviders';
 import { MediaProcessingError } from '../../media-queue/services/mediaFailures';
-import { NANO_MODEL, promptNanoText } from '../../nano/services/nanoModel';
+import { NANO_MODEL, NanoUnavailableError } from '../../nano/services/nanoModel';
+import { reviewWithNano } from './nanoReview';
 import type { AiTextProvider } from '../../settings/models/aiSettings';
-import { parseReviewPlan, REVIEW_RESPONSE } from './reviewPlan';
+import { parseReviewPlan } from './reviewPlan';
 
 export function reviewProviderOrder(
   selected: AiTextProvider,
@@ -53,13 +54,9 @@ export async function reviewBox(
     try {
       signal.throwIfAborted();
       if (id === 'gemini-nano-local') {
-        const raw = await promptNanoText(
-          `${instructions}\n${evidence}`,
-          signal,
-          REVIEW_RESPONSE,
-          (usage) => record(id, NANO_MODEL, usage),
+        return await reviewWithNano(box, instructions, signal, (usage) =>
+          record(id, NANO_MODEL, usage),
         );
-        return parseReviewPlan(raw, box);
       }
       const provider = choices.find((candidate) => candidate.id === id);
       if (!provider) continue;
@@ -82,6 +79,7 @@ export async function reviewBox(
     }
   }
   if (lastError instanceof MediaProcessingError) throw lastError;
+  if (lastError instanceof NanoUnavailableError) throw new MediaProcessingError('nanoUnavailable');
   const code = lastError instanceof ChatProviderError ? lastError.code : undefined;
   // Provider errors can contain user text; persist only the classification.
   throw new MediaProcessingError(

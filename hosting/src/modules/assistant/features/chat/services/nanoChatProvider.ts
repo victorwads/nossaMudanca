@@ -4,6 +4,8 @@ import {
   NANO_PROVIDER,
   type NanoUsage,
 } from '../../nano/services/nanoModel';
+import { nanoToolCallingEnabled, NanoToolsUnavailableError } from '../../nano/services/nanoTools';
+import { chatWithNanoTools } from './nanoChatTools';
 import { ChatProviderError, type ChatProvider } from '../models/chatProvider';
 
 const RESPONSE = {
@@ -17,8 +19,30 @@ export function createNanoChatProvider(): ChatProvider {
   return {
     id: NANO_PROVIDER,
     model: NANO_MODEL,
-    async *send({ system, messages, signal, forceTools }) {
-      if (forceTools) throw new ChatProviderError('requires-tools', 'This request needs tools');
+    async *send(request) {
+      const { system, messages, signal, forceTools, tools } = request;
+      if (tools.length && nanoToolCallingEnabled()) {
+        let usage: NanoUsage | undefined;
+        try {
+          const message = await chatWithNanoTools(request, (value) => {
+            usage = { ...value, estimated: value.estimated ?? true };
+          });
+          if (usage) yield { type: 'usage', usage };
+          yield { type: 'message', message };
+          return;
+        } catch (error) {
+          signal?.throwIfAborted();
+          if (!(error instanceof NanoToolsUnavailableError)) {
+            const code =
+              error instanceof DOMException && error.name === 'QuotaExceededError'
+                ? 'quota'
+                : 'unavailable';
+            throw new ChatProviderError(code, 'Nano tool request failed');
+          }
+        }
+      }
+      if (forceTools || messages.at(-1)?.role === 'tool')
+        throw new ChatProviderError('requires-tools', 'This request needs Nano tool use');
       // A single text prompt: never pass tool declarations, raw function payloads or tool results.
       const recent = messages.slice(-8);
       const text = [
@@ -59,7 +83,12 @@ export function createNanoChatProvider(): ChatProvider {
       } catch (error) {
         signal?.throwIfAborted();
         if (error instanceof ChatProviderError) throw error;
-        throw new ChatProviderError('unavailable', 'On-device Gemini Nano could not respond');
+        throw new ChatProviderError(
+          error instanceof DOMException && error.name === 'QuotaExceededError'
+            ? 'quota'
+            : 'unavailable',
+          'On-device Gemini Nano could not respond',
+        );
       }
       yield { type: 'message', message: { role: 'assistant', text: answer, toolCalls: [] } };
     },

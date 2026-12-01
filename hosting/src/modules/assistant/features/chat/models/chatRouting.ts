@@ -6,13 +6,8 @@ export type AvailableChatModel = Extract<
   'auto' | 'gemini-nano-local' | 'google-vertex' | 'google-ai-studio'
 >;
 
-export function availableChatModels(nanoReady: boolean): readonly AvailableChatModel[] {
-  return [
-    'auto',
-    ...(nanoReady ? ['gemini-nano-local' as const] : []),
-    'google-vertex',
-    'google-ai-studio',
-  ];
+export function availableChatModels(): readonly AvailableChatModel[] {
+  return ['auto', 'gemini-nano-local', 'google-vertex', 'google-ai-studio'];
 }
 
 /** Both the composer label and the sender use this order. Only Auto permits fallback. */
@@ -20,10 +15,11 @@ export function chatProviderOrder(
   selected: AiTextProvider,
   nanoReady: boolean,
   forceTools = false,
+  nanoTools = false,
 ): readonly ChatProviderId[] {
   switch (selected) {
     case 'auto':
-      return nanoReady && !forceTools
+      return nanoReady && (!forceTools || nanoTools)
         ? ['gemini-nano-local', 'google-vertex', 'google-ai-studio']
         : ['google-vertex', 'google-ai-studio'];
     case 'gemini-nano-local':

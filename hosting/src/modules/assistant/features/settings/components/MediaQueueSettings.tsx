@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@design/buttons';
 import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
 import { Banner, ProgressBar } from '@design/feedback';
@@ -41,14 +41,12 @@ type Queue = ReturnType<typeof mediaQueueSettings> & {
 export function MediaQueueSettings({
   queue,
   t,
-  setup,
   cloudTitle,
   localNote,
   showStatus,
 }: {
   queue: Queue;
   t: MediaQueueCopy;
-  setup: ReactNode;
   cloudTitle: string;
   localNote: string | undefined;
   showStatus: boolean;
@@ -146,7 +144,6 @@ export function MediaQueueSettings({
         </Stack>
       </Card>
       <Stack gap={4}>
-        {setup}
         <Card>
           <Stack gap={2}>
             <Title level={2}>{cloudTitle}</Title>

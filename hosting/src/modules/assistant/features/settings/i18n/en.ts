@@ -47,14 +47,26 @@ const en: AiSettingsTranslation = {
       'A box joins the queue only when all photo descriptions, text read from photos, and audio transcripts are ready.',
     modelTitle: 'Assistant provider',
     modelHint:
-      'Reviews follow the chat preference, but use the cloud only with the permission below.',
+      'Choose Gemini Nano to review on your device only. If you follow the chat setting, cloud use still requires permission.',
+    providerLabel: 'Review model',
+    followChat: (provider) => `Follow chat (${provider})`,
+    localUnavailable:
+      'Gemini Nano is not ready on this device. Check General. Reviews will not use the cloud.',
+    contextError:
+      'This box exceeds Gemini Nano’s context even in smaller parts. No changes were applied.',
     confirmAllow: 'Allow text',
   },
-  nanoReady: {
-    text: 'Ready for chat.',
-    image: 'Ready to analyze images.',
-    audio: 'Ready to transcribe recordings.',
-  },
+  nanoModalities: { text: 'Chat and reviews', image: 'Images', audio: 'Audio' },
+  nanoShort: (state) =>
+    ({
+      checking: 'Checking…',
+      available: 'Ready',
+      downloadable: 'Download needed',
+      downloading: 'Downloading…',
+      unavailable: 'Unavailable',
+    })[state],
+  nanoSummary: (status) => `Gemini Nano: ${status}`,
+  nanoDownloadFor: (mode) => `Download for ${mode}`,
   enabledLabel: 'AI services',
   enabledDescription:
     'Turns on AI features for your account. Media uploads for AI analysis require separate permission.',

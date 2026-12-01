@@ -148,6 +148,7 @@ export default interface ChatTranslation extends Translation {
     appCheck: string;
     nanoUnavailable: string;
     nanoNeedsTools: string;
+    nanoContext: string;
     quota: (provider: string) => string;
     credits: (provider: string) => string;
     unavailable: (provider: string) => string;

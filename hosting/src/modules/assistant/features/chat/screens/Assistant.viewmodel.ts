@@ -5,6 +5,7 @@ import { settingsPaths, useSession } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
 import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
+import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
 import { nanoNoticeKind } from '../../nano/services/nanoModel';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
@@ -66,7 +67,8 @@ export function useAssistantViewModel() {
   );
   const selected = ai.settings.textProvider;
   const nanoReady = nanoText?.state === 'available';
-  const modelChoices = availableChatModels(nanoReady);
+  const nanoTools = nanoToolCallingEnabled();
+  const modelChoices = availableChatModels();
   const server = selected === 'openai' || selected === 'anthropic' ? selected : null;
   const availability: AssistantAvailability =
     !uid || !moveId || !firebase
@@ -312,7 +314,7 @@ export function useAssistantViewModel() {
       runChatTurn({
         providers: forceTools
           ? providers.filter((provider) =>
-              chatProviderOrder(selected, nanoReady, true).includes(provider.id),
+              chatProviderOrder(selected, nanoReady, true, nanoTools).includes(provider.id),
             )
           : providers,
         system,
@@ -365,6 +367,7 @@ export function useAssistantViewModel() {
       providers,
       selected,
       nanoReady,
+      nanoTools,
       providerLabels,
       firebase,
       uid,

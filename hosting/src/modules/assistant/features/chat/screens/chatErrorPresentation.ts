@@ -20,7 +20,13 @@ export function presentChatError(
   const actions: { label: string; url: string }[] = [];
   for (const { provider, error: cause } of error.failures) {
     if (provider === 'gemini-nano-local' && canFallback(cause)) {
-      messages.push(cause.code === 'requires-tools' ? t.nanoNeedsTools : t.nanoUnavailable);
+      messages.push(
+        cause.code === 'requires-tools'
+          ? t.nanoNeedsTools
+          : cause.code === 'quota'
+            ? t.nanoContext
+            : t.nanoUnavailable,
+      );
     } else if (canFallback(cause)) {
       const text =
         cause.code === 'quota' ? t.quota : cause.code === 'credits' ? t.credits : t.unavailable;

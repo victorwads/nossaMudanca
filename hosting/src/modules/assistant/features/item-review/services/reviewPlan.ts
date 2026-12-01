@@ -21,7 +21,9 @@ const schema = z.strictObject({
     .max(40),
 });
 export type ReviewPlan = z.infer<typeof schema>;
-export const REVIEW_RESPONSE = z.toJSONSchema(schema);
+// The browser only needs the schema body, not the JSON Schema dialect identifier.
+const { $schema: _dialect, ...response } = z.toJSONSchema(schema);
+export const REVIEW_RESPONSE = response;
 
 export function parseReviewPlan(raw: string, box: BoxForReview): ReviewPlan {
   try {

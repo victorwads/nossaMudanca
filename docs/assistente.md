@@ -6,6 +6,14 @@ No modo Automático, o chat começa pelo Vertex AI (faturamento do Google Cloud)
 
 As etapas MCP exibem nome da função, estado, duração e detalhes recolhíveis. Chamadas que alteram dados aguardam confirmação antes de executar.
 
+## Gemini Nano no aparelho
+
+A opção Gemini Nano sempre aparece no chat e em Configurações → IA → Revisões. Selecioná-la explicitamente não permite fallback de inferência para a nuvem. Em Configurações → IA → Geral confira o download de texto, imagem e áudio.
+
+Para ferramentas no chat, ative `chrome://flags/#prompt-api-tool-use` e reinicie o Chrome. A [demonstração oficial](https://chrome.dev/web-ai-demos/prompt-api-tool-use/) usa essa flag; o [explainer](https://github.com/webmachinelearning/prompt-api#tool-use) explica que o Chrome devolve pedidos de chamada e o app decide executá-los. Alterações continuam exigindo confirmação. O [Firebase AI Logic híbrido Web](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started#features_not_yet_supported_for_on-device_inference) não oferece function calling local.
+
+Em Revisões, o Nano pode propor o plano com tool nativa ou usar saída JSON estruturada no mesmo aparelho. O app valida o plano antes de gravar; se ele não couber mesmo após dividir as evidências, nada é aplicado.
+
 ## App Check e ambiente local
 
 - O app web do projeto Nossa Mudança já está registrado no App Check com reCAPTCHA Enterprise. Para outro projeto: registre o app e seus domínios, configure `VITE_FIREBASE_APP_CHECK_SITE_KEY` com a site key pública e ative a exigência no Firebase AI Logic conforme a [documentação](https://firebase.google.com/docs/ai-logic/app-check). Não é necessário ativar enforcement no Firestore/Storage para usar o chat.

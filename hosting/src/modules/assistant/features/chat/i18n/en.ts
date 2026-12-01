@@ -151,7 +151,9 @@ const en: ChatTranslation = {
   errors: {
     nanoUnavailable: 'Gemini Nano is not ready on this device. Check its status in Settings > AI.',
     nanoNeedsTools:
-      'This request needs tools. Select Automatic, Vertex AI, or AI Studio in settings.',
+      'This request needs local tools. Open chrome://flags/#prompt-api-tool-use, enable Prompt API Tool Use, and restart Chrome. If the flag is missing, this Chrome version does not offer it. No cloud model was used.',
+    nanoContext:
+      'This request exceeds the Gemini Nano context. Try a shorter request or start a new conversation.',
     appCheck: 'The app failed the App Check verification. Reload the page and try again.',
     quota: (provider) =>
       `Usage limit reached in ${provider}. Check the project quota or try again later.`,

@@ -6,6 +6,7 @@ import {
   aiSettingsSection,
   aiSettingsSectionQuery,
 } from '../models/aiSettingsSection';
+import { settingsPaths } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
 import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
@@ -141,18 +142,34 @@ export function useAiSettingsPanelViewModel() {
 
   const embeddingsOn = settings.enabled && settings.onDeviceEmbeddings;
 
+  const modalities = { text: nanoText, image: nanoImage, audio: nanoAudio };
   const mode = section === 'images' ? 'image' : section === 'audio' ? 'audio' : 'text';
-  const chosen = mode === 'image' ? nanoImage : mode === 'audio' ? nanoAudio : nanoText;
-  const modalProgress = download?.mode === mode ? download.progress : null;
   const downloading = typeof download?.progress === 'number';
-  const percent = typeof modalProgress === 'number' ? Math.round(modalProgress * 100) : null;
-  let nanoLine = t.nano.checking;
-  if (percent !== null) nanoLine = t.nano.downloadPercent(number.format(percent));
-  else if (chosen?.state === 'available') nanoLine = t.nanoReady[mode];
-  else if (chosen?.state === 'downloading') nanoLine = t.nano.downloading;
-  else if (chosen?.state === 'downloadable') nanoLine = t.nano.downloadable;
-  else if (chosen?.state === 'unavailable') nanoLine = t.nano.unavailable[chosen.reason];
-
+  const percent =
+    typeof download?.progress === 'number' ? Math.round(download.progress * 100) : null;
+  const nanoRows = (['text', 'image', 'audio'] as const).map((id) => {
+    const status = modalities[id];
+    const state = status?.state ?? 'checking';
+    return {
+      id,
+      label: t.nanoModalities[id],
+      state,
+      short: t.nanoShort(state),
+      detail: status?.state === 'unavailable' ? t.nano.unavailable[status.reason] : null,
+      canDownload:
+        settings.enabled && !downloading && (state === 'downloadable' || state === 'downloading'),
+      download: () => {
+        setDownload({ mode: id, progress: 0 });
+        void downloadNano(id, (value) =>
+          setDownload({ mode: id, progress: Math.max(0, Math.min(1, value)) }),
+        ).then(
+          () => setDownload(null),
+          () => setDownload({ mode: id, progress: 'error' }),
+        );
+      },
+    };
+  });
+  const reviewLocalOnly = review.selected === 'gemini-nano-local';
   const labels = {
     paused: t.statusPaused,
     checking: t.nano.checking,
@@ -202,35 +219,33 @@ export function useAiSettingsPanelViewModel() {
     section,
     tabs,
     nano: {
-      line: nanoLine,
-      notice: nanoNoticeKind(chosen, null),
+      rows: nanoRows,
+      short: settings.enabled ? t.nanoShort(modalities[mode]?.state ?? 'checking') : t.servicesOff,
+      generalLink: settingsPaths.ai + aiSettingsSectionQuery('general', query),
+      notice: nanoNoticeKind(nanoText, nanoImage) ?? nanoNoticeKind(nanoAudio, null),
       progress: percent,
-      canDownload:
-        settings.enabled &&
-        !downloading &&
-        (chosen?.state === 'downloadable' || chosen?.state === 'downloading'),
-      error: modalProgress === 'error' && chosen?.state !== 'available',
-      download: () => {
-        setDownload({ mode, progress: 0 });
-        void downloadNano(mode, (value) =>
-          setDownload({ mode, progress: Math.max(0, Math.min(1, value)) }),
-        ).then(
-          () => setDownload(null),
-          () => setDownload({ mode, progress: 'error' }),
-        );
-      },
+      progressLine: percent !== null ? t.nano.downloadPercent(number.format(percent)) : null,
+      error: download?.progress === 'error' && modalities[download.mode]?.state !== 'available',
     },
     review: {
       ...review,
+      provider: settings.itemReviewProvider,
+      providerOptions: [
+        { value: 'chat', label: t.review.followChat(providerLabels[settings.textProvider]) },
+        { value: 'gemini-nano-local', label: t.providerNano },
+      ],
+      setProvider: (value: string) => {
+        if (value === 'chat' || value === 'gemini-nano-local')
+          ai.update({ itemReviewProvider: value });
+      },
       enabledOnAccount: settings.itemReviewEnabled,
       setEnabled: (value: boolean) => ai.update({ itemReviewEnabled: value }),
-      cloudAllowed: settings.itemReviewCloud && !localOnly,
-      cloudDisabled: !settings.enabled || localOnly,
-      cloudDescription: localOnly ? t.review.cloudLocalOnly : t.review.cloudDescription,
+      cloudAllowed: settings.itemReviewCloud && !reviewLocalOnly,
+      cloudDisabled: !settings.enabled || reviewLocalOnly,
+      cloudDescription: reviewLocalOnly ? t.review.cloudLocalOnly : t.review.cloudDescription,
       setCloud: (value: boolean) => {
-        if (!localOnly) ai.update({ itemReviewCloud: value });
+        if (!reviewLocalOnly) ai.update({ itemReviewCloud: value });
       },
-      modelBlocked: review.enabled && review.queue.hasMove && !review.queue.paused && !review.ready,
       showMediaLinks:
         review.enabled &&
         !review.queue.paused &&
@@ -245,7 +260,9 @@ export function useAiSettingsPanelViewModel() {
           : review.queue.paused
             ? t.statusPaused
             : !review.ready
-              ? t.review.modelBlocked
+              ? reviewLocalOnly
+                ? t.review.localUnavailable
+                : t.review.modelBlocked
               : review.queue.progress.phase === 'scanError'
                 ? t.review.scanError
                 : review.queue.progress.phase === 'processing'
@@ -269,7 +286,11 @@ export function useAiSettingsPanelViewModel() {
               ? t.review.nanoError
               : reason === 'cloud'
                 ? t.review.cloudError
-                : t.nano.photosFailureReasons[reason],
+                : reason === 'reviewContext'
+                  ? t.review.contextError
+                  : reason === 'nanoUnavailable'
+                    ? t.review.localUnavailable
+                    : t.nano.photosFailureReasons[reason],
       })),
     },
     photoCopy,

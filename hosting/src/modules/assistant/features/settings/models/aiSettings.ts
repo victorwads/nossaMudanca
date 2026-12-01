@@ -8,6 +8,8 @@ export const AI_TEXT_PROVIDERS = [
 ] as const;
 export type AiTextProvider = (typeof AI_TEXT_PROVIDERS)[number];
 
+export type ItemReviewProvider = 'chat' | 'gemini-nano-local';
+
 /** users/{uid}.ai (docs/data-model.md, "IA por usuário"). */
 export interface AiSettings {
   /** Interruptor geral dos serviços de IA. */
@@ -20,6 +22,7 @@ export interface AiSettings {
   /** Separate opt-in for box recordings. */
   audioCloudFallback: boolean;
   itemReviewEnabled: boolean;
+  itemReviewProvider: ItemReviewProvider;
   itemReviewCloud: boolean;
 }
 
@@ -30,6 +33,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   photoCloudFallback: false,
   audioCloudFallback: false,
   itemReviewEnabled: false,
+  itemReviewProvider: 'chat',
   itemReviewCloud: false,
 };
 
@@ -46,6 +50,8 @@ export function parseAiSettings(value: unknown): AiSettings {
     photoCloudFallback: raw.photoCloudFallback === true,
     audioCloudFallback: raw.audioCloudFallback === true,
     itemReviewEnabled: raw.itemReviewEnabled === true,
+    itemReviewProvider:
+      raw.itemReviewProvider === 'gemini-nano-local' ? 'gemini-nano-local' : 'chat',
     itemReviewCloud: raw.itemReviewCloud === true,
     textProvider:
       raw.textProvider === 'google'

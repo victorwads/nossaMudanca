@@ -35,10 +35,19 @@ export default interface AiSettingsTranslation extends Translation {
     activationHint: string;
     modelTitle: string;
     modelHint: string;
+    providerLabel: string;
+    followChat: (provider: string) => string;
+    localUnavailable: string;
+    contextError: string;
     confirmAllow: string;
   };
   indexNeedsDownload: string;
-  nanoReady: Record<'text' | 'image' | 'audio', string>;
+  nanoModalities: Record<'text' | 'image' | 'audio', string>;
+  nanoShort: (
+    state: 'checking' | 'available' | 'downloadable' | 'downloading' | 'unavailable',
+  ) => string;
+  nanoSummary: (status: string) => string;
+  nanoDownloadFor: (modality: string) => string;
   enabledLabel: string;
   enabledDescription: string;
   embeddingsLabel: string;

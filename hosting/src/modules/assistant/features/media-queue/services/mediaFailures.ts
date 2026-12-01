@@ -6,6 +6,7 @@ export const MEDIA_FAILURE_REASONS = [
   'cloud',
   'appCheck',
   'quota',
+  'reviewContext',
   'invalidResponse',
   'save',
   'timeout',
