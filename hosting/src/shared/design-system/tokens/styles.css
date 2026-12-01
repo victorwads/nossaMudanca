@@ -1200,7 +1200,7 @@ select.ds-input {
   max-height: 55dvh;
   object-fit: contain;
 }
-.ds-list [data-wrap-text] :is(.ds-list-item__title, .ds-list-item__subtitle) {
+.ds-list [data-wrap-text='true'] :is(.ds-list-item__title, .ds-list-item__subtitle) {
   white-space: normal;
   overflow-wrap: anywhere;
 }

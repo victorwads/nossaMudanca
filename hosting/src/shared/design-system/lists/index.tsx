@@ -62,7 +62,7 @@ export function ListItem({
     </>
   );
   return (
-    <li data-wrap-text={wrapText || undefined}>
+    <li data-wrap-text={wrapText}>
       {to ? (
         <Link
           className="ds-list-item ds-list-item--link"
