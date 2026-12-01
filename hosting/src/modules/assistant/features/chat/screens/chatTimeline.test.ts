@@ -25,7 +25,7 @@ const ask: ChatEntry = { kind: 'user', id: 'q', text: 'Where are the samples?' }
 const reply: ChatEntry = { kind: 'assistant', id: 'a', text: 'In box CX-001.' };
 
 describe('chatTimeline', () => {
-  it('leaves data tools in place and groups only selected items after the reply, in selection order', () => {
+  it('leaves data tools in place and groups only selected items before the reply, in selection order', () => {
     const first = box('CX-001');
     const second = box('CX-002');
     const search = tool('search', 'boxes_search', {
@@ -36,8 +36,8 @@ describe('chatTimeline', () => {
     expect(chatTimeline([ask, show, search, showMore, reply])).toEqual([
       ask,
       search,
-      reply,
       { id: 's1', kind: 'references', items: [first, second] },
+      reply,
     ]);
   });
   it('embeds a chosen highlight between paragraphs and keeps navigation separate', () => {
@@ -47,8 +47,8 @@ describe('chatTimeline', () => {
     const text = { ...reply, text: 'Veja a caixa.\n\nAbra para conferir.' };
     expect(chatTimeline([ask, ref, show, text])).toEqual([
       ask,
-      { ...text, highlight: { before: 'Veja a caixa.', after: 'Abra para conferir.', items } },
       { kind: 'references', id: 'link', items },
+      { ...text, highlight: { before: 'Veja a caixa.', after: 'Abra para conferir.', items } },
     ]);
     expect(chatTimeline([ask, show])).toEqual([ask, { id: 'show', kind: 'references', items }]);
   });
@@ -65,7 +65,6 @@ describe('chatTimeline', () => {
     ];
     expect(chatTimeline(entries)).toEqual([
       ask,
-      reply,
       {
         id: 'photo',
         kind: 'references',
@@ -75,6 +74,7 @@ describe('chatTimeline', () => {
           { kind: 'entity', ref: entity },
         ],
       },
+      reply,
     ]);
   });
   it('keeps references without a reply and never moves them to a later turn', () => {

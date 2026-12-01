@@ -18,6 +18,10 @@ export function chatTimeline(entries: readonly ChatEntry[]): TimelineEntry[] {
   const timeline: TimelineEntry[] = [];
   let pending: { id: string; inline: boolean; items: readonly ChatPresentationItem[] }[] = [];
   const flush = (reply?: Reply) => {
+    const links = reply ? pending.filter((p) => !p.inline) : pending;
+    const first = links[0];
+    if (first)
+      timeline.push({ id: first.id, kind: 'references', items: links.flatMap((p) => p.items) });
     const inline = reply ? pending.filter((p) => p.inline).flatMap((p) => p.items) : [];
     if (reply && inline.length) {
       const split = /\n\s*\n/.exec(reply.text);
@@ -25,10 +29,6 @@ export function chatTimeline(entries: readonly ChatEntry[]): TimelineEntry[] {
       const after = split ? reply.text.slice(split.index + split[0].length) : '';
       timeline.push({ ...reply, highlight: { before, after, items: inline } });
     } else if (reply) timeline.push(reply);
-    const links = reply ? pending.filter((p) => !p.inline) : pending;
-    const first = links[0];
-    if (first)
-      timeline.push({ id: first.id, kind: 'references', items: links.flatMap((p) => p.items) });
     pending = [];
   };
   for (const entry of entries) {

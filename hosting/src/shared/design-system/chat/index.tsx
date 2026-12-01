@@ -42,14 +42,14 @@ export function ChatMessageList({ label, scrollKey, children }: ChatMessageListP
     const log = logRef.current;
     if (!log || !follow.current) return;
     const last = log.lastElementChild;
-    const reply = last?.classList.contains('ds-chat__references')
+    const references = last?.matches('.ds-chat__row--assistant')
       ? last.previousElementSibling
       : null;
     const end = log.scrollHeight - log.clientHeight;
-    // If the last reply has a tall reference block, keep its start in view, not the last card.
-    if (reply?.matches('.ds-chat__row--assistant')) {
+    // Keep the references visible when a long reply would scroll them out of view.
+    if (references?.matches('.ds-chat__references')) {
       const top =
-        reply.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
+        references.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
       anchor.current = Math.max(0, Math.min(end, top - 2));
       log.scrollTop = anchor.current;
     } else {
@@ -282,20 +282,27 @@ export interface ChatEntityLink {
 export function ChatEntityCards({
   label,
   items,
+  prefix,
   inline = false,
 }: {
   label: string;
   items: readonly ChatEntityLink[];
+  prefix?: string | undefined;
   inline?: boolean;
 }) {
   return (
     <ul className="ds-chat__entity-list" data-inline={inline} aria-label={label}>
+      {prefix && (
+        <li className="ds-chat__references-prefix" aria-hidden="true">
+          {prefix}:
+        </li>
+      )}
       {items.map(({ to, label: title, shortLabel, typeLabel, caption, icon }, i) => {
         const description = [...new Set([typeLabel, title, caption].filter(Boolean))].join(' · ');
         return (
           <li key={`${to}:${i}`}>
             <Link className="ds-chat__entity" to={to} title={description} aria-label={description}>
-              <Icon name={icon} size={14} />
+              <Icon name={icon} size={inline ? 14 : 12} />
               <span className="ds-chat__entity-label">{shortLabel ?? title}</span>
             </Link>
             {inline && caption && caption !== title && (

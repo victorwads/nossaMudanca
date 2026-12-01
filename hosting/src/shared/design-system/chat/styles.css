@@ -47,6 +47,9 @@
   .ds-frame:has(.ds-screen > .ds-chat) .ds-nav {
     position: static;
   }
+  .ds-frame__content:has(.ds-screen > .ds-chat) {
+    padding-block-end: var(--ds-space-3);
+  }
 }
 .ds-chat > .ds-chat__log:empty {
   flex: 0;
@@ -476,6 +479,23 @@
 .ds-chat__references {
   min-width: 0;
   max-width: 100%;
+  color: color-mix(in srgb, var(--ds-color-muted) 90%, var(--ds-color-bg));
+  font-size: 0.75rem;
+  padding-inline-start: var(--ds-space-2);
+}
+.ds-chat__references + .ds-chat__row--assistant {
+  margin-block-start: calc(-1 * var(--ds-space-2) + 2px);
+}
+.ds-chat__references .ds-chat__entity-list {
+  align-items: center;
+}
+.ds-chat__references .ds-chat__entity {
+  min-height: 28px;
+  font-size: inherit;
+  color: inherit;
+}
+.ds-chat__references-prefix {
+  flex: none;
 }
 .ds-chat__entity-list {
   display: flex;

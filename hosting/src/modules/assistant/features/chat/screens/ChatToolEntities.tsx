@@ -21,9 +21,11 @@ const icons: Record<AssistantEntity['type'], string> = {
 
 export function ChatToolEntities({
   items,
+  prefix,
   inline = false,
 }: {
   items: readonly ChatPresentationItem[];
+  prefix?: string;
   inline?: boolean;
 }) {
   const { scoped: t, current } = useTranslation((i18n) => i18n.assistant.chat);
@@ -64,6 +66,6 @@ export function ChatToolEntities({
     ];
   });
   return links.length ? (
-    <ChatEntityCards items={links} label={t.entities.label} inline={inline} />
+    <ChatEntityCards items={links} label={t.entities.label} prefix={prefix} inline={inline} />
   ) : null;
 }

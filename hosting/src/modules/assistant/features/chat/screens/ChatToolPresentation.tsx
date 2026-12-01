@@ -23,7 +23,7 @@ export function ChatToolPresentation({
   if (!inline)
     return (
       <ChatReferences label={label} count={items.length}>
-        <ChatToolEntities items={items} />
+        <ChatToolEntities items={items} prefix={label} />
       </ChatReferences>
     );
   // Keep the model’s selection order; adjacent cards of the same kind share one grid.
