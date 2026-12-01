@@ -388,6 +388,10 @@ body {
   font-weight: 600;
   color: var(--ds-color-muted);
 }
+.ds-field__help {
+  font-size: 0.85rem;
+  color: var(--ds-color-muted);
+}
 .ds-field__hint {
   font-size: 0.8rem;
   color: var(--ds-color-danger);

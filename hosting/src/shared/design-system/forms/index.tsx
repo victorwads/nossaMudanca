@@ -99,7 +99,11 @@ export function TextField(props: TextFieldProps) {
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
       />
-      {hint && <span id={`${id}-hint`}>{hint}</span>}
+      {hint && (
+        <span id={`${id}-hint`} className={typeof hint === 'string' ? 'ds-field__help' : undefined}>
+          {hint}
+        </span>
+      )}
       {error && (
         <span className="ds-field__hint" id={`${id}-error`}>
           {error}

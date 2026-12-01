@@ -114,6 +114,9 @@ export default interface AiSettingsTranslation extends Translation {
     | 'legacy'
     | 'migrate'
     | 'migrateDescription'
+    | 'legacyHint'
+    | 'legacyFieldHint'
+    | 'removeLegacyDescription'
     | 'removeDescription'
     | 'cancel',
     string

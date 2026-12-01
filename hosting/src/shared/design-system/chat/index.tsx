@@ -135,9 +135,20 @@ export function ChatErrorActions({ items }: { items: readonly { label: string; u
   );
 }
 
-/** Faixa discreta sob a última mensagem de uma conversa encerrada. */
-export function ChatClosedNotice({ children }: { children: ReactNode }) {
-  return <p className="ds-chat__closed">{children}</p>;
+/** Faixa discreta sob a última mensagem de uma conversa encerrada, com a próxima ação (ex.: nova conversa). */
+export function ChatClosedNotice({
+  children,
+  action,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="ds-chat__closed" role="status">
+      <span>{children}</span>
+      {action}
+    </div>
+  );
 }
 
 /** Três pontos animados enquanto o assistente responde. */
@@ -484,6 +495,8 @@ export interface ChatComposerProps {
   sendLabel: string;
   /** Desliga o envio (ex.: enquanto o assistente responde). */
   disabled?: boolean;
+  /** Bloqueia também a digitação (ex.: conversa encerrada, que não aceita mais mensagens). */
+  inputDisabled?: boolean;
   /** Ações ao lado do campo (ex.: microfone ou leitura). */
   secondaryAction?: ReactNode;
   stop?: { label: string; onClick: () => void } | undefined;
@@ -517,6 +530,7 @@ export function ChatComposer(props: ChatComposerProps) {
         rows={1}
         value={value}
         placeholder={placeholder}
+        disabled={props.inputDisabled}
         onChange={(event) => {
           onChange(event.target.value);
         }}

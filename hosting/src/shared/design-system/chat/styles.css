@@ -122,13 +122,19 @@
   gap: var(--ds-space-1) var(--ds-space-3);
 }
 .ds-chat__closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-1) var(--ds-space-3);
   align-self: center;
+  max-width: 100%;
   margin: 0;
-  padding: var(--ds-space-1) var(--ds-space-3);
+  padding: var(--ds-space-2) var(--ds-space-3);
   border-radius: var(--ds-radius-lg);
   background: var(--ds-color-neutral-soft);
   color: var(--ds-color-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 .ds-chat__typing {
@@ -483,6 +489,13 @@
   resize: none;
   field-sizing: content;
   font: inherit;
+}
+.ds-chat__closed .ds-button {
+  min-height: 44px;
+}
+.ds-chat__input:disabled {
+  background: var(--ds-color-neutral-soft);
+  cursor: not-allowed;
 }
 .ds-chat__input::placeholder {
   color: var(--ds-color-muted);

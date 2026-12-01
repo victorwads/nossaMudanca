@@ -347,7 +347,11 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
         </>
       );
     case 'ChatClosedNotice':
-      return <ChatClosedNotice>Old conversation, it can't be continued</ChatClosedNotice>;
+      return (
+        <ChatClosedNotice action={<Button size="small">New conversation</Button>}>
+          Old conversation, it can't be continued
+        </ChatClosedNotice>
+      );
     case 'TypingIndicator':
       return <TypingIndicator label="Assistant is typing" />;
   }

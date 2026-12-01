@@ -102,7 +102,7 @@ export const reference = {
   },
   chat: {
     ChatBubble: 'role: user | assistant; tone: normal | error; source',
-    ChatComposer: 'value; onChange; onSubmit; disabled; secondaryAction; stop',
+    ChatComposer: 'value; onChange; onSubmit; disabled; inputDisabled; secondaryAction; stop',
     ChatComposerToolbar: 'notice; children: grouped controls',
     ChatUsageRing: 'label; value; max; total; details; warning; nearLabel; note',
     ChatErrorActions: 'items: { label, url }[]',
@@ -121,7 +121,8 @@ export const reference = {
     ChatMediaCard: 'kind: photo | audio; src; caption; origin; sourcePath; featured',
     ChatEntityCards: 'label; items: { to, label, typeLabel, icon }[]',
     QuickReplies: 'items; label; onSelect',
-    ChatClosedNotice: 'children: short closed-conversation text',
+    ChatClosedNotice:
+      'children: short closed-conversation text; action: next step (new conversation)',
     ToolActivityGroup: 'title; summary; children: completed tool rows',
     ToolActivityRow:
       'status: running | awaiting | done | error | rejected; args; result; summary; actions',

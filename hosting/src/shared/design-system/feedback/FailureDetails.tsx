@@ -1,8 +1,7 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { Button, ButtonLink } from '../buttons';
-import { Collapsible, Row, Stack } from '../containers';
-import { List, ListItem } from '../lists';
-import { Text } from '../typography';
-import { Banner } from './index';
+import './failureDetails.css';
 
 export interface FailureItem {
   id: string;
@@ -30,7 +29,13 @@ export interface FailureDetailsProps {
   link?: { to: string; label: string };
 }
 
-/** One failure block for every background queue: summary, reason per failure, retry and clear. */
+/** Up to this many failures the reasons are visible without opening the details. */
+const OPEN_BY_DEFAULT = 3;
+
+/**
+ * One failure block for every background queue: summary, reason per failure, retry and clear.
+ * A single warning surface holds everything so the message and its actions read as one unit.
+ */
 export function FailureDetails({
   summary,
   hints = [],
@@ -43,32 +48,58 @@ export function FailureDetails({
   retryDisabled = false,
   link,
 }: FailureDetailsProps) {
+  const [open] = useState(() => items.length <= OPEN_BY_DEFAULT);
   return (
-    <Stack gap={2}>
-      <Banner tone="warning">
-        <Stack gap={1}>
-          <Text variant="strong">{summary}</Text>
-          {hints.map((hint) => (
-            <Text key={hint}>{hint}</Text>
-          ))}
-        </Stack>
-      </Banner>
+    <section className="ds-failure" aria-label={summary}>
+      <div className="ds-failure__message" role="status">
+        <strong className="ds-failure__summary">{summary}</strong>
+        {hints.map((hint) => (
+          <span key={hint} className="ds-failure__hint">
+            {hint}
+          </span>
+        ))}
+      </div>
       {items.length > 0 && (
-        <Collapsible title={detailsTitle}>
-          <List label={detailsTitle}>
-            {items.map(({ id, title, reason, to }) => (
-              <ListItem
-                key={id}
-                title={title}
-                subtitle={reason}
-                wrapText
-                {...(to ? { to, chevron: true } : {})}
-              />
-            ))}
-          </List>
-        </Collapsible>
+        <details className="ds-failure__details" open={open}>
+          <summary className="ds-failure__toggle">
+            <span>
+              {detailsTitle} ({items.length})
+            </span>
+            <span className="ds-failure__chevron" aria-hidden="true">
+              ›
+            </span>
+          </summary>
+          <ul className="ds-failure__list" aria-label={detailsTitle}>
+            {items.map(({ id, title, reason, to }) => {
+              const body = (
+                <>
+                  <span className="ds-failure__text">
+                    <span className="ds-failure__title">{title}</span>
+                    <span className="ds-failure__reason">{reason}</span>
+                  </span>
+                  {to && (
+                    <span className="ds-failure__chevron" aria-hidden="true">
+                      ›
+                    </span>
+                  )}
+                </>
+              );
+              return (
+                <li key={id}>
+                  {to ? (
+                    <Link className="ds-failure__item ds-failure__item--link" to={to}>
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className="ds-failure__item">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       )}
-      <Row>
+      <div className="ds-failure__actions">
         <Button variant="secondary" disabled={retryDisabled} onClick={onRetry}>
           {retryLabel}
         </Button>
@@ -76,11 +107,13 @@ export function FailureDetails({
           {clearLabel}
         </Button>
         {link && (
-          <ButtonLink to={link.to} variant="ghost">
-            {link.label}
-          </ButtonLink>
+          <span className="ds-failure__link">
+            <ButtonLink to={link.to} variant="ghost">
+              {link.label}
+            </ButtonLink>
+          </span>
         )}
-      </Row>
-    </Stack>
+      </div>
+    </section>
   );
 }

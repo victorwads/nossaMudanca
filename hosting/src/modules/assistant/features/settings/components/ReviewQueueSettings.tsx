@@ -14,6 +14,11 @@ export function ReviewQueueSettings({
 }) {
   const { review, t } = vm;
   const [confirm, setConfirm] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const clearErrors = (retry: boolean) => {
+    setCleared(true);
+    review.clearErrors(retry);
+  };
   const { progress } = review;
   const canRetry =
     !review.paused && review.ready && (progress.failed > 0 || review.state.phase === 'scanError');
@@ -33,6 +38,11 @@ export function ReviewQueueSettings({
             onChange={review.setEnabled}
           />
           {vm.enabled && <Text live>{review.status}</Text>}
+          {cleared && progress.failed === 0 && (
+            <Text variant="small" live>
+              {t.mediaErrors.cleared}
+            </Text>
+          )}
           {review.showMediaLinks && (
             <Row>
               {vm.tabs
@@ -63,8 +73,8 @@ export function ReviewQueueSettings({
               ]}
               detailsTitle={t.review.failureDetails}
               items={review.failures}
-              onRetry={() => review.clearErrors(true)}
-              onClear={() => review.clearErrors(false)}
+              onRetry={() => clearErrors(true)}
+              onClear={() => clearErrors(false)}
               retryLabel={t.mediaErrors.clearAndRetry}
               clearLabel={t.mediaErrors.clearErrors}
               retryDisabled={!canRetry}

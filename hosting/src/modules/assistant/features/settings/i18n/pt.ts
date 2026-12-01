@@ -37,7 +37,7 @@ const pt: AiSettingsTranslation = {
     cloudLocalOnly: 'O provedor Gemini Nano não envia dados à nuvem.',
     confirmTitle: 'Enviar texto a um provedor na nuvem?',
     confirmDescription:
-      'O provedor escolhido pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Se seguir o chat no modo Automático, o texto pode ir à OpenAI (com chave neste navegador) ou ao Google AI. O uso da OpenAI é cobrado no seu projeto. Nenhum arquivo de foto ou áudio é enviado.',
+      'O provedor escolhido pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Se seguir o chat no modo Automático, o texto pode ir à OpenAI (com a chave da sua conta) ou ao Google AI. O uso da OpenAI é cobrado no seu projeto. Nenhum arquivo de foto ou áudio é enviado.',
     progress: (done, total) => `${done} de ${total} caixas revisadas`,
     failed: (count) => (count === 1 ? '1 caixa com falha' : `${count} caixas com falha`),
     exhausted: (count) =>
@@ -47,10 +47,10 @@ const pt: AiSettingsTranslation = {
     failureItem: (code) => `Caixa ${code}`,
     activationHint:
       'Uma caixa só entra na fila quando todas as descrições de fotos, leituras de texto e transcrições estiverem prontas.',
-    modelTitle: 'Provedor do Assistente',
+    modelTitle: 'Modelo da revisão',
     modelHint:
       'Escolha o Gemini Nano para revisar só no aparelho. Se seguir o chat, o uso da nuvem ainda exige permissão.',
-    providerLabel: 'Modelo de revisão',
+    providerLabel: 'Provedor',
     followChat: (provider) => `Seguir chat (${provider})`,
     localUnavailable:
       'O Gemini Nano não está pronto neste aparelho. Consulte a aba Geral. A revisão não usará a nuvem.',
@@ -60,7 +60,7 @@ const pt: AiSettingsTranslation = {
     cloudTitle: 'Permissão de envio',
     openAiConfirmTitle: 'Enviar texto à OpenAI?',
     openAiConfirmDescription:
-      'A OpenAI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado. É preciso ter uma chave neste navegador, e o uso é cobrado no seu projeto OpenAI.',
+      'A OpenAI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado. É preciso ter a chave da OpenAI salva na sua conta, e o uso é cobrado no seu projeto OpenAI.',
     googleConfirmTitle: 'Enviar texto ao Google AI?',
     googleConfirmDescription:
       'O Google AI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado.',
@@ -143,6 +143,11 @@ const pt: AiSettingsTranslation = {
     readError: 'Não foi possível ler a chave da conta.',
     legacy: 'Chave antiga neste navegador',
     migrate: 'Sincronizar chave antiga',
+    legacyHint:
+      'Esta chave está salva só neste navegador. Sincronize para usá-la em todos os aparelhos.',
+    legacyFieldHint: 'Ou cole outra chave para salvá-la direto na conta.',
+    removeLegacyDescription:
+      'Remover a chave antiga deste navegador? Isso não revoga a chave na OpenAI.',
     migrateDescription:
       'Copiar para a sua conta a chave que já existe neste navegador? Após salvar, o app remove a cópia antiga do navegador.',
     removeDescription:
@@ -222,7 +227,7 @@ const pt: AiSettingsTranslation = {
   },
   mediaErrors: {
     clearErrors: 'Limpar erros',
-    clearAndRetry: 'Limpar e recomeçar',
+    clearAndRetry: 'Limpar e tentar de novo',
     clearTitle: 'Limpar erros desta fila?',
     clearDescription:
       'Os registros de erro serão apagados e as tentativas zeradas neste aparelho. Nenhum arquivo ou resultado salvo será apagado.',

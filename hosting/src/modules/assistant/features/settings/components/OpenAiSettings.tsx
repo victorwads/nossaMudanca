@@ -77,24 +77,39 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
             <Badge tone={config.apiKey ? 'primary' : 'neutral'}>{status}</Badge>
           </Text>
         </Row>
-        <Text variant="small">{copy.accountHint}</Text>
-        {account.migrationAvailable && (
-          <Row>
-            <Button variant="secondary" disabled={locked} onClick={() => setConfirm('migrate')}>
-              {copy.migrate}
-            </Button>
-          </Row>
+        {!account.legacyActive && <Text variant="small">{copy.accountHint}</Text>}
+        {account.legacyActive && (
+          <Banner
+            tone="info"
+            action={
+              account.migrationAvailable ? (
+                <Button variant="secondary" disabled={locked} onClick={() => setConfirm('migrate')}>
+                  {copy.migrate}
+                </Button>
+              ) : undefined
+            }
+          >
+            {copy.legacyHint}
+          </Banner>
         )}
         <Form onSubmit={saveKey}>
           <TextField
             type="password"
-            label={config.apiKey ? copy.replace : copy.key}
+            label={config.apiKey && !account.legacyActive ? copy.replace : copy.key}
             value={draft}
             onChange={setDraft}
             focusToken={focusToken}
-            hint={config.apiKey ? copy.savedHint : automatic ? copy.missingHint : copy.requiredHint}
+            hint={
+              account.legacyActive
+                ? copy.legacyFieldHint
+                : config.apiKey
+                  ? copy.savedHint
+                  : automatic
+                    ? copy.missingHint
+                    : copy.requiredHint
+            }
           />
-          <Row>
+          <Row justify="between">
             <Button type="submit" disabled={locked || !draft.trim() || draft.trim().length > 2048}>
               {copy.save}
             </Button>
@@ -108,20 +123,26 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
         {config.apiKey && (
           <Stack gap={2}>
             <Text variant="small">{copy.model(OPENAI_MODEL)}</Text>
-            <SelectField
-              label={copy.tier}
-              value={config.tier}
-              options={[
-                { value: 'flex', label: copy.flex },
-                { value: 'default', label: copy.standard },
-              ]}
-              disabled={locked || !snapshot.exists}
-              onChange={(tier) => {
-                if (!locked && (tier === 'flex' || tier === 'default'))
-                  void perform(() => account.setTier(tier));
-              }}
-            />
-            <Text variant="small">{config.tier === 'flex' ? copy.flexHint : copy.defaultHint}</Text>
+            {!account.legacyActive && (
+              <>
+                <SelectField
+                  label={copy.tier}
+                  value={config.tier}
+                  options={[
+                    { value: 'flex', label: copy.flex },
+                    { value: 'default', label: copy.standard },
+                  ]}
+                  disabled={locked || !snapshot.exists}
+                  onChange={(tier) => {
+                    if (!locked && (tier === 'flex' || tier === 'default'))
+                      void perform(() => account.setTier(tier));
+                  }}
+                />
+                <Text variant="small">
+                  {config.tier === 'flex' ? copy.flexHint : copy.defaultHint}
+                </Text>
+              </>
+            )}
           </Stack>
         )}
         <Collapsible title={copy.riskTitle}>
@@ -134,7 +155,13 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
             open={true}
             onClose={() => setConfirm(null)}
             title={confirm === 'migrate' ? copy.migrate : copy.remove}
-            description={confirm === 'migrate' ? copy.migrateDescription : copy.removeDescription}
+            description={
+              confirm === 'migrate'
+                ? copy.migrateDescription
+                : account.legacyActive
+                  ? copy.removeLegacyDescription
+                  : copy.removeDescription
+            }
             closeLabel={copy.cancel}
             footer={
               <Row justify="end">

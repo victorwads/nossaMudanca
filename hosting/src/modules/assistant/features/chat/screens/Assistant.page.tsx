@@ -238,7 +238,8 @@ export function AssistantPage() {
             {vm.canSend || vm.busy || vm.closed ? (
               <ChatComposer
                 label={t.composerLabel}
-                placeholder={t.placeholder}
+                placeholder={vm.closed ? t.closed : t.placeholder}
+                inputDisabled={vm.closed}
                 value={vm.draft}
                 onChange={vm.setDraft}
                 onSubmit={vm.send}
@@ -383,7 +384,17 @@ export function AssistantPage() {
           {vm.typing && (
             <TypingIndicator label={vm.model.flex ? t.nextModel.flexWaiting : t.typing} />
           )}
-          {vm.closed && <ChatClosedNotice>{t.closed}</ChatClosedNotice>}
+          {vm.closed && (
+            <ChatClosedNotice
+              action={
+                <Button size="small" onClick={vm.newConversation}>
+                  {t.newConversation}
+                </Button>
+              }
+            >
+              {t.closed}
+            </ChatClosedNotice>
+          )}
         </ChatMessageList>
       </ChatLayout>
     </Screen>

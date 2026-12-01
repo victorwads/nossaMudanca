@@ -101,9 +101,9 @@ export function MediaQueueSettings({
                   title: item.label,
                   reason: item.reason,
                 }))}
-                onRetry={queue.retryNow}
-                retryDisabled={!queue.canRetry}
-                retryLabel={t.retryNow}
+                onRetry={() => clearErrors(true)}
+                retryDisabled={!queue.canClearAndRetry}
+                retryLabel={t.clearAndRetry}
                 onClear={() => {
                   setClearedFor(null);
                   setClearFor(queue.scopeKey);

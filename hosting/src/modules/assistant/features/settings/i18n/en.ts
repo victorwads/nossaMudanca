@@ -37,7 +37,7 @@ const en: AiSettingsTranslation = {
     cloudLocalOnly: 'Gemini Nano does not send data to the cloud.',
     confirmTitle: 'Send text to a cloud provider?',
     confirmDescription:
-      'The selected provider may receive item data, photo descriptions, text read from photos, and transcripts. If reviews follow Automatic chat, text may go to OpenAI (with a key in this browser) or Google AI. OpenAI usage is billed to your project. No photo or audio files are sent.',
+      'The selected provider may receive item data, photo descriptions, text read from photos, and transcripts. If reviews follow Automatic chat, text may go to OpenAI (with the key saved to your account) or Google AI. OpenAI usage is billed to your project. No photo or audio files are sent.',
     progress: (done, total) => `${done} of ${total} boxes reviewed`,
     failed: (count) => (count === 1 ? '1 box failed' : `${count} boxes failed`),
     exhausted: (count) =>
@@ -45,10 +45,10 @@ const en: AiSettingsTranslation = {
     failureItem: (code) => `Box ${code}`,
     activationHint:
       'A box joins the queue only when all photo descriptions, text read from photos, and audio transcripts are ready.',
-    modelTitle: 'Assistant provider',
+    modelTitle: 'Review model',
     modelHint:
       'Choose Gemini Nano to review on your device only. If you follow the chat setting, cloud use still requires permission.',
-    providerLabel: 'Review model',
+    providerLabel: 'Provider',
     followChat: (provider) => `Follow chat (${provider})`,
     localUnavailable:
       'Gemini Nano is not ready on this device. Check General. Reviews will not use the cloud.',
@@ -58,7 +58,7 @@ const en: AiSettingsTranslation = {
     cloudTitle: 'Sharing permission',
     openAiConfirmTitle: 'Send text to OpenAI?',
     openAiConfirmDescription:
-      'OpenAI may receive item data, photo descriptions, text read from photos, and transcripts. No photo or audio files are sent. A key in this browser is required, and usage is billed to your OpenAI project.',
+      'OpenAI may receive item data, photo descriptions, text read from photos, and transcripts. No photo or audio files are sent. An OpenAI key saved to your account is required, and usage is billed to your OpenAI project.',
     googleConfirmTitle: 'Send text to Google AI?',
     googleConfirmDescription:
       'Google AI may receive item data, photo descriptions, text read from photos, and transcripts. No photo or audio files are sent.',
@@ -141,6 +141,10 @@ const en: AiSettingsTranslation = {
     readError: 'Could not load the account key.',
     legacy: 'Legacy key in this browser',
     migrate: 'Sync legacy key',
+    legacyHint: 'This key is saved only in this browser. Sync it to use it on all your devices.',
+    legacyFieldHint: 'Or paste another key to save it straight to your account.',
+    removeLegacyDescription:
+      'Remove the legacy key from this browser? This does not revoke the key at OpenAI.',
     migrateDescription:
       'Copy the existing browser key to your account? After saving, the app removes the old browser copy.',
     removeDescription:
