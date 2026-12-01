@@ -183,18 +183,23 @@ export function AssistantPage() {
                           {...voice.rateRange}
                           value={voice.rate}
                           valueText={voice.rateText}
+                          accessibleValueText={t.voice.rateSpoken(
+                            voice.rate.toLocaleString(vm.locale),
+                          )}
+                          scale={{
+                            minLabel: t.voice.rateValue(
+                              voice.rateRange.min.toLocaleString(vm.locale),
+                            ),
+                            maxLabel: t.voice.rateValue(
+                              voice.rateRange.max.toLocaleString(vm.locale),
+                            ),
+                          }}
+                          description={t.voice.rateStep(
+                            voice.rateRange.step.toLocaleString(vm.locale),
+                          )}
+                          reset={{ label: t.voice.normalRate, value: 1 }}
                           onChange={(value) => voice.changeRate(value)}
                         />
-                        <Row>
-                          <Button
-                            variant="subtle"
-                            size="small"
-                            disabled={voice.rate === 1}
-                            onClick={() => voice.changeRate(1)}
-                          >
-                            {t.voice.normalRate}
-                          </Button>
-                        </Row>
                       </>
                     ) : (
                       <Text variant="muted">{t.voice.playbackUnsupported}</Text>

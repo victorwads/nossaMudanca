@@ -35,6 +35,8 @@ export default interface ChatTranslation extends Translation {
     preferredVoice: string;
     rate: string;
     rateValue: (value: string) => string;
+    rateSpoken: (value: string) => string;
+    rateStep: (step: string) => string;
     normalRate: string;
     close: string;
     defaultVoice: string;

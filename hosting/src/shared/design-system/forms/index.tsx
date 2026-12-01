@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type DragEvent,
   type ReactNode,
   type SubmitEvent,
@@ -11,6 +12,7 @@ import { Button } from '../buttons';
 import { Row } from '../containers';
 import { droppedFiles } from './fileDrop';
 import './fileButton.css';
+import './range.css';
 
 export function Form({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) {
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -164,22 +166,48 @@ export interface RangeFieldProps {
   min: number;
   max: number;
   step?: number;
-  /** Valor formatado exibido ao lado do rótulo (já traduzido). */
+  /** Valor atual formatado (ex.: 1,3×). */
   valueText: string;
+  /** Valor por extenso para leitores de tela, quando o visual usa símbolos. */
+  accessibleValueText?: string;
+  scale?: { minLabel: string; maxLabel: string };
+  description?: string;
+  reset?: { label: string; value: number };
   onChange: (value: number) => void;
   disabled?: boolean;
 }
 
-/** Controle deslizante numérico com o valor atual visível. */
-export function RangeField(props: RangeFieldProps) {
+/** Controle deslizante nativo, com valor explícito e área de toque ampla. */
+export function RangeField({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  valueText,
+  accessibleValueText,
+  scale,
+  description,
+  reset,
+  onChange,
+  disabled,
+}: RangeFieldProps) {
   const id = useId();
-  const { label, value, min, max, step = 1, valueText, onChange, disabled } = props;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const canReset = !!reset && value !== reset.value && !disabled;
+  const fraction = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
   return (
-    <div className="ds-field">
-      <label className="ds-field__label" htmlFor={id}>
-        {label} <output htmlFor={id}>{valueText}</output>
-      </label>
+    <div className="ds-field ds-range-field">
+      <div className="ds-range-field__heading">
+        <label className="ds-field__label" htmlFor={id}>
+          {label}
+        </label>
+        <span className="ds-range-field__value" aria-hidden="true">
+          {valueText}
+        </span>
+      </div>
       <input
+        ref={inputRef}
         id={id}
         className="ds-range"
         type="range"
@@ -188,9 +216,35 @@ export function RangeField(props: RangeFieldProps) {
         step={step}
         value={value}
         disabled={disabled}
-        aria-valuetext={valueText}
-        onChange={(event) => onChange(Number(event.target.value))}
+        aria-valuetext={accessibleValueText ?? valueText}
+        aria-describedby={description ? `${id}-description` : undefined}
+        style={{ '--ds-range-fraction': fraction } as CSSProperties}
+        onChange={(event) => onChange(event.target.valueAsNumber)}
       />
+      {scale && (
+        <div className="ds-range-field__scale" aria-hidden="true">
+          <span>{scale.minLabel}</span>
+          <span>{scale.maxLabel}</span>
+        </div>
+      )}
+      {(description !== undefined || reset !== undefined) && (
+        <div className="ds-range-field__footer">
+          {description && <span id={`${id}-description`}>{description}</span>}
+          {reset && (
+            <Button
+              variant="subtle"
+              size="small"
+              disabled={!canReset}
+              onClick={() => {
+                onChange(reset.value);
+                inputRef.current?.focus();
+              }}
+            >
+              {reset.label}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

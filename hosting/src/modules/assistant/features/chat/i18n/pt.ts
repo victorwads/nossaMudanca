@@ -29,6 +29,9 @@ const pt: ChatTranslation = {
     preferredVoice: 'Voz em português do Brasil',
     rate: 'Velocidade de leitura',
     rateValue: (value) => `${value}×`,
+    rateSpoken: (value) =>
+      value === '1' ? 'Velocidade normal' : `${value} vezes a velocidade normal`,
+    rateStep: (step) => `Passos de ${step}×`,
     normalRate: 'Voltar para 1×',
     close: 'Fechar',
     defaultVoice: 'Automática',

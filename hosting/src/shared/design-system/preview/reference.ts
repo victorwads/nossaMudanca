@@ -12,7 +12,7 @@ export const reference = {
     IconToggle: 'checked; onChange; checkedLabel; uncheckedLabel',
     MeasureInput: 'value; unit; label; onChange',
     QuantityStepper: 'value; onIncrease; onDecrease; decreaseDisabled',
-    RangeField: 'min; max; value; valueText; onChange',
+    RangeField: 'min; max; step; valueText; description; scale; reset; onChange',
     SelectField: 'value; options; onChange',
     SwitchField: 'checked; onChange; disabled',
     TextField: 'label; value; onChange; placeholder; error',

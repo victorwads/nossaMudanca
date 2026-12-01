@@ -104,6 +104,10 @@ export function FormsPreview({ name }: { name: ComponentName<'forms'> }) {
           min={0}
           max={100}
           valueText={`${range}%`}
+          step={5}
+          scale={{ minLabel: '0%', maxLabel: '100%' }}
+          description="Steps of 5%"
+          reset={{ label: 'Reset to 50%', value: 50 }}
           onChange={setRange}
         />
       );
