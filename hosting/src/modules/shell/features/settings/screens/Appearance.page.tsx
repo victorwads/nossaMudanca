@@ -27,22 +27,23 @@ export function AppearancePage() {
         </Stack>
       </Card>
       <Card>
-        <Stack gap={2}>
-          <Title level={2}>{vm.t.updateTitle}</Title>
-          <Text variant="small">{updates.versionLabel}</Text>
-          <Row wrap>
-            <Button variant="secondary" disabled={updates.busy} onClick={updates.checkForUpdates}>
-              {vm.t.checkForUpdates}
-            </Button>
-            {updates.canUpdate && (
-              <Button disabled={updates.busy} onClick={updates.updateNow}>
-                {vm.t.updateNow}
+        <Stack gap={3}>
+          <Stack gap={1}>
+            <Title level={2}>{vm.t.updateTitle}</Title>
+            <Text variant="small">{updates.versionLabel}</Text>
+          </Stack>
+          <Text live>{updates.message}</Text>
+          {!updates.unavailable && (
+            <Row>
+              <Button
+                variant={updates.canUpdate ? 'primary' : 'secondary'}
+                pending={updates.busy}
+                onClick={updates.canUpdate ? updates.updateNow : updates.checkForUpdates}
+              >
+                {updates.canUpdate ? vm.t.updateNow : vm.t.checkForUpdates}
               </Button>
-            )}
-          </Row>
-          <Text variant="small" live>
-            {updates.message}
-          </Text>
+            </Row>
+          )}
         </Stack>
       </Card>
     </Stack>

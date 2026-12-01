@@ -66,6 +66,7 @@ export function useAppUpdatesViewModel() {
   return {
     versionLabel: t.appBuild(__APP_VERSION__),
     message: messages[status],
+    unavailable: status === 'unavailable',
     busy: status === 'checking' || status === 'applying',
     canUpdate: status === 'available' || status === 'applying' || status === 'applyError',
     checkForUpdates: () => void actions.checkForUpdates(),

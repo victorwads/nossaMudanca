@@ -289,7 +289,8 @@ body {
   outline: 3px solid color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
   outline-offset: 2px;
 }
-.ds-button:disabled {
+.ds-button:disabled,
+.ds-button[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -297,7 +298,7 @@ body {
   background: var(--ds-color-primary);
   color: var(--ds-color-on-primary);
 }
-.ds-button--primary:hover:not(:disabled) {
+.ds-button--primary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--ds-color-primary-strong);
 }
 .ds-button--secondary {
@@ -305,14 +306,14 @@ body {
   color: var(--ds-color-primary);
   border-color: var(--ds-color-border);
 }
-.ds-button--secondary:hover:not(:disabled) {
+.ds-button--secondary:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--ds-color-primary);
 }
 .ds-button--ghost {
   background: transparent;
   color: var(--ds-color-primary);
 }
-.ds-button--ghost:hover:not(:disabled) {
+.ds-button--ghost:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--ds-color-primary-soft);
 }
 .ds-button--subtle {
@@ -323,7 +324,7 @@ body {
   min-height: 32px;
   padding-inline: var(--ds-space-2);
 }
-.ds-button--subtle:hover:not(:disabled) {
+.ds-button--subtle:hover:not(:disabled, [aria-disabled='true']) {
   color: var(--ds-color-text);
   text-decoration: underline;
 }
@@ -342,7 +343,7 @@ body {
   color: var(--ds-color-danger);
   border-color: var(--ds-color-border);
 }
-.ds-button--danger:hover:not(:disabled) {
+.ds-button--danger:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--ds-color-danger-soft);
 }
 .ds-button--small {
@@ -1764,15 +1765,14 @@ select.ds-input {
 .ds-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ds-space-2);
+  gap: var(--ds-space-1);
 }
 .ds-chip {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--ds-space-1);
-  min-height: 36px;
-  padding: 0 var(--ds-space-3);
+  min-height: 44px;
+  padding: 0 var(--ds-space-2);
   border: 1px solid var(--ds-color-border);
   border-radius: 999px;
   background: var(--ds-color-surface);
@@ -1783,14 +1783,9 @@ select.ds-input {
   white-space: nowrap;
   cursor: pointer;
 }
-/* Área de toque de 44px sem aumentar o chip. */
-.ds-chip::before {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
+/* Reserva espaço para o check mesmo quando um filtro está desligado. */
 .ds-chip__check {
-  display: none;
+  visibility: hidden;
   font-size: 0.85rem;
 }
 .ds-chip:hover {
@@ -1803,11 +1798,11 @@ select.ds-input {
   color: var(--ds-color-primary-strong);
 }
 .ds-chip--on .ds-chip__check {
-  display: inline;
+  visibility: visible;
 }
 .ds-chip:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: -3px;
 }
 
 /* Barra de progresso. */

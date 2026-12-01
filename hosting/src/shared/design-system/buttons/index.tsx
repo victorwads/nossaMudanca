@@ -34,6 +34,8 @@ export interface ButtonProps extends CommonProps {
   onClick?: () => void;
   type?: 'button' | 'submit';
   disabled?: boolean;
+  /** Blocks repeated activation while keeping the button in the keyboard focus order. */
+  pending?: boolean;
   autoFocus?: boolean;
   tooltip?: string;
 }
@@ -44,6 +46,7 @@ export function Button({
   onClick,
   type = 'button',
   disabled = false,
+  pending = false,
   accessibleLabel,
   autoFocus,
   tooltip,
@@ -54,8 +57,12 @@ export function Button({
       ref={ref}
       type={type}
       className={classes(appearance)}
-      onClick={onClick}
+      onClick={(event) => {
+        if (pending) event.preventDefault();
+        else onClick?.();
+      }}
       disabled={disabled}
+      aria-disabled={pending || undefined}
       autoFocus={autoFocus}
       data-sheet-autofocus={autoFocus}
       title={tooltip}
