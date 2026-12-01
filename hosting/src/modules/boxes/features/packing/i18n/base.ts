@@ -78,6 +78,19 @@ export default interface PackingTranslation extends Translation {
     allBoxes: string;
   };
   detail: {
+    mediaReset: {
+      label: string;
+      title: string;
+      description: string;
+      cancel: string;
+      working: string;
+      descriptions: (count: number) => string;
+      extracted: (count: number) => string;
+      transcripts: (count: number) => string;
+      success: (count: number) => string;
+      changed: (count: number) => string;
+      failed: (count: number) => string;
+    };
     back: string;
     loading: string;
     notFound: string;

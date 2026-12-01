@@ -3,8 +3,9 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { useSession } from '@/modules/shell';
 import { useCurrentMove, LOCAL_MOVE_ID } from '@/modules/moves';
 import { getFirebase } from '@/shared/config/firebase';
-import { watchBoxMediaStatus } from '../services/boxMediaStatusService';
-import type { BoxMediaStatus } from '../models/boxMediaStatus';
+import { watchBoxMediaStatus, type BoxMediaSnapshot } from '../services/boxMediaStatusService';
+import { mediaResetCounts, type MediaResetEntry } from '../models/boxMediaReset';
+import { resetBoxMediaTexts } from '../services/boxMediaResetService';
 import { useTranslation } from '@/shared/i18n';
 import { childBoxesOf, withContributor, type Box, type BoxPrefix } from '../models/box';
 import { boxMarks } from './boxMarks';
@@ -91,13 +92,26 @@ export function useBoxDetailViewModel() {
   const moveId = useCurrentMove().id;
   const boxCode = box?.code;
   const mediaKey = `${uid}:${moveId}:${boxCode}`;
-  const [media, setMedia] = useState<{ key: string; status: BoxMediaStatus } | null>(null);
+  const [media, setMedia] = useState<{ key: string; snapshot: BoxMediaSnapshot | null } | null>(
+    null,
+  );
+  const [preview, setPreview] = useState<{ key: string; entries: MediaResetEntry[] } | null>(null);
+  const [reset, setReset] = useState<{
+    key: string;
+    busy: boolean;
+    revision: number;
+    message?: string;
+    failed?: boolean;
+  } | null>(null);
+  const currentMedia = media?.key === mediaKey ? media.snapshot : null;
+  const currentPreview = preview?.key === mediaKey ? preview.entries : null;
+  const currentReset = reset?.key === mediaKey ? reset : null;
   useEffect(() => {
     if (!uid || moveId === LOCAL_MOVE_ID || !boxCode) return;
     const firebase = getFirebase();
     if (!firebase) return;
-    return watchBoxMediaStatus(firebase.db, moveId, boxCode, (status) =>
-      setMedia({ key: mediaKey, status }),
+    return watchBoxMediaStatus(firebase.db, moveId, boxCode, (_status, snapshot) =>
+      setMedia({ key: mediaKey, snapshot }),
     );
   }, [boxCode, mediaKey, moveId, uid]);
 
@@ -145,6 +159,48 @@ export function useBoxDetailViewModel() {
       });
   }
 
+  async function confirmResetMedia() {
+    const firebase = getFirebase();
+    if (!firebase || !uid || !boxCode || !currentPreview?.length || currentReset?.busy) return;
+    const total = currentPreview.reduce((sum, item) => sum + item.fields.length, 0);
+    const revision = currentReset?.revision ?? 0;
+    setReset({ key: mediaKey, busy: true, revision });
+    setPreview(null);
+    const { cleared, failed } = await resetBoxMediaTexts(
+      firebase.db,
+      moveId,
+      boxCode,
+      uid,
+      currentPreview,
+    );
+    setReset({
+      key: mediaKey,
+      busy: false,
+      revision: revision + Number(cleared > 0),
+      failed,
+      message: failed
+        ? t.mediaReset.failed(cleared)
+        : cleared === total
+          ? t.mediaReset.success(cleared)
+          : t.mediaReset.changed(cleared),
+    });
+    if (cleared > 0) {
+      setState((current) =>
+        current.status === 'ready'
+          ? {
+              ...current,
+              box: {
+                ...current.box,
+                aiReviewStatus: 'pending',
+                aiReviewChangedAt: new Date().toISOString(),
+              },
+            }
+          : current,
+      );
+      refreshList();
+    }
+  }
+
   async function deleteBox(current: Box) {
     if (!window.confirm(t.confirmDelete(current.code))) return;
     try {
@@ -187,7 +243,23 @@ export function useBoxDetailViewModel() {
     session,
     /** Título "{código} - {nome}"; sem nome, só o código. */
     name: box?.name ?? '',
-    marks: box ? boxMarks(box, marksT, media?.key === mediaKey ? media.status : null) : [],
+    marks: box ? boxMarks(box, marksT, currentMedia?.status) : [],
+    mediaReset: {
+      available: Boolean(currentMedia?.resetEntries.length),
+      busy: currentReset?.busy ?? false,
+      message: currentReset?.message,
+      failed: currentReset?.failed,
+      outletRevision: pathname.startsWith(packingPaths.tab(code, 'detalhes'))
+        ? 0
+        : (currentReset?.revision ?? 0),
+      counts: currentPreview ? mediaResetCounts(currentPreview) : null,
+      open: () => {
+        if (currentMedia?.resetEntries.length)
+          setPreview({ key: mediaKey, entries: currentMedia.resetEntries });
+      },
+      dismiss: () => setPreview(null),
+      confirm: () => void confirmResetMedia(),
+    },
     /** "dentro de CX-00N", com link para a caixa mãe. */
     parent: box ? parentBadge(box, allBoxes, nestingT) : null,
     /** Caixas que estão dentro desta. */

@@ -78,6 +78,23 @@ const en: PackingTranslation = {
     allBoxes: 'Back to all boxes and labels',
   },
   detail: {
+    mediaReset: {
+      label: 'Clear AI text',
+      title: 'Clear AI text from this box?',
+      description:
+        'Includes box and item photos, as well as box recordings. The results below will return to the AI queues. No files or manually written text will be deleted.',
+      cancel: 'Cancel',
+      working: 'Clearing AI text…',
+      descriptions: (count) => `Photo descriptions: ${count}`,
+      extracted: (count) => `Text extracted from photos: ${count}`,
+      transcripts: (count) => `Audio transcripts: ${count}`,
+      success: (count) => `Removed ${count} results. The media was returned to the AI queues.`,
+      changed: (count) => `Removed ${count} results. Text changed since confirmation was kept.`,
+      failed: (count) =>
+        count > 0
+          ? `Removed ${count} results. Could not finish. Try clearing the remaining results.`
+          : 'Could not clear the text. Check your connection and try again.',
+    },
     back: 'Boxes',
     loading: 'Loading box…',
     notFound: 'Box not found.',

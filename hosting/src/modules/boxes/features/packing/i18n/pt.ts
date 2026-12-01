@@ -78,6 +78,24 @@ const pt: PackingTranslation = {
     allBoxes: 'Voltar a todas as caixas e etiquetas',
   },
   detail: {
+    mediaReset: {
+      label: 'Limpar textos de IA',
+      title: 'Limpar os textos de IA desta caixa?',
+      description:
+        'Inclui fotos da caixa e dos itens e gravações da caixa. Os resultados abaixo voltarão às filas de IA. Nenhum arquivo ou texto manual será apagado.',
+      cancel: 'Cancelar',
+      working: 'Limpando textos de IA…',
+      descriptions: (count) => `Descrições de fotos: ${count}`,
+      extracted: (count) => `Textos extraídos de fotos: ${count}`,
+      transcripts: (count) => `Transcrições de áudios: ${count}`,
+      success: (count) => `Removidos ${count} resultados. As mídias voltaram às filas de IA.`,
+      changed: (count) =>
+        `Removidos ${count} resultados. Textos alterados desde a confirmação foram preservados.`,
+      failed: (count) =>
+        count > 0
+          ? `Removidos ${count} resultados. Não foi possível terminar. Tente limpar os restantes.`
+          : 'Não foi possível limpar os textos. Verifique a conexão e tente novamente.',
+    },
     back: 'Caixas',
     loading: 'Carregando caixa…',
     notFound: 'Caixa não encontrada.',

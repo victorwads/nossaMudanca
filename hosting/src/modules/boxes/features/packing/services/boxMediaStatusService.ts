@@ -1,13 +1,24 @@
 import { collection, type Firestore } from 'firebase/firestore';
 import { watchLocalCollection, type LocalSnapshot } from '@/shared/config/firestoreLocalFirst';
 import { mediaStatusOf, type BoxMediaStatus } from '../models/boxMediaStatus';
+import {
+  aiTextVersion,
+  isLiveMediaDoc,
+  type MediaResetEntry,
+  type MediaTextField,
+} from '../models/boxMediaReset';
+
+export interface BoxMediaSnapshot {
+  status: BoxMediaStatus;
+  resetEntries: MediaResetEntry[];
+}
 
 /** Observe only the active box. These targets are shared by screens and the processing queues. */
 export function watchBoxMediaStatus(
   db: Firestore,
   moveId: string,
   code: string,
-  update: (status: BoxMediaStatus) => void,
+  update: (status: BoxMediaStatus, inventory: BoxMediaSnapshot | null) => void,
 ) {
   const media = new Map<string, { stop: () => void; snapshot?: LocalSnapshot }>();
   let itemsReady = false;
@@ -15,13 +26,28 @@ export function watchBoxMediaStatus(
   function publish() {
     const photos: Record<string, unknown>[] = [];
     const audios: Record<string, unknown>[] = [];
+    const resetEntries: MediaResetEntry[] = [];
     if (!itemsReady) return;
     for (const [path, source] of media) {
       if (!source.snapshot) return;
-      const destination = path.endsWith('/audios') ? audios : photos;
-      for (const doc of source.snapshot.docs) destination.push(doc.data());
+      const audio = path.endsWith('/audios');
+      const destination = audio ? audios : photos;
+      const keys: readonly MediaTextField[] = audio
+        ? ['transcript']
+        : ['description', 'extractedText'];
+      const ownerPath = path.slice(0, path.lastIndexOf('/'));
+      for (const doc of source.snapshot.docs) {
+        const data = doc.data();
+        destination.push(data);
+        if (!isLiveMediaDoc(data)) continue;
+        const fields = keys
+          .map((field) => aiTextVersion(data, field))
+          .filter((field) => field !== null);
+        if (fields.length) resetEntries.push({ path: doc.ref.path, ownerPath, fields });
+      }
     }
-    update(mediaStatusOf(photos, audios));
+    const status = mediaStatusOf(photos, audios);
+    update(status, { status, resetEntries });
   }
   function add(path: string) {
     if (media.has(path)) return;
@@ -37,7 +63,7 @@ export function watchBoxMediaStatus(
       },
       () => {
         delete source.snapshot;
-        update(null);
+        update(null, null);
       },
     );
   }
@@ -63,14 +89,14 @@ export function watchBoxMediaStatus(
         media.delete(path);
       }
       const added = [...required].filter((path) => !media.has(path));
-      if (added.length) update(null);
+      if (added.length) update(null, null);
       for (const path of added) add(path);
       itemsReady = true;
       publish();
     },
     () => {
       itemsReady = false;
-      update(null);
+      update(null, null);
     },
   );
   return () => {

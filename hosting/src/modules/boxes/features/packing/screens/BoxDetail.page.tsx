@@ -1,9 +1,10 @@
 import { Outlet } from 'react-router';
 import { Button } from '@design/buttons';
-import { Row, Screen } from '@design/containers';
+import { Row, Screen, Stack } from '@design/containers';
 import { Banner, BadgeLink, Loading } from '@design/feedback';
 import { TabBar } from '@design/navigation';
-import { CodeTitle, Text } from '@design/typography';
+import { CodeTitle, Icon, Text } from '@design/typography';
+import { Sheet } from '@design/overlays';
 import { useTranslation } from '@/shared/i18n';
 import { useBoxDetailViewModel } from './BoxDetail.viewmodel';
 import { ParentBadge } from './ParentBadge';
@@ -45,8 +46,49 @@ export function BoxDetailPage() {
         </Row>
       )}
       <TabBar items={vm.tabs} label={vm.t.tabsLabel} />
+      {vm.mediaReset.available && (
+        <Row justify="end">
+          <Button
+            variant="secondary"
+            size="small"
+            disabled={vm.mediaReset.busy}
+            onClick={vm.mediaReset.open}
+          >
+            <Icon name="x" /> {vm.t.mediaReset.label}
+          </Button>
+        </Row>
+      )}
+      {vm.mediaReset.busy && <Loading label={vm.t.mediaReset.working} />}
+      {vm.mediaReset.message && (
+        <Banner tone={vm.mediaReset.failed ? 'error' : 'info'}>{vm.mediaReset.message}</Banner>
+      )}
+      <Sheet
+        open={vm.mediaReset.counts !== null}
+        onClose={vm.mediaReset.dismiss}
+        title={vm.t.mediaReset.title}
+        description={vm.t.mediaReset.description}
+        closeLabel={vm.t.mediaReset.cancel}
+        footer={
+          <Row justify="end">
+            <Button variant="secondary" autoFocus onClick={vm.mediaReset.dismiss}>
+              {vm.t.mediaReset.cancel}
+            </Button>
+            <Button variant="danger" onClick={vm.mediaReset.confirm}>
+              {vm.t.mediaReset.label}
+            </Button>
+          </Row>
+        }
+      >
+        {vm.mediaReset.counts && (
+          <Stack gap={1}>
+            <Text>{vm.t.mediaReset.descriptions(vm.mediaReset.counts.description)}</Text>
+            <Text>{vm.t.mediaReset.extracted(vm.mediaReset.counts.extractedText)}</Text>
+            <Text>{vm.t.mediaReset.transcripts(vm.mediaReset.counts.transcript)}</Text>
+          </Stack>
+        )}
+      </Sheet>
       {vm.saveError && <Banner tone="error">{vm.saveError}</Banner>}
-      <Outlet key={vm.code} context={vm.session} />
+      <Outlet key={`${vm.code}:${vm.mediaReset.outletRevision}`} context={vm.session} />
     </Screen>
   );
 }
