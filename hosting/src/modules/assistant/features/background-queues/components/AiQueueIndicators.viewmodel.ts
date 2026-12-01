@@ -73,6 +73,7 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
         to: itemId ? packingPaths.item(boxCode, itemId) : packingPaths.tab(boxCode, 'fotos'),
         title: boxName ? `${label} · ${boxName}` : label,
         caption: boxCode,
+        subtitle: itemId ? q.itemPhotoKind : q.boxPhotoKind,
         thumbnailUrl: urls?.[entry.id],
       };
     }

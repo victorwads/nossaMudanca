@@ -34,6 +34,47 @@ function silentWav() {
   return Promise.resolve(new Blob([view], { type: 'audio/wav' }));
 }
 
+const BOX_NAMES = [
+  'Kitchen',
+  'Books',
+  '',
+  'Winter clothes and a very long name that must be cut',
+  '',
+  'Bathroom',
+  'Tools',
+  'Toys',
+  'Garage',
+  '',
+  'Office',
+  'Pantry',
+];
+const PHOTO_COLORS = [
+  '#3a78c9',
+  '#c95a3a',
+  '#3aa36b',
+  '#a43ac9',
+  '#c9a43a',
+  '#3ac9c0',
+  '#7a7a8c',
+  '#c93a6b',
+];
+
+function boxRows(count: number) {
+  return BOX_NAMES.slice(0, count).map((name, index) => ({
+    id: String(index),
+    to: '#boxes',
+    title: `CX-${String(index + 8).padStart(3, '0')}`,
+    subtitle: name || undefined,
+  }));
+}
+
+/** Flat colour tile as an inline image, so the demo needs no network or storage. */
+function swatch(color: string) {
+  return `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="${color}"/></svg>`,
+  )}`;
+}
+
 export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
   switch (name) {
     case 'Badge':
@@ -72,11 +113,8 @@ export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
               max: 12,
               popover: {
                 layout: 'list',
-                rows: [
-                  { id: 'a', to: '#search', title: 'CX-008', subtitle: 'Kitchen' },
-                  { id: 'b', to: '#search', title: 'CX-009', subtitle: 'Books' },
-                ],
-                moreLabel: 'and 3 more',
+                rows: boxRows(8),
+                moreLabel: 'and 4 more',
                 loading: false,
                 loadingLabel: 'Loading',
                 emptyLabel: 'Nothing pending',
@@ -93,10 +131,15 @@ export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
               max: 8,
               popover: {
                 layout: 'thumbnails',
-                rows: [
-                  { id: 'a', to: '#photos', title: 'CX-001' },
-                  { id: 'b', to: '#photos', title: 'CX-002' },
-                ],
+                rows: PHOTO_COLORS.map((color, index) => ({
+                  id: String(index),
+                  to: '#photos',
+                  title: 'Photo',
+                  caption: `CX-${String(index + 1).padStart(3, '0')}`,
+                  subtitle: index % 3 === 2 ? 'Item' : 'Box',
+                  thumbnailUrl: swatch(color),
+                })),
+                moreLabel: 'and 5 more',
                 loading: false,
                 loadingLabel: 'Loading',
                 emptyLabel: 'Nothing pending',
@@ -113,25 +156,38 @@ export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
               max: 4,
               popover: {
                 layout: 'list',
-                rows: [
-                  {
-                    id: 'a',
-                    to: '#audio',
-                    title: 'CX-003',
-                    subtitle: 'Audio 1',
-                    audio: {
-                      loadBlob: silentWav,
-                      playLabel: 'Play',
-                      pauseLabel: 'Pause',
-                      errorLabel: 'Could not play',
-                    },
+                rows: boxRows(3).map((row, index) => ({
+                  ...row,
+                  subtitle: `Audio ${index + 1}${row.subtitle ? ` · ${row.subtitle}` : ''}`,
+                  audio: {
+                    loadBlob: silentWav,
+                    playLabel: 'Play',
+                    pauseLabel: 'Pause',
+                    errorLabel: 'Could not play',
                   },
-                ],
+                })),
                 loading: false,
                 loadingLabel: 'Loading',
                 emptyLabel: 'Nothing pending',
                 settingsTo: '#audio',
                 settingsLabel: 'Open audio settings',
+              },
+            },
+            {
+              id: 'reviews',
+              icon: 'clipboard-check',
+              label: 'Reviews',
+              count: '1 of 2',
+              value: 1,
+              max: 2,
+              popover: {
+                layout: 'list',
+                rows: [],
+                loading: true,
+                loadingLabel: 'Loading the list…',
+                emptyLabel: 'Nothing pending right now.',
+                settingsTo: '#reviews',
+                settingsLabel: 'Open review settings',
               },
             },
           ]}

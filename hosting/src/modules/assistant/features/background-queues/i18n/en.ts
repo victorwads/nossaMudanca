@@ -7,6 +7,8 @@ const en: QueuePopoverTranslation = {
   more: (count) => `and ${count} more`,
   boxPhoto: (code) => `Photo of box ${code}`,
   itemPhoto: (code) => `Item photo in box ${code}`,
+  boxPhotoKind: 'Box',
+  itemPhotoKind: 'Item',
   audioTitle: (number) => `Audio ${number}`,
   play: (code) => `Play audio from ${code}`,
   pause: (code) => `Pause audio from ${code}`,

@@ -7,6 +7,8 @@ export default interface QueuePopoverTranslation extends Translation {
   more: (count: string) => string;
   boxPhoto: (code: string) => string;
   itemPhoto: (code: string) => string;
+  boxPhotoKind: string;
+  itemPhotoKind: string;
   audioTitle: (number: string) => string;
   play: (code: string) => string;
   pause: (code: string) => string;

@@ -59,9 +59,11 @@ export interface ProgressRingItem {
   onOpenChange?: ((open: boolean) => void) | undefined;
 }
 
-const HOVER_CLOSE_MS = 160;
+const HOVER_OPEN_MS = 120;
+const HOVER_CLOSE_MS = 220;
 const MARGIN = 8;
 const WIDTH = 352;
+const FLIP_BELOW = 280;
 
 let stopCurrentAudio: (() => void) | null = null;
 
@@ -136,7 +138,7 @@ function AudioToggle({ audio }: { audio: NonNullable<ProgressRingRow['audio']> }
 function PopoverBody({ popover }: { popover: ProgressRingPopover }) {
   const { rows, layout } = popover;
   return (
-    <>
+    <div className="ds-progress-popover__body">
       {rows.length === 0 ? (
         <p className="ds-progress-popover__note" role="status">
           {popover.loading ? popover.loadingLabel : popover.emptyLabel}
@@ -166,13 +168,16 @@ function PopoverBody({ popover }: { popover: ProgressRingPopover }) {
                   </strong>
                   {row.subtitle && <span>{row.subtitle}</span>}
                 </span>
+                {layout === 'list' && (
+                  <Icon name="chevron-right" size={16} className="ds-progress-popover__chevron" />
+                )}
               </Link>
             </li>
           ))}
         </ul>
       )}
       {popover.moreLabel && <p className="ds-progress-popover__more">{popover.moreLabel}</p>}
-    </>
+    </div>
   );
 }
 
@@ -208,12 +213,15 @@ function ProgressRing({ item }: { item: ProgressRingItem }) {
         MARGIN,
         Math.min(anchor.right - width, window.innerWidth - width - MARGIN),
       );
-      const top = anchor.bottom + 4;
+      const below = window.innerHeight - anchor.bottom - 4 - MARGIN;
+      const above = anchor.top - 4 - MARGIN;
+      // Near the bottom of the screen the list opens upwards instead of being squeezed.
+      const flip = below < FLIP_BELOW && above > below;
       setPosition({
-        top,
+        ...(flip ? { bottom: window.innerHeight - anchor.top + 4 } : { top: anchor.bottom + 4 }),
         left,
         width,
-        maxBlockSize: Math.max(160, window.innerHeight - top - MARGIN),
+        maxBlockSize: Math.max(160, flip ? above : below),
       });
     }
     place();
@@ -240,7 +248,7 @@ function ProgressRing({ item }: { item: ProgressRingItem }) {
   function enter(event: PointerEvent) {
     if (event.pointerType !== 'mouse') return;
     window.clearTimeout(timer.current);
-    if (!open) change(true);
+    if (!open) timer.current = window.setTimeout(() => change(true), HOVER_OPEN_MS);
   }
   function leave(event: PointerEvent) {
     if (event.pointerType !== 'mouse' || pinned.current) return;
