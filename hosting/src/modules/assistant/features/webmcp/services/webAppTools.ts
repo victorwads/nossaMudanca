@@ -173,6 +173,7 @@ export function createWebAppTools({
       deletedBy: ctx.uid,
       updatedAt: deletedAt,
       updatedBy: ctx.uid,
+      ...syncStamp(),
     };
   };
 

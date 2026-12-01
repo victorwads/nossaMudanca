@@ -54,6 +54,24 @@ interface Session {
 }
 
 const sessions = new WeakMap<Firestore, Session>();
+const BOOTSTRAP_TIMEOUT_MS = 5000;
+const FALLBACK_TIMEOUT_MS = 1000;
+const bootstrapError = () => new Error('Firestore sync unavailable. Try again.');
+
+/** A backend that never answers must not leave a route or tool pending. */
+async function withDeadline<T>(promise: Promise<T>, delay: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(bootstrapError()), delay);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** Bind the SDK replica to the auth lifecycle (SDK persistence itself is not per user). */
 export function bindLocalFirestoreAuth(db: Firestore, auth: Auth) {
@@ -183,8 +201,9 @@ function targetFor(query: Query, path: string): Target {
   let useDelta = false;
   const start = async () => {
     if (uid && supportsDelta(path) && 'path' in query && query.path === path) {
-      const enabled = (session.rollout ??= getDocFromServer(
-        doc(query.firestore, 'firestoreSync', 'v1'),
+      const enabled = (session.rollout ??= withDeadline(
+        getDocFromServer(doc(query.firestore, 'firestoreSync', 'v1')),
+        FALLBACK_TIMEOUT_MS,
       ).then(
         (gate) => gate.data()?.ready === true,
         () => false,
@@ -271,10 +290,22 @@ export async function readLocalCollection(
   const session = sessionFor(query.firestore);
   const uid = session.uid;
   const snapshot = await new Promise<LocalSnapshot>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(bootstrapError());
+    }, BOOTSTRAP_TIMEOUT_MS);
+    let cachedFallback: LocalSnapshot | undefined;
+    const softTimer = setTimeout(() => {
+      if (!requireCurrent && cachedFallback) {
+        cleanup();
+        resolve(cachedFallback);
+      }
+    }, FALLBACK_TIMEOUT_MS);
     const stop = watchLocalCollection(
       query,
       path,
       (value) => {
+        if (value.metadata.fromCache && !value.empty) cachedFallback = value;
         // Online, don't interpret a cold empty cache as absence. Offline a partial snapshot is OK.
         if (
           !value.metadata.fromCache ||
@@ -295,13 +326,16 @@ export async function readLocalCollection(
       reject(asError(signal?.reason));
     };
     function cleanup() {
+      clearTimeout(timer);
+      clearTimeout(softTimer);
       stop();
       signal?.removeEventListener('abort', abort);
     }
     signal?.addEventListener('abort', abort, { once: true });
   });
-  const local = await getDocsFromCache(query);
+  const local = await withDeadline(getDocsFromCache(query), FALLBACK_TIMEOUT_MS).catch(() => null);
   if (sessionFor(query.firestore).uid !== uid) throw new Error('Firestore session changed');
+  if (!local) return snapshot;
   const ids = new Set(snapshot.docs.map((row) => row.id));
   const { deltaAt } = snapshot;
   const docs =
