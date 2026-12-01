@@ -125,12 +125,17 @@ const pt: PlannerDocsTranslation = {
   },
   tools: {
     title: 'Ferramentas do Assistente',
-    intro: 'O MCP e o WebMCP usam o mesmo catálogo para consultar e organizar a mudança.',
+    intro:
+      'O MCP e o WebMCP usam o mesmo catálogo para consultar e organizar a mudança. As ferramentas ficam agrupadas por domínio; no chat, a IA liga só os domínios de que precisa em cada conversa.',
     fields: {
-      boxes_list_pending_review:
-        'Retorna uma caixa pronta por vez, com itens, fotos descritas, OCR, transcrições e hasMore. Após salvar, chame novamente se houver outra caixa.',
-      boxes_mark_reviewed:
-        'Grava todos os itens revisados de uma caixa com as quantidades finais e marca a revisão numa transação. Preserve os IDs existentes.',
+      'Criar ou editar':
+        'Nomes com upsert atualizam o registro quando recebem id e criam um novo quando o id é omitido.',
+      'Revisar caixa por caixa':
+        'boxes_list_pending_review traz uma caixa pronta por vez, com itens, fotos descritas, texto lido e transcrições. Depois, boxes_mark_reviewed grava os itens revisados com as quantidades finais e marca a caixa como revisada. Preserve os IDs existentes e chame de novo se houver outra caixa.',
+      'Fotos e áudios':
+        'boxes_list_media e boxes_get_media consultam as mídias; boxes_set_media_text grava a descrição da foto, o texto lido ou a transcrição do áudio.',
+      Remoções:
+        'Remover item ou móvel é uma remoção lógica: o histórico é preservado e a mudança em si nunca é apagada.',
     },
   },
   toolsLink: 'Consulte o catálogo',

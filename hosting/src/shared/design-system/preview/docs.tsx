@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   AttributeTable,
   CodeBlock,
+  DocChipGroups,
   DocIndex,
   DocNotes,
   DocSection,
@@ -11,6 +12,7 @@ import {
   ReferenceGroup,
   ReferenceLayout,
 } from '../docs';
+import { Icon } from '../typography';
 
 const rows = [
   { name: 'title', type: 'string', required: true, description: 'Heading text' },
@@ -49,6 +51,29 @@ export function DocsPreview({ name }: { name: ComponentName<'docs'> }) {
           copyFailed="Copy failed"
         />
       );
+    case 'DocChipGroups':
+      return (
+        <DocChipGroups
+          groups={[
+            {
+              id: 'boxes',
+              title: 'Boxes',
+              summary: 'Items and photos',
+              icon: <Icon name="package" size={18} />,
+              count: { value: 3, label: 'Tools' },
+              items: ['boxes_list_boxes', 'boxes_get_box', 'boxes_create_box'],
+            },
+            {
+              id: 'truck',
+              title: 'Transport',
+              summary: 'Vehicle and load plan',
+              icon: <Icon name="truck" size={18} />,
+              count: { value: 2, label: 'Tools' },
+              items: ['truck_get_plan', 'truck_update_config'],
+            },
+          ]}
+        />
+      );
     case 'DocIndex':
       return (
         <>
@@ -81,7 +106,14 @@ export function DocsPreview({ name }: { name: ComponentName<'docs'> }) {
       );
     case 'ReferenceEntry':
       return (
-        <ReferenceEntry name="Button" title="Button" description="Triggers an action">
+        <ReferenceEntry
+          name="Button"
+          title="Button"
+          description="Triggers an action"
+          icon={<Icon name="hand" />}
+          badge={{ label: 'Writes', tone: 'write' }}
+          note={{ label: 'Original text', text: 'An interactive control.' }}
+        >
           An interactive control.
         </ReferenceEntry>
       );
@@ -89,7 +121,10 @@ export function DocsPreview({ name }: { name: ComponentName<'docs'> }) {
       return (
         <ReferenceGroup
           id="preview-components"
+          title="Components"
           intro="Example components"
+          icon={<Icon name="layers" size={20} />}
+          count={{ value: 1, label: 'Tools' }}
           expanded={expanded}
           onToggle={() => setExpanded(!expanded)}
         >

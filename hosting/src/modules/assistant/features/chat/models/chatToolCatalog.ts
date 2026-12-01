@@ -1,9 +1,10 @@
+import { assistantDiscoveryToolName, assistantDiscoveryToolTitle } from '@nossa-mudanca/app-tools';
 import type { ChatMessage, ChatToolCall, ChatToolDeclaration } from './chatProvider';
 import type { ChatTool } from './chatTurn';
 
 const domains = ['move', 'boxes', 'home', 'truck', 'chat'] as const;
 type Domain = (typeof domains)[number];
-export const ENABLE_DOMAINS = 'tools_enable_domains';
+export const ENABLE_DOMAINS = assistantDiscoveryToolName;
 const domainOf = (name: string) => (name === 'ui_show' ? 'chat' : name.split('_')[0]);
 const isDomain = (value: unknown): value is Domain => domains.some((name) => name === value);
 const description =
@@ -18,6 +19,14 @@ const discovery: ChatToolDeclaration = {
     },
     required: ['domains'],
   },
+};
+/** Documentation-only view of the discovery tool; the chat declares the same object to the model. */
+export const discoveryReference = {
+  name: ENABLE_DOMAINS,
+  title: assistantDiscoveryToolTitle,
+  description: discovery.description,
+  inputSchema: discovery.parameters,
+  example: { domains: ['boxes', 'home'] },
 };
 const invalidDomain = 'Choose at least one valid domain: move, boxes, home, truck, or chat.';
 const nextStep =

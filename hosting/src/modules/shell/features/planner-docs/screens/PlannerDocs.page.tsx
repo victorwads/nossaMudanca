@@ -2,18 +2,30 @@ import { ButtonLink } from '@design/buttons';
 import {
   AttributeTable,
   CodeBlock,
+  DocChipGroups,
   DocIndex,
   DocNotes,
   DocSection,
   DocumentationGuide,
 } from '@design/docs';
 import { Collapsible, Row, Stack } from '@design/containers';
+import { Icon } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
 import { plannerExamples } from '../examples';
 import { plannerFields } from '../fields';
+import { toolDomains } from '../toolGroups';
+
+const domainIcons = {
+  move: 'map-pin',
+  boxes: 'package',
+  home: 'house',
+  truck: 'truck',
+  chat: 'message-circle',
+} as const;
 
 export function PlannerDocsPage() {
   const { scoped: t } = useTranslation((translation) => translation.shell.plannerDocs);
+  const { scoped: toolsText } = useTranslation((translation) => translation.assistant.tools);
   const examples = plannerExamples(t.names);
   const copy = { copy: t.copy, copied: t.copied, copyFailed: t.copyFailed };
   const sections = [
@@ -35,7 +47,17 @@ export function PlannerDocsPage() {
       ...t.tools,
       rows: [],
       children: (
-        <Stack gap={3}>
+        <Stack gap={4}>
+          <DocChipGroups
+            groups={toolDomains.map(({ id, tools }) => ({
+              id,
+              title: toolsText.domains[id].title,
+              summary: toolsText.domains[id].summary,
+              icon: <Icon name={domainIcons[id]} size={18} />,
+              count: { value: tools.length, label: toolsText.countLabel },
+              items: tools,
+            }))}
+          />
           <DocNotes entries={t.tools.fields} />
           <Row>
             <ButtonLink to="/assistant/tools">{t.toolsLink}</ButtonLink>

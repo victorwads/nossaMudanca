@@ -123,12 +123,17 @@ const en: PlannerDocsTranslation = {
   },
   tools: {
     title: 'Assistant tools',
-    intro: 'MCP and WebMCP use the same catalog to read and organize a move.',
+    intro:
+      'MCP and WebMCP use the same catalog to read and organize a move. Tools are grouped by domain; in the chat, the AI turns on only the domains it needs in each conversation.',
     fields: {
-      boxes_list_pending_review:
-        'Returns one ready box at a time, with items, photo descriptions, OCR, transcripts, and hasMore. After saving, call again if another box is ready.',
-      boxes_mark_reviewed:
-        'Saves all reviewed items with final quantities and marks the box reviewed in one transaction. Preserve existing IDs.',
+      'Create or edit':
+        'Names with upsert update the record when given an id and create a new one when the id is omitted.',
+      'Review box by box':
+        'boxes_list_pending_review returns one ready box at a time, with items, photo descriptions, read text and transcripts. Then boxes_mark_reviewed saves the reviewed items with final quantities and marks the box reviewed. Keep existing IDs and call again if another box is ready.',
+      'Photos and audio':
+        'boxes_list_media and boxes_get_media read the media; boxes_set_media_text saves a photo description, read text or an audio transcript.',
+      Removals:
+        'Removing an item or furniture is a soft delete: history is kept and the move itself is never deleted.',
     },
   },
   toolsLink: 'Browse all tools',

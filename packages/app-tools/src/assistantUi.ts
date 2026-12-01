@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BOX_CODE_PATTERN, parseAudioPath, parsePhotoPath } from "./paths.js";
+import type { ToolName } from "./tools.js";
 
 const types = ["box", "item", "model", "furniture", "room", "move", "transport", "material"] as const;
 const entityId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
@@ -49,6 +50,16 @@ export const assistantUiTools = {
     }).strict(),
   },
 } as const;
+
+/** Chat-only discovery tool: declared by the chat catalog, never by the MCP/WebMCP registries. */
+export const assistantDiscoveryToolName = "tools_enable_domains";
+export const assistantDiscoveryToolTitle = "Enable tool domains";
+
+/** Every tool a person may meet in the documentation: data tools plus the chat-only ones. */
+export type AssistantReferenceToolName =
+  | ToolName
+  | keyof typeof assistantUiTools
+  | typeof assistantDiscoveryToolName;
 
 export function assistantUiToolSchema(input: z.ZodObject): Record<string, unknown> {
   return z.toJSONSchema(input, { io: "input" });

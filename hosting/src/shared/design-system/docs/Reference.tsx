@@ -18,12 +18,24 @@ export function ReferenceLayout({ index, children }: { index: ReactNode; childre
 
 interface GroupProps {
   id: string;
+  title: string;
   intro: string;
+  icon?: ReactNode;
+  count?: { value: number; label: string };
   expanded: boolean;
   onToggle: () => void;
   children: ReactNode;
 }
-export function ReferenceGroup({ id, intro, expanded, onToggle, children }: GroupProps) {
+export function ReferenceGroup({
+  id,
+  title,
+  intro,
+  icon,
+  count,
+  expanded,
+  onToggle,
+  children,
+}: GroupProps) {
   const region = useId();
   return (
     <section
@@ -34,8 +46,17 @@ export function ReferenceGroup({ id, intro, expanded, onToggle, children }: Grou
     >
       <h2 id={`${id}-heading`}>
         <button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={region}>
-          <code>{id}</code>
-          <span>{intro}</span>
+          {icon && <span className="ds-reference__icon">{icon}</span>}
+          <span className="ds-reference__heading">
+            <strong>{title}</strong>
+            <code>{id}</code>
+          </span>
+          <span className="ds-reference__summary">{intro}</span>
+          {count && (
+            <span className="ds-reference__count" aria-label={`${count.label}: ${count.value}`}>
+              {count.value}
+            </span>
+          )}
         </button>
       </h2>
       <div id={region} hidden={!expanded}>
@@ -49,10 +70,21 @@ interface EntryProps {
   name: string;
   title: string;
   description: string;
-  language?: string;
+  icon?: ReactNode;
+  badge?: { label: string; tone: 'read' | 'write' | 'remove' } | undefined;
+  /** Original text kept for people who audit what the model receives. */
+  note?: { label: string; text: string; language?: string };
   children: ReactNode;
 }
-export function ReferenceEntry({ name, title, description, language, children }: EntryProps) {
+export function ReferenceEntry({
+  name,
+  title,
+  description,
+  icon,
+  badge,
+  note,
+  children,
+}: EntryProps) {
   const [open, setOpen] = useState(false);
   return (
     <details
@@ -60,11 +92,27 @@ export function ReferenceEntry({ name, title, description, language, children }:
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>
-        <code>{name}</code>
-        <strong lang={language}>{title}</strong>
-        <span lang={language}>{description}</span>
+        <span className="ds-reference__name">
+          {icon}
+          <code>{name}</code>
+        </span>
+        <span className="ds-reference__title">
+          <strong>{title}</strong>
+          {badge && <small data-tone={badge.tone}>{badge.label}</small>}
+        </span>
+        <span className="ds-reference__description">{description}</span>
       </summary>
-      {open && <div className="ds-reference__detail">{children}</div>}
+      {open && (
+        <div className="ds-reference__detail">
+          {children}
+          {note && (
+            <p className="ds-reference__note">
+              <strong>{note.label}</strong>
+              <span lang={note.language}>{note.text}</span>
+            </p>
+          )}
+        </div>
+      )}
     </details>
   );
 }

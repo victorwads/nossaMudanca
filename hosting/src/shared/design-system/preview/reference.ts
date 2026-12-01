@@ -66,12 +66,13 @@ export const reference = {
   docs: {
     AttributeTable: 'rows; labels; compact; caption',
     CodeBlock: 'code; language: ts | json; copy; copied; copyFailed',
+    DocChipGroups: 'groups',
     DocIndex: 'entries; label; onNavigate; compactId',
     DocNotes: 'entries',
     DocSection: 'id; title; number; intro; backLink',
     DocumentationGuide: 'title; subtitle; eyebrow; index',
-    ReferenceEntry: 'name; title; description',
-    ReferenceGroup: 'id; intro; expanded; onToggle',
+    ReferenceEntry: 'name; title; description; icon; badge; note',
+    ReferenceGroup: 'id; title; intro; icon; count; expanded; onToggle',
     ReferenceLayout: 'index; children',
   },
   media: {

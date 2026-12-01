@@ -1,5 +1,17 @@
 import type { Translation } from '@wads.dev/i18n-ts';
 
+export type ToolDomain = 'move' | 'boxes' | 'home' | 'truck' | 'chat';
+
+interface Domain extends Translation {
+  title: string;
+  summary: string;
+}
+
+interface ToolLabel extends Translation {
+  title: string;
+  summary: string;
+}
+
 export default interface ToolsTranslation extends Translation {
   link: string;
   title: string;
@@ -11,11 +23,12 @@ export default interface ToolsTranslation extends Translation {
   empty: string;
   clear: string;
   fields: string;
-  move: string;
-  boxes: string;
-  home: string;
-  truck: string;
-  chat: string;
+  domains: Record<ToolDomain, Domain>;
+  countLabel: string;
+  access: { read: string; write: string; remove: string };
+  technical: string;
+  /** One entry per tool name; a test fails when a registered tool lacks a pt/en label. */
+  labels: Record<string, ToolLabel>;
   noInput: string;
   example: string;
   copy: string;

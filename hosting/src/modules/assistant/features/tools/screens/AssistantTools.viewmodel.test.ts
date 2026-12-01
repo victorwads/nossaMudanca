@@ -18,4 +18,14 @@ describe('assistant reference navigation', () => {
     }
     expect(matchingGroups('not-a-tool')).toEqual([]);
   });
+
+  it('also finds tools by the translated title and summary', () => {
+    const labels = {
+      boxes_mark_reviewed: { title: 'Concluir revisão da caixa', summary: 'Grava os itens' },
+    };
+    expect(
+      matchingGroups('REVISÃO', labels).flatMap(({ tools }) => tools.map(({ name }) => name)),
+    ).toEqual(['boxes_mark_reviewed']);
+    expect(matchingGroups('revisão')).toEqual([]);
+  });
 });

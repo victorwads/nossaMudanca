@@ -4,6 +4,8 @@ import './styles.css';
 export { AttributeTable } from './AttributeTable';
 export type { DocAttribute } from './AttributeTable';
 export { CodeBlock } from './CodeBlock';
+export { DocChipGroups } from './ChipGroups';
+export type { DocChipGroup } from './ChipGroups';
 export { ReferenceLayout, ReferenceGroup, ReferenceEntry } from './Reference';
 
 export interface DocIndexEntry {

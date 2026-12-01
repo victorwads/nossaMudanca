@@ -194,6 +194,68 @@
 .ds-docs .ds-docs-code button {
   min-height: 44px;
 }
+.ds-docs-chipgroups {
+  columns: 18rem 2;
+  column-gap: var(--ds-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ds-docs-chipgroups > li {
+  break-inside: avoid;
+  margin: 0 0 var(--ds-space-3);
+  padding: var(--ds-space-3);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+}
+.ds-docs-chipgroups header {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+.ds-docs-chipgroups__icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-color-primary-soft);
+  color: var(--ds-color-primary-strong);
+}
+.ds-docs-chipgroups__count {
+  margin-inline-start: auto;
+  min-width: 1.75rem;
+  padding: 0.1rem var(--ds-space-2);
+  border-radius: 999px;
+  background: var(--ds-color-neutral-soft);
+  color: var(--ds-color-muted);
+  font: 700 0.8rem var(--ds-mono);
+  text-align: center;
+}
+.ds-docs-chipgroups p {
+  margin: var(--ds-space-1) 0 var(--ds-space-2);
+  font-size: 0.85rem;
+}
+.ds-docs-chipgroups ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ds-docs-chipgroups ul li {
+  max-width: 100%;
+}
+.ds-docs-chipgroups code {
+  display: block;
+  padding: 0.15rem var(--ds-space-2);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-color-neutral-soft);
+  font: 0.78rem/1.5 var(--ds-mono);
+  overflow-wrap: anywhere;
+}
 .ds-docs__index-toggle,
 .ds-docs__back {
   display: none;

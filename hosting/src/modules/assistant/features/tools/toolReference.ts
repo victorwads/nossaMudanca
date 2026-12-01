@@ -1,5 +1,11 @@
-import { appToolMetadata, assistantUiTools, assistantUiToolSchema } from '@nossa-mudanca/app-tools';
+import {
+  appToolMetadata,
+  assistantUiTools,
+  assistantUiToolSchema,
+  type ToolAnnotations,
+} from '@nossa-mudanca/app-tools';
 import type { DocAttribute } from '@design/docs';
+import { discoveryReference } from '../chat/models/chatToolCatalog';
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -40,16 +46,40 @@ export function toolAttributes(schema: Record<string, unknown>): DocAttribute[] 
   });
 }
 
+type UiTool = (typeof assistantUiTools)[keyof typeof assistantUiTools];
+export type ToolAccess = 'read' | 'write' | 'remove';
+
+function accessOf({ readOnlyHint, destructiveHint }: ToolAnnotations): ToolAccess {
+  if (destructiveHint) return 'remove';
+  return readOnlyHint ? 'read' : 'write';
+}
+
 // Read-only documentation: does not instantiate adapters, fetch data, or execute tools.
-const chatTools = Object.entries(assistantUiTools).map(([name, tool]) => ({
-  name,
-  title: tool.title,
-  description: tool.description,
-  example: tool.example,
-  module: 'chat' as const,
-  inputSchema: assistantUiToolSchema(tool.input),
+const dataTools = appToolMetadata.map((tool) => ({
+  ...tool,
+  access: accessOf(tool.annotations),
 }));
-export const toolReference = [...appToolMetadata, ...chatTools].map((tool) => ({
+const chatTools = [
+  {
+    ...discoveryReference,
+    icon: 'layers',
+    module: 'chat' as const,
+    access: undefined as ToolAccess | undefined,
+  },
+  ...(Object.entries(assistantUiTools) as [keyof typeof assistantUiTools, UiTool][]).map(
+    ([name, tool]) => ({
+      name,
+      title: tool.title,
+      description: tool.description,
+      example: tool.example,
+      icon: tool.icon,
+      module: 'chat' as const,
+      inputSchema: assistantUiToolSchema(tool.input),
+      access: undefined as ToolAccess | undefined,
+    }),
+  ),
+];
+export const toolReference = [...dataTools, ...chatTools].map((tool) => ({
   ...tool,
   fields: toolAttributes(tool.inputSchema),
   example: JSON.stringify(tool.example, null, 2),
