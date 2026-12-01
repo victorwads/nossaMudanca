@@ -5,6 +5,7 @@ import { useAudioQueue } from '../../audio-queue/hooks/useAudioQueue';
 import { EmbeddingsProvider } from '../../embeddings/context/EmbeddingsProvider';
 import { useReviewQueue } from '../../item-review/hooks/useReviewQueue';
 import { mediaPlan } from '../../media-queue/services/mediaEngines';
+import { useAnthropicDevice } from '../../anthropic/hooks/useAnthropicDevice';
 import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { usePhotoQueue } from '../../photo-queue/hooks/usePhotoQueue';
@@ -37,31 +38,38 @@ function MediaQueuesProvider({ children }: { children: ReactNode }) {
   const nanoAudio = useNanoStatus('audio', settings.enabled, false);
   const openAi = useOpenAiDevice(uid);
   const hasOpenAiKey = Boolean(openAi.apiKey);
+  const anthropic = useAnthropicDevice(uid);
+  const hasAnthropicKey = Boolean(anthropic.apiKey);
   const photoPlan = useMemo(
     () =>
       mediaPlan({
+        kind: 'photo',
         selected: settings.textProvider,
         nano: nanoImage,
         hasOpenAiKey,
+        hasAnthropicKey,
         googleFallback: settings.photoCloudFallback,
       }),
-    [settings.textProvider, nanoImage, hasOpenAiKey, settings.photoCloudFallback],
+    [settings.textProvider, nanoImage, hasOpenAiKey, hasAnthropicKey, settings.photoCloudFallback],
   );
   const audioPlan = useMemo(
     () =>
       mediaPlan({
+        kind: 'audio',
         selected: settings.textProvider,
         nano: nanoAudio,
         hasOpenAiKey,
+        hasAnthropicKey,
         googleFallback: settings.audioCloudFallback,
       }),
-    [settings.textProvider, nanoAudio, hasOpenAiKey, settings.audioCloudFallback],
+    [settings.textProvider, nanoAudio, hasOpenAiKey, hasAnthropicKey, settings.audioCloudFallback],
   );
   const photoQueue = usePhotoQueue(
     uid,
     settings.enabled,
     photoPlan,
     hasOpenAiKey ? openAi : null,
+    hasAnthropicKey ? anthropic : null,
     current.locale,
   );
   const audioQueue = useAudioQueue(
@@ -69,6 +77,7 @@ function MediaQueuesProvider({ children }: { children: ReactNode }) {
     settings.enabled,
     audioPlan,
     hasOpenAiKey ? openAi : null,
+    hasAnthropicKey ? anthropic : null,
     current.locale,
   );
   const review = useReviewQueue(current.locale);

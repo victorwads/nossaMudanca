@@ -57,11 +57,11 @@ const pt: ChatTranslation = {
     trigger: (destination) => `Modelo da próxima mensagem: ${destination}`,
     nanoChoice: 'Gemini Nano',
     autoCloudHint:
-      'O Nano não está pronto neste aparelho. Sem chave da OpenAI, o Automático usa o Google AI.',
+      'O Nano não está pronto neste aparelho. Sem chave da OpenAI ou da Anthropic, o Automático usa o Google AI.',
     autoOpenAiHint:
-      'O Nano não está pronto neste aparelho. O Automático tenta a OpenAI com sua chave e, se necessário, o Google AI. O uso da OpenAI é cobrado no seu projeto.',
+      'O Nano não está pronto neste aparelho. O Automático tenta o provedor com sua chave (OpenAI e depois Anthropic) e, se necessário, o Google AI. O uso com chave é cobrado no seu projeto.',
     autoHint:
-      'Automático tenta o Gemini Nano, depois a OpenAI se houver chave neste navegador, e por fim o Google AI. O uso da OpenAI é cobrado no seu projeto.',
+      'Automático tenta primeiro o provedor com chave na sua conta (OpenAI e depois Anthropic), depois o Gemini Nano e por fim o Google AI. O uso com chave é cobrado no seu projeto.',
     nano: 'Gemini Nano · no aparelho',
     nanoUnavailable: 'Gemini Nano · indisponível',
     cloud: (model) => `${model} · nuvem`,
@@ -215,8 +215,8 @@ const pt: ChatTranslation = {
       `Créditos esgotados ou faturamento desativado em ${provider}. Confira o faturamento do projeto.`,
     unavailable: (provider) =>
       `${provider} está indisponível. Confira se o serviço está ativo no projeto ou tente mais tarde.`,
-    serverSoon: (provider) =>
-      `${provider} ainda não está disponível. Escolha Automático ou Google AI nas configurações.`,
+    anthropicKey:
+      'A Anthropic precisa de uma chave válida na sua conta, e a organização da chave precisa permitir chamadas diretas do navegador. Confira em Configurações → IA.',
     openAiStudioBilling: 'Abrir faturamento do AI Studio',
     unknown: 'Não consegui falar com a IA. Verifique a conexão e tente de novo.',
     stopped: 'Resposta interrompida.',

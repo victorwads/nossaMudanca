@@ -86,6 +86,7 @@ export interface ChatProvider {
 export type ChatProviderErrorCode =
   | 'app-check'
   | 'openai-key'
+  | 'anthropic-key'
   | 'openai-flex'
   | 'quota'
   | 'credits'
@@ -100,6 +101,7 @@ export const canFallback = (error: unknown): error is ChatProviderError =>
   (error.code === 'quota' ||
     error.code === 'credits' ||
     error.code === 'openai-key' ||
+    error.code === 'anthropic-key' ||
     error.code === 'openai-flex' ||
     error.code === 'spend-cap' ||
     error.code === 'unavailable' ||

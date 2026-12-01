@@ -9,6 +9,7 @@ import { TabBar } from '@design/navigation';
 import { Icon, Text, Title } from '@design/typography';
 import { NanoToolsSetup } from '../../nano/components/NanoToolsSetup';
 import { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
+import { AnthropicSettings } from './AnthropicSettings';
 import { OpenAiSettings } from './OpenAiSettings';
 import { ReviewQueueSettings } from './ReviewQueueSettings';
 import { MediaQueueSettings } from './MediaQueueSettings';
@@ -82,9 +83,12 @@ function GeneralSettings({ vm }: { vm: Panel }) {
           </Stack>
         </Stack>
       </Card>
-      {(vm.showOpenAi || vm.showNano) && (
+      {(vm.showOpenAi || vm.showAnthropic || vm.showNano) && (
         <Stack gap={3}>
           {vm.showOpenAi && <OpenAiSettings copy={vm.t.byok} automatic={vm.provider === 'auto'} />}
+          {vm.showAnthropic && (
+            <AnthropicSettings copy={vm.t.anthropic} automatic={vm.provider === 'auto'} />
+          )}
           {vm.showNano && <NanoSettings vm={vm} mode="text" />}
         </Stack>
       )}

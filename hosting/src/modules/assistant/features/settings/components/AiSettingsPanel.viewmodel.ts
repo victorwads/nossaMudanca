@@ -10,6 +10,8 @@ import { settingsPaths } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
 import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
+import { useAnthropicDevice } from '../../anthropic/hooks/useAnthropicDevice';
+import { anthropicModelOf } from '../../anthropic/services/anthropicConfig';
 import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
 import { openAiModelOf } from '../../openai/services/openAiDeviceStorage';
 import type { MediaEngine } from '../../media-queue/services/mediaEngines';
@@ -56,6 +58,7 @@ export function useAiSettingsPanelViewModel() {
   const { photoQueue, audioQueue, photoPlan, audioPlan, nanoImage, nanoAudio, review } =
     useMediaQueues();
   const openAi = useOpenAiDevice(ai.uid);
+  const anthropic = useAnthropicDevice(ai.uid);
   const localOnly = settings.textProvider === 'gemini-nano-local';
   const allowCloud = settings.photoCloudFallback && !localOnly;
   const allowAudioCloud = settings.audioCloudFallback && !localOnly;
@@ -101,6 +104,7 @@ export function useAiSettingsPanelViewModel() {
   const engineLabels: Record<MediaEngine, string> = {
     'gemini-nano-local': t.providerNano,
     openai: `${t.providerOpenAi} · ${openAiModelOf(openAi)}`,
+    anthropic: `${t.providerAnthropic} · ${anthropicModelOf(anthropic)}`,
     'google-ai-studio': t.providerAiStudio,
   };
   const routeLine = (order: readonly MediaEngine[]) =>
@@ -284,9 +288,15 @@ export function useAiSettingsPanelViewModel() {
         { value: 'chat', label: t.review.followChat(providerLabels[settings.textProvider]) },
         { value: 'gemini-nano-local', label: t.providerNano },
         { value: 'openai', label: t.providerOpenAi },
+        { value: 'anthropic', label: t.providerAnthropic },
       ],
       setProvider: (value: string) => {
-        if (value === 'chat' || value === 'gemini-nano-local' || value === 'openai')
+        if (
+          value === 'chat' ||
+          value === 'gemini-nano-local' ||
+          value === 'openai' ||
+          value === 'anthropic'
+        )
           ai.update({ itemReviewProvider: value });
       },
       enabledOnAccount: settings.itemReviewEnabled,
@@ -311,7 +321,9 @@ export function useAiSettingsPanelViewModel() {
                 ? t.review.localUnavailable
                 : review.selected === 'openai' && !review.hasOpenAiKey
                   ? t.reviewOpenAiMissing
-                  : t.review.modelBlocked
+                  : review.selected === 'anthropic' && !review.hasAnthropicKey
+                    ? t.reviewAnthropicMissing
+                    : t.review.modelBlocked
               : review.state.phase === 'scanError'
                 ? t.review.scanError
                 : review.state.running.length
@@ -385,6 +397,7 @@ export function useAiSettingsPanelViewModel() {
         : null,
     showNano: settings.textProvider === 'auto' || localOnly,
     showOpenAi: settings.textProvider === 'auto' || settings.textProvider === 'openai',
+    showAnthropic: settings.textProvider === 'auto' || settings.textProvider === 'anthropic',
     provider: settings.textProvider,
     providerOptions,
     setProvider: (value: string) => {

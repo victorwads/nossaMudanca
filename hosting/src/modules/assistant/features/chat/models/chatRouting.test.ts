@@ -22,6 +22,7 @@ describe('chat provider routing', () => {
       'auto',
       'gemini-nano-local',
       'openai',
+      'anthropic',
       'google-ai-studio',
     ]);
     expect(chatProviderOrder('auto', true, true, true)[0]).toBe('gemini-nano-local');
@@ -32,7 +33,18 @@ describe('chat provider routing', () => {
       'gemini-nano-local',
       'google-ai-studio',
     ]);
-    expect(chatProviderOrder('anthropic', true)).toEqual([]);
+    expect(chatProviderOrder('anthropic', true)).toEqual(['anthropic']);
+    // Both keys: OpenAI, then Anthropic, then the device, then Google AI.
+    expect(chatProviderOrder('auto', true, false, false, true, true)).toEqual([
+      'openai',
+      'anthropic',
+      'gemini-nano-local',
+      'google-ai-studio',
+    ]);
+    expect(chatProviderOrder('auto', false, false, false, false, true)).toEqual([
+      'anthropic',
+      'google-ai-studio',
+    ]);
   });
 
   it('formats the actual Gemini Flash model version without inventing a version', () => {

@@ -54,6 +54,7 @@ const context = (order: MediaEngine[], onUsage = vi.fn()): MediaContext => ({
   language: 'pt-BR',
   order,
   openAi,
+  anthropic: null,
   onUsage,
 });
 function setup() {

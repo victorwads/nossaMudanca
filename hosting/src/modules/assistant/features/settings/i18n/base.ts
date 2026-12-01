@@ -117,6 +117,33 @@ export default interface AiSettingsTranslation extends Translation {
   /** Order in which the photo and audio queues try their providers; e.g. "Gemini Nano → OpenAI". */
   mediaRoute: (steps: string) => string;
   reviewOpenAiMissing: string;
+  reviewAnthropicMissing: string;
+  /** Card for the Anthropic key and model (General). */
+  anthropic: Record<
+    | 'title'
+    | 'missing'
+    | 'saved'
+    | 'key'
+    | 'replace'
+    | 'save'
+    | 'remove'
+    | 'requiredHint'
+    | 'missingHint'
+    | 'savedHint'
+    | 'accountHint'
+    | 'loading'
+    | 'syncing'
+    | 'readError'
+    | 'storageError'
+    | 'modelLabel'
+    | 'modelHint'
+    | 'riskTitle'
+    | 'risk'
+    | 'billing'
+    | 'removeDescription'
+    | 'cancel',
+    string
+  >;
   providerAnthropic: string;
   providerAiStudio: string;
   providerLegacyCloud: string;

@@ -10,6 +10,8 @@ import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
 import { nanoNoticeKind } from '../../nano/services/nanoModel';
 import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
 import { openAiModelOf } from '../../openai/services/openAiDeviceStorage';
+import { useAnthropicDevice } from '../../anthropic/hooks/useAnthropicDevice';
+import { anthropicModelOf } from '../../anthropic/services/anthropicConfig';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
@@ -30,7 +32,7 @@ import { createChatTools } from '../services/chatTools';
 import { useChatVoice } from '../voice/useChatVoice';
 import { presentChatError } from './chatErrorPresentation';
 
-export type AssistantAvailability = 'local' | 'disabled' | 'server-soon' | 'ready';
+export type AssistantAvailability = 'local' | 'disabled' | 'ready';
 
 /**
  * Chat do assistente: conversas privadas por usuário e mudança no Firestore, Gemini pelo Firebase AI
@@ -65,18 +67,13 @@ export function useAssistantViewModel() {
   const selected = ai.settings.textProvider;
   const openAi = useOpenAiDevice(uid);
   const hasOpenAiKey = Boolean(openAi.apiKey);
+  const anthropic = useAnthropicDevice(uid);
+  const hasAnthropicKey = Boolean(anthropic.apiKey);
   const nanoReady = nanoText?.state === 'available';
   const nanoTools = nanoToolCallingEnabled();
   const modelChoices = availableChatModels();
-  const server = selected === 'anthropic' ? selected : null;
   const availability: AssistantAvailability =
-    !uid || !moveId || !firebase
-      ? 'local'
-      : !ai.settings.enabled
-        ? 'disabled'
-        : server
-          ? 'server-soon'
-          : 'ready';
+    !uid || !moveId || !firebase ? 'local' : !ai.settings.enabled ? 'disabled' : 'ready';
   const historyVm = useConversationHistory(firebase?.db, uid, moveId);
   const runs = useAssistantRuns();
   const { key, routeId, repository, openSaved, create } = historyVm;
@@ -113,11 +110,28 @@ export function useAssistantViewModel() {
       firebase && availability === 'ready'
         ? createChatProviders(
             firebase.app,
-            chatProviderOrder(selected, nanoReady, false, false, Boolean(openAi.apiKey)),
-            { config: openAi, scope: JSON.stringify([uid, moveId, conversation?.key ?? key]) },
+            chatProviderOrder(selected, nanoReady, false, false, hasOpenAiKey, hasAnthropicKey),
+            {
+              openAi,
+              anthropic,
+              scope: JSON.stringify([uid, moveId, conversation?.key ?? key]),
+            },
           )
         : [],
-    [firebase, availability, selected, nanoReady, openAi, uid, moveId, conversation?.key, key],
+    [
+      firebase,
+      availability,
+      selected,
+      nanoReady,
+      openAi,
+      anthropic,
+      hasOpenAiKey,
+      hasAnthropicKey,
+      uid,
+      moveId,
+      conversation?.key,
+      key,
+    ],
   );
   const name = user?.displayName ?? null;
   const photoURL = user?.photoURL ?? null;
@@ -180,7 +194,14 @@ export function useAssistantViewModel() {
         rejected: t.tool.rejected,
         providers: forceTools
           ? providers.filter(({ id }) =>
-              chatProviderOrder(selected, nanoReady, true, nanoTools, hasOpenAiKey).includes(id),
+              chatProviderOrder(
+                selected,
+                nanoReady,
+                true,
+                nanoTools,
+                hasOpenAiKey,
+                hasAnthropicKey,
+              ).includes(id),
             )
           : providers,
         presentError: (error, aborted) =>
@@ -211,6 +232,7 @@ export function useAssistantViewModel() {
       nanoReady,
       nanoTools,
       hasOpenAiKey,
+      hasAnthropicKey,
       providerLabels,
       sendStarted,
       openSaved,
@@ -246,9 +268,8 @@ export function useAssistantViewModel() {
   const cloudModel = chatModelName(GEMINI_CHAT_MODEL);
   const cloudSummary = modelText.cloud(cloudModel);
   const nextProvider = providers[0]?.id;
-  const nextModel = server
-    ? providerLabels[server]
-    : nextProvider === 'gemini-nano-local'
+  const nextModel =
+    nextProvider === 'gemini-nano-local'
       ? nanoReady
         ? modelText.nano
         : modelText.nanoUnavailable
@@ -256,17 +277,25 @@ export function useAssistantViewModel() {
         ? hasOpenAiKey
           ? openAiModelOf(openAi)
           : t.errors.openAiKey
-        : cloudSummary;
+        : nextProvider === 'anthropic'
+          ? hasAnthropicKey
+            ? anthropicModelOf(anthropic)
+            : t.errors.anthropicKey
+          : cloudSummary;
   const modelLabels = {
     auto: providerText.providerAuto,
     openai: providerText.providerOpenAi,
+    anthropic: providerText.providerAnthropic,
     'gemini-nano-local': modelText.nanoChoice,
     'google-ai-studio': providerText.providerAiStudio,
   };
   // Report the possible inference destinations, not just the first candidate in Auto.
   const hasNano = nextProvider === 'gemini-nano-local';
   const canUseCloud = providers.some(
-    ({ id }) => id === 'google-ai-studio' || (id === 'openai' && hasOpenAiKey),
+    ({ id }) =>
+      id === 'google-ai-studio' ||
+      (id === 'openai' && hasOpenAiKey) ||
+      (id === 'anthropic' && hasAnthropicKey),
   );
   const routeLabel =
     hasNano && canUseCloud
@@ -283,17 +312,21 @@ export function useAssistantViewModel() {
           ? providerText.byok.flexHint
           : providerText.byok.defaultHint
         : t.errors.openAiKey
-      : selected === 'auto' && canUseCloud
-        ? nanoReady
-          ? modelText.autoHint
-          : hasOpenAiKey
-            ? modelText.autoOpenAiHint
-            : modelText.autoCloudHint
-        : hasNano && nanoReady
-          ? modelText.deviceHint
-          : canUseCloud
-            ? modelText.cloudHint
-            : undefined;
+      : selected === 'anthropic'
+        ? hasAnthropicKey
+          ? undefined
+          : t.errors.anthropicKey
+        : selected === 'auto' && canUseCloud
+          ? nanoReady
+            ? modelText.autoHint
+            : hasOpenAiKey || hasAnthropicKey
+              ? modelText.autoOpenAiHint
+              : modelText.autoCloudHint
+          : hasNano && nanoReady
+            ? modelText.deviceHint
+            : canUseCloud
+              ? modelText.cloudHint
+              : undefined;
   const modelOptions: { value: string; label: string }[] = modelChoices.map((value) => ({
     value,
     label: modelLabels[value],
@@ -320,7 +353,6 @@ export function useAssistantViewModel() {
       },
     },
     settingsPath: settingsPaths.ai,
-    serverSoon: server ? t.errors.serverSoon(providerLabels[server]) : null,
     responseSource: ({ provider, model }: ChatSource) =>
       t.responseSource(
         historicalSourceLabels.get(provider) ?? providerText.providerLegacyCloud,

@@ -56,11 +56,11 @@ const en: ChatTranslation = {
     trigger: (destination) => `Model for the next message: ${destination}`,
     nanoChoice: 'Gemini Nano',
     autoCloudHint:
-      'Nano is not ready on this device. Without an OpenAI key, Automatic uses Google AI.',
+      'Nano is not ready on this device. Without an OpenAI or Anthropic key, Automatic uses Google AI.',
     autoOpenAiHint:
-      'Nano is not ready on this device. Automatic tries OpenAI with your key, then Google AI if needed. OpenAI usage is billed to your project.',
+      'Nano is not ready on this device. Automatic tries the provider with your key (OpenAI, then Anthropic), then Google AI if needed. Usage with your key is billed to your project.',
     autoHint:
-      'Automatic tries Gemini Nano, then OpenAI if this browser has a key, and finally Google AI. OpenAI usage is billed to your project.',
+      'Automatic first tries the provider with a key on your account (OpenAI, then Anthropic), then Gemini Nano, and finally Google AI. Usage with your key is billed to your project.',
     nano: 'Gemini Nano · on device',
     nanoUnavailable: 'Gemini Nano · unavailable',
     cloud: (model) => `${model} · cloud`,
@@ -209,8 +209,8 @@ const en: ChatTranslation = {
       `Credits depleted or billing disabled in ${provider}. Check the project billing.`,
     unavailable: (provider) =>
       `${provider} is unavailable. Check that the service is enabled for the project or try again later.`,
-    serverSoon: (provider) =>
-      `${provider} is not available yet. Choose Automatic or Google AI in settings.`,
+    anthropicKey:
+      "Anthropic needs a valid key on your account, and the key's organization must allow direct browser calls. Check Settings → AI.",
     openAiStudioBilling: 'Open AI Studio billing',
     unknown: 'Could not reach the AI. Check your connection and try again.',
     stopped: 'Response stopped.',

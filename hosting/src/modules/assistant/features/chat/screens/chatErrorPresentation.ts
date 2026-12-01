@@ -29,6 +29,7 @@ export function presentChatError(
   }
   if (code === 'openai-key' || code === 'openai-flex')
     return { text: code === 'openai-key' ? t.openAiKey : t.openAiFlex };
+  if (code === 'anthropic-key') return { text: t.anthropicKey };
   if (code === 'app-check') return { text: t.appCheck };
   if (code === 'spend-cap') return { text: t.spendCap };
   const text =

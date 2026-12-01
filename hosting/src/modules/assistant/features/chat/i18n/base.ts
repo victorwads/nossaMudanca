@@ -193,7 +193,7 @@ export default interface ChatTranslation extends Translation {
     openAiKey: string;
     openAiFlex: string;
     unavailable: (provider: string) => string;
-    serverSoon: (provider: string) => string;
+    anthropicKey: string;
     openAiStudioBilling: string;
     unknown: string;
     stopped: string;

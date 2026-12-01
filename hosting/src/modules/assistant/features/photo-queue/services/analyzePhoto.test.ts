@@ -2,6 +2,7 @@ import type { FirebaseApp } from 'firebase/app';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { MediaContext, MediaEngine } from '../../media-queue/services/mediaEngines';
 import { generatePhotoInCloud } from './cloudPhotoModel';
+import { analyzePhotoWithAnthropic } from '../../media-queue/services/anthropicMedia';
 import { analyzePhotoWithOpenAi } from '../../media-queue/services/openAiMedia';
 import { promptNanoMedia } from '../../nano/services/nanoModel';
 import { analyzePhoto, parsePhotoAnalysis } from './analyzePhoto';
@@ -16,6 +17,9 @@ vi.mock('../../media-queue/services/cloudMediaModel', () => ({
   CLOUD_MEDIA_PROVIDER: 'google-ai-studio',
 }));
 vi.mock('../../media-queue/services/openAiMedia', () => ({ analyzePhotoWithOpenAi: vi.fn() }));
+vi.mock('../../media-queue/services/anthropicMedia', () => ({
+  analyzePhotoWithAnthropic: vi.fn(),
+}));
 vi.mock('../../nano/services/nanoModel', () => ({
   NANO_MODEL: 'gemini-nano',
   NANO_PROVIDER: 'gemini-nano-local',
@@ -24,11 +28,12 @@ vi.mock('../../nano/services/nanoModel', () => ({
 }));
 
 const signal = new AbortController().signal;
-const context = (order: MediaEngine[], openAi = true): MediaContext => ({
+const context = (order: MediaEngine[], openAi = true, anthropic = false): MediaContext => ({
   app: {} as FirebaseApp,
   language: 'pt-BR',
   order,
   openAi: openAi ? { apiKey: 'fixture-key', tier: 'flex', model: 'gpt-6.1-luna' } : null,
+  anthropic: anthropic ? { apiKey: 'fixture-key', model: 'claude-haiku-5-5' } : null,
   onUsage: vi.fn(),
 });
 const json = '{"description":"Uma caixa","extractedText":"CX-001"}';
@@ -105,4 +110,22 @@ it('reports the reason of the last provider and keeps the first failure as the e
   await expect(analyzePhoto(new Blob(['x']), context([]), signal)).rejects.toMatchObject({
     reason: 'nanoUnavailable',
   });
+});
+
+it('uses Anthropic for photos after OpenAI fails and records its model', async () => {
+  vi.mocked(analyzePhotoWithOpenAi).mockRejectedValue(new Error('OpenAI request failed (500)'));
+  vi.mocked(analyzePhotoWithAnthropic).mockResolvedValue(json);
+  const ctx = context(['openai', 'anthropic'], true, true);
+  await expect(analyzePhoto(new Blob(['x']), ctx, signal)).resolves.toEqual({
+    description: 'Uma caixa',
+    extractedText: 'CX-001',
+    model: 'claude-haiku-5-5',
+  });
+  expect(analyzePhotoWithAnthropic).toHaveBeenCalledWith(
+    ctx.anthropic,
+    expect.any(Blob),
+    expect.stringContaining('pt-BR'),
+    expect.any(AbortSignal),
+    ctx.onUsage,
+  );
 });

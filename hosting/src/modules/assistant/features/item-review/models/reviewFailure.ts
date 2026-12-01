@@ -54,6 +54,7 @@ export function safeDetail(text: string): string | undefined {
 
 const PROVIDER_CODES: Partial<Record<ChatProviderError['code'], ReviewFailureCode>> = {
   'openai-key': 'auth',
+  'anthropic-key': 'auth',
   quota: 'quota',
   'openai-flex': 'quota',
   credits: 'credits',

@@ -91,23 +91,11 @@ export function AssistantPage() {
   if (vm.availability !== 'ready' && (!vm.history.repository || !vm.history.routeId)) {
     const local = vm.availability === 'local';
     return (
-      <Screen
-        title={title}
-        actions={
-          <>
-            {vm.availability === 'server-soon' && modelSelector}
-            {historyActions}
-          </>
-        }
-      >
+      <Screen title={title} actions={<>{historyActions}</>}>
         <EmptyState
           icon={<Icon name="message-circle" size={28} />}
           title={local ? t.unavailable.localTitle : t.unavailable.disabledTitle}
-          description={
-            local
-              ? t.unavailable.localDescription
-              : (vm.serverSoon ?? t.unavailable.disabledDescription)
-          }
+          description={local ? t.unavailable.localDescription : t.unavailable.disabledDescription}
           action={
             local ? undefined : (
               <ButtonLink to={vm.settingsPath}>{t.unavailable.openSettings}</ButtonLink>

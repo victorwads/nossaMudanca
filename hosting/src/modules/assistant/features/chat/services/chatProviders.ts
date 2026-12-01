@@ -1,7 +1,9 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { ChatProvider, ChatProviderId } from '../models/chatProvider';
 import { createFirebaseAiChatProvider } from './firebaseAiChatProvider';
+import { createAnthropicChatProvider } from './anthropicChatProvider';
 import { createOpenAiChatProvider } from './openAiChatProvider';
+import type { AnthropicConfig } from '../../anthropic/services/anthropicConfig';
 import type { OpenAiDeviceConfig } from '../../openai/services/openAiDeviceStorage';
 import { createNanoChatProvider } from './nanoChatProvider';
 
@@ -9,7 +11,7 @@ import { createNanoChatProvider } from './nanoChatProvider';
 export function createChatProviders(
   app: FirebaseApp,
   order: readonly ChatProviderId[],
-  byok?: { config: OpenAiDeviceConfig; scope: string },
+  byok?: { openAi?: OpenAiDeviceConfig; anthropic?: AnthropicConfig; scope: string },
 ): ChatProvider[] {
   return order.flatMap((id) => {
     switch (id) {
@@ -18,9 +20,9 @@ export function createChatProviders(
       case 'google-ai-studio':
         return [createFirebaseAiChatProvider(app)];
       case 'openai':
-        return byok ? [createOpenAiChatProvider(byok.config, byok.scope)] : [];
+        return byok?.openAi ? [createOpenAiChatProvider(byok.openAi, byok.scope)] : [];
       case 'anthropic':
-        return [];
+        return byok?.anthropic ? [createAnthropicChatProvider(byok.anthropic)] : [];
     }
   });
 }

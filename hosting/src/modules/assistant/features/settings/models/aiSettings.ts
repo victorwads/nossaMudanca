@@ -7,7 +7,7 @@ export const AI_TEXT_PROVIDERS = [
 ] as const;
 export type AiTextProvider = (typeof AI_TEXT_PROVIDERS)[number];
 
-export type ItemReviewProvider = 'chat' | 'gemini-nano-local' | 'openai';
+export type ItemReviewProvider = 'chat' | 'gemini-nano-local' | 'openai' | 'anthropic';
 
 /** users/{uid}.ai (docs/data-model.md, "IA por usuário"). */
 export interface AiSettings {
@@ -55,7 +55,9 @@ export function parseAiSettings(value: unknown): AiSettings {
     audioCloudFallback: raw.audioCloudFallback === true,
     itemReviewEnabled: raw.itemReviewEnabled !== false,
     itemReviewProvider:
-      raw.itemReviewProvider === 'gemini-nano-local' || raw.itemReviewProvider === 'openai'
+      raw.itemReviewProvider === 'gemini-nano-local' ||
+      raw.itemReviewProvider === 'openai' ||
+      raw.itemReviewProvider === 'anthropic'
         ? raw.itemReviewProvider
         : 'chat',
     itemReviewAllBoxes: raw.itemReviewAllBoxes === true,

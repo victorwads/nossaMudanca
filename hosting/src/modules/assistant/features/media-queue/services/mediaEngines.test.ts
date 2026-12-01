@@ -9,7 +9,9 @@ const plan = (
   nano: Parameters<typeof mediaPlan>[0]['nano'],
   hasOpenAiKey: boolean,
   googleFallback = false,
-) => mediaPlan({ selected, nano, hasOpenAiKey, googleFallback });
+  hasAnthropicKey = false,
+  kind: 'photo' | 'audio' = 'photo',
+) => mediaPlan({ kind, selected, nano, hasOpenAiKey, hasAnthropicKey, googleFallback });
 
 describe('media provider order', () => {
   it('tries Nano, then the provider with a key, then Google AI only with the fallback on', () => {
@@ -50,5 +52,34 @@ describe('media provider order', () => {
       'google-ai-studio',
     ]);
     expect(plan('google-ai-studio', available, true, false).order).toEqual(['gemini-nano-local']);
+  });
+
+  it('puts the Anthropic key after OpenAI for photos and never sends recordings to it', () => {
+    expect(plan('auto', available, true, true, true).order).toEqual([
+      'gemini-nano-local',
+      'openai',
+      'anthropic',
+      'google-ai-studio',
+    ]);
+    expect(plan('auto', none, false, false, true)).toEqual({ order: ['anthropic'], ready: true });
+    expect(plan('auto', none, true, true, true, 'audio').order).toEqual([
+      'openai',
+      'google-ai-studio',
+    ]);
+    expect(plan('auto', available, false, false, true, 'audio').order).toEqual([
+      'gemini-nano-local',
+    ]);
+  });
+
+  it('lets the audio queue skip an explicitly selected Anthropic to the next provider', () => {
+    expect(plan('anthropic', none, true, false, true).order).toEqual(['anthropic']);
+    expect(plan('anthropic', none, true, false, true, 'audio')).toEqual({
+      order: ['openai'],
+      ready: true,
+    });
+    expect(plan('anthropic', none, false, false, true, 'audio')).toEqual({
+      order: [],
+      ready: false,
+    });
   });
 });

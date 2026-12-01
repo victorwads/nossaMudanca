@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AnthropicAccountProvider } from '../../anthropic/context/AnthropicAccountProvider';
 import { OpenAiAccountProvider } from '../../openai/context/OpenAiAccountProvider';
 import { useSession } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
@@ -47,7 +48,9 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
   );
   return (
     <AiSettingsContext.Provider value={value}>
-      <OpenAiAccountProvider uid={uid}>{children}</OpenAiAccountProvider>
+      <OpenAiAccountProvider uid={uid}>
+        <AnthropicAccountProvider uid={uid}>{children}</AnthropicAccountProvider>
+      </OpenAiAccountProvider>
     </AiSettingsContext.Provider>
   );
 }

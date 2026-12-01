@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { createFirebaseMedia, type MediaAsset } from '@/shared/media/firebaseMedia';
 import type { Firestore } from 'firebase/firestore';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
+import type { AnthropicConfig } from '../../anthropic/services/anthropicConfig';
 import type { OpenAiDeviceConfig } from '../../openai/services/openAiDeviceStorage';
 import { mediaOrderKey, type MediaContext, type MediaPlan } from '../services/mediaEngines';
 import { MediaProcessingError } from '../services/mediaFailures';
@@ -28,10 +29,12 @@ export function useMediaQueue<Item extends Candidate, Result>(
   enabled: boolean,
   plan: MediaPlan,
   openAi: OpenAiDeviceConfig | null,
+  anthropic: AnthropicConfig | null,
   language: string,
 ) {
   const orderKey = mediaOrderKey(plan.order);
   const { apiKey, tier, model } = openAi ?? { apiKey: '', tier: 'flex' as const };
+  const { apiKey: anthropicKey, model: anthropicModel } = anthropic ?? { apiKey: '' };
   const worker = useMemo<BackgroundProcessor<Item, Result>>(
     () => ({
       scope: processor.scope,
@@ -57,6 +60,9 @@ export function useMediaQueue<Item extends Candidate, Result>(
                 language,
                 order,
                 openAi: apiKey ? { apiKey, tier, ...(model ? { model } : {}) } : null,
+                anthropic: anthropicKey
+                  ? { apiKey: anthropicKey, ...(anthropicModel ? { model: anthropicModel } : {}) }
+                  : null,
                 onUsage: (tokens) =>
                   usage.record(
                     {
@@ -73,7 +79,7 @@ export function useMediaQueue<Item extends Candidate, Result>(
         };
       },
     }),
-    [processor, language, orderKey, apiKey, tier, model],
+    [processor, language, orderKey, apiKey, tier, model, anthropicKey, anthropicModel],
   );
   return useBackgroundWorkQueue(worker, uid, enabled, plan.ready, true);
 }

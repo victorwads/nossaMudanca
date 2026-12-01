@@ -77,6 +77,20 @@ service cloud.firestore {
         allow create, update: if isOwner() && stamped() && validCredential(request.resource.data);
       }
 
+      match /private/anthropic {
+        function validCredential(data) {
+          return data.keys().hasAll(['deleted', 'updatedAt', 'syncedAt'])
+            && data.keys().hasOnly(['apiKey', 'model', 'deleted', 'updatedAt', 'syncedAt'])
+            && (!('model' in data) || (data.model is string && data.model.size() > 0 && data.model.size() <= 100))
+            && data.updatedAt == request.time
+            && data.deleted is bool
+            && (data.deleted ? !('apiKey' in data)
+                : data.apiKey is string && data.apiKey.size() > 0 && data.apiKey.size() <= 2048);
+        }
+        allow read: if isOwner();
+        allow create, update: if isOwner() && stamped() && validCredential(request.resource.data);
+      }
+
       match /assistantMoves/{moveId}/conversations/{conversationId} {
         function canAccess() {
           return isOwner() && isMember(moveId);

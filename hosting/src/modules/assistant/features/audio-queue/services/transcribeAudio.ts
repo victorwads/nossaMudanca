@@ -103,6 +103,9 @@ export async function transcribeAudio(
         );
         return { text, model: OPENAI_TRANSCRIBE_MODEL };
       }
+      case 'anthropic':
+        // Anthropic takes no audio; the plan never lists it for recordings.
+        throw new MediaProcessingError('cloud', new Error('Anthropic does not accept audio'));
       case 'google-ai-studio': {
         const raw = await runMediaStep(signal, 45_000, (abort) =>
           generateMediaInCloud(

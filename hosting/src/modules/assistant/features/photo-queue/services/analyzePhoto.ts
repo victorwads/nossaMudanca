@@ -2,7 +2,9 @@ import { promptNanoMedia, NANO_MODEL, NANO_PROVIDER } from '../../nano/services/
 import { generatePhotoInCloud, CLOUD_PHOTO_MODEL } from './cloudPhotoModel';
 import { CLOUD_MEDIA_PROVIDER } from '../../media-queue/services/cloudMediaModel';
 import { openAiModelOf } from '../../openai/services/openAiDeviceStorage';
+import { analyzePhotoWithAnthropic } from '../../media-queue/services/anthropicMedia';
 import { analyzePhotoWithOpenAi } from '../../media-queue/services/openAiMedia';
+import { anthropicModelOf } from '../../anthropic/services/anthropicConfig';
 import {
   mediaEnginesFailure,
   type MediaEngine,
@@ -82,6 +84,17 @@ export async function analyzePhoto(
             context.onUsage,
           );
           return { ...parsePhotoAnalysis(raw), model: openAiModelOf(context.openAi) };
+        }
+        case 'anthropic': {
+          if (!context.anthropic) continue;
+          const raw = await analyzePhotoWithAnthropic(
+            context.anthropic,
+            image,
+            text,
+            signal,
+            context.onUsage,
+          );
+          return { ...parsePhotoAnalysis(raw), model: anthropicModelOf(context.anthropic) };
         }
         case 'google-ai-studio': {
           const data = bytesToBase64(new Uint8Array(await image.arrayBuffer()));

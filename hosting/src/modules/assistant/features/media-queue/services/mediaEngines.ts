@@ -1,11 +1,12 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { OpenAiDeviceConfig } from '../../openai/services/openAiDeviceStorage';
+import type { AnthropicConfig } from '../../anthropic/services/anthropicConfig';
 import type { AiTextProvider } from '../../settings/models/aiSettings';
 import { NanoUnavailableError, type NanoStatus } from '../../nano/services/nanoModel';
 import { MediaProcessingError, type MediaFailureReason } from './mediaFailures';
 
 /** Who may analyse a photo or transcribe a recording, in the order they are tried. */
-export type MediaEngine = 'gemini-nano-local' | 'openai' | 'google-ai-studio';
+export type MediaEngine = 'gemini-nano-local' | 'openai' | 'anthropic' | 'google-ai-studio';
 
 export interface MediaPlan {
   order: readonly MediaEngine[];
@@ -30,29 +31,37 @@ export interface MediaContext {
   language: string;
   order: readonly MediaEngine[];
   openAi: OpenAiDeviceConfig | null;
+  anthropic: AnthropicConfig | null;
   onUsage: (usage: MediaUsageRecord) => void;
 }
 
 const nanoCanBeUsed = (nano: NanoStatus | null) => nano !== null && nano.state !== 'unavailable';
 
 /**
- * Default order: Gemini Nano when the device has it (or can download it), then the provider the
- * user saved a key for, and last Google AI, only when the user turned that fallback on.
- * Choosing a provider explicitly narrows the order; the key is the only authorisation OpenAI needs.
+ * Default order: Gemini Nano when the device has it (or can download it), then the providers the
+ * user saved a key for (OpenAI, then Anthropic), and last Google AI, only when the user turned that
+ * fallback on. Choosing a provider explicitly narrows the order; the key is the only authorisation
+ * OpenAI and Anthropic need. Anthropic takes images but not audio, so a recording skips it: with
+ * Anthropic selected, the audio queue follows the Automatic order.
  */
 export function mediaPlan(options: {
+  kind: 'photo' | 'audio';
   selected: AiTextProvider;
   nano: NanoStatus | null;
   hasOpenAiKey: boolean;
+  hasAnthropicKey: boolean;
   googleFallback: boolean;
 }): MediaPlan {
-  const { selected, nano, hasOpenAiKey, googleFallback } = options;
+  const { kind, nano, hasOpenAiKey, hasAnthropicKey, googleFallback } = options;
+  const selected = kind === 'audio' && options.selected === 'anthropic' ? 'auto' : options.selected;
   const device = nanoCanBeUsed(nano) || selected === 'gemini-nano-local';
   const order: MediaEngine[] = [];
   if (selected === 'auto' || selected === 'google-ai-studio' || selected === 'gemini-nano-local') {
     if (device) order.push('gemini-nano-local');
   }
   if ((selected === 'auto' || selected === 'openai') && hasOpenAiKey) order.push('openai');
+  if (kind === 'photo' && (selected === 'auto' || selected === 'anthropic') && hasAnthropicKey)
+    order.push('anthropic');
   if ((selected === 'auto' || selected === 'google-ai-studio') && googleFallback)
     order.push('google-ai-studio');
   // Whether the device has Nano is only known after its status resolves.

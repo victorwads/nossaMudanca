@@ -13,6 +13,7 @@ import { createChatTools } from '../../chat/services/chatTools';
 import { createConversationRepository } from '../../chat/services/conversationRepository';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
+import { useAnthropicDevice } from '../../anthropic/hooks/useAnthropicDevice';
 import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
@@ -48,6 +49,7 @@ function isPaused() {
 export function useReviewQueue(locale: string) {
   const { uid, settings } = useAiSettings();
   const openAi = useOpenAiDevice(uid);
+  const anthropic = useAnthropicDevice(uid);
   const { current } = useMoves();
   const moveId = current && current.id !== LOCAL_MOVE_ID ? current.id : null;
   const firebase = getFirebase();
@@ -60,6 +62,7 @@ export function useReviewQueue(locale: string) {
   const selected =
     settings.itemReviewProvider === 'chat' ? settings.textProvider : settings.itemReviewProvider;
   const hasOpenAiKey = Boolean(openAi.apiKey);
+  const hasAnthropicKey = Boolean(anthropic.apiKey);
   const nanoReady = local?.state === 'available';
   const routing = useMemo(
     () =>
@@ -68,8 +71,9 @@ export function useReviewQueue(locale: string) {
         nanoReady,
         nanoTools: nanoToolCallingEnabled(),
         hasOpenAiKey,
+        hasAnthropicKey,
       }),
-    [selected, nanoReady, hasOpenAiKey],
+    [selected, nanoReady, hasOpenAiKey, hasAnthropicKey],
   );
   const scopeKey = JSON.stringify([uid, moveId]);
   const store = useMemo(() => createReviewFailureStore(scopeKey), [scopeKey]);
@@ -83,9 +87,9 @@ export function useReviewQueue(locale: string) {
   const allBoxes = settings.itemReviewAllBoxes;
   // Values read when a review starts; kept in a ref so new object identities do not restart the
   // controller (a restart cancels the running review conversations).
-  const latest = useRef({ order, openAi, locale, copy, chat, selected });
+  const latest = useRef({ order, openAi, anthropic, locale, copy, chat, selected });
   useEffect(() => {
-    latest.current = { order, openAi, locale, copy, chat, selected };
+    latest.current = { order, openAi, anthropic, locale, copy, chat, selected };
   });
 
   useEffect(() => {
@@ -122,7 +126,7 @@ export function useReviewQueue(locale: string) {
         return { boxes: result.boxes.map(readyBox), complete: result.complete };
       },
       start: (codes) => {
-        const { order, openAi, locale, copy, chat, selected } = latest.current;
+        const { order, openAi, anthropic, locale, copy, chat, selected } = latest.current;
         const labels: Record<ChatProviderId, string> = {
           'gemini-nano-local': copy.providerNano,
           'google-ai-studio': copy.providerAiStudio,
@@ -139,7 +143,8 @@ export function useReviewQueue(locale: string) {
             tools,
             providers: (conversationId) =>
               createChatProviders(firebase.app, order, {
-                config: openAi,
+                openAi,
+                anthropic,
                 scope: JSON.stringify([uid, moveId, conversationId]),
               }),
             locale,
@@ -181,6 +186,9 @@ export function useReviewQueue(locale: string) {
     orderKey,
     openAi.apiKey,
     openAi.tier,
+    openAi.model,
+    anthropic.apiKey,
+    anthropic.model,
     store,
     paused,
     scopeKey,
@@ -210,6 +218,7 @@ export function useReviewQueue(locale: string) {
     blocked: routing.blocked,
     selected,
     hasOpenAiKey,
+    hasAnthropicKey,
     paused,
     canControl,
     hasMove: Boolean(moveId),
