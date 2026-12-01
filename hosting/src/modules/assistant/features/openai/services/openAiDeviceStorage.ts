@@ -1,9 +1,18 @@
-export const OPENAI_MODEL = 'gpt-6-luna';
+/** Used until the account picks a model or the model list reveals a newer Luna. */
+export const DEFAULT_OPENAI_MODEL = 'gpt-6-luna';
 export type OpenAiTier = 'flex' | 'default';
 export interface OpenAiDeviceConfig {
   apiKey: string;
   tier: OpenAiTier;
+  /** Model ID for chat, reviews and the photo queue; absent means DEFAULT_OPENAI_MODEL. */
+  model?: string;
 }
+
+export const openAiModelOf = (config: OpenAiDeviceConfig) => config.model ?? DEFAULT_OPENAI_MODEL;
+
+const MODEL_ID = /^[\w.:-]{1,100}$/;
+export const parseOpenAiModel = (value: unknown): string | null =>
+  typeof value === 'string' && MODEL_ID.test(value) ? value : null;
 const event = 'nossaMudanca.openai.changed';
 const keyFor = (uid: string) => `nossaMudanca.ai.openai.v1:${uid}`;
 

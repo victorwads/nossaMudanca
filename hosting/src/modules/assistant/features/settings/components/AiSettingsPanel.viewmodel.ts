@@ -10,6 +10,9 @@ import { settingsPaths } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
 import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
+import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
+import { openAiModelOf } from '../../openai/services/openAiDeviceStorage';
+import type { MediaEngine } from '../../media-queue/services/mediaEngines';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { downloadNano, type NanoMode } from '../../nano/services/nanoModel';
 import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
@@ -50,7 +53,9 @@ export function useAiSettingsPanelViewModel() {
   const embeddings = useEmbeddings();
   const { settings } = ai;
   const nanoText = useNanoStatus('text');
-  const { photoQueue, audioQueue, nanoImage, nanoAudio, review } = useMediaQueues();
+  const { photoQueue, audioQueue, photoPlan, audioPlan, nanoImage, nanoAudio, review } =
+    useMediaQueues();
+  const openAi = useOpenAiDevice(ai.uid);
   const localOnly = settings.textProvider === 'gemini-nano-local';
   const allowCloud = settings.photoCloudFallback && !localOnly;
   const allowAudioCloud = settings.audioCloudFallback && !localOnly;
@@ -93,6 +98,13 @@ export function useAiSettingsPanelViewModel() {
     'google-vertex': t.providerLegacyCloud,
     google: t.providerAiStudio,
   };
+  const engineLabels: Record<MediaEngine, string> = {
+    'gemini-nano-local': t.providerNano,
+    openai: `${t.providerOpenAi} · ${openAiModelOf(openAi)}`,
+    'google-ai-studio': t.providerAiStudio,
+  };
+  const routeLine = (order: readonly MediaEngine[]) =>
+    order.length ? t.mediaRoute(order.map((engine) => engineLabels[engine]).join(' → ')) : null;
   const providerOptions: SelectOption[] = AI_TEXT_PROVIDERS.map((value) => ({
     value,
     label: providerLabels[value],
@@ -334,7 +346,8 @@ export function useAiSettingsPanelViewModel() {
     photoCopy,
     audioCopy,
     photos: {
-      ...mediaQueueSettings(photoQueue, settings.enabled, allowCloud, nanoImage, number, photoCopy),
+      ...mediaQueueSettings(photoQueue, settings.enabled, photoPlan, nanoImage, number, photoCopy),
+      route: routeLine(photoPlan.order),
       cloud: {
         allowed: allowCloud,
         disabled: !settings.enabled || localOnly,
@@ -345,14 +358,8 @@ export function useAiSettingsPanelViewModel() {
       },
     },
     audio: {
-      ...mediaQueueSettings(
-        audioQueue,
-        settings.enabled,
-        allowAudioCloud,
-        nanoAudio,
-        number,
-        audioCopy,
-      ),
+      ...mediaQueueSettings(audioQueue, settings.enabled, audioPlan, nanoAudio, number, audioCopy),
+      route: routeLine(audioPlan.order),
       cloud: {
         allowed: allowAudioCloud,
         disabled: !settings.enabled || localOnly,

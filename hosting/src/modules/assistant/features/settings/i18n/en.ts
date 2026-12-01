@@ -115,7 +115,11 @@ const en: AiSettingsTranslation = {
       'Flex costs less, but responses can take longer and capacity may be temporarily unavailable.',
     defaultHint: 'Standard uses OpenAI’s regular rate and avoids the extra wait of Flex.',
     storageError: 'Could not complete the key update. Check your connection and try again.',
-    model: (model) => `Fixed model: ${model}`,
+    modelLabel: 'Model',
+    modelHint:
+      'Applies to chat, reviews and photo analysis. Without a choice, the app uses the newest Luna available to your account.',
+    modelAudioHint: (model) =>
+      `Recordings use the ${model} transcription model, which does not depend on this choice.`,
     riskTitle: 'Risks of saving an API key',
     billing:
       'When OpenAI is used, this browser sends request data and tool results directly to OpenAI. API usage is billed to your OpenAI project.',
@@ -139,6 +143,7 @@ const en: AiSettingsTranslation = {
       'Remove the key from your account and synced devices? This does not revoke the key at OpenAI.',
     cancel: 'Cancel',
   },
+  mediaRoute: (steps) => `Analysis order on this device: ${steps}.`,
   providerAnthropic: 'Anthropic (server, coming soon)',
   providerAiStudio: 'Google AI',
   providerLegacyCloud: 'Earlier cloud usage',

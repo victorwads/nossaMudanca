@@ -13,8 +13,8 @@ interface AudioCandidate extends MediaDownloadFields {
 }
 export interface AudioTranscription {
   transcript: string;
-  model: string;
-  localModel?: string;
+  /** Every model that produced a part of the transcript, in order of first use. */
+  models: readonly [string, ...string[]];
 }
 interface AudioFields extends MediaDownloadFields {
   deletedAt?: string;
@@ -34,15 +34,16 @@ export function audioTranscriptionPatch(
   now: string,
 ) {
   if (audio.deletedAt || hasTranscript(audio)) return null;
-  const source: MediaSource = result.localModel
-    ? { via: 'mixed', models: [result.localModel, result.model], at: now }
-    : { via: result.model === NANO_MODEL ? 'device' : 'cloud', model: result.model, at: now };
+  const [model, ...others] = result.models;
+  const source: MediaSource = others.length
+    ? { via: 'mixed', models: [...result.models], at: now }
+    : { via: model === NANO_MODEL ? 'device' : 'cloud', model, at: now };
   return {
     transcript: result.transcript,
     transcribedBy: 'ai',
     transcribedAt: now,
     transcribedSource: source,
-    model: result.model,
+    model: result.models.at(-1) ?? model,
   };
 }
 

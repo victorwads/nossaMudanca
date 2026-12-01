@@ -64,8 +64,9 @@ service cloud.firestore {
       match /private/openai {
         function validCredential(data) {
           return data.keys().hasAll(['tier', 'deleted', 'updatedAt', 'syncedAt'])
-            && data.keys().hasOnly(['apiKey', 'tier', 'deleted', 'updatedAt', 'syncedAt'])
+            && data.keys().hasOnly(['apiKey', 'tier', 'model', 'deleted', 'updatedAt', 'syncedAt'])
             && data.tier in ['flex', 'default']
+            && (!('model' in data) || (data.model is string && data.model.size() > 0 && data.model.size() <= 100))
             && data.updatedAt == request.time
             && data.deleted is bool
             && (data.deleted ? !('apiKey' in data)

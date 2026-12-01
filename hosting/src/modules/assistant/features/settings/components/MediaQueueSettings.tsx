@@ -30,6 +30,7 @@ interface MediaQueueCopy {
   confirmAllow: string;
 }
 type Queue = ReturnType<typeof mediaQueueSettings> & {
+  route: string | null;
   cloud: {
     allowed: boolean;
     disabled: boolean;
@@ -123,6 +124,7 @@ export function MediaQueueSettings({
             )}
           </Stack>
           {localNote && <Text variant="small">{localNote}</Text>}
+          {queue.route && <Text variant="small">{queue.route}</Text>}
         </Stack>
       </Card>
       <Stack gap={3}>

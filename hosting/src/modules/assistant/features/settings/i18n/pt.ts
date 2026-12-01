@@ -117,7 +117,11 @@ const pt: AiSettingsTranslation = {
     defaultHint: 'Padrão usa a tarifa normal da OpenAI e evita a espera adicional do Flex.',
     storageError:
       'Não foi possível concluir a alteração da chave. Verifique a conexão e tente novamente.',
-    model: (model) => `Modelo fixo: ${model}`,
+    modelLabel: 'Modelo',
+    modelHint:
+      'Vale para o chat, as revisões e a análise de fotos. Sem uma escolha, o app usa o Luna mais recente disponível na sua conta.',
+    modelAudioHint: (model) =>
+      `Gravações usam o modelo de transcrição ${model}, que não depende desta escolha.`,
     riskTitle: 'Riscos de guardar uma chave de API',
     billing:
       'Quando a OpenAI for usada, este navegador envia diretamente os dados do pedido e os resultados das ferramentas. O uso da API é cobrado no seu projeto OpenAI.',
@@ -142,6 +146,7 @@ const pt: AiSettingsTranslation = {
       'Remover da conta e dos aparelhos sincronizados? Isso não revoga a chave na OpenAI.',
     cancel: 'Cancelar',
   },
+  mediaRoute: (steps) => `Ordem de análise neste aparelho: ${steps}.`,
   providerAnthropic: 'Anthropic (servidor, em breve)',
   providerAiStudio: 'Google AI',
   providerLegacyCloud: 'Uso anterior na nuvem',

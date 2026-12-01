@@ -93,6 +93,8 @@ export default interface AiSettingsTranslation extends Translation {
     | 'save'
     | 'remove'
     | 'tier'
+    | 'modelLabel'
+    | 'modelHint'
     | 'flex'
     | 'standard'
     | 'flexHint'
@@ -111,7 +113,9 @@ export default interface AiSettingsTranslation extends Translation {
     | 'removeDescription'
     | 'cancel',
     string
-  > & { model: (model: string) => string };
+  > & { modelAudioHint: (model: string) => string };
+  /** Order in which the photo and audio queues try their providers; e.g. "Gemini Nano → OpenAI". */
+  mediaRoute: (steps: string) => string;
   reviewOpenAiMissing: string;
   providerAnthropic: string;
   providerAiStudio: string;

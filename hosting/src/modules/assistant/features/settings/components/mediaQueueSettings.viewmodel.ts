@@ -1,5 +1,6 @@
 import type { MediaQueueProgress } from '../../media-queue/services/mediaQueue';
 import type { useMediaQueue } from '../../media-queue/hooks/useMediaQueue';
+import type { MediaPlan } from '../../media-queue/services/mediaEngines';
 import type { NanoStatus } from '../../nano/services/nanoModel';
 
 interface QueueCopy {
@@ -24,13 +25,13 @@ interface QueueCopy {
 export function mediaQueueSettings(
   queue: ReturnType<typeof useMediaQueue>,
   enabled: boolean,
-  allowCloud: boolean,
+  plan: MediaPlan,
   nano: NanoStatus | null,
   number: Intl.NumberFormat,
   copy: QueueCopy,
 ) {
   const progress = queue.progress;
-  const ready = nano?.state === 'available';
+  const ready = plan.ready;
   const statusLine = !queue.hasMove
     ? copy.noMove
     : !enabled
@@ -41,7 +42,7 @@ export function mediaQueueSettings(
           ? copy.processing
           : progress.phase === 'scanError'
             ? copy.scanError
-            : !ready && !allowCloud
+            : !ready
               ? nano
                 ? copy.waiting
                 : copy.checking
@@ -72,7 +73,7 @@ export function mediaQueueSettings(
           items: failedItems(progress),
           retry: progress.exhausted ? copy.exhausted(progress.exhausted) : null,
           exhausted: progress.exhausted > 0,
-          autoRetry: enabled && progress.retryAt !== null && !queue.paused && (ready || allowCloud),
+          autoRetry: enabled && progress.retryAt !== null && !queue.paused && ready,
         }
       : null,
     canRetry:

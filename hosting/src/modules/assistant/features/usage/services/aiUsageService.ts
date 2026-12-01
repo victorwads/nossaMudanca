@@ -17,6 +17,8 @@ export interface UsageIncrement {
   inputTokens: number;
   outputTokens?: number;
   cachedInputTokens?: number;
+  /** Duration billed by transcription models that do not report tokens. */
+  audioSeconds?: number;
   estimated?: boolean;
 }
 
@@ -29,6 +31,7 @@ export function createAiUsageService(db: Firestore, uid: string) {
   return {
     record: (entry: UsageIncrement, now: Date): void => {
       const output = entry.outputTokens ?? 0;
+      const seconds = Math.max(0, entry.audioSeconds ?? 0);
       if (entry.requests <= 0 && entry.inputTokens <= 0 && output <= 0) return;
       const period = usagePeriod(now);
       const tokens = increment(entry.inputTokens);
@@ -45,6 +48,7 @@ export function createAiUsageService(db: Firestore, uid: string) {
           inputTokens: tokens,
           ...(cached > 0 ? { cachedInputTokens: increment(cached) } : {}),
           ...(entry.outputTokens !== undefined ? { outputTokens: increment(output) } : {}),
+          ...(seconds > 0 ? { audioSeconds: increment(seconds) } : {}),
           ...(entry.kind === 'embedding' ? { embeddingTokens: tokens } : {}),
           updatedAt: now.toISOString(),
           ...syncStamp(),

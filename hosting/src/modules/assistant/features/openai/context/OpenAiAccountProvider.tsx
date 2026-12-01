@@ -2,6 +2,12 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } fr
 import { getFirebase } from '@/shared/config/firebase';
 import { openAiAccountService, type OpenAiAccountSnapshot } from '../services/openAiAccountService';
 import {
+  fetchOpenAiModelIds,
+  latestLuna,
+  readOpenAiModelCache,
+  writeOpenAiModelCache,
+} from '../services/openAiModels';
+import {
   clearLegacyOpenAiStorage,
   parseOpenAiStorage,
   readOpenAiStorage,
@@ -36,7 +42,36 @@ export function OpenAiAccountProvider({
     () => null,
   );
   const legacy = useMemo(() => parseOpenAiStorage(raw), [raw]);
-  const config = snapshot?.exists ? snapshot.config : readError || !uid ? empty : legacy;
+  const base = snapshot?.exists ? snapshot.config : readError || !uid ? empty : legacy;
+  const storedModel = snapshot?.exists ? snapshot.storedModel : null;
+  const [fetched, setFetched] = useState<{ uid: string; ids: readonly string[] } | null>(null);
+  const cached = useMemo(
+    () => (uid && base.apiKey ? readOpenAiModelCache(uid) : null),
+    [uid, base.apiKey],
+  );
+  const modelIds = fetched?.uid === uid ? fetched.ids : (cached?.ids ?? null);
+  // Without a choice, follow the newest Luna the account can use (the default model otherwise).
+  const discovered = storedModel ? null : modelIds && latestLuna(modelIds);
+  const config = useMemo(
+    () => (discovered ? { ...base, model: discovered } : base),
+    [base, discovered],
+  );
+
+  const hasKey = Boolean(base.apiKey);
+  const cacheFresh = cached?.fresh ?? false;
+  useEffect(() => {
+    if (!uid || !hasKey || cacheFresh) return;
+    const apiKey = base.apiKey;
+    const abort = new AbortController();
+    fetchOpenAiModelIds(apiKey, abort.signal).then(
+      (ids) => {
+        writeOpenAiModelCache(uid, ids);
+        if (!abort.signal.aborted) setFetched({ uid, ids });
+      },
+      () => undefined,
+    );
+    return () => abort.abort();
+  }, [uid, hasKey, cacheFresh, base.apiKey]);
 
   useEffect(() => {
     if (!service) return;
@@ -64,17 +99,19 @@ export function OpenAiAccountProvider({
       config,
       snapshot,
       readError,
+      storedModel,
+      modelIds,
       legacyActive: Boolean(legacy.apiKey && !snapshot?.exists && !readError),
       migrationAvailable: Boolean(legacy.apiKey && snapshot?.confirmed && !snapshot.exists),
       save: async (next: typeof config) => {
         if (!service) return false;
-        await service.save(next);
+        await service.save(storedModel ? { ...next, model: storedModel } : next);
         return clearLegacyOpenAiStorage(uid);
       },
       remove: async () => {
         if (!service) return false;
         const cleared = clearLegacyOpenAiStorage(uid);
-        await service.remove(config.tier);
+        await service.remove(config.tier, storedModel);
         return cleared;
       },
       migrate: async () => {
@@ -87,8 +124,13 @@ export function OpenAiAccountProvider({
         await service.setTier(tier);
         return true;
       },
+      setModel: async (model: string) => {
+        if (!service || !snapshot?.exists || !config.apiKey) return false;
+        await service.setModel(model);
+        return true;
+      },
     }),
-    [uid, service, config, snapshot, readError, legacy],
+    [uid, service, config, snapshot, readError, legacy, storedModel, modelIds],
   );
   return <OpenAiAccountContext.Provider value={value}>{children}</OpenAiAccountContext.Provider>;
 }

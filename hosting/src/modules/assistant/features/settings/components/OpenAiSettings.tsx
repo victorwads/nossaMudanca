@@ -6,7 +6,9 @@ import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
 import { Badge, Banner } from '@design/feedback';
 import { useOpenAiAccount } from '../../openai/context/OpenAiAccountContext';
-import { OPENAI_MODEL } from '../../openai/services/openAiDeviceStorage';
+import { openAiModelOf } from '../../openai/services/openAiDeviceStorage';
+import { openAiModelOptions } from '../../openai/services/openAiModels';
+import { OPENAI_TRANSCRIBE_MODEL } from '../../media-queue/services/openAiMedia';
 import type AiSettingsTranslation from '../i18n/base';
 
 interface KeyFormProps {
@@ -27,6 +29,7 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
   const [focusToken, setFocusToken] = useState(0);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<'migrate' | 'remove' | null>(null);
+  const modelId = openAiModelOf(config);
   const waiting = busy || Boolean(snapshot?.pending);
   const locked = waiting || !snapshot || account.readError;
   async function perform(action: () => Promise<boolean>, after?: () => void) {
@@ -122,9 +125,23 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
         </Form>
         {config.apiKey && (
           <Stack gap={2}>
-            <Text variant="small">{copy.model(OPENAI_MODEL)}</Text>
             {!account.legacyActive && (
               <>
+                <SelectField
+                  label={copy.modelLabel}
+                  value={modelId}
+                  options={openAiModelOptions(account.modelIds, modelId).map((id) => ({
+                    value: id,
+                    label: id,
+                  }))}
+                  disabled={locked || !snapshot.exists}
+                  onChange={(model) => {
+                    if (!locked && model && model !== modelId)
+                      void perform(() => account.setModel(model));
+                  }}
+                />
+                <Text variant="small">{copy.modelHint}</Text>
+                <Text variant="small">{copy.modelAudioHint(OPENAI_TRANSCRIBE_MODEL)}</Text>
                 <SelectField
                   label={copy.tier}
                   value={config.tier}

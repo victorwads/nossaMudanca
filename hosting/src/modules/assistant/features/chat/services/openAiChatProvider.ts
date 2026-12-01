@@ -6,7 +6,8 @@ import type {
   ResponseReasoningItem,
 } from 'openai/resources/responses/responses';
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems';
-import { OPENAI_MODEL, type OpenAiDeviceConfig } from '../../openai/services/openAiDeviceStorage';
+import { openAiModelOf, type OpenAiDeviceConfig } from '../../openai/services/openAiDeviceStorage';
+import { openAiClient } from '../../openai/services/openAiClient';
 import {
   ChatProviderError,
   type ChatProvider,
@@ -120,22 +121,13 @@ export function openAiInput({ system, messages, inlineImages }: ChatRequest): Re
 export function createOpenAiChatProvider(config: OpenAiDeviceConfig, scope: string): ChatProvider {
   return {
     id: 'openai',
-    model: OPENAI_MODEL,
+    model: openAiModelOf(config),
     modelTimeoutMs: config.tier === 'flex' ? 140_000 : 65_000,
     async *send(request) {
       if (!config.apiKey) throw new ChatProviderError('openai-key', 'OpenAI key missing');
-      const { default: OpenAI } = await import('openai');
-      // Explicit BYOK: only the key entered on this device, never a bundled/server secret.
-      const client = new OpenAI({
-        apiKey: config.apiKey,
-        dangerouslyAllowBrowser: true,
-        baseURL: 'https://api.openai.com/v1',
-        maxRetries: 0,
-        logLevel: 'off',
-        fetchOptions: { redirect: 'error', cache: 'no-store' },
-      });
+      const { OpenAI, client } = await openAiClient(config.apiKey);
       const params: ResponseCreateParamsNonStreaming = {
-        model: OPENAI_MODEL,
+        model: openAiModelOf(config),
         service_tier: config.tier,
         store: false,
         max_output_tokens: 2048,

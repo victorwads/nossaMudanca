@@ -1,18 +1,13 @@
 import { useMemo } from 'react';
 import { createFirebaseMedia, type MediaAsset } from '@/shared/media/firebaseMedia';
 import type { Firestore } from 'firebase/firestore';
-import type { FirebaseApp } from 'firebase/app';
-import { NANO_MODEL, NANO_PROVIDER, type NanoUsage } from '../../nano/services/nanoModel';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
-import {
-  CLOUD_MEDIA_MODEL,
-  CLOUD_MEDIA_PROVIDER,
-  type CloudMediaUsage,
-} from '../services/cloudMediaModel';
+import type { OpenAiDeviceConfig } from '../../openai/services/openAiDeviceStorage';
+import { mediaOrderKey, type MediaContext, type MediaPlan } from '../services/mediaEngines';
 import { MediaProcessingError } from '../services/mediaFailures';
 
 type Candidate = MediaAsset;
-interface MediaProcessor<Item extends Candidate, Result extends { model: string }> {
+interface MediaProcessor<Item extends Candidate, Result> {
   scope: 'photo' | 'audio';
   createRepository: (
     db: Firestore,
@@ -21,28 +16,22 @@ interface MediaProcessor<Item extends Candidate, Result extends { model: string 
     list: (signal: AbortSignal) => Promise<{ items: Item[]; complete: boolean }>;
     save: (item: Item, result: Result, signal: AbortSignal) => Promise<void>;
   };
-  process: (
-    app: FirebaseApp,
-    blob: Blob,
-    language: string,
-    allowCloud: boolean,
-    signal: AbortSignal,
-    onNanoUsage: (usage: NanoUsage) => void,
-    onCloudUsage: (usage: CloudMediaUsage) => void,
-  ) => Promise<Result>;
+  process: (blob: Blob, context: MediaContext, signal: AbortSignal) => Promise<Result>;
   timeoutMs?: number;
 }
 
 import { useBackgroundWorkQueue, type BackgroundProcessor } from './useBackgroundWorkQueue';
 
-export function useMediaQueue<Item extends Candidate, Result extends { model: string }>(
+export function useMediaQueue<Item extends Candidate, Result>(
   processor: MediaProcessor<Item, Result>,
   uid: string | null,
   enabled: boolean,
-  allowCloud: boolean,
-  ready: boolean,
+  plan: MediaPlan,
+  openAi: OpenAiDeviceConfig | null,
   language: string,
 ) {
+  const orderKey = mediaOrderKey(plan.order);
+  const { apiKey, tier, model } = openAi ?? { apiKey: '', tier: 'flex' as const };
   const worker = useMemo<BackgroundProcessor<Item, Result>>(
     () => ({
       scope: processor.scope,
@@ -50,6 +39,7 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
       createRepository: (firebase, moveId, owner) => {
         const usage = createAiUsageService(firebase.db, owner);
         const media = createFirebaseMedia(firebase.storage, firebase.db);
+        const order = orderKey ? (orderKey.split(',') as MediaContext['order']) : [];
         return {
           ...processor.createRepository(firebase.db, moveId),
           analyze: async (item, abort) => {
@@ -61,39 +51,29 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
             }
             abort.throwIfAborted();
             return processor.process(
-              firebase.app,
               file.slice(0, file.size, item.contentType),
-              language,
-              allowCloud,
+              {
+                app: firebase.app,
+                language,
+                order,
+                openAi: apiKey ? { apiKey, tier, ...(model ? { model } : {}) } : null,
+                onUsage: (tokens) =>
+                  usage.record(
+                    {
+                      ...tokens,
+                      kind: processor.scope === 'photo' ? 'generate' : 'transcription',
+                      requests: 1,
+                    },
+                    new Date(),
+                  ),
+              },
               abort,
-              (tokens) =>
-                usage.record(
-                  {
-                    ...tokens,
-                    provider: NANO_PROVIDER,
-                    model: NANO_MODEL,
-                    kind: processor.scope === 'photo' ? 'generate' : 'transcription',
-                    requests: 1,
-                  },
-                  new Date(),
-                ),
-              (tokens) =>
-                usage.record(
-                  {
-                    ...tokens,
-                    provider: CLOUD_MEDIA_PROVIDER,
-                    model: CLOUD_MEDIA_MODEL,
-                    kind: processor.scope === 'photo' ? 'generate' : 'transcription',
-                    requests: 1,
-                  },
-                  new Date(),
-                ),
             );
           },
         };
       },
     }),
-    [processor, language, allowCloud],
+    [processor, language, orderKey, apiKey, tier, model],
   );
-  return useBackgroundWorkQueue(worker, uid, enabled, ready || allowCloud, true);
+  return useBackgroundWorkQueue(worker, uid, enabled, plan.ready, true);
 }

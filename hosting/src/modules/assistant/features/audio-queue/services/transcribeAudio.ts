@@ -1,17 +1,22 @@
 import { Schema } from 'firebase/ai';
-import type { FirebaseApp } from 'firebase/app';
 import {
   CLOUD_MEDIA_MODEL,
+  CLOUD_MEDIA_PROVIDER,
   generateMediaInCloud,
-  type CloudMediaUsage,
 } from '../../media-queue/services/cloudMediaModel';
-import { MediaProcessingError, runMediaStep } from '../../media-queue/services/mediaFailures';
 import {
-  NanoUnavailableError,
-  NANO_MODEL,
-  promptNanoMedia,
-  type NanoUsage,
-} from '../../nano/services/nanoModel';
+  mediaEnginesFailure,
+  type MediaContext,
+  type MediaEngine,
+} from '../../media-queue/services/mediaEngines';
+import {
+  OPENAI_TRANSCRIBE_MAX_BYTES,
+  OPENAI_TRANSCRIBE_MODEL,
+  openAiAudioExtension,
+  transcribeWithOpenAi,
+} from '../../media-queue/services/openAiMedia';
+import { MediaProcessingError, runMediaStep } from '../../media-queue/services/mediaFailures';
+import { NANO_MODEL, NANO_PROVIDER, promptNanoMedia } from '../../nano/services/nanoModel';
 import { bytesToBase64 } from '../../webmcp/models/base64';
 import type { AudioTranscription } from './localAudioRepository';
 import { audioChunks, decodeAudio, wavBytes } from './prepareAudio';
@@ -40,14 +45,36 @@ export function parseTranscript(raw: string) {
 }
 
 export async function transcribeAudio(
-  app: FirebaseApp,
   blob: Blob,
-  _language: string,
-  allowCloud: boolean,
+  context: MediaContext,
   signal: AbortSignal,
-  onNanoUsage?: (usage: NanoUsage) => void,
-  onCloudUsage?: (usage: CloudMediaUsage) => void,
 ): Promise<AudioTranscription> {
+  const models: string[] = [];
+  let first: unknown;
+  let last: { engine: MediaEngine; error: unknown } | null = null;
+  let engines = context.order;
+  // A cloud transcriber that takes the recording as it is gets the whole file: no decoding needed
+  // and no words cut at chunk boundaries. Anything it cannot take falls through to the chunks.
+  if (
+    engines[0] === 'openai' &&
+    context.openAi &&
+    openAiAudioExtension(blob.type) &&
+    blob.size <= OPENAI_TRANSCRIBE_MAX_BYTES
+  ) {
+    const config = context.openAi;
+    try {
+      const transcript = await runMediaStep(signal, 150_000, (abort) =>
+        transcribeWithOpenAi(config, blob, abort, context.onUsage),
+      );
+      return { transcript, models: [OPENAI_TRANSCRIBE_MODEL] };
+    } catch (error) {
+      signal.throwIfAborted();
+      first = error;
+      last = { engine: 'openai', error };
+      engines = engines.slice(1);
+      if (!engines.length) throw mediaEnginesFailure(last, first);
+    }
+  }
   let audio: AudioBuffer;
   try {
     audio = await runMediaStep(signal, 30_000, (abort) => decodeAudio(blob, abort));
@@ -57,35 +84,29 @@ export async function transcribeAudio(
     throw new MediaProcessingError('decode', error);
   }
   const segments: string[] = [];
-  let cloudUsed = false;
-  let localUsed = false;
-  for (const chunk of audioChunks(audio)) {
-    signal.throwIfAborted();
-    try {
-      const raw = await runMediaStep(signal, 35_000, (abort) =>
-        promptNanoMedia(
-          { type: 'audio', value: chunk },
-          INSTRUCTIONS,
-          abort,
-          RESPONSE,
-          onNanoUsage,
-        ),
-      );
-      segments.push(parseTranscript(raw));
-      localUsed = true;
-    } catch (error) {
-      signal.throwIfAborted();
-      if (!allowCloud) {
-        if (error instanceof MediaProcessingError) throw error;
-        throw new MediaProcessingError(
-          error instanceof NanoUnavailableError ? 'nanoUnavailable' : 'nano',
-          error,
+  const transcribeChunk = async (engine: MediaEngine, chunk: AudioBuffer) => {
+    switch (engine) {
+      case 'gemini-nano-local': {
+        const raw = await runMediaStep(signal, 35_000, (abort) =>
+          promptNanoMedia({ type: 'audio', value: chunk }, INSTRUCTIONS, abort, RESPONSE, (usage) =>
+            context.onUsage({ ...usage, provider: NANO_PROVIDER, model: NANO_MODEL }),
+          ),
         );
+        return { text: parseTranscript(raw), model: NANO_MODEL };
       }
-      try {
+      case 'openai': {
+        const config = context.openAi;
+        if (!config) throw new MediaProcessingError('cloud');
+        const wav = new Blob([wavBytes(chunk)], { type: 'audio/wav' });
+        const text = await runMediaStep(signal, 60_000, (abort) =>
+          transcribeWithOpenAi(config, wav, abort, context.onUsage),
+        );
+        return { text, model: OPENAI_TRANSCRIBE_MODEL };
+      }
+      case 'google-ai-studio': {
         const raw = await runMediaStep(signal, 45_000, (abort) =>
           generateMediaInCloud(
-            app,
+            context.app,
             [
               { type: 'text', text: INSTRUCTIONS },
               {
@@ -95,24 +116,38 @@ export async function transcribeAudio(
             ],
             CLOUD_RESPONSE,
             abort,
-            onCloudUsage,
+            (usage) =>
+              context.onUsage({
+                ...usage,
+                provider: CLOUD_MEDIA_PROVIDER,
+                model: CLOUD_MEDIA_MODEL,
+              }),
           ),
         );
-        segments.push(parseTranscript(raw));
-        cloudUsed = true;
-      } catch (cloudError) {
-        signal.throwIfAborted();
-        throw new MediaProcessingError(
-          cloudError instanceof MediaProcessingError ? cloudError.reason : 'cloud',
-          cloudError,
-          error,
-        );
+        return { text: parseTranscript(raw), model: CLOUD_MEDIA_MODEL };
       }
     }
+  };
+  for (const chunk of audioChunks(audio)) {
+    signal.throwIfAborted();
+    let done = false;
+    for (const engine of engines) {
+      try {
+        const { text, model } = await transcribeChunk(engine, chunk);
+        segments.push(text);
+        if (!models.includes(model)) models.push(model);
+        done = true;
+        break;
+      } catch (error) {
+        signal.throwIfAborted();
+        first ??= error;
+        last = { engine, error };
+      }
+    }
+    if (!done) throw mediaEnginesFailure(last, first);
   }
   return {
     transcript: segments.filter(Boolean).join('\n'),
-    model: cloudUsed ? CLOUD_MEDIA_MODEL : NANO_MODEL,
-    ...(localUsed && cloudUsed ? { localModel: NANO_MODEL } : {}),
+    models: [models[0] ?? NANO_MODEL, ...models.slice(1)],
   };
 }

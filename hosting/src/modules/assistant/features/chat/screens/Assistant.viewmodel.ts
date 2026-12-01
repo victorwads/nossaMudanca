@@ -9,7 +9,7 @@ import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
 import { nanoNoticeKind } from '../../nano/services/nanoModel';
 import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
-import { OPENAI_MODEL } from '../../openai/services/openAiDeviceStorage';
+import { openAiModelOf } from '../../openai/services/openAiDeviceStorage';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
@@ -254,7 +254,7 @@ export function useAssistantViewModel() {
         : modelText.nanoUnavailable
       : nextProvider === 'openai'
         ? hasOpenAiKey
-          ? OPENAI_MODEL
+          ? openAiModelOf(openAi)
           : t.errors.openAiKey
         : cloudSummary;
   const modelLabels = {
