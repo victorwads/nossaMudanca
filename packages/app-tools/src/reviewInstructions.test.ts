@@ -22,7 +22,8 @@ it('returns one complete box at a time, then advances after it is reviewed', () 
   expect(first.boxes[0]?.items[0]?.id).toBe("i1");
   const second = pendingReviewResult({ moveId, includeInstructions: false }, [two]);
   expect(second).not.toHaveProperty("instructions");
-  expect(first.instructions.join(" ")).toContain("includeInstructions:false");
+  expect(first.instructions).toBeDefined();
+  expect((first.instructions ?? []).join(" ")).toContain("includeInstructions:false");
   expect(second.boxes[0]?.photos).toHaveLength(9);
   expect(second.hasMore).toBe(false);
 });
