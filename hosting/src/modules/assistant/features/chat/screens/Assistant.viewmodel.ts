@@ -338,10 +338,18 @@ export function useAssistantViewModel() {
     canSend: availability === 'ready' && conversation !== null && !tokenBudget.reached,
     tokenBudget: {
       ...tokenBudget,
-      visible: conversation !== null,
+      visible: conversation !== null && tokenBudget.total > 0,
       text: t.tokenBudget.amount(
-        compactTokens.format(tokenBudget.total),
-        compactTokens.format(tokenBudget.limit),
+        tokenBudget.near
+          ? number.format(tokenBudget.total)
+          : compactTokens.format(tokenBudget.total),
+        tokenBudget.near
+          ? number.format(tokenBudget.limit)
+          : compactTokens.format(tokenBudget.limit),
+      ),
+      accessibleText: t.tokenBudget.exact(
+        number.format(tokenBudget.total),
+        number.format(tokenBudget.limit),
       ),
     },
     openConversation: (id: string) => {

@@ -13,10 +13,11 @@ const en: ChatTranslation = {
   typing: 'The assistant is typing',
   tokenBudget: {
     label: 'Token usage in this conversation',
-    near: 'This conversation is nearing its token limit.',
-    reached: 'This conversation has reached its limit.',
+    near: 'Nearing the limit. You can still send messages.',
+    reached: 'Limit reached. Start a new conversation to keep chatting.',
     newConversation: 'New conversation',
     amount: (used, limit) => `${used} / ${limit} tokens`,
+    exact: (used, limit) => `${used} of ${limit} tokens`,
   },
   voice: {
     holdHint: 'Hold to speak',

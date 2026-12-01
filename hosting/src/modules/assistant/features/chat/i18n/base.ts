@@ -23,6 +23,7 @@ export default interface ChatTranslation extends Translation {
     reached: string;
     newConversation: string;
     amount: (used: string, limit: string) => string;
+    exact: (used: string, limit: string) => string;
   };
   voice: {
     holdHint: string;

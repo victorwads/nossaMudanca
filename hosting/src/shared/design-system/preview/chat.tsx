@@ -11,6 +11,7 @@ import {
   ChatBubble,
   ChatComposer,
   ChatComposerToolbar,
+  ChatUsageMeter,
   ChatMediaCard,
   ChatPhotoGallery,
   ChatMarkdown,
@@ -53,6 +54,17 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
         <ChatOptions label="Options" title="Assistant options" closeLabel="Close">
           Chat preferences
         </ChatOptions>
+      );
+    case 'ChatUsageMeter':
+      return (
+        <ChatUsageMeter
+          label="Conversation token usage"
+          value={115200}
+          max={128000}
+          valueText="115,200 / 128,000 tokens"
+          exactText="115,200 of 128,000 tokens"
+          warning="Nearing the limit."
+        />
       );
     case 'ChatComposerToolbar':
       return (

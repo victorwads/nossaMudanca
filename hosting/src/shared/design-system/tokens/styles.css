@@ -715,20 +715,36 @@ select.ds-input {
   font-weight: 600;
 }
 .ds-nav__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  text-align: center;
 }
 .ds-nav__dot {
-  inline-size: 6px;
-  block-size: 6px;
-  flex: none;
-  border-radius: 100%;
-  background: #e87624;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: -4px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--ds-color-alert);
+  box-shadow: 0 0 0 2px var(--ds-color-surface);
 }
 .ds-nav__icon {
+  position: relative;
   font-size: 1.3rem;
   line-height: 1;
+}
+.ds-nav__link[aria-current='page'] .ds-nav__dot {
+  box-shadow: 0 0 0 2px var(--ds-color-primary-soft);
+}
+@media (forced-colors: active) {
+  .ds-nav__dot {
+    background: CanvasText;
+    box-shadow: 0 0 0 2px Canvas;
+    forced-color-adjust: none;
+  }
+}
+.ds-nav__link:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: -2px;
 }
 .ds-nav__link[aria-current='page'] {
   color: var(--ds-color-primary);

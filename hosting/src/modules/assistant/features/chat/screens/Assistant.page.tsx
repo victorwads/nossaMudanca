@@ -4,6 +4,7 @@ import {
   ChatBubble,
   ChatComposer,
   ChatComposerToolbar,
+  ChatUsageMeter,
   ChatErrorActions,
   ChatLayout,
   ChatMarkdown,
@@ -18,7 +19,7 @@ import {
   TypingIndicator,
 } from '@design/chat';
 import { Row, Screen, Stack } from '@design/containers';
-import { Badge, Banner, EmptyState, Loading, ProgressBar } from '@design/feedback';
+import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
 import { RangeField, SelectField } from '@design/forms';
 import { Icon, Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
@@ -211,32 +212,27 @@ export function AssistantPage() {
               </ChatOptions>
             </ChatComposerToolbar>
             {vm.tokenBudget.visible && (
-              <ProgressBar
+              <ChatUsageMeter
                 label={t.tokenBudget.label}
                 value={vm.tokenBudget.total}
                 max={vm.tokenBudget.limit}
                 valueText={vm.tokenBudget.text}
+                exactText={vm.tokenBudget.accessibleText}
+                warning={
+                  vm.tokenBudget.reached
+                    ? t.tokenBudget.reached
+                    : vm.tokenBudget.near
+                      ? t.tokenBudget.near
+                      : undefined
+                }
+                action={
+                  vm.tokenBudget.reached && (
+                    <Button size="small" onClick={vm.newConversation} disabled={vm.busy}>
+                      {t.tokenBudget.newConversation}
+                    </Button>
+                  )
+                }
               />
-            )}
-            {vm.tokenBudget.near && !vm.tokenBudget.reached && (
-              <Text variant="small" live>
-                {t.tokenBudget.near}
-              </Text>
-            )}
-            {vm.tokenBudget.reached && (
-              <Banner tone="warning">
-                <Row justify="between">
-                  <Text>{t.tokenBudget.reached}</Text>
-                  <Button
-                    size="small"
-                    variant="secondary"
-                    onClick={vm.newConversation}
-                    disabled={vm.busy}
-                  >
-                    {t.tokenBudget.newConversation}
-                  </Button>
-                </Row>
-              </Banner>
             )}
             {vm.canSend || vm.busy ? (
               <ChatComposer

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 
 export interface NavItem {
@@ -40,31 +40,33 @@ export function TopBar({
 /** Barra inferior no mobile, navegação lateral no desktop (mesmos links). */
 export function AppNavigation({ items, label }: { items: readonly NavItem[]; label: string }) {
   const { pathname } = useLocation();
+  const attentionId = useId();
   return (
     <nav className="ds-nav" aria-label={label}>
       {items.map((item) => (
-        <NavLink
-          key={item.id}
-          className="ds-nav__link"
-          to={item.to}
-          end={item.end ?? false}
-          aria-current={
-            item.activeRoot &&
-            (pathname === item.activeRoot || pathname.startsWith(`${item.activeRoot}/`))
-              ? 'page'
-              : undefined
-          }
-        >
-          <span className="ds-nav__icon" aria-hidden="true">
-            {item.icon}
+        <Fragment key={item.id}>
+          <NavLink
+            className="ds-nav__link"
+            to={item.to}
+            end={item.end ?? false}
+            aria-describedby={item.attentionLabel ? `${attentionId}-${item.id}` : undefined}
+            aria-current={
+              item.activeRoot &&
+              (pathname === item.activeRoot || pathname.startsWith(`${item.activeRoot}/`))
+                ? 'page'
+                : undefined
+            }
+          >
+            <span className="ds-nav__icon" aria-hidden="true">
+              {item.icon}
+              {item.attentionLabel && <span className="ds-nav__dot" aria-hidden="true" />}
+            </span>
+            <span className="ds-nav__label">{item.label}</span>
+          </NavLink>
+          <span id={`${attentionId}-${item.id}`} role="status" className="ds-visually-hidden">
+            {item.attentionLabel && `${item.label}: ${item.attentionLabel}`}
           </span>
-          <span className="ds-nav__label">
-            {item.label}
-            {item.attentionLabel && (
-              <span className="ds-nav__dot" role="img" aria-label={item.attentionLabel} />
-            )}
-          </span>
-        </NavLink>
+        </Fragment>
       ))}
     </nav>
   );
