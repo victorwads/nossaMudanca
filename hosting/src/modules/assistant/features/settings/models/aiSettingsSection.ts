@@ -1,4 +1,4 @@
-export const AI_SECTIONS = ['general', 'search', 'images', 'audio'] as const;
+export const AI_SECTIONS = ['general', 'search', 'images', 'audio', 'reviews'] as const;
 export type AiSection = (typeof AI_SECTIONS)[number];
 
 export function aiSettingsSection(value: string | null): AiSection {

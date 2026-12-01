@@ -165,6 +165,7 @@ Campos na caixa (moves/{moveId}/boxes/{boxCode}):
 - Qualquer upload/remoção de foto (caixa ou item) ou áudio, no app ou no MCP, grava `aiReview.status = 'pending'` e `contentChangedAt = now`.
 - Sob pedido, `boxes_list_pending_review` retorna só caixas pendentes que têm mídia viva, com descrição e OCR prontos em todas as fotos (inclusive as de itens) e transcrição pronta em todos os áudios. O retorno ensina a revisar só o cadastro de itens, sem processar mídia, e a passar `expectedContentChangedAt` (inclusive `null` em caixas legadas) a `boxes_mark_box_ai_validated`. O MCP mantém `boxes_list_boxes_needing_review` como alias legado.
 - Caixas sem `aiReview` e com fotos/áudios contam como 'pending'.
+- Em **Configurações → IA → Revisões** (`?section=reviews`), `users/{uid}.ai.itemReviewEnabled` ativa a fila (padrão `false`). Ela compartilha a aba líder das outras filas e lê o cache sincronizado ao mudar a réplica. Usa o provedor do chat; `itemReviewCloud` (padrão `false`) autoriza enviar itens e textos de mídia, nunca arquivos. Só cadastra/corrige itens (não remove automaticamente); o plano e o estado de revisão são gravados juntos, em transação, se a caixa ainda corresponder à versão lida.
 - App: ícone de check verde ao lado do nome (lista e detalhe) quando status = 'validated'.
 
 ## Caixa dentro de caixa

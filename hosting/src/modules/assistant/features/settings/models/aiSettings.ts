@@ -19,6 +19,8 @@ export interface AiSettings {
   photoCloudFallback: boolean;
   /** Separate opt-in for box recordings. */
   audioCloudFallback: boolean;
+  itemReviewEnabled: boolean;
+  itemReviewCloud: boolean;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -27,6 +29,8 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   textProvider: 'auto',
   photoCloudFallback: false,
   audioCloudFallback: false,
+  itemReviewEnabled: false,
+  itemReviewCloud: false,
 };
 
 export function isAiTextProvider(value: unknown): value is AiTextProvider {
@@ -41,6 +45,8 @@ export function parseAiSettings(value: unknown): AiSettings {
     onDeviceEmbeddings: raw.onDeviceEmbeddings === true,
     photoCloudFallback: raw.photoCloudFallback === true,
     audioCloudFallback: raw.audioCloudFallback === true,
+    itemReviewEnabled: raw.itemReviewEnabled === true,
+    itemReviewCloud: raw.itemReviewCloud === true,
     textProvider:
       raw.textProvider === 'google'
         ? 'google-ai-studio'

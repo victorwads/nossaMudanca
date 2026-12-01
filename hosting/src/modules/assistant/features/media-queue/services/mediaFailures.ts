@@ -63,7 +63,7 @@ export function nextMediaFailure(
 export type MediaFailures = Map<string, MediaFailure>;
 const memory = new Map<string, MediaFailures>();
 
-export function createMediaFailureStore(scope: 'photo' | 'audio', key: string) {
+export function createMediaFailureStore(scope: 'photo' | 'audio' | 'review', key: string) {
   const storageKey = `nossaMudanca.ai.${scope}Failures.v1:${key}`;
   function save(failures: MediaFailures) {
     try {

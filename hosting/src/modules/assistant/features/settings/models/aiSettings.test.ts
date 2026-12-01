@@ -9,6 +9,8 @@ describe('preferências de IA', () => {
       textProvider: 'auto',
       photoCloudFallback: false,
       audioCloudFallback: false,
+      itemReviewEnabled: false,
+      itemReviewCloud: false,
     });
     expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('auto');
     expect(parseAiSettings({ textProvider: 'anthropic' }).textProvider).toBe('anthropic');

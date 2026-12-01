@@ -40,7 +40,7 @@ export function useAiSettingsPanelViewModel() {
   const embeddings = useEmbeddings();
   const { settings } = ai;
   const nanoText = useNanoStatus('text');
-  const { photoQueue, audioQueue, nanoImage, nanoAudio } = useMediaQueues();
+  const { photoQueue, audioQueue, nanoImage, nanoAudio, review } = useMediaQueues();
   const localOnly = settings.textProvider === 'gemini-nano-local';
   const allowCloud = settings.photoCloudFallback && !localOnly;
   const allowAudioCloud = settings.audioCloudFallback && !localOnly;
@@ -219,6 +219,50 @@ export function useAiSettingsPanelViewModel() {
           () => setDownload({ mode, progress: 'error' }),
         );
       },
+    },
+    review: {
+      ...review,
+      enabledOnAccount: settings.itemReviewEnabled,
+      setEnabled: (value: boolean) => ai.update({ itemReviewEnabled: value }),
+      cloudAllowed: settings.itemReviewCloud && !localOnly,
+      cloudDisabled: !settings.enabled || localOnly,
+      cloudDescription: localOnly ? t.review.cloudLocalOnly : t.review.cloudDescription,
+      setCloud: (value: boolean) => {
+        if (!localOnly) ai.update({ itemReviewCloud: value });
+      },
+      status: !settings.itemReviewEnabled
+        ? t.review.off
+        : !review.queue.hasMove
+          ? t.review.noMove
+          : review.queue.paused
+            ? t.statusPaused
+            : !review.ready
+              ? t.review.modelBlocked
+              : review.queue.progress.phase === 'scanError'
+                ? t.review.scanError
+                : review.queue.progress.phase === 'processing'
+                  ? t.review.processing
+                  : review.queue.progress.phase === 'done' && !review.queue.progress.failed
+                    ? t.review.done
+                    : review.queue.progress.failed
+                      ? null
+                      : t.statusScanning,
+      progressText: t.review.progress(
+        number.format(review.queue.progress.processed),
+        number.format(review.queue.progress.total),
+      ),
+      failures: review.queue.progress.failureItems.map(({ path, reason }) => ({
+        path,
+        label: t.review.failureItem(path.split('/').at(-1) ?? ''),
+        message:
+          reason === 'invalidResponse'
+            ? t.review.invalidResponse
+            : reason === 'nano'
+              ? t.review.nanoError
+              : reason === 'cloud'
+                ? t.review.cloudError
+                : t.nano.photosFailureReasons[reason],
+      })),
     },
     photoCopy,
     audioCopy,

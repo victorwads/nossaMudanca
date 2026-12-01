@@ -1,7 +1,7 @@
 import { observeLocalReplica } from '@/shared/config/firestoreLocalFirst';
 import type { Firestore } from 'firebase/firestore';
 
-type QueueKind = 'index' | 'photo' | 'audio';
+type QueueKind = 'index' | 'photo' | 'audio' | 'review';
 
 export function affectsQueue(path: string, moveId: string, kind: QueueKind) {
   const [root, move, collection, box, child, item, nested, ...extra] = path.split('/');

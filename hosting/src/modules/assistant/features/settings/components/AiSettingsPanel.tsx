@@ -6,6 +6,7 @@ import { TabBar } from '@design/navigation';
 import { Text, Title } from '@design/typography';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
+import { ReviewQueueSettings } from './ReviewQueueSettings';
 import { MediaQueueSettings } from './MediaQueueSettings';
 
 type Panel = ReturnType<typeof useAiSettingsPanelViewModel>;
@@ -31,6 +32,7 @@ export function AiSettingsPanel() {
       )}
       {vm.section === 'general' && <GeneralSettings vm={vm} />}
       {vm.section === 'search' && <SearchSettings vm={vm} />}
+      {vm.section === 'reviews' && <ReviewQueueSettings vm={vm} />}
       {media && (
         <MediaQueueSettings
           key={vm.section}

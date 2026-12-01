@@ -11,7 +11,12 @@ import {
 import { collection, type CollectionReference, type Firestore } from 'firebase/firestore';
 
 /** Discovery uses the same collection targets as packing, media and embeddings. */
-export async function readPendingReviews(db: Firestore, moveId: string, signal?: AbortSignal) {
+export async function readPendingReviews(
+  db: Firestore,
+  moveId: string,
+  signal?: AbortSignal,
+  versions?: Map<string, unknown>,
+) {
   let complete = true;
   async function read(ref: CollectionReference) {
     const snapshot = await readLocalCollection(ref, ref.path, { signal });
@@ -41,6 +46,7 @@ export async function readPendingReviews(db: Firestore, moveId: string, signal?:
       })),
     );
     if (children.some(({ photos }) => photos && !photos.current)) continue;
+    versions?.set(box.code, raw.updatedAt);
     ready.push({
       box,
       closed: Boolean(raw.closed),

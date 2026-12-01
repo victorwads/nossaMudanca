@@ -7,10 +7,15 @@ import { useMediaQueues } from '../context/mediaQueuesContext';
 export function useAiQueueIndicators(): ProgressRingItem[] {
   const { scoped: t, current } = useTranslation((translation) => translation.assistant.settings);
   const embeddings = useEmbeddings();
-  const { photoQueue, audioQueue } = useMediaQueues();
+  const { photoQueue, audioQueue, review } = useMediaQueues();
   const number = new Intl.NumberFormat(current.locale);
   const items: ProgressRingItem[] = [];
-  function add(section: 'search' | 'images' | 'audio', icon: string, value: number, max: number) {
+  function add(
+    section: 'search' | 'images' | 'audio' | 'reviews',
+    icon: string,
+    value: number,
+    max: number,
+  ) {
     if (value >= max) return;
     items.push({
       to: `${settingsPaths.ai}?section=${section}`,
@@ -27,5 +32,7 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
     add('images', 'image', photoQueue.progress.processed, photoQueue.progress.total);
   if (audioQueue.canControl)
     add('audio', 'audio-lines', audioQueue.progress.processed, audioQueue.progress.total);
+  if (review.queue.canControl)
+    add('reviews', 'check', review.queue.progress.processed, review.queue.progress.total);
   return items;
 }

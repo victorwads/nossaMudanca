@@ -3,6 +3,7 @@ import { LOCAL_MOVE_ID, useMoves } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
 import { useAudioQueue } from '../../audio-queue/hooks/useAudioQueue';
 import { EmbeddingsProvider } from '../../embeddings/context/EmbeddingsProvider';
+import { useReviewQueue } from '../../item-review/hooks/useReviewQueue';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { usePhotoQueue } from '../../photo-queue/hooks/usePhotoQueue';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
@@ -47,8 +48,9 @@ function MediaQueuesProvider({ children }: { children: ReactNode }) {
     nanoAudio?.state === 'available',
     current.locale,
   );
+  const review = useReviewQueue(current.locale);
   return (
-    <MediaQueuesContext.Provider value={{ photoQueue, audioQueue, nanoImage, nanoAudio }}>
+    <MediaQueuesContext.Provider value={{ photoQueue, audioQueue, nanoImage, nanoAudio, review }}>
       {children}
     </MediaQueuesContext.Provider>
   );

@@ -1,0 +1,55 @@
+import { useMemo } from 'react';
+import {
+  useBackgroundWorkQueue,
+  type BackgroundProcessor,
+} from '../../media-queue/hooks/useBackgroundWorkQueue';
+import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
+import { useAiSettings } from '../../settings/context/aiSettingsContext';
+import { createAiUsageService } from '../../usage/services/aiUsageService';
+import { reviewBox, reviewProviderOrder } from '../services/reviewModel';
+import { createReviewRepository } from '../services/reviewRepository';
+import type { ReviewPlan } from '../services/reviewPlan';
+
+type Candidate = Awaited<
+  ReturnType<ReturnType<typeof createReviewRepository>['list']>
+>['items'][number];
+
+export function useReviewQueue(locale: string) {
+  const { uid, settings } = useAiSettings();
+  const enabled = settings.enabled && settings.itemReviewEnabled;
+  const local = useNanoStatus('text', enabled, false);
+  const { textProvider, itemReviewCloud } = settings;
+  const ready = local?.state === 'available';
+  const providers = useMemo(
+    () => reviewProviderOrder(textProvider, ready, itemReviewCloud),
+    [textProvider, ready, itemReviewCloud],
+  );
+  const worker = useMemo<BackgroundProcessor<Candidate, ReviewPlan>>(
+    () => ({
+      scope: 'review',
+      timeoutMs: 90_000,
+      createRepository: (firebase, moveId, owner) => {
+        const usage = createAiUsageService(firebase.db, owner);
+        return {
+          ...createReviewRepository(firebase.db, moveId, owner),
+          analyze: (item, signal) =>
+            reviewBox(
+              firebase.app,
+              item.box,
+              providers,
+              locale,
+              signal,
+              (provider, model, tokens) =>
+                usage.record(
+                  { ...tokens, provider, model, kind: 'generate', requests: 1 },
+                  new Date(),
+                ),
+            ),
+        };
+      },
+    }),
+    [providers, locale],
+  );
+  const queue = useBackgroundWorkQueue(worker, uid, enabled, providers.length > 0);
+  return { queue, enabled, ready: providers.length > 0 };
+}
