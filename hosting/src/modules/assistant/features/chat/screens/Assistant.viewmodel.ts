@@ -368,7 +368,7 @@ export function useAssistantViewModel() {
           ? (entry.summary ?? historicalToolSummary(entry.name, entry.result))
           : undefined;
       return {
-        ...toolActivity(entry.name, lang, t.tool.unknown),
+        ...toolActivity(entry.name, lang, t.tool.unknown, { copy: t.tool, args: entry.args }),
         summary: summary?.[lang],
         statusLabel: t.tool[entry.status],
         duration:

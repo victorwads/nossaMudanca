@@ -157,6 +157,15 @@ const en: ChatTranslation = {
   },
   tool: {
     args: 'Arguments',
+    openingDomains: (names) => `Opening domain${names ? `: ${names}` : ''}`,
+    loadingTools: (names) => `Loading tool${names ? `: ${names}` : ''}`,
+    domains: {
+      move: 'Move',
+      boxes: 'Boxes',
+      home: 'New home',
+      truck: 'Transport',
+      chat: 'Assistant',
+    },
     actions: (n) => (n === 1 ? '1 action' : `${n} actions`),
     boxesFound: (n) => (n === 1 ? '1 box found' : `${n} boxes found`),
     result: 'Result',

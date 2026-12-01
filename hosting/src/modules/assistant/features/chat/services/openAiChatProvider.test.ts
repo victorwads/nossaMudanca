@@ -1,6 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createOpenAiChatProvider, openAiCacheKey, openAiInput } from './openAiChatProvider';
 import { runChatTurn } from '../models/chatTurn';
+import { fragmentRecord, restoreRecords } from './conversationRecords';
+import {
+  fixtureTools,
+  followUp,
+  reviewFixture,
+  reviewQuestion,
+  reviewToolName,
+} from './toolReplay.fixture';
 import type { ChatRequest, ChatStreamEvent } from '../models/chatProvider';
 
 async function collect(events: AsyncIterable<ChatStreamEvent>) {
@@ -144,4 +152,62 @@ it('retries one Flex capacity error on the same tier without revealing the key',
     message: 'OpenAI request failed',
   });
   expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it('sends the exact Responses function pair on round two and after restoring a large review', async () => {
+  const { listPendingReview, tools } = fixtureTools();
+  const functionCall = {
+    type: 'function_call',
+    id: 'fc_original',
+    status: 'completed',
+    call_id: 'call_review',
+    name: reviewToolName,
+    arguments: '{ "moveId": "" }',
+  };
+  const reasoning = {
+    type: 'reasoning',
+    id: 'rs_original',
+    summary: [],
+    encrypted_content: 'fixture-encrypted',
+  };
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(result([reasoning, functionCall]))
+    .mockResolvedValueOnce(result([answer]))
+    .mockResolvedValueOnce(result([answer]));
+  vi.stubGlobal('fetch', fetch);
+  const run = (messages: ChatRequest['messages']) =>
+    runChatTurn({
+      providers: [provider()],
+      system: request.system,
+      messages,
+      tools,
+      confirm: vi.fn(),
+      onEvent: vi.fn(),
+      optimizeContext: true,
+    });
+  const transcript = await run([reviewQuestion]);
+  const restored = restoreRecords(
+    transcript.flatMap((message, i) => fragmentRecord('turn', 'message', i, message)),
+  );
+  await run([...restored.messages, followUp]);
+  expect(listPendingReview).toHaveBeenCalledExactlyOnceWith(
+    { uid: 'fixture' },
+    { moveId: 'active-move' },
+  );
+  const expected = [
+    reasoning,
+    functionCall,
+    {
+      type: 'function_call_output',
+      call_id: functionCall.call_id,
+      output: JSON.stringify({ result: reviewFixture }),
+    },
+  ];
+  for (const index of [1, 2]) {
+    const body = fetch.mock.calls[index]?.[1]?.body;
+    if (typeof body !== 'string') throw new Error('Missing request body');
+    const payload = JSON.parse(body) as { input: unknown[] };
+    expect(payload.input.slice(2, 5)).toEqual(expected);
+  }
 });

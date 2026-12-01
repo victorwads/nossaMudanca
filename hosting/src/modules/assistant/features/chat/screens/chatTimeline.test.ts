@@ -38,8 +38,8 @@ describe('chatTimeline', () => {
     });
     expect(chatTimeline([ask, show, search, showMore, reply])).toEqual([
       ask,
-      search,
-      { id: 's1', kind: 'references', items: [first, second] },
+      { id: 's1', kind: 'tool-group', actions: [show, search, showMore], boxes: 0 },
+      { id: 'references-s1', kind: 'references', items: [first, second] },
       reply,
     ]);
   });
@@ -50,10 +50,15 @@ describe('chatTimeline', () => {
     const text = { ...reply, text: 'Veja a caixa.\n\nAbra para conferir.' };
     expect(chatTimeline([ask, ref, show, text])).toEqual([
       ask,
-      { kind: 'references', id: 'link', items },
+      { kind: 'tool-group', id: 'link', actions: [ref, show], boxes: 0 },
+      { kind: 'references', id: 'references-link', items },
       { ...text, highlight: { before: 'Veja a caixa.', after: 'Abra para conferir.', items } },
     ]);
-    expect(chatTimeline([ask, show])).toEqual([ask, { id: 'show', kind: 'references', items }]);
+    expect(chatTimeline([ask, show])).toEqual([
+      ask,
+      show,
+      { id: 'references-show', kind: 'references', items },
+    ]);
   });
   it('groups legacy explicit media and entities with the reply', () => {
     const photo = { kind: 'photo', path: 'moves/m/boxes/CX-001/photos/p' } as const;
@@ -68,8 +73,9 @@ describe('chatTimeline', () => {
     ];
     expect(chatTimeline(entries)).toEqual([
       ask,
+      { id: 'photo', kind: 'tool-group', actions: entries.slice(1, 4), boxes: 0 },
       {
-        id: 'photo',
+        id: 'references-photo',
         kind: 'references',
         items: [
           { kind: 'media', ref: photo },
@@ -85,10 +91,11 @@ describe('chatTimeline', () => {
     const selection = tool('s', 'ui_show', { presentation: [item] });
     const pending = tool('p', 'ui_show', { status: 'running' });
     const error: ChatEntry = { id: 'e', kind: 'error', text: 'Stopped.' };
-    const refs = { id: 's', kind: 'references', items: [item] };
-    expect(chatTimeline([ask, selection, pending])).toEqual([ask, pending, refs]);
+    const refs = { id: 'references-s', kind: 'references', items: [item] };
+    expect(chatTimeline([ask, selection, pending])).toEqual([ask, selection, pending, refs]);
     expect(chatTimeline([ask, selection, error, ask, reply])).toEqual([
       ask,
+      selection,
       refs,
       error,
       ask,
@@ -116,6 +123,7 @@ it('shows ui_show evidence inline by default', () => {
   const items = [box('CR-001')];
   expect(chatTimeline([ask, tool('show', 'ui_show', { presentation: items }), reply])).toEqual([
     ask,
+    tool('show', 'ui_show', { presentation: items }),
     { ...reply, highlight: { before: reply.text, after: '', items } },
   ]);
 });

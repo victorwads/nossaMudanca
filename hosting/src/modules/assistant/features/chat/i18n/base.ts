@@ -152,6 +152,9 @@ export default interface ChatTranslation extends Translation {
   };
   tool: {
     args: string;
+    openingDomains: (names: string) => string;
+    loadingTools: (names: string) => string;
+    domains: Record<'move' | 'boxes' | 'home' | 'truck' | 'chat', string>;
     actions: (n: number) => string;
     boxesFound: (n: number) => string;
     result: string;

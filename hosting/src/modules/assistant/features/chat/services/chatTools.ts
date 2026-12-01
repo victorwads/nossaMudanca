@@ -72,6 +72,7 @@ export function createChatTools(
       execute: async (args) => {
         const input = takesMove ? defaultMoveId(args, moveId) : args;
         const result = await callAppTool(tool, port, ctx, input, {
+          preserveEmptyFields: tool.name === 'boxes_list_pending_review',
           ...(onUnexpectedError ? { onUnexpectedError } : {}),
         });
         return toToolResponse(result);

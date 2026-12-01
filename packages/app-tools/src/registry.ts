@@ -22,6 +22,8 @@ export interface ToolCallResult {
 }
 
 export interface CallOptions {
+  /** The chat needs explicit empty lists/values for structured review evidence. */
+  preserveEmptyFields?: boolean;
   /** Recebe erros inesperados (o cliente só vê uma mensagem genérica). */
   onUnexpectedError?: (tool: string, error: unknown) => void;
 }
@@ -59,7 +61,7 @@ export async function callAppTool(
         ],
       };
     }
-    return { content: [text(serializeToolPayload(result))] };
+    return { content: [text(options.preserveEmptyFields ? JSON.stringify(result) : serializeToolPayload(result))] };
   } catch (error) {
     if (error instanceof AppToolError) {
       return {

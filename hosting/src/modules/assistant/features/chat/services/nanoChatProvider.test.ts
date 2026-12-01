@@ -1,6 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createNanoChatProvider } from './nanoChatProvider';
 import { runChatTurn } from '../models/chatTurn';
+import { fragmentRecord, restoreRecords } from './conversationRecords';
+import {
+  fixtureTools,
+  followUp,
+  reviewFixture,
+  reviewQuestion,
+  reviewToolName,
+} from './toolReplay.fixture';
 import type { ChatProviderError, ChatStreamEvent } from '../models/chatProvider';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -96,4 +104,84 @@ it('round-trips a native tool call and keeps mutation confirmation in the app', 
     { role: 'user', content: [{ type: 'tool-response', value: { spec: { callId: 'call_1' } } }] },
   ]);
   expect(result.at(-1)).toMatchObject({ text: 'Item salvo.' });
+});
+
+it('replays the current review to Nano and advises refetching when an older turn does not fit', async () => {
+  class NativePart {
+    constructor(readonly spec: unknown) {}
+  }
+  vi.stubGlobal('isSecureContext', true);
+  for (const name of [
+    'LanguageModelToolCall',
+    'LanguageModelToolSuccess',
+    'LanguageModelToolError',
+  ])
+    vi.stubGlobal(name, NativePart);
+  const prompt = vi
+    .fn()
+    .mockResolvedValueOnce([
+      {
+        type: 'tool-call',
+        value: { callId: 'review-native', name: reviewToolName, arguments: {} },
+      },
+    ])
+    .mockResolvedValue([{ type: 'text', value: 'Conferi as caixas.' }]);
+  const create = vi.fn().mockResolvedValue({ prompt, destroy: vi.fn() });
+  vi.stubGlobal('LanguageModel', { availability: vi.fn().mockResolvedValue('available'), create });
+  const { listPendingReview, tools } = fixtureTools();
+  const run = (messages: Parameters<typeof runChatTurn>[0]['messages']) =>
+    runChatTurn({
+      providers: [createNanoChatProvider()],
+      system: '',
+      messages,
+      tools,
+      confirm: vi.fn(),
+      onEvent: vi.fn(),
+      optimizeContext: true,
+    });
+  const transcript = await run([reviewQuestion]);
+  const restored = restoreRecords(
+    transcript.flatMap((message, i) => fragmentRecord('turn', 'message', i, message)),
+  );
+  await run([...restored.messages, followUp]);
+  expect(listPendingReview).toHaveBeenCalledOnce();
+  const thirdOptions: unknown = create.mock.calls[2]?.[0];
+  expect(thirdOptions).toMatchObject({ initialPrompts: [{ role: 'system' }] });
+  expect(JSON.stringify(thirdOptions)).toContain('Earlier turns may exist');
+  expect(prompt.mock.calls[2]?.[0]).toEqual([
+    { role: 'user', content: [{ type: 'text', value: followUp.text }] },
+  ]);
+  for (const index of [1]) {
+    const input: unknown = prompt.mock.calls[index]?.[0];
+    expect(input).toEqual(
+      expect.arrayContaining([
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              value: new NativePart({
+                callId: 'review-native',
+                name: reviewToolName,
+                arguments: {},
+              }),
+            },
+          ],
+        },
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'tool-response',
+              value: new NativePart({
+                callId: 'review-native',
+                name: reviewToolName,
+                result: [{ type: 'object', value: { result: reviewFixture } }],
+              }),
+            },
+          ],
+        },
+      ]),
+    );
+  }
 });

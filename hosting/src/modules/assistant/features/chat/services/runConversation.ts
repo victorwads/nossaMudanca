@@ -1,6 +1,6 @@
 import { formatToolResult, type ChatEntry, type Conversation } from '../models/chatEntry';
 import { addConversationTokens } from '../models/conversationTokens';
-import type { ChatProvider, ChatToolCall } from '../models/chatProvider';
+import type { ChatMessage, ChatProvider, ChatToolCall } from '../models/chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
 import { ASSISTANT_SYSTEM, chatRequestContext } from '../models/systemPrompt';
 import { summarizeTool } from '../models/toolActivity';
@@ -71,6 +71,7 @@ export function runConversation(
     },
   ];
   const history = [...conversation.messages, { role: 'user' as const, text: question }];
+  let lastToolTranscript: readonly ChatMessage[] = conversation.messages;
   const turn = newTurnId();
   const offset = conversation.entries.length;
   let savedOffset = 0;
@@ -239,6 +240,9 @@ export function runConversation(
     confirm,
     isAutoConfirmed,
     onEvent,
+    onToolTranscript: (messages) => {
+      lastToolTranscript = messages;
+    },
     signal,
     forceTools,
   })
@@ -263,9 +267,9 @@ export function runConversation(
           ...presentError(error, aborted),
         },
       ];
-      // Não coloque uma pergunta sem resposta no transcript da próxima interação.
-      commit(conversation.messages);
-      checkpoint();
+      // A rodada pode falhar depois de uma leitura ou escrita já executada. Preserve os pares completos.
+      commit([...lastToolTranscript]);
+      checkpoint(lastToolTranscript.slice(conversation.messages.length));
       return false;
     });
 }

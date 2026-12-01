@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { boundedChatHistory } from './chatContext';
+import { nanoChatHistory } from './nanoChatHistory';
 import { createChatToolCatalog, ENABLE_DOMAINS, DESCRIBE_TOOLS } from './chatToolCatalog';
 import type { ChatMessage, ChatProvider, ChatRequest, ChatToolCall } from './chatProvider';
 import { runChatTurn, type ChatTool } from './chatTurn';
@@ -92,6 +92,6 @@ it('leaves the current turn and function-call pairs intact when bounding history
     { role: 'tool', results: [] },
   ];
   const last: ChatMessage = { role: 'user', text: 'Continue' };
-  expect(boundedChatHistory([...turn, last])).toEqual([last]);
-  expect(boundedChatHistory(turn)).toEqual(turn);
+  expect(nanoChatHistory([...turn, last])).toEqual({ messages: [last], omitted: true });
+  expect(nanoChatHistory(turn)).toEqual({ messages: turn, omitted: false });
 });

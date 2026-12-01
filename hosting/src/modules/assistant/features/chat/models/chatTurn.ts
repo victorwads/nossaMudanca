@@ -13,7 +13,6 @@ import {
   type ChatToolResult,
   type ChatUsage,
 } from './chatProvider';
-import { boundedChatHistory } from './chatContext';
 import { createChatToolCatalog } from './chatToolCatalog';
 import { chatDeadline } from './chatDeadline';
 import {
@@ -67,6 +66,7 @@ export interface ChatTurnOptions {
   /** Must read the current human-controlled grant for each tool call. */
   isAutoConfirmed?: () => boolean;
   onEvent: (event: ChatTurnEvent) => void;
+  onToolTranscript?: (messages: readonly ChatMessage[]) => void;
   signal?: AbortSignal;
   /** Limite de idas e voltas com ferramentas numa mesma pergunta. */
   maxRounds?: number;
@@ -116,7 +116,6 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
   const locating = last?.role === 'user' && isLocationQuestion(last.text);
   const byName = new Map(tools.map((tool) => [tool.declaration.name, tool]));
   const catalog = options.optimizeContext ? createChatToolCatalog(tools, messages) : null;
-  const initialContext = options.optimizeContext ? boundedChatHistory(messages) : [...messages];
   const start = messages.length;
   const allDeclarations = tools.map((tool) => tool.declaration);
   const inlineImages = new Map<string, ChatInlineImage>();
@@ -169,7 +168,6 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         reviewBoxes.set(box.code, 0);
     }
   }
-  let imageBudget = options.prepareImage ? 600_000 : 16 * 1024 * 1024;
   let totalCalls = 0;
   let visibleCandidates = false;
 
@@ -194,7 +192,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
           signal: deadline,
           ...(forceTools && declarations.length ? { forceTools: true } : {}),
           ...(finalAnswer ? { finalAnswer: true } : {}),
-          ...(!finalAnswer && inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
+          ...(inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
         })) {
           deadline.throwIfAborted();
           if (event.type === 'text') onEvent({ type: 'text', delta: event.delta, source });
@@ -257,7 +255,11 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       : '';
     const context = `${question}\n\n${FINAL_INSTRUCTION}${presentationHint}\n${JSON.stringify(facts)}`;
     try {
-      const reply = await ask(provider, [], [{ role: 'user', text: context }], signal, false, true);
+      const finalContext: ChatMessage[] =
+        provider.id === 'gemini-nano-local'
+          ? [{ role: 'user', text: context }]
+          : [...messages, { role: 'user', text: FINAL_INSTRUCTION + presentationHint }];
+      const reply = await ask(provider, [], finalContext, signal, false, true);
       if (!reply.text.trim() || reply.toolCalls.length)
         throw new Error('Provider did not produce a final text answer');
       await showAnswerEvidence(reply.text);
@@ -283,13 +285,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       const provider = providers[providerIndex];
       if (!provider) throw new ChatProvidersError(failures);
       try {
-        reply = await ask(
-          provider,
-          declarations,
-          [...initialContext, ...messages.slice(start)],
-          exploration,
-          needsToolCall,
-        );
+        reply = await ask(provider, declarations, [...messages], exploration, needsToolCall);
       } catch (error) {
         signal?.throwIfAborted();
         failures.push({ provider: provider.id, error });
@@ -347,7 +343,10 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
             ? (reviewBoxes.get(scope) ?? 0) >= MAX_REVIEW_CALLS_PER_BOX
             : ordinaryRounds > maxRounds || totalCalls >= MAX_TOOL_CALLS;
       if (interrupted || reachedLimit || (locating && !locationToolAllowed(call.name, count))) {
-        results.push({ id: call.id, name: call.name, response: { error: LIMITED } });
+        const response = { error: LIMITED };
+        onEvent({ type: 'tool-start', call, awaiting: false });
+        onEvent({ type: 'tool-end', call, status: 'rejected', response, durationMs: null });
+        results.push({ id: call.id, name: call.name, response });
         interrupted = true;
         continue;
       }
@@ -356,6 +355,14 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       attempts.set(call.name, count + 1);
       const discoveryResult = catalog?.discover(call);
       if (discoveryResult) {
+        onEvent({ type: 'tool-start', call, awaiting: false });
+        onEvent({
+          type: 'tool-end',
+          call,
+          status: 'error' in discoveryResult ? 'error' : 'done',
+          response: discoveryResult,
+          durationMs: 0,
+        });
         results.push({ id: call.id, name: call.name, response: discoveryResult });
         interrupted = 'error' in discoveryResult;
         continue;
@@ -379,21 +386,13 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
           output = await chatDeadline(exploration, timeout, () => tool.execute(call.args));
           response = output.response;
           if (output.image) {
-            if (options.prepareImage && inlineImages.size >= 2)
-              response = { ...response, note: modelMessages.imageBudget };
-            else {
-              const original = output.image;
-              const image = await chatDeadline(
-                exploration,
-                timeout,
-                (deadline) =>
-                  options.prepareImage?.(original, deadline) ?? Promise.resolve(original),
-              );
-              if (image.data.length <= imageBudget) {
-                inlineImages.set(call.id, image);
-                imageBudget -= image.data.length;
-              } else response = { ...response, note: modelMessages.imageBudget };
-            }
+            const original = output.image;
+            const image = await chatDeadline(
+              exploration,
+              timeout,
+              (deadline) => options.prepareImage?.(original, deadline) ?? Promise.resolve(original),
+            );
+            inlineImages.set(call.id, image);
           }
         }
       } catch (error) {
@@ -427,6 +426,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     }
     evidence.push(...results);
     messages.push({ role: 'tool', results });
+    options.onToolTranscript?.([...messages]);
     if (
       interrupted ||
       ((ordinaryRounds >= maxRounds || totalCalls >= MAX_TOOL_CALLS) && !reviewBoxes.size) ||

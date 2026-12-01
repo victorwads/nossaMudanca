@@ -1,5 +1,7 @@
 import { appToolMetadata, assistantUiTools, type ToolSummary } from '@nossa-mudanca/app-tools';
 import type { AppLanguage } from '@/shared/i18n';
+import { DESCRIBE_TOOLS, ENABLE_DOMAINS } from './chatToolCatalog';
+import type ChatTranslation from '../i18n/base';
 import { PRESENTATION_TOOL } from './chatPresentation';
 
 const byName = new Map<string, (typeof appToolMetadata)[number]>(
@@ -32,7 +34,28 @@ export function historicalToolSummary(
 }
 
 /** Old turns retain their original technical name in the expanded transcript. */
-export function toolActivity(name: string, language: AppLanguage, fallback: string) {
+export function toolActivity(
+  name: string,
+  language: AppLanguage,
+  fallback: string,
+  discovery?: { copy: ChatTranslation['tool']; args: Record<string, unknown> },
+) {
+  if (discovery && (name === ENABLE_DOMAINS || name === DESCRIBE_TOOLS)) {
+    const values = name === ENABLE_DOMAINS ? discovery.args.domains : discovery.args.names;
+    const names = (Array.isArray(values) ? (values as unknown[]) : [])
+      .flatMap((value) => {
+        if (typeof value !== 'string') return [];
+        if (name === ENABLE_DOMAINS)
+          return Object.entries(discovery.copy.domains)
+            .filter(([id]) => id === value)
+            .map(([, label]) => label);
+        return [byName.get(value)?.progressLabel[language] ?? value];
+      })
+      .join(', ');
+    return name === ENABLE_DOMAINS
+      ? { icon: 'layers', title: discovery.copy.openingDomains(names) }
+      : { icon: 'wrench', title: discovery.copy.loadingTools(names) };
+  }
   const presentation = name === PRESENTATION_TOOL ? assistantUiTools[PRESENTATION_TOOL] : undefined;
   const tool = presentation ?? byName.get(name) ?? legacyTool(name);
   return { icon: tool?.icon ?? 'wrench', title: tool?.progressLabel[language] ?? fallback };

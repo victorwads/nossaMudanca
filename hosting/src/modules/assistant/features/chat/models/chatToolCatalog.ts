@@ -1,4 +1,4 @@
-import { compactTool, selectChatTools } from './chatContext';
+import { selectChatTools } from './chatContext';
 import type { ChatMessage, ChatToolCall, ChatToolDeclaration } from './chatProvider';
 import type { ChatTool } from './chatTurn';
 
@@ -58,7 +58,7 @@ export function createChatToolCatalog(
           const { name: toolName, description } = tool.declaration;
           catalog.push({
             name: toolName,
-            description: description.split(/(?<=\.)\s/)[0]?.slice(0, 90) ?? description,
+            description,
           });
           if (fastTools.has(toolName)) schemas.add(toolName);
         }
@@ -77,6 +77,18 @@ export function createChatToolCatalog(
       const likely = selectChatTools(tools, message.text);
       if (likely !== tools && likely.some(({ declaration }) => declaration.name === 'boxes_search'))
         enable(['boxes']);
+      if (
+        /\b(revise|revisar|revisao|revisão|review|audit)\b/i.test(message.text) &&
+        /\b(caixas?|boxes?|itens?|items?)\b/i.test(message.text)
+      ) {
+        enable(['boxes']);
+        describe([
+          'boxes_list_pending_review',
+          'boxes_add_item',
+          'boxes_update_item',
+          'boxes_mark_box_ai_validated',
+        ]);
+      }
     } else if (message.role === 'tool') {
       for (const { name, response } of message.results) {
         if (name === ENABLE_DOMAINS) enable(strings(response.enabledDomains, 5));
@@ -89,7 +101,7 @@ export function createChatToolCatalog(
       ...discovery,
       ...[...schemas].flatMap((name) => {
         const tool = byName.get(name);
-        return tool ? [compactTool(tool.declaration)] : [];
+        return tool ? [tool.declaration] : [];
       }),
     ],
     get: (name: string) => (schemas.has(name) ? byName.get(name) : undefined),

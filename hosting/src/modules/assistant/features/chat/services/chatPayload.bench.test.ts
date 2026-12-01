@@ -3,7 +3,7 @@ import { createChatTools } from './chatTools';
 import { toGeminiSchema } from '../models/geminiSchema';
 import { toGeminiContents } from './firebaseAiChatProvider';
 import { ASSISTANT_SYSTEM, chatRequestContext } from '../models/systemPrompt';
-import { boundedChatHistory, jsonBytes } from '../models/chatContext';
+import { jsonBytes } from '../models/chatContext';
 import { createChatToolCatalog } from '../models/chatToolCatalog';
 import type { ChatMessage } from '../models/chatProvider';
 
@@ -50,7 +50,7 @@ const calls: ChatMessage[] = [
   },
 ];
 it('bounds model requests for a search with 12 earlier turns and 50 hits', () => {
-  const messages = boundedChatHistory([...history, question]);
+  const messages = [...history, question];
   const catalog = createChatToolCatalog(tools, [...history, question]);
   const declarations = catalog.declarations().map(({ name, description, parameters }) => ({
     name,
@@ -72,7 +72,7 @@ it('bounds model requests for a search with 12 earlier turns and 50 hits', () =>
   };
   expect(sizes.toolCount).toBe(4);
   expect(sizes.tools).toBeLessThan(5_000);
-  expect(sizes.history).toBeLessThan(2_000);
+  expect(toGeminiContents(messages.slice(0, -1))).toHaveLength(24);
   expect(sizes.toolResults).toBeGreaterThan(8_000);
   if (process.env.CHAT_PAYLOAD_AUDIT) process.stdout.write(JSON.stringify(sizes) + '\n');
 });

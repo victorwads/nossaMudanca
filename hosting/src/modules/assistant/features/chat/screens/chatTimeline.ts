@@ -49,7 +49,11 @@ export function chatTimeline(entries: readonly ChatEntry[]): TimelineEntry[] {
     const links = reply ? pending.filter((p) => !p.inline) : pending;
     const first = links[0];
     if (first)
-      timeline.push({ id: first.id, kind: 'references', items: links.flatMap((p) => p.items) });
+      timeline.push({
+        id: `references-${first.id}`,
+        kind: 'references',
+        items: links.flatMap((p) => p.items),
+      });
     const inline = reply ? pending.filter((p) => p.inline).flatMap((p) => p.items) : [];
     if (reply && inline.length) {
       const split = /\n\s*\n/.exec(reply.text);
@@ -68,7 +72,6 @@ export function chatTimeline(entries: readonly ChatEntry[]): TimelineEntry[] {
           inline: entry.name === PRESENTATION_TOOL && entry.args.display !== 'references',
           items,
         });
-        continue;
       }
     }
     if (entry.kind === 'tool') {

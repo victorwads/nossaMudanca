@@ -1,8 +1,11 @@
 import type {
   ResponseInputItem,
   ResponseCreateParamsNonStreaming,
+  ResponseFunctionToolCall,
+  ResponseOutputMessage,
   ResponseReasoningItem,
 } from 'openai/resources/responses/responses';
+import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems';
 import { OPENAI_MODEL, type OpenAiDeviceConfig } from '../../openai/services/openAiDeviceStorage';
 import {
   ChatProviderError,
@@ -36,6 +39,8 @@ export async function openAiCacheKey(scope: string) {
     .join('')}`;
 }
 
+type ReplayItem = ResponseFunctionToolCall | ResponseOutputMessage | ResponseReasoningItem;
+
 export function openAiInput({ system, messages, inlineImages }: ChatRequest): ResponseInputItem[] {
   const input: ResponseInputItem[] = [
     {
@@ -56,6 +61,15 @@ export function openAiInput({ system, messages, inlineImages }: ChatRequest): Re
         content: message.text + (message.appContext ? `\n${message.appContext}` : ''),
       });
     else if (message.role === 'assistant') {
+      if (
+        message.source?.provider === 'openai' &&
+        object(message.raw) &&
+        Array.isArray(message.raw.output)
+      ) {
+        const output = message.raw.output as ReplayItem[];
+        input.push(...toResponseInputItems(output));
+        continue;
+      }
       if (
         message.source?.provider === 'openai' &&
         object(message.raw) &&
@@ -157,9 +171,14 @@ export function createOpenAiChatProvider(config: OpenAiDeviceConfig, scope: stri
           if (response.status !== 'completed')
             throw new ChatProviderError('unavailable', 'OpenAI response incomplete');
           const toolCalls: ChatToolCall[] = [];
-          const reasoning: ResponseReasoningItem[] = [];
+          const replay: ReplayItem[] = [];
           for (const item of response.output) {
-            if (item.type === 'reasoning' && item.encrypted_content) reasoning.push(item);
+            if (
+              item.type === 'message' ||
+              item.type === 'function_call' ||
+              (item.type === 'reasoning' && item.encrypted_content)
+            )
+              replay.push(item);
             if (item.type !== 'function_call') continue;
             const args: unknown = JSON.parse(item.arguments);
             if (!object(args) || !request.tools.some(({ name }) => name === item.name))
@@ -172,7 +191,7 @@ export function createOpenAiChatProvider(config: OpenAiDeviceConfig, scope: stri
               role: 'assistant',
               text: response.output_text,
               toolCalls,
-              ...(reasoning.length ? { raw: { reasoning } } : {}),
+              ...(toolCalls.length ? { raw: { output: replay } } : {}),
             },
           };
           return;
