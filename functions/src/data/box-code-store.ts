@@ -1,3 +1,4 @@
+import { syncStamp } from './sync-stamp.js';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import type { BoxCodeStore, DocData } from '@nossa-mudanca/app-tools';
 
@@ -15,8 +16,8 @@ export function adminBoxCodeStore(db: Firestore): BoxCodeStore {
       const batch = db.batch();
       for (const write of writes) {
         if (write.kind === 'delete') batch.delete(db.doc(write.path));
-        else if (write.kind === 'set') batch.set(db.doc(write.path), write.data);
-        else batch.update(db.doc(write.path), write.data);
+        else if (write.kind === 'set') batch.set(db.doc(write.path), { ...write.data, ...syncStamp() });
+        else batch.update(db.doc(write.path), { ...write.data, ...syncStamp() });
       }
       await batch.commit();
     },
@@ -27,8 +28,8 @@ export function adminBoxCodeStore(db: Firestore): BoxCodeStore {
             const snapshot = await transaction.get(db.doc(path));
             return snapshot.exists ? (snapshot.data() as DocData) : undefined;
           },
-          set: (path, data) => void transaction.set(db.doc(path), data),
-          update: (path, data) => void transaction.update(db.doc(path), data),
+          set: (path, data) => void transaction.set(db.doc(path), { ...data, ...syncStamp() }),
+          update: (path, data) => void transaction.update(db.doc(path), { ...data, ...syncStamp() }),
         }),
       ),
     deleteField: () => FieldValue.delete(),

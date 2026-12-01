@@ -3,31 +3,51 @@ import {
   doc,
   documentId,
   getDocFromCache,
+  getDocFromServer,
   getDocsFromCache,
   onSnapshot,
   queryEqual,
   serverTimestamp,
   query as firestoreQuery,
   where,
+  type DocumentChange,
   type DocumentReference,
+  type QueryDocumentSnapshot,
   type DocumentSnapshot,
   type Firestore,
   type Query,
-  type QuerySnapshot,
 } from 'firebase/firestore';
+
+import {
+  afterCursor,
+  hasReplica,
+  loadCursor,
+  saveCursor,
+  supportsDelta,
+  updateCursor,
+  type Cursor,
+} from './firestoreCursor';
+
+export interface LocalSnapshot {
+  docs: readonly QueryDocumentSnapshot[];
+  empty: boolean;
+  metadata: { fromCache: boolean; hasPendingWrites: boolean };
+  docChanges: () => readonly DocumentChange[];
+}
 
 interface Target {
   query: Query;
-  snapshot?: QuerySnapshot;
+  snapshot?: LocalSnapshot;
   error?: unknown;
   stop: () => void;
-  subscribers: Set<{ next: (snapshot: QuerySnapshot) => void; error: (error: unknown) => void }>;
+  subscribers: Set<{ next: (snapshot: LocalSnapshot) => void; error: (error: unknown) => void }>;
 }
 
 interface Session {
   targets: Set<Target>;
   auth?: Auth;
   uid?: string | null;
+  rollout?: Promise<boolean>;
 }
 
 const sessions = new WeakMap<Firestore, Session>();
@@ -48,6 +68,7 @@ function sessionFor(db: Firestore): Session {
   const uid = session.auth?.currentUser?.uid ?? null;
   if (session.uid !== uid) {
     session.uid = uid;
+    delete session.rollout;
     for (const target of session.targets) {
       target.stop();
       for (const subscriber of target.subscribers)
@@ -58,25 +79,124 @@ function sessionFor(db: Firestore): Session {
   return session;
 }
 
-function targetFor(query: Query): Target {
-  const { targets } = sessionFor(query.firestore);
+const observers = new Set<(changes: readonly DocumentChange[]) => void>();
+export function observeLocalFirestoreChanges(
+  observer: (changes: readonly DocumentChange[]) => void,
+) {
+  observers.add(observer);
+  return () => {
+    observers.delete(observer);
+  };
+}
+
+function targetFor(query: Query, path: string): Target {
+  const session = sessionFor(query.firestore);
+  const { targets, uid } = session;
   for (const target of targets) if (queryEqual(target.query, query)) return target;
 
   const target: Target = { query, stop: () => undefined, subscribers: new Set() };
   targets.add(target);
-  target.stop = onSnapshot(
-    query,
-    { includeMetadataChanges: true },
-    (snapshot) => {
-      target.snapshot = snapshot;
-      for (const subscriber of target.subscribers) subscriber.next(snapshot);
-    },
-    (error) => {
-      target.error = error;
-      targets.delete(target);
-      for (const subscriber of target.subscribers) subscriber.error(error);
-    },
-  );
+  const lifecycle = { closed: false };
+  let unlisten: (() => void) | undefined;
+  let generation = 0;
+  let deliveredIds: Set<string> | undefined;
+  target.stop = () => {
+    lifecycle.closed = true;
+    unlisten?.();
+  };
+  const onError = (error: unknown) => {
+    if (lifecycle.closed) return;
+    target.error = error;
+    target.stop();
+    targets.delete(target);
+    for (const subscriber of target.subscribers) subscriber.error(error);
+  };
+  const scope = JSON.stringify([query.firestore.app.options.projectId, uid, path]);
+  let current: Cursor | undefined;
+  let lastBoundary: number | undefined;
+  let serial = Promise.resolve();
+  const listen = (delta?: Cursor) => {
+    const index = ++generation;
+    const source = delta
+      ? firestoreQuery(query, where('syncedAt', '>', afterCursor(delta)))
+      : query;
+    lastBoundary = delta?.at;
+    unlisten?.();
+    unlisten = onSnapshot(
+      source,
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        serial = serial
+          .then(async () => {
+            if (lifecycle.closed || index !== generation) return;
+            const changes = snapshot.docChanges();
+            for (const observer of observers) observer(changes);
+            if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
+              if (!delta) deliveredIds = new Set(snapshot.docs.map(({ id }) => id));
+              if (useDelta) {
+                current = updateCursor(snapshot.docs, delta ? (current ?? delta) : undefined);
+                saveCursor(scope, current);
+              }
+            }
+            const local = delta ? await getDocsFromCache(query) : snapshot;
+            if (lifecycle.closed || index !== generation) return;
+            if (
+              delta &&
+              current &&
+              !local.metadata.hasPendingWrites &&
+              !hasReplica(current, local.docs)
+            ) {
+              saveCursor(scope);
+              current = undefined;
+              listen();
+              return;
+            }
+            const ids = delta
+              ? new Set([...(current?.ids ?? delta.ids), ...snapshot.docs.map(({ id }) => id)])
+              : deliveredIds;
+            const docs = local.docs.filter(
+              (row) => !ids || ids.has(row.id) || row.metadata.hasPendingWrites,
+            );
+            target.snapshot = {
+              docs,
+              empty: docs.length === 0,
+              metadata: snapshot.metadata,
+              docChanges: () => changes,
+            };
+            for (const subscriber of target.subscribers) subscriber.next(target.snapshot);
+            if (
+              !snapshot.metadata.fromCache &&
+              !snapshot.metadata.hasPendingWrites &&
+              current &&
+              (lastBoundary === undefined || current.at - lastBoundary > 5 * 60_000)
+            )
+              listen(current);
+          })
+          .catch(onError);
+      },
+      onError,
+    );
+  };
+  let useDelta = false;
+  const start = async () => {
+    if (uid && supportsDelta(path) && 'path' in query && query.path === path) {
+      const enabled = (session.rollout ??= getDocFromServer(
+        doc(query.firestore, 'firestoreSync', 'v1'),
+      ).then(
+        (gate) => gate.data()?.ready === true,
+        () => false,
+      ));
+      useDelta = await enabled;
+    }
+    if (lifecycle.closed) return;
+    if (useDelta) {
+      const checkpoint = loadCursor(scope);
+      if (checkpoint && hasReplica(checkpoint, (await getDocsFromCache(query)).docs))
+        current = checkpoint;
+    }
+    if (!lifecycle.closed) listen(current);
+  };
+  void start().catch(onError);
   return target;
 }
 
@@ -90,7 +210,7 @@ async function mayShowCached(query: Query, path: string, owner?: string) {
   if (root === 'users' && id !== uid) return false;
   const move = root === 'moves' ? id : branch === 'assistantMoves' ? moveId : undefined;
   if (!move) return root === 'users' && id === uid;
-  const data = (
+  const data: { members?: unknown } | undefined = (
     await getDocFromCache(doc(query.firestore, 'moves', move)).catch(() => null)
   )?.data();
   return (
@@ -102,16 +222,16 @@ async function mayShowCached(query: Query, path: string, owner?: string) {
 export function watchLocalCollection(
   query: Query,
   path: string,
-  next: (snapshot: QuerySnapshot) => void,
+  next: (snapshot: LocalSnapshot) => void,
   error: (error: unknown) => void,
   owner?: string,
 ): () => void {
-  const target = targetFor(query);
+  const target = targetFor(query, path);
   let active = true;
   let confirmed = false;
   const session = sessionFor(query.firestore);
   const subscriber = {
-    next(snapshot: QuerySnapshot) {
+    next(snapshot: LocalSnapshot) {
       if (!snapshot.metadata.fromCache) confirmed = true;
       if (confirmed || (!session.auth && snapshot.metadata.hasPendingWrites)) next(snapshot);
       else
@@ -142,12 +262,12 @@ export async function readLocalCollection(
     signal?: AbortSignal | undefined;
     requireCurrent?: boolean;
   } = {},
-): Promise<Pick<QuerySnapshot, 'docs' | 'empty' | 'metadata'>> {
+): Promise<LocalSnapshot> {
   const { owner, signal, requireCurrent } = options;
   signal?.throwIfAborted();
   const session = sessionFor(query.firestore);
   const uid = session.uid;
-  const snapshot = await new Promise<QuerySnapshot>((resolve, reject) => {
+  const snapshot = await new Promise<LocalSnapshot>((resolve, reject) => {
     const stop = watchLocalCollection(
       query,
       path,
@@ -163,13 +283,13 @@ export async function readLocalCollection(
       },
       (error) => {
         cleanup();
-        reject(error);
+        reject(asError(error));
       },
       owner,
     );
     const abort = () => {
       cleanup();
-      reject(signal?.reason);
+      reject(asError(signal?.reason));
     };
     function cleanup() {
       stop();
@@ -179,19 +299,21 @@ export async function readLocalCollection(
   });
   const local = await getDocsFromCache(query);
   if (sessionFor(query.firestore).uid !== uid) throw new Error('Firestore session changed');
-  // Cache snapshots always say fromCache. Use listener metadata for completeness instead.
+  const ids = new Set(snapshot.docs.map((row) => row.id));
+  const docs = local.docs.filter((row) => ids.has(row.id) || row.metadata.hasPendingWrites);
   return {
-    docs: local.docs,
-    empty: local.empty,
+    docs,
+    empty: docs.length === 0,
     metadata: {
-      ...snapshot.metadata,
-      // Pending writes may be newer than the observable event replayed when the call started.
+      fromCache: snapshot.metadata.fromCache,
       hasPendingWrites: local.metadata.hasPendingWrites,
-      isEqual: (other) => snapshot.metadata.isEqual(other),
     },
+    docChanges: snapshot.docChanges,
   };
 }
 
+const asError = (value: unknown): Error =>
+  value instanceof Error ? value : new Error('Firestore sync failed');
 const navigatorOnline = () => typeof navigator === 'undefined' || navigator.onLine;
 /** A point lookup reuses the collection target instead of adding a document listener. */
 export async function readLocalDocument(

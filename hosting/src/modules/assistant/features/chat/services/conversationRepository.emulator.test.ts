@@ -1,3 +1,4 @@
+import { syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { IDBFactory } from 'fake-indexeddb';
 import { deleteApp, initializeApp } from 'firebase/app';
 import {
@@ -83,6 +84,7 @@ describe.skipIf(!emulator)('conversation repository and Firestore rules (emulato
       name: fixture,
       createdBy: owner,
       members: [owner, member],
+      ...syncStamp(),
     });
   });
   afterAll(async () => {
@@ -142,8 +144,8 @@ describe.skipIf(!emulator)('conversation repository and Firestore rules (emulato
     await repo.writeRecords(id, newTurnId(), [{ id: 'e', kind: 'user', text: 'private' }], [], {
       create: true,
     });
-    await setDoc(doc(db, 'users', owner), { ai: { enabled: true } });
-    await setDoc(doc(db, 'users', owner, 'aiUsage', 'fixture'), { requests: 1 });
+    await setDoc(doc(db, 'users', owner), { ai: { enabled: true }, ...syncStamp() });
+    await setDoc(doc(db, 'users', owner, 'aiUsage', 'fixture'), { requests: 1, ...syncStamp() });
     const recordId = (await getDocs(collection(db, path, id, 'records'))).docs[0]!.id;
     for (const identity of [member, undefined, outsider]) {
       const deniedPaths = [

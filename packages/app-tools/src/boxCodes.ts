@@ -11,7 +11,7 @@
  *  3. troca (transação, com verificação de conflito pelo updatedAt do antigo): o novo fica
  *     visível (`state: 'cleaning'`), o antigo vira lápide (`deletedAt`, `renamedTo`), as
  *     filhas e o plano do caminhão passam a apontar para o novo código.
- *  4. limpeza: apaga as subcoleções antigas e marca `state: 'done'`.
+ *  4. limpeza: marca lápides nas subcoleções antigas e marca `state: 'done'`.
  * Arquivos do Storage não mudam de lugar: storagePath continua válido.
  */
 import { boxSequencePatch, boxSequencesOf, contributorsOf, isDeleted, isMember, toBox, toolErrors, transportForPrefix, type DocData } from './documents.js';
@@ -182,7 +182,7 @@ export async function changeBoxCode(store: BoxCodeStore, request: ChangeBoxCodeR
     if (stringField(before, 'renamedTo')) break;
     const [source, target] = await Promise.all([subtree(store, oldPath), subtree(store, newPath)]);
     const writes: DocWrite[] = [...source].map(([path, data]) => ({ kind: 'set', path: `${newPath}/${path}`, data: { ...data, updatedAt: now() } }));
-    for (const path of target.keys()) if (!source.has(path)) writes.push({ kind: 'delete', path: `${newPath}/${path}` });
+    for (const path of target.keys()) if (!source.has(path)) writes.push({ kind: 'update', path: `${newPath}/${path}`, data: { deleted: true, deletedAt: now(), deletedBy: uid, updatedAt: now() } });
     await chunked(store, writes);
     const children = await store.where(boxesPath(moveId), 'parentBoxCode', from);
     const swapped = await store.transaction(async (transaction) => {
@@ -215,7 +215,7 @@ export async function changeBoxCode(store: BoxCodeStore, request: ChangeBoxCodeR
   const created = await store.get(newPath);
   const migration = created?.codeMigration && typeof created.codeMigration === 'object' ? (created.codeMigration as DocData) : null;
   if (migration && migration.state !== 'done') {
-    const leftovers = [...(await subtree(store, oldPath)).keys()].map((path): DocWrite => ({ kind: 'delete', path: `${oldPath}/${path}` }));
+    const leftovers = [...(await subtree(store, oldPath)).keys()].map((path): DocWrite => ({ kind: 'update', path: `${oldPath}/${path}`, data: { deleted: true, deletedAt: now(), deletedBy: uid, updatedAt: now() } }));
     const children = (await store.where(boxesPath(moveId), 'parentBoxCode', from)).map(
       ({ id }): DocWrite => ({ kind: 'update', path: boxPath(moveId, id), data: { parentBoxCode: to, updatedAt: now() } }),
     );

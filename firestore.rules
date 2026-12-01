@@ -12,10 +12,18 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/moves/$(moveId)).data.members;
     }
 
+    function stamped() {
+      return request.resource.data.syncedAt == request.time;
+    }
+
+    match /firestoreSync/v1 {
+      allow get: if signedIn();
+    }
+
     // Uma mudança não tem dono: quem está em members acessa.
     match /moves/{moveId} {
       // Qualquer usuário autenticado cria, desde que se inclua em members.
-      allow create: if signedIn()
+      allow create: if signedIn() && stamped()
         && request.resource.data.members is list
         && request.auth.uid in request.resource.data.members
         && request.resource.data.createdBy == request.auth.uid;
@@ -24,7 +32,7 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid in resource.data.members;
 
       // Membros editam (ex.: adicionar outro UID), sem poder ficar sem membros.
-      allow update: if signedIn()
+      allow update: if signedIn() && stamped()
         && request.auth.uid in resource.data.members
         && request.resource.data.members is list
         && request.resource.data.members.size() > 0
@@ -33,8 +41,9 @@ service cloud.firestore {
       allow delete: if false;
 
       // Tudo dentro da mudança (caixas etc.) segue os membros.
-      match /{document=**} {
-        allow read, write: if isMember(moveId);
+      match /{collection}/{docId}/{document=**} {
+        allow read: if isMember(moveId);
+        allow create, update: if isMember(moveId) && stamped();
       }
     }
 
@@ -43,10 +52,12 @@ service cloud.firestore {
       function isOwner() {
         return signedIn() && request.auth.uid == uid;
       }
-      allow read, write: if isOwner();
+      allow read: if isOwner();
+      allow create, update: if isOwner() && stamped();
 
       match /{collection}/{document=**} {
-        allow read, write: if collection != 'models' && collection != 'assistantMoves' && isOwner();
+        allow read: if collection != 'models' && collection != 'assistantMoves' && isOwner();
+        allow create, update: if collection != 'models' && collection != 'assistantMoves' && isOwner() && stamped();
       }
 
       match /assistantMoves/{moveId}/conversations/{conversationId} {
@@ -57,40 +68,40 @@ service cloud.firestore {
           return title == null || (title is string && title.size() > 0 && title.size() <= 100);
         }
         function validMetadata(data) {
-          return data.keys().hasOnly(['title', 'automaticTitle', 'createdAt', 'updatedAt', 'deletedAt', 'deletedBy', 'importing'])
+          return data.keys().hasOnly(['title', 'automaticTitle', 'createdAt', 'updatedAt', 'deleted', 'deletedAt', 'deletedBy', 'importing', 'syncedAt'])
             && isTitle(data.title) && isTitle(data.automaticTitle)
             && data.createdAt is timestamp && data.updatedAt is timestamp
             && data.importing is bool;
         }
         allow read: if canAccess();
-        allow create: if canAccess() && validMetadata(request.resource.data)
+        allow create: if canAccess() && stamped() && validMetadata(request.resource.data)
           && request.resource.data.deletedAt == null && !('deletedBy' in request.resource.data)
           && (request.resource.data.importing ? conversationId.matches('legacy_[a-f0-9]{64}')
             : request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time);
-        allow update: if canAccess() && resource.data.deletedAt == null
+        allow update: if canAccess() && stamped() && resource.data.deletedAt == null
           && validMetadata(request.resource.data)
           && request.resource.data.createdAt == resource.data.createdAt
           && !request.resource.data.importing
           && ((request.resource.data.deletedAt == null && !('deletedBy' in request.resource.data)
                 && (request.resource.data.updatedAt == request.time
-                    || (resource.data.importing && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['importing']))))
+                    || (resource.data.importing && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['importing', 'syncedAt']))))
               || (!resource.data.importing && request.resource.data.deletedAt == request.time
                   && request.resource.data.updatedAt == request.time && request.resource.data.deletedBy == uid
-                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedAt', 'deletedBy', 'updatedAt'])));
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'deletedAt', 'deletedBy', 'updatedAt', 'syncedAt'])));
 
         match /records/{fragmentId} {
           function parent() {
             return /databases/$(database)/documents/users/$(uid)/assistantMoves/$(moveId)/conversations/$(conversationId);
           }
           function validFragment(data) {
-            return data.keys().hasOnly(['kind', 'turn', 'position', 'part', 'total', 'payload'])
+            return data.keys().hasOnly(['kind', 'turn', 'position', 'part', 'total', 'payload', 'updatedAt', 'syncedAt'])
               && data.kind in ['entry', 'message'] && data.turn is string && data.turn.size() <= 64
               && data.position is int && data.position >= 0 && data.part is int && data.part >= 0
               && data.total is int && data.total > data.part
               && data.payload is string && data.payload.size() <= 96000;
           }
           allow read: if canAccess() && get(parent()).data.deletedAt == null && !get(parent()).data.importing;
-          allow create, update: if canAccess() && getAfter(parent()).data.deletedAt == null
+          allow create, update: if canAccess() && stamped() && getAfter(parent()).data.deletedAt == null
             && validFragment(request.resource.data);
         }
       }

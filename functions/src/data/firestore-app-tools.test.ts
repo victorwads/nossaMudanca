@@ -452,7 +452,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       expect((await db.doc(`moves/${move}/plans/truck`).get()).data()?.placements).toEqual([{ id: 'box:CI-001' }]);
       const tombstone = (await db.doc(`moves/${move}/boxes/${box.code}`).get()).data();
       expect(tombstone).toMatchObject({ renamedTo: 'CI-001', deletedBy: alice.uid });
-      expect((await db.collection(`moves/${move}/boxes/${box.code}/items`).get()).empty).toBe(true);
+      expect((await db.collection(`moves/${move}/boxes/${box.code}/items`).get()).docs[0]?.data()).toMatchObject({ deleted: true, deletedBy: alice.uid });
       await expect(port.getBox(alice, ref)).rejects.toThrow(/agora é CI-001/);
       const listed = (await port.listBoxes(alice, { moveId: move })).boxes.map((b) => b.code);
       expect(listed.sort()).toEqual(['CI-001', 'CR-001', 'CX-004', 'CX-006']);

@@ -2,6 +2,7 @@ import {
   readLocalCollection,
   readLocalDocument,
   watchLocalCollection,
+  syncStamp,
 } from '@/shared/config/firestoreLocalFirst';
 import {
   collection,
@@ -127,12 +128,14 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
         automaticTitle: options.automaticTitle ?? null,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
+        ...syncStamp(),
         deletedAt: null,
         importing: false,
       });
     } else if (!options.importing) {
       batch.update(ref(id), {
         updatedAt: serverTimestamp(),
+        ...syncStamp(),
         ...(options.automaticTitle ? { automaticTitle: options.automaticTitle } : {}),
       });
     }
@@ -142,7 +145,11 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
         writes.push(batch.commit());
         batch = writeBatch(db);
       }
-      batch.set(doc(records(id), fragmentKey(fragment)), fragment);
+      batch.set(doc(records(id), fragmentKey(fragment)), {
+        ...fragment,
+        updatedAt: serverTimestamp(),
+        ...syncStamp(),
+      });
     }
     writes.push(batch.commit());
     return Promise.all(writes).then(() => undefined);
@@ -170,6 +177,7 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
         automaticTitle: firstQuestionTitle(local.entries),
         createdAt: firstEntry ? Timestamp.fromMillis(parseInt(firstEntry, 36)) : fallback,
         updatedAt: fallback,
+        ...syncStamp(),
         deletedAt: null,
         importing: true,
       });
@@ -181,7 +189,8 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
       });
       await runTransaction(db, async (transaction) => {
         const current = await transaction.get(ref(id));
-        if (current.data()?.importing === true) transaction.update(ref(id), { importing: false });
+        if (current.data()?.importing === true)
+          transaction.update(ref(id), { importing: false, ...syncStamp() });
       });
     }
     // Só limpa IndexedDB depois de todas as gravações confirmadas pelo backend.
@@ -196,12 +205,18 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
     migrate,
     create: (id: string) => writeRecords(id, newTurnId(), [], [], { create: true }),
     rename: (id: string, title: string) =>
-      updateDoc(ref(id), { title: formatConversationTitle(title), updatedAt: serverTimestamp() }),
+      updateDoc(ref(id), {
+        title: formatConversationTitle(title),
+        updatedAt: serverTimestamp(),
+        ...syncStamp(),
+      }),
     remove: (id: string) =>
       updateDoc(ref(id), {
+        deleted: true,
         deletedAt: serverTimestamp(),
         deletedBy: uid,
         updatedAt: serverTimestamp(),
+        ...syncStamp(),
       }),
   };
 }

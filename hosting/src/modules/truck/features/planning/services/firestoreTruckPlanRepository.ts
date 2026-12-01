@@ -1,4 +1,8 @@
-import { readLocalCollection, readLocalDocument } from '@/shared/config/firestoreLocalFirst';
+import {
+  readLocalCollection,
+  readLocalDocument,
+  syncStamp,
+} from '@/shared/config/firestoreLocalFirst';
 import { collection, doc, setDoc, type Firestore } from 'firebase/firestore';
 import { furnitureSchema, type TruckBoxInput } from '@nossa-mudanca/planner-core';
 import { goesInTruck, goesInCar } from '@nossa-mudanca/app-tools';
@@ -134,7 +138,7 @@ export function createFirestoreTruckPlanRepository(
         : null;
     },
     savePlan: async (plan) => {
-      await setDoc(planRef, toPlanDocument(plan, now(), userId));
+      await setDoc(planRef, { ...toPlanDocument(plan, now(), userId), ...syncStamp() });
     },
   };
 }

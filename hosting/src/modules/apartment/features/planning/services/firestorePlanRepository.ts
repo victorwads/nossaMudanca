@@ -1,4 +1,4 @@
-import { readLocalDocument } from '@/shared/config/firestoreLocalFirst';
+import { readLocalDocument, syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { doc, runTransaction, setDoc, type Firestore } from 'firebase/firestore';
 import { toJsonPlan, type ApartmentPlan } from '../models/plan';
 import { checkStoredPlan, type PlanRepository } from './planRepository';
@@ -68,13 +68,14 @@ export function createFirestorePlanRepository(db: Firestore, moveId: string): Pl
         const document = encode(plan);
         transaction.set(ref, {
           ...document,
+          ...syncStamp(),
           updatedAt: new Date().toISOString(),
           furniture: [...document.furniture, ...removed],
         });
       }),
     remove: () => {
       const at = new Date().toISOString();
-      return setDoc(ref, { deleted: true, deletedAt: at, updatedAt: at });
+      return setDoc(ref, { deleted: true, deletedAt: at, updatedAt: at, ...syncStamp() });
     },
   };
 }

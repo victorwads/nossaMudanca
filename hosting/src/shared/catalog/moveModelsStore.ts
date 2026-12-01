@@ -1,4 +1,4 @@
-import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { readLocalCollection, syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { collection, doc, runTransaction, type Firestore } from 'firebase/firestore';
 import {
   BOX_MODEL_ID,
@@ -27,7 +27,7 @@ export function createMoveModelsStore(db: Firestore) {
       const ref = doc(collectionFor(moveId), slug);
       const written = await runTransaction(db, async (tx) => {
         if ((await tx.get(ref)).exists()) return false;
-        tx.set(ref, { ...model, updatedAt: new Date().toISOString() });
+        tx.set(ref, { ...model, updatedAt: new Date().toISOString(), ...syncStamp() });
         return true;
       });
       return written ? registeredModel(slug, model) : null;
@@ -38,7 +38,7 @@ export function createMoveModelsStore(db: Firestore) {
       await runTransaction(db, async (tx) => {
         if ((await tx.get(ref)).exists() !== (expected === 'existing'))
           throw new Error('Model changed since preview');
-        tx.set(ref, { ...model, updatedAt: new Date().toISOString() });
+        tx.set(ref, { ...model, updatedAt: new Date().toISOString(), ...syncStamp() });
       });
     },
     async replace(moveId: string, key: string, model: MoveModel) {
@@ -46,7 +46,7 @@ export function createMoveModelsStore(db: Firestore) {
       const ref = doc(collectionFor(moveId), key);
       const written = await runTransaction(db, async (tx) => {
         if (!(await tx.get(ref)).exists()) return false;
-        tx.set(ref, { ...model, updatedAt: new Date().toISOString() });
+        tx.set(ref, { ...model, updatedAt: new Date().toISOString(), ...syncStamp() });
         return true;
       });
       return written ? registeredModel(key, model) : null;

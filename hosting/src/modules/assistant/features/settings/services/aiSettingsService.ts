@@ -1,4 +1,8 @@
-import { documentTarget, watchLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import {
+  documentTarget,
+  watchLocalCollection,
+  syncStamp,
+} from '@/shared/config/firestoreLocalFirst';
 import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import { parseAiSettings, type AiSettings } from '../models/aiSettings';
 
@@ -18,9 +22,11 @@ export function createAiSettingsService(db: Firestore, uid: string) {
       ),
     /** Grava sem esperar o servidor (offline a mudança vale localmente e sincroniza depois). */
     save: (settings: Partial<AiSettings>, now: string): void => {
-      setDoc(user, { ai: { ...settings, updatedAt: now }, updatedAt: now }, { merge: true }).catch(
-        () => undefined,
-      );
+      setDoc(
+        user,
+        { ai: { ...settings, updatedAt: now }, updatedAt: now, ...syncStamp() },
+        { merge: true },
+      ).catch(() => undefined);
     },
   };
 }

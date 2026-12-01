@@ -8,6 +8,7 @@ import {
   type AppToolErrorCode,
   type ToolContext,
 } from '@nossa-mudanca/app-tools';
+import { syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { registerQueryEmbedder } from '../../embeddings/services/activeQueryEmbedding';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
@@ -128,6 +129,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       model: EMBEDDING_MODEL.id,
       dims: EMBEDDING_MODEL.dims,
       vector,
+      ...syncStamp(),
     });
     const unregister = registerQueryEmbedder(moveId, () => Promise.resolve(vector));
     try {
@@ -150,7 +152,11 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
   it('gera CX-NNN em transação, pulando códigos já usados e sem colisão', async () => {
     const other = (await a.port.createMove(alice, { name: 'Sequência' })).id;
     expect((await a.port.createBox(alice, { moveId: other, name: 'Panelas' })).code).toBe('CX-001');
-    await setDoc(doc(a.db, 'moves', other, 'boxes', 'CX-002'), { code: 'CX-002', sequence: 2 });
+    await setDoc(doc(a.db, 'moves', other, 'boxes', 'CX-002'), {
+      code: 'CX-002',
+      sequence: 2,
+      ...syncStamp(),
+    });
     expect((await a.port.createBox(alice, { moveId: other })).code).toBe('CX-003');
     const codes = await Promise.all(
       Array.from({ length: 4 }, () => a.port.createBox(alice, { moveId: other })),
@@ -272,6 +278,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     const storagePath = path + '.webm';
     await a.files.upload(storagePath, new Uint8Array([1, 2, 3]), 'audio/webm');
     await setDoc(doc(a.db, path), {
+      ...syncStamp(),
       storagePath,
       contentType: 'audio/webm',
       durationMs: 1200,
@@ -280,7 +287,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       uploadedBy: alice.uid,
       createdAt: new Date().toISOString(),
     });
-    await updateDoc(doc(a.db, 'moves', moveId, 'boxes', code), { audioCount: 1 });
+    await updateDoc(doc(a.db, 'moves', moveId, 'boxes', code), { audioCount: 1, ...syncStamp() });
     const audio = await a.port.getAudio(alice, { path, includeContent: true });
     expect(audio).toMatchObject({ base64: 'AQID', sizeBytes: 3, transcript: null });
     const listed = await a.port.listAudios(alice, { moveId, onlyWithoutTranscript: true });

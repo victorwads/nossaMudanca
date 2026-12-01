@@ -1,4 +1,8 @@
-import { readLocalCollection, readLocalDocument } from '@/shared/config/firestoreLocalFirst';
+import {
+  readLocalCollection,
+  readLocalDocument,
+  syncStamp,
+} from '@/shared/config/firestoreLocalFirst';
 import {
   collection,
   deleteField,
@@ -66,6 +70,7 @@ interface BoxDocument {
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
+  syncedAt?: ReturnType<typeof syncStamp>['syncedAt'];
   /** Remoção lógica (ex.: pelo MCP): a caixa some das listas. */
   deletedAt?: string;
   deletedBy?: string;
@@ -140,9 +145,15 @@ export function createFirestoreBoxRepository(
         createdAt: data.createdAt,
         updatedAt: now(),
         updatedBy: userId,
+        ...syncStamp(),
       } satisfies ItemDocument);
     }
-    batch.update(ref, { items: deleteField(), itemCount: data.items.length, updatedAt: now() });
+    batch.update(ref, {
+      items: deleteField(),
+      itemCount: data.items.length,
+      updatedAt: now(),
+      ...syncStamp(),
+    });
     await batch.commit();
   }
 
@@ -190,6 +201,7 @@ export function createFirestoreBoxRepository(
     itemCount: box.items.length,
     // box.contributors já inclui os derivados de caixas antigas: gravá-los juntos os preserva.
     ...contributionFields(userId, box.updatedAt, box.contributors),
+    ...syncStamp(),
   });
 
   return {
@@ -223,6 +235,7 @@ export function createFirestoreBoxRepository(
           transaction.update(ref, {
             placement,
             ...contributionFields(userId, time, box.contributors),
+            ...syncStamp(),
           });
           return toBox({ ...data, code: box.code, placement });
         });
@@ -242,6 +255,7 @@ export function createFirestoreBoxRepository(
         transaction.update(ref, {
           ...boxDestinationPatch(data, roomId),
           ...contributionFields(userId, now(), contributorsOf(data)),
+          ...syncStamp(),
         });
       }),
     get: async (code) => {
@@ -271,6 +285,7 @@ export function createFirestoreBoxRepository(
         transaction.update(move, {
           ...boxSequencePatch(prefix, sequence),
           updatedAt: box.updatedAt,
+          ...syncStamp(),
         });
         transaction.set(boxRef(box.code), {
           code: box.code,
@@ -322,7 +337,9 @@ export function createFirestoreBoxRepository(
           description: item.description,
           createdAt: item.createdAt,
           updatedAt: box.updatedAt,
+          ...syncStamp(),
           updatedBy: userId,
+          ...syncStamp(),
         } satisfies ItemDocument,
         { merge: true },
       );
@@ -333,7 +350,13 @@ export function createFirestoreBoxRepository(
       const item = doc(itemsOf(box.code), itemId);
       const at = now();
       const batch = writeBatch(db);
-      batch.update(item, { deleted: true, deletedAt: at, deletedBy: userId, updatedAt: at });
+      batch.update(item, {
+        deleted: true,
+        deletedAt: at,
+        deletedBy: userId,
+        updatedAt: at,
+        ...syncStamp(),
+      });
       // Descendentes ficam guardados; o filtro do domínio ignora o item removido e suas fotos.
       batch.update(boxRef(box.code), { ...boxFields(box), ...aiReviewPendingFields() });
       await batch.commit();
@@ -345,6 +368,7 @@ export function createFirestoreBoxRepository(
         deletedAt: at,
         deletedBy: userId,
         ...contributionFields(userId, at),
+        ...syncStamp(),
       });
     },
   };

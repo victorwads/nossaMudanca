@@ -1,4 +1,4 @@
-import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { readLocalCollection, syncStamp } from '@/shared/config/firestoreLocalFirst';
 import {
   addDoc,
   arrayUnion,
@@ -54,7 +54,7 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
           members: data.members ?? [],
           memberProfiles: data.memberProfiles ?? {},
           createdBy: data.createdBy ?? '',
-          createdAt: data.createdAt?.toDate?.().toISOString() ?? '',
+          createdAt: data.createdAt?.toDate().toISOString() ?? '',
         };
       });
     },
@@ -73,6 +73,7 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
         memberProfiles,
         createdBy: uid,
         createdAt: serverTimestamp(),
+        ...syncStamp(),
         updatedAt: new Date().toISOString(),
       });
       return {
@@ -97,13 +98,20 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
           { name },
           'updatedAt',
           new Date().toISOString(),
+          'syncedAt',
+          serverTimestamp(),
         );
       } else {
-        await updateDoc(ref, { members: arrayUnion(member), updatedAt: new Date().toISOString() });
+        await updateDoc(ref, {
+          members: arrayUnion(member),
+          updatedAt: new Date().toISOString(),
+          ...syncStamp(),
+        });
       }
     },
     updateDetails: async (moveId, details) => {
       await updateDoc(doc(moves, moveId), {
+        ...syncStamp(),
         name: details.name,
         origin: details.origin,
         destination: details.destination,
@@ -117,6 +125,8 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
         toProfileDocument(profile),
         'updatedAt',
         new Date().toISOString(),
+        'syncedAt',
+        serverTimestamp(),
       );
     },
   };

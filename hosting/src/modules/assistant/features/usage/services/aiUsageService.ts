@@ -1,4 +1,4 @@
-import { watchLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { watchLocalCollection, syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { collection, doc, increment, setDoc, type Firestore } from 'firebase/firestore';
 import {
   parseAiUsage,
@@ -44,6 +44,7 @@ export function createAiUsageService(db: Firestore, uid: string) {
           ...(output > 0 ? { outputTokens: increment(output) } : {}),
           ...(entry.kind === 'embedding' ? { embeddingTokens: tokens } : {}),
           updatedAt: now.toISOString(),
+          ...syncStamp(),
         },
         { merge: true },
       ).catch(() => undefined);

@@ -1,4 +1,4 @@
-import { watchLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { watchLocalCollection, syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { collection, setDoc, doc, writeBatch, type Firestore } from 'firebase/firestore';
 import type { EmbeddingEntity, EmbeddingEntry } from '../models/embeddingIndex';
 
@@ -105,7 +105,7 @@ export function createFirestoreEmbeddingIndex(db: Firestore, moveId: string) {
       for (let start = 0; start < entries.length; start += WRITE_BATCH) {
         const batch = writeBatch(db);
         for (const entry of entries.slice(start, start + WRITE_BATCH))
-          batch.set(doc(embeddings, entry.key), toDocument(entry));
+          batch.set(doc(embeddings, entry.key), { ...toDocument(entry), ...syncStamp() });
         batch.commit().catch(ignore);
       }
       return Promise.resolve();
@@ -113,7 +113,7 @@ export function createFirestoreEmbeddingIndex(db: Firestore, moveId: string) {
     remove: (keys: readonly string[]): Promise<void> => {
       const updatedAt = new Date().toISOString();
       for (const key of keys)
-        setDoc(doc(embeddings, key), { deleted: true, updatedAt }).catch(ignore);
+        setDoc(doc(embeddings, key), { deleted: true, updatedAt, ...syncStamp() }).catch(ignore);
       return Promise.resolve();
     },
   };

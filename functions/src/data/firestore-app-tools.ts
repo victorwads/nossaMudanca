@@ -1,3 +1,4 @@
+import { syncStamp } from './sync-stamp.js';
 import { BOX_MODEL_ID, modelSlug, moveModelsPath, registeredModel, type MoveModel } from '@nossa-mudanca/planner-core';
 import { randomUUID } from 'node:crypto';
 import {
@@ -168,22 +169,22 @@ export class FirestoreAppTools implements AppToolsPort {
   }
 
   private touch(ctx: ToolContext) {
-    return { updatedAt: this.now(), updatedBy: ctx.uid };
+    return { updatedAt: this.now(), updatedBy: ctx.uid, ...syncStamp() };
   }
 
   /** Caixas antigas lidas em requireBox: contribuidores derivados a gravar na primeira escrita. */
   private readonly contributorSeeds = new Map<string, string[]>();
 
   /** Escrita de usuário na caixa ou no conteúdo: updatedAt/updatedBy + uid em contributors. */
-  private boxTouch(ctx: ToolContext, box: DocumentReference, touch = this.touch(ctx)) {
+  private boxTouch(ctx: ToolContext, box: DocumentReference, touch: { updatedAt: string; updatedBy: string } = this.touch(ctx)) {
     const seed = this.contributorSeeds.get(box.path) ?? [];
     this.contributorSeeds.delete(box.path);
-    return boxTouch(touch, (...uids) => FieldValue.arrayUnion(...uids), seed);
+    return { ...boxTouch(touch, (...uids) => FieldValue.arrayUnion(...uids), seed), ...syncStamp() };
   }
 
   private removal(ctx: ToolContext) {
     const deletedAt = this.now();
-    return { deleted: true, deletedAt, deletedBy: ctx.uid, updatedAt: deletedAt, updatedBy: ctx.uid };
+    return { deleted: true, deletedAt, deletedBy: ctx.uid, updatedAt: deletedAt, updatedBy: ctx.uid, ...syncStamp() };
   }
 
   /** Mudança inexistente e sem acesso dão o mesmo erro (não revela IDs). */
@@ -223,6 +224,7 @@ export class FirestoreAppTools implements AppToolsPort {
         createdAt: str(data.createdAt, this.now()),
         updatedAt: this.now(),
         updatedBy: ctx.uid,
+        ...syncStamp(),
       });
     }
     batch.update(ref, { items: FieldValue.delete(), itemCount: data.items.length, ...this.touch(ctx) });
@@ -302,7 +304,7 @@ export class FirestoreAppTools implements AppToolsPort {
       while ((await transaction.get(this.boxRef(input.moveId, formatBoxCode(sequence, prefix)))).exists) sequence += 1;
       const { box, document } = newBox(sequence, formatBoxCode(sequence, prefix), input, this.now(), ctx.uid);
       transaction.update(move, { ...boxSequencePatch(prefix, sequence), ...this.touch(ctx) });
-      transaction.create(this.boxRef(input.moveId, box.code), document);
+      transaction.create(this.boxRef(input.moveId, box.code), { ...document, ...syncStamp() });
       return box;
     });
   }
@@ -370,7 +372,7 @@ export class FirestoreAppTools implements AppToolsPort {
       }
       const ref = box.collection('items').doc();
       const { item, document } = newItem(ref.id, input, touch);
-      transaction.create(ref, document);
+      transaction.create(ref, { ...document, ...syncStamp() });
       transaction.update(box, { ...this.boxTouch(ctx, box), itemCount: FieldValue.increment(1) });
       return item;
     });
@@ -456,8 +458,8 @@ export class FirestoreAppTools implements AppToolsPort {
     const at = this.now();
     const patch = { description: input.description, describedBy: 'ai', describedAt: at, describedSource: mcpMediaSource(at), updatedAt: at };
     const batch = this.db.batch();
-    batch.update(ref, patch);
-    batch.update(box, contentChanged(at));
+    batch.update(ref, { ...patch, ...syncStamp() });
+    batch.update(box, { ...contentChanged(at), ...syncStamp() });
     await batch.commit();
     return photoFromDocument(ref.path, ref.id, { ...snapshot.data(), ...patch });
   }
@@ -467,8 +469,8 @@ export class FirestoreAppTools implements AppToolsPort {
     const at = this.now();
     const patch = { extractedText: input.text, extractedBy: 'ai', extractedAt: at, extractedSource: mcpMediaSource(at), updatedAt: at };
     const batch = this.db.batch();
-    batch.update(ref, patch);
-    batch.update(box, contentChanged(at));
+    batch.update(ref, { ...patch, ...syncStamp() });
+    batch.update(box, { ...contentChanged(at), ...syncStamp() });
     await batch.commit();
     return photoFromDocument(ref.path, ref.id, { ...snapshot.data(), ...patch });
   }
@@ -503,8 +505,8 @@ export class FirestoreAppTools implements AppToolsPort {
     const now = this.now();
     try {
       const batch = this.db.batch();
-      batch.create(ref, newPhotoDocument(input, storagePath, data.length, ctx.uid, now));
-      batch.update(owner, { photoCount: FieldValue.increment(1), updatedAt: now, updatedBy: ctx.uid });
+      batch.create(ref, { ...newPhotoDocument(input, storagePath, data.length, ctx.uid, now), ...syncStamp() });
+      batch.update(owner, { photoCount: FieldValue.increment(1), updatedAt: now, updatedBy: ctx.uid, ...syncStamp() });
       batch.update(box, { ...this.boxTouch(ctx, box, { updatedAt: now, updatedBy: ctx.uid }), ...contentChanged(now) });
       await batch.commit();
     } catch (error) {
@@ -560,8 +562,8 @@ export class FirestoreAppTools implements AppToolsPort {
     const at = this.now();
     const patch = { transcript: input.transcript, transcribedBy: 'ai', transcribedAt: at, transcribedSource: mcpMediaSource(at), updatedAt: at };
     const batch = this.db.batch();
-    batch.update(ref, patch);
-    batch.update(box, contentChanged(at));
+    batch.update(ref, { ...patch, ...syncStamp() });
+    batch.update(box, { ...contentChanged(at), ...syncStamp() });
     await batch.commit();
     return audioFromDocument(ref.path, ref.id, { ...snapshot.data(), ...patch });
   }

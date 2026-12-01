@@ -1,3 +1,4 @@
+import { syncStamp } from './firestoreLocalFirst';
 import {
   deleteField,
   doc,
@@ -36,8 +37,9 @@ export function createWebBoxCodeStore(db: Firestore): BoxCodeStore {
       const batch = writeBatch(db);
       for (const write of writes) {
         if (write.kind === 'delete') batch.delete(doc(db, write.path));
-        else if (write.kind === 'set') batch.set(doc(db, write.path), write.data);
-        else batch.update(doc(db, write.path), write.data);
+        else if (write.kind === 'set')
+          batch.set(doc(db, write.path), { ...write.data, ...syncStamp() });
+        else batch.update(doc(db, write.path), { ...write.data, ...syncStamp() });
       }
       await batch.commit();
     },
@@ -48,8 +50,9 @@ export function createWebBoxCodeStore(db: Firestore): BoxCodeStore {
             const snapshot = await transaction.get(doc(db, path));
             return snapshot.exists() ? snapshot.data() : undefined;
           },
-          set: (path, data) => void transaction.set(doc(db, path), data),
-          update: (path, data) => void transaction.update(doc(db, path), data),
+          set: (path, data) => void transaction.set(doc(db, path), { ...data, ...syncStamp() }),
+          update: (path, data) =>
+            void transaction.update(doc(db, path), { ...data, ...syncStamp() }),
         }),
       ),
     deleteField: () => deleteField(),
