@@ -162,6 +162,7 @@ const en: ChatTranslation = {
     appCheck: 'The app failed the App Check verification. Reload the page and try again.',
     quota: (provider) =>
       `Usage limit reached in ${provider}. Check the project quota or try again later.`,
+    spendCap: 'Cloud spending limit reached.',
     credits: (provider) =>
       `Credits depleted or billing disabled in ${provider}. Check the project billing.`,
     unavailable: (provider) =>

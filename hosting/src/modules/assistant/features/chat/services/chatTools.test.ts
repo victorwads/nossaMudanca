@@ -136,7 +136,7 @@ describe('toGeminiContents', () => {
       ),
     ).toEqual([
       {
-        role: 'function',
+        role: 'user',
         parts: [
           {
             type: 'functionResponse',
@@ -168,7 +168,7 @@ describe('toGeminiContents', () => {
       { role: 'user', parts: [{ type: 'text', text: 'oi' }] },
       raw,
       {
-        role: 'function',
+        role: 'user',
         parts: [
           { type: 'functionResponse', functionResponse: { name: 'x', response: { result: 1 } } },
         ],

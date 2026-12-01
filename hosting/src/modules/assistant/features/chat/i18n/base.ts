@@ -156,6 +156,7 @@ export default interface ChatTranslation extends Translation {
     nanoContext: string;
     quota: (provider: string) => string;
     credits: (provider: string) => string;
+    spendCap: string;
     unavailable: (provider: string) => string;
     serverSoon: (provider: string) => string;
     openAiStudioBilling: string;

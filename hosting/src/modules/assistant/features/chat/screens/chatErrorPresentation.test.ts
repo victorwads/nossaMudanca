@@ -37,3 +37,15 @@ it('mentions the tool flag only with explicit Nano', () => {
     pt.errors.unknown,
   );
 });
+
+it('shows the cloud spending limit when the selected provider is capped', () => {
+  const error = new ChatProvidersError([
+    {
+      provider: 'google-vertex',
+      error: new ChatProviderError('spend-cap', 'Spend cap breached for project 123'),
+    },
+  ]);
+  expect(presentChatError(error, false, pt.errors, labels, undefined, 'google-vertex')).toEqual({
+    text: 'Limite de gasto da nuvem atingido.',
+  });
+});

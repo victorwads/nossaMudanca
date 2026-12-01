@@ -48,7 +48,8 @@ export function toGeminiContents(
     }
     if (message.role === 'tool') {
       return {
-        role: 'function',
+        // Gemini 3.6+ requires `user` for functionResponse on both Google backends.
+        role: 'user',
         parts: message.results.map((result): Part => {
           const image = inlineImages?.get(result.id);
           return {
@@ -94,6 +95,7 @@ function toProviderError(error: unknown): unknown {
     return new ChatProviderError('unavailable', error.message);
   if (!(error instanceof AIError)) return error;
   const text = error.message;
+  if (/\bspend cap breached\b/i.test(text)) return new ChatProviderError('spend-cap', text);
   if (/app.?check/i.test(text)) return new ChatProviderError('app-check', text);
   if (
     /prepayment|credits?.*(?:depleted|exhausted|insufficient)|billing.*(?:disabled|not enabled|required)/i.test(

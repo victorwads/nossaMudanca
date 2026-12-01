@@ -79,12 +79,20 @@ export interface ChatProvider {
 
 /** Erro conhecido do provedor, para a tela mostrar uma mensagem útil. */
 export type ChatProviderErrorCode =
-  'app-check' | 'quota' | 'credits' | 'unavailable' | 'requires-tools' | 'aborted' | 'unknown';
+  | 'app-check'
+  | 'quota'
+  | 'credits'
+  | 'spend-cap'
+  | 'unavailable'
+  | 'requires-tools'
+  | 'aborted'
+  | 'unknown';
 
 export const canFallback = (error: unknown): error is ChatProviderError =>
   error instanceof ChatProviderError &&
   (error.code === 'quota' ||
     error.code === 'credits' ||
+    error.code === 'spend-cap' ||
     error.code === 'unavailable' ||
     error.code === 'requires-tools');
 

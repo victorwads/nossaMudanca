@@ -167,6 +167,7 @@ const pt: ChatTranslation = {
     appCheck: 'O app não passou na verificação do App Check. Atualize a página e tente de novo.',
     quota: (provider) =>
       `Limite de uso em ${provider} atingido. Confira a cota do projeto ou tente mais tarde.`,
+    spendCap: 'Limite de gasto da nuvem atingido.',
     credits: (provider) =>
       `Créditos esgotados ou faturamento desativado em ${provider}. Confira o faturamento do projeto.`,
     unavailable: (provider) =>
