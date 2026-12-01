@@ -71,6 +71,7 @@ const pt: AiSettingsTranslation = {
       count === 1
         ? '1 foto atingiu o limite de tentativas automáticas.'
         : `${count} fotos atingiram o limite de tentativas automáticas.`,
+    photosFailurePhoto: (boxCode, photoRef) => `Caixa ${boxCode} · Foto ${photoRef}`,
     photosFailureReasons: {
       download: 'Não foi possível baixar a foto do armazenamento.',
       decode: 'A imagem está danificada ou usa um formato não compatível.',

@@ -50,6 +50,7 @@ export default interface AiSettingsTranslation extends Translation {
     photosFailed: (count: number) => string;
     photosFailureLine: (count: number, reason: string) => string;
     photosExhausted: (count: number) => string;
+    photosFailurePhoto: (boxCode: string, photoRef: string) => string;
     photosFailureReasons: Record<string, string>;
     photosAutoRetry: string;
     photosRetryNow: string;

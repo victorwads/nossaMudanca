@@ -69,6 +69,7 @@ const en: AiSettingsTranslation = {
       count === 1
         ? '1 photo reached the automatic retry limit.'
         : `${count} photos reached the automatic retry limit.`,
+    photosFailurePhoto: (boxCode, photoRef) => `Box ${boxCode} · Photo ${photoRef}`,
     photosFailureReasons: {
       download: 'Could not download the photo from storage.',
       decode: 'The image is damaged or uses an unsupported format.',
