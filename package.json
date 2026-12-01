@@ -13,6 +13,7 @@
     "check:tools-parity": "pnpm --filter @nossa-mudanca/app-tools exec vitest run src/parity.test.ts && pnpm --filter functions typecheck && pnpm --filter functions exec vitest run src/data/tools-parity.test.ts && pnpm --filter ./hosting typecheck && pnpm --filter ./hosting exec vitest run src/modules/assistant/features/webmcp/services/toolsParity.test.ts"
   },
   "devDependencies": {
+    "firebase-admin": "^13.10.0",
     "zod": "^4.6.7"
   }
 }
