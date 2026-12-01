@@ -17,10 +17,10 @@ const box: BoxForReview = {
 it('never sends automatically to cloud without separate consent', () => {
   expect(reviewProviderOrder('auto', true, false)).toEqual(['gemini-nano-local']);
   expect(reviewProviderOrder('auto', false, false)).toEqual([]);
-  expect(reviewProviderOrder('google-vertex', true, false)).toEqual([]);
+  expect(reviewProviderOrder('google-ai-studio', true, false)).toEqual([]);
   expect(reviewProviderOrder('google-ai-studio', false, true)).toEqual(['google-ai-studio']);
   expect(reviewProviderOrder('gemini-nano-local', false, true)).toEqual([]);
-  expect(reviewProviderOrder('auto', false, true)).toEqual(['google-vertex', 'google-ai-studio']);
+  expect(reviewProviderOrder('auto', false, true)).toEqual(['google-ai-studio']);
 });
 
 it('accepts distinct additions and corrections, but rejects removals, duplicates and foreign IDs', () => {

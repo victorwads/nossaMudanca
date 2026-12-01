@@ -60,13 +60,13 @@ export function useAssistantViewModel() {
   const providerLabels = useMemo<Record<ChatProviderId, string>>(
     () => ({
       'gemini-nano-local': providerText.providerNano,
-      'google-vertex': providerText.providerVertex,
       'google-ai-studio': providerText.providerAiStudio,
       openai: providerText.providerOpenAi,
       anthropic: providerText.providerAnthropic,
     }),
     [providerText],
   );
+  const historicalSourceLabels = new Map(Object.entries(providerLabels));
   const selected = ai.settings.textProvider;
   const nanoReady = nanoText?.state === 'available';
   const nanoTools = nanoToolCallingEnabled();
@@ -359,14 +359,7 @@ This is a retry after an interrupted turn. A write may already have taken effect
             {
               id: newEntryId(),
               kind: 'error',
-              ...presentChatError(
-                error,
-                aborted,
-                t.errors,
-                providerLabels,
-                firebase.app.options.projectId,
-                selected,
-              ),
+              ...presentChatError(error, aborted, t.errors, providerLabels, selected),
             },
           ];
           // Não coloque uma pergunta sem resposta no transcript da próxima interação.
@@ -454,14 +447,11 @@ This is a retry after an interrupted turn. A write may already have taken effect
   const modelLabels = {
     auto: modelText.automatic(nanoReady ? modelText.nano : cloudSummary),
     'gemini-nano-local': nanoReady ? modelText.nano : modelText.nanoUnavailable,
-    'google-vertex': modelText.backend(cloudSummary, modelText.vertex),
     'google-ai-studio': modelText.backend(cloudSummary, modelText.studio),
   };
   // Report the possible inference destinations, not just the first candidate in Auto.
   const hasNano = nextProvider === 'gemini-nano-local';
-  const canUseCloud = providers.some(
-    ({ id }) => id === 'google-vertex' || id === 'google-ai-studio',
-  );
+  const canUseCloud = providers.some(({ id }) => id === 'google-ai-studio');
   const routeLabel =
     hasNano && canUseCloud
       ? modelText.routeFlexible
@@ -505,7 +495,10 @@ This is a retry after an interrupted turn. A write may already have taken effect
     settingsPath: settingsPaths.ai,
     serverSoon: server ? t.errors.serverSoon(providerLabels[server]) : null,
     responseSource: ({ provider, model }: ChatSource) =>
-      t.responseSource(providerLabels[provider], model),
+      t.responseSource(
+        historicalSourceLabels.get(provider) ?? providerText.providerLegacyCloud,
+        model,
+      ),
     loading: historyVm.loading,
     history: historyVm,
     locale: language.locale,

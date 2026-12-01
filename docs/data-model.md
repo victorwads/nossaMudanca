@@ -152,9 +152,9 @@ Fotos (de caixa e de item) têm dois campos independentes preenchidos pela IA ou
 Cada `MediaSource` identifica a origem do **campo**: `{ via: "device" | "cloud" | "mcp", model, at }` (data ISO), ou `{ via: "manual", at }`. Se uma transcrição tiver trechos locais e de nuvem, grava `{ via: "mixed", models, at }`. As ferramentas MCP/WebMCP gravam `via: "mcp", model: "mcp"` (o modelo do cliente não é informado). As filas gravam o modelo realmente utilizado; uma edição manual só substitui a procedência do campo editado. Quando a origem não foi gravada e o texto está marcado como feito por IA, a interface exibe MCP como origem legada. O campo `model` legado não permite atribuir um modelo a cada campo da foto.
 Pendente = campo ausente ou null.
 
-Com IA ligada, a fila percorre as fotos vivas da mudança compartilhada em qualquer tela do app. **Configurações → IA** mostra o progresso e controla pausas e consentimento. Tenta descrição e OCR pelo Gemini Nano multimodal do Chrome, com JPEG orientado e reduzido no aparelho. Se a pessoa autorizar a análise de fotos na nuvem, falhas locais usam Gemini 3.8 Flash via Firebase AI Logic (Vertex AI, com App Check); selecionar Gemini Nano como provedor impede o envio mesmo com a autorização salva. Veja [diagnóstico e política de repetição](photo-queue.md).
+Com IA ligada, a fila percorre as fotos vivas da mudança compartilhada em qualquer tela do app. **Configurações → IA** mostra o progresso e controla pausas e consentimento. Tenta descrição e OCR pelo Gemini Nano multimodal do Chrome, com JPEG orientado e reduzido no aparelho. Se a pessoa autorizar a análise de fotos na nuvem, falhas locais usam Gemini 3.8 Flash via Firebase AI Logic (Google AI, com App Check); selecionar Gemini Nano como provedor impede o envio mesmo com a autorização salva. Veja [diagnóstico e política de repetição](photo-queue.md).
 
-A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, os carimbos de tempo e a procedência por campo (`describedSource`/`extractedSource`); não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. O indicador **Mídia processada** deriva da réplica local de fotos da caixa e de seus itens e dos áudios; ele não marca `aiReview.status` como `validated`. **Itens a revisar** é a reconciliação separada entre as evidências e os itens da caixa. Remover um resultado apaga somente aquele texto e seus metadados de origem, preserva o arquivo e os demais textos, e grava um `reprocessId` novo para descartar tentativas anteriores daquela mídia. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura. A pausa e a repetição são por dispositivo. A [fila de transcrição](audio-queue.md) é separada, usa o Nano primeiro e só envia trechos ao Vertex se o usuário autorizar o fallback de áudio. Grava `transcribedBy: ai`, `transcribedAt` e `transcribedSource` e aciona a mesma revisão da caixa e a mesma varredura de embeddings.
+A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, os carimbos de tempo e a procedência por campo (`describedSource`/`extractedSource`); não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. O indicador **Mídia processada** deriva da réplica local de fotos da caixa e de seus itens e dos áudios; ele não marca `aiReview.status` como `validated`. **Itens a revisar** é a reconciliação separada entre as evidências e os itens da caixa. Remover um resultado apaga somente aquele texto e seus metadados de origem, preserva o arquivo e os demais textos, e grava um `reprocessId` novo para descartar tentativas anteriores daquela mídia. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura. A pausa e a repetição são por dispositivo. A [fila de transcrição](audio-queue.md) é separada, usa o Nano primeiro e só envia trechos ao Google AI se o usuário autorizar o fallback de áudio. Grava `transcribedBy: ai`, `transcribedAt` e `transcribedSource` e aciona a mesma revisão da caixa e a mesma varredura de embeddings.
 
 Em **Caixas → Limpar textos de IA**, a prévia contabiliza descrições, OCR e transcrições da caixa atual, incluindo fotos de itens vivos. Após confirmar, o app remove apenas os campos com autoria da IA que ainda correspondem à prévia (inclusive resultados vazios como OCR sem texto e áudio sem fala). Textos manuais ou sem autoria conhecida e os arquivos são preservados. As escritas recebem `syncedAt` e renovam o `reprocessId` para as filas na próxima rodada.
 
@@ -244,9 +244,9 @@ users/{uid}/assistantMoves/{moveId}/conversations/{conversationId}/records/{frag
 users/{uid}
   ai: { enabled: boolean,                 # interruptor "Serviços de IA"
         onDeviceEmbeddings: boolean,      # "Busca inteligente no aparelho" (só vale com enabled)
-        textProvider: 'auto'|'gemini-nano-local'|'google-vertex'|'google-ai-studio'|'openai'|'anthropic',
-        photoCloudFallback?: boolean,      # padrão false; consente envio de fotos pendentes ao Vertex
-        audioCloudFallback?: boolean,      # padrão false; consente envio de trechos de gravações ao Vertex
+        textProvider: 'auto'|'gemini-nano-local'|'google-ai-studio'|'openai'|'anthropic',
+        photoCloudFallback?: boolean,      # padrão false; consente envio de fotos pendentes ao Google AI
+        audioCloudFallback?: boolean,      # padrão false; consente envio de trechos de gravações ao Google AI
         updatedAt }
 
 users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só FieldValue.increment
@@ -314,7 +314,7 @@ users/{uid}/aiRequests/{autoId}                          # log detalhado opciona
 
 Esta proposta não substitui as regras implementadas acima. Consumo pago e logs detalhados deverão ser escritos só pelo backend (Admin SDK).
 Provedor trocável: interface única no backend (Genkit/AI SDK) que recebe a tarefa e devolve texto + uso normalizado; o registro de uso fica num único ponto.
-Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, até 3072 dims com redução para 768/1536) ou Qwen3-Embedding aberto; imagem no mesmo espaço só via Vertex `multimodalembedding@001` ou CLIP/SigLIP.
+Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, até 3072 dims com redução para 768/1536) ou Qwen3-Embedding aberto; imagens poderiam usar CLIP/SigLIP. O produto usa EmbeddingGemma, sem inferência em nuvem para embeddings.
 
 ## Planejamento 3D: modelos, materiais e transporte dos móveis
 

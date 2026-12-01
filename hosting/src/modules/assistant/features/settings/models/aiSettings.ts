@@ -2,7 +2,6 @@ export const AI_TEXT_PROVIDERS = [
   'auto',
   'gemini-nano-local',
   'google-ai-studio',
-  'google-vertex',
   'openai',
   'anthropic',
 ] as const;
@@ -17,7 +16,7 @@ export interface AiSettings {
   /** Busca inteligente com o modelo de embeddings rodando no aparelho. */
   onDeviceEmbeddings: boolean;
   textProvider: AiTextProvider;
-  /** Authorizes sending pending photos to Vertex when local analysis fails. */
+  /** Authorizes sending pending photos to Google AI when local analysis fails. */
   photoCloudFallback: boolean;
   /** Separate opt-in for box recordings. */
   audioCloudFallback: boolean;
@@ -54,7 +53,7 @@ export function parseAiSettings(value: unknown): AiSettings {
       raw.itemReviewProvider === 'gemini-nano-local' ? 'gemini-nano-local' : 'chat',
     itemReviewCloud: raw.itemReviewCloud === true,
     textProvider:
-      raw.textProvider === 'google'
+      raw.textProvider === 'google' || raw.textProvider === 'google-vertex'
         ? 'google-ai-studio'
         : isAiTextProvider(raw.textProvider)
           ? raw.textProvider

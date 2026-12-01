@@ -12,9 +12,8 @@ export function createChatProviders(
     switch (id) {
       case 'gemini-nano-local':
         return [createNanoChatProvider()];
-      case 'google-vertex':
       case 'google-ai-studio':
-        return [createFirebaseAiChatProvider(app, id)];
+        return [createFirebaseAiChatProvider(app)];
       case 'openai':
       case 'anthropic':
         return [];

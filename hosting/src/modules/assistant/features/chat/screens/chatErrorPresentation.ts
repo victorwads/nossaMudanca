@@ -8,7 +8,6 @@ export function presentChatError(
   aborted: boolean,
   t: ChatTranslation['errors'],
   labels: Record<ChatProviderId, string>,
-  projectId: string | undefined,
   selected: AiTextProvider,
 ): Pick<Extract<ChatEntry, { kind: 'error' }>, 'text' | 'actions'> {
   if (aborted) return { text: t.stopped };
@@ -44,10 +43,5 @@ export function presentChatError(
       text,
       actions: [{ label: t.openAiStudioBilling, url: 'https://aistudio.google.com/billing' }],
     };
-  if (provider === 'google-vertex') {
-    const url = new URL('https://console.cloud.google.com/vertex-ai');
-    if (projectId) url.searchParams.set('project', projectId);
-    return { text, actions: [{ label: t.openVertex, url: url.href }] };
-  }
   return { text };
 }

@@ -50,8 +50,7 @@ const en: ChatTranslation = {
     nanoUnavailable: 'Gemini Nano · unavailable',
     cloud: (model) => `${model} · cloud`,
     backend: (model, backend) => `${model} (${backend})`,
-    vertex: 'Vertex AI',
-    studio: 'AI Studio',
+    studio: 'Google AI',
     routeFlexible: 'Device or cloud',
     routeDevice: 'On device',
     routeCloud: 'In the cloud',
@@ -168,9 +167,8 @@ const en: ChatTranslation = {
     unavailable: (provider) =>
       `${provider} is unavailable. Check that the service is enabled for the project or try again later.`,
     serverSoon: (provider) =>
-      `${provider} is not available yet. Choose Automatic, AI Studio, or Vertex AI in settings.`,
+      `${provider} is not available yet. Choose Automatic or Google AI in settings.`,
     openAiStudioBilling: 'Open AI Studio billing',
-    openVertex: 'Open Vertex AI in Google Cloud',
     unknown: 'Could not reach the AI. Check your connection and try again.',
     stopped: 'Response stopped.',
     history: 'Could not load the history on this device.',

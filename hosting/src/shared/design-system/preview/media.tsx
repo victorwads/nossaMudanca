@@ -52,9 +52,7 @@ export function MediaPreview({ name }: { name: ComponentName<'media'> }) {
       );
     case 'MediaOrigin':
       return (
-        <MediaOrigin
-          source={['On device · gemini-nano', 'In the cloud (Vertex AI) · gemini-3.8-flash']}
-        />
+        <MediaOrigin source={['On device · gemini-nano', 'In the cloud · gemini-3.8-flash']} />
       );
     case 'MediaField':
       return (

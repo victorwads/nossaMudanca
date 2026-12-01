@@ -1,5 +1,5 @@
 import {
-  AgentPlatformBackend,
+  GoogleAIBackend,
   getAI,
   getGenerativeModel,
   InferenceMode,
@@ -44,7 +44,7 @@ export async function generateMediaInCloud(
   }
   signal.throwIfAborted();
   try {
-    const model = getGenerativeModel(getAI(app, { backend: new AgentPlatformBackend('global') }), {
+    const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
       model: CLOUD_MEDIA_MODEL,
       mode: InferenceMode.ONLY_IN_CLOUD,
       generationConfig: {

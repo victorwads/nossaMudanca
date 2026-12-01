@@ -16,7 +16,9 @@ describe('preferências de IA', () => {
     expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('auto');
     expect(parseAiSettings({ textProvider: 'anthropic' }).textProvider).toBe('anthropic');
     expect(parseAiSettings({ textProvider: 'google' }).textProvider).toBe('google-ai-studio');
-    expect(parseAiSettings({ textProvider: 'google-vertex' }).textProvider).toBe('google-vertex');
+    expect(parseAiSettings({ textProvider: 'google-vertex' }).textProvider).toBe(
+      'google-ai-studio',
+    );
   });
 
   it('só autoriza fotos na nuvem com uma preferência booleana explícita', () => {

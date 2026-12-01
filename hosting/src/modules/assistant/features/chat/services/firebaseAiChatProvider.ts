@@ -5,7 +5,6 @@ import {
   getAI,
   getGenerativeModel,
   GoogleAIBackend,
-  AgentPlatformBackend,
   FunctionCallingMode,
   type Content,
   type EnhancedGenerateContentResponse,
@@ -21,12 +20,11 @@ import {
   type ChatProvider,
   type ChatStreamEvent,
   type ChatToolDeclaration,
-  type GoogleChatProviderId,
 } from '../models/chatProvider';
 import { toGeminiSchema } from '../models/geminiSchema';
 
 /**
- * Gemini Flash estável atual nos dois backends do Firebase AI Logic. Ver
+ * Gemini Flash usado no Google AI via Firebase AI Logic. Ver
  * https://firebase.google.com/docs/ai-logic/models — trocar aqui quando o modelo for aposentado.
  */
 export const GEMINI_CHAT_MODEL = 'gemini-3.8-flash';
@@ -131,7 +129,6 @@ const localCallId = () => {
  */
 export function createFirebaseAiChatProvider(
   app: FirebaseApp,
-  id: GoogleChatProviderId,
   model: string = GEMINI_CHAT_MODEL,
 ): ChatProvider {
   const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY ?? DEFAULT_APP_CHECK_SITE_KEY;
@@ -147,12 +144,9 @@ export function createFirebaseAiChatProvider(
     });
     appCheckApps.add(app);
   }
-  // Firebase SDK 13 renamed VertexAIBackend to AgentPlatformBackend.
-  const backend =
-    id === 'google-vertex' ? new AgentPlatformBackend('global') : new GoogleAIBackend();
-  const ai = getAI(app, { backend });
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
   return {
-    id,
+    id: 'google-ai-studio',
     model,
     async *send({
       system,

@@ -34,7 +34,7 @@ const en: AudiosTranslation = {
   transcriptLabel: 'Transcript',
   byAi: 'AI',
   sourceDevice: 'On device',
-  sourceCloud: 'In the cloud (Vertex AI)',
+  sourceCloud: 'In the cloud',
   sourceMcp: 'External tool (MCP)',
   noSpeech: 'No recognizable speech.',
   sourceManual: 'Manual',

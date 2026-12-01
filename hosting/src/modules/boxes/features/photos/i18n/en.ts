@@ -26,7 +26,7 @@ const en: PhotosTranslation = {
   noText: 'No text in the photo.',
   byAi: 'AI',
   sourceDevice: 'On device',
-  sourceCloud: 'In the cloud (Vertex AI)',
+  sourceCloud: 'In the cloud',
   sourceMcp: 'External tool (MCP)',
   sourceManual: 'Manual',
   byYou: 'you',

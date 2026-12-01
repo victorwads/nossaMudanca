@@ -30,7 +30,7 @@ export function mediaSourceLabel(
     case 'cloud':
       return [withModel(labels.cloud, source.model)];
     case 'mixed': {
-      // The audio queue stores the on-device model first, followed by the Vertex model.
+      // The audio queue stores the on-device model first, followed by the cloud model.
       const [device, ...cloud] = source.models;
       return [
         ...(device ? [withModel(labels.device, device)] : []),

@@ -55,7 +55,6 @@ export default interface ChatTranslation extends Translation {
     nanoUnavailable: string;
     cloud: (model: string) => string;
     backend: (model: string, backend: string) => string;
-    vertex: string;
     studio: string;
     routeFlexible: string;
     routeDevice: string;
@@ -160,7 +159,6 @@ export default interface ChatTranslation extends Translation {
     unavailable: (provider: string) => string;
     serverSoon: (provider: string) => string;
     openAiStudioBilling: string;
-    openVertex: string;
     unknown: string;
     stopped: string;
     history: string;

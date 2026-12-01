@@ -74,7 +74,6 @@ export function useAiSettingsPanelViewModel() {
     openai: t.providerOpenAi,
     anthropic: t.providerAnthropic,
     'google-ai-studio': t.providerAiStudio,
-    'google-vertex': t.providerVertex,
     'gemini-nano-local': t.providerNano,
     local: t.providerLocal,
   };
@@ -82,6 +81,9 @@ export function useAiSettingsPanelViewModel() {
   const usageLabels: Record<string, string> = {
     ...providerLabels,
     'google-ai-logic': t.providerAiStudio,
+    // Keep historical usage distinct from the current provider.
+    'google-vertex': t.providerLegacyCloud,
+    google: t.providerAiStudio,
   };
   const providerOptions: SelectOption[] = AI_TEXT_PROVIDERS.map((value) => ({
     value,

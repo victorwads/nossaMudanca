@@ -51,8 +51,7 @@ const pt: ChatTranslation = {
     nanoUnavailable: 'Gemini Nano · indisponível',
     cloud: (model) => `${model} · nuvem`,
     backend: (model, backend) => `${model} (${backend})`,
-    vertex: 'Vertex AI',
-    studio: 'AI Studio',
+    studio: 'Google AI',
     routeFlexible: 'Aparelho ou nuvem',
     routeDevice: 'No aparelho',
     routeCloud: 'Na nuvem',
@@ -173,9 +172,8 @@ const pt: ChatTranslation = {
     unavailable: (provider) =>
       `${provider} está indisponível. Confira se o serviço está ativo no projeto ou tente mais tarde.`,
     serverSoon: (provider) =>
-      `${provider} ainda não está disponível. Escolha Automático, AI Studio ou Vertex AI nas configurações.`,
+      `${provider} ainda não está disponível. Escolha Automático ou Google AI nas configurações.`,
     openAiStudioBilling: 'Abrir faturamento do AI Studio',
-    openVertex: 'Abrir Vertex AI no Google Cloud',
     unknown: 'Não consegui falar com a IA. Verifique a conexão e tente de novo.',
     stopped: 'Resposta interrompida.',
     history: 'Não foi possível carregar o histórico deste aparelho.',

@@ -4,7 +4,7 @@ import { mediaSourceLabel } from './mediaSourceLabel';
 const labels = {
   manual: 'Manual',
   device: 'No aparelho',
-  cloud: 'Vertex AI',
+  cloud: 'Google AI',
   mcp: 'MCP',
 };
 const at = '2026-10-08T13:00:00.000Z';
@@ -16,7 +16,7 @@ test('names both sources of a mixed transcription with their recorded models', (
       'ai',
       labels,
     ),
-  ).toEqual(['No aparelho · gemini-nano', 'Vertex AI · gemini-3.8-flash']);
+  ).toEqual(['No aparelho · gemini-nano', 'Google AI · gemini-3.8-flash']);
 });
 
 test('preserves the distinction between unknown, legacy AI, manual and MCP', () => {

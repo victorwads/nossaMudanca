@@ -96,8 +96,8 @@ const pt: AiSettingsTranslation = {
   providerAuto: 'Automático',
   providerOpenAi: 'OpenAI (servidor, em breve)',
   providerAnthropic: 'Anthropic (servidor, em breve)',
-  providerAiStudio: 'Google · AI Studio (Gemini Developer API)',
-  providerVertex: 'Google · Vertex AI',
+  providerAiStudio: 'Google AI (Gemini Developer API)',
+  providerLegacyCloud: 'Nuvem (histórico)',
   providerNano: 'Gemini Nano (no aparelho)',
   nano: {
     checking: 'Verificando o Gemini Nano…',
@@ -133,12 +133,12 @@ const pt: AiSettingsTranslation = {
     photosScanError: 'Não foi possível buscar as fotos. Verifique a conexão e tente agora.',
     photosCloudLabel: 'Permitir análise de fotos na nuvem',
     photosCloudDescription:
-      'Desligada por padrão. Se você permitir, o Google Vertex AI recebe uma cópia da foto quando a análise no aparelho falhar.',
+      'Desligada por padrão. Se você permitir, o Google AI recebe uma cópia da foto quando a análise no aparelho falhar.',
     photosLocalOnly: 'Indisponível com o provedor Gemini Nano: ele só analisa fotos no aparelho.',
     photosFailureDetails: 'Ver fotos com falha',
     photosConfirmTitle: 'Permitir o envio de fotos?',
     photosConfirmDescription:
-      'Se a análise no aparelho falhar, o Google Vertex AI receberá uma cópia da imagem, redimensionada e sem metadados, para descrevê-la e ler o texto visível. Isso vale para fotos pendentes e futuras de caixas e itens.',
+      'Se a análise no aparelho falhar, o Google AI receberá uma cópia da imagem, redimensionada e sem metadados, para descrevê-la e ler o texto visível. Isso vale para fotos pendentes e futuras de caixas e itens.',
     photosConfirmScope:
       'A permissão vale para sua conta em todos os aparelhos. Desligue esta opção para impedir novos envios. Isso não desfaz envios anteriores.',
     photosCancel: 'Cancelar',
@@ -156,9 +156,9 @@ const pt: AiSettingsTranslation = {
       decode: 'A imagem está danificada ou usa um formato não compatível.',
       nanoUnavailable: 'O Gemini Nano não está pronto para imagens.',
       nano: 'Não foi possível analisar com o Gemini Nano.',
-      cloud: 'O Google Vertex AI não conseguiu analisar a foto.',
-      appCheck: 'Não foi possível verificar o acesso ao Google Vertex AI (App Check).',
-      quota: 'O Google Vertex AI atingiu o limite de uso.',
+      cloud: 'O Google AI não conseguiu analisar a foto.',
+      appCheck: 'Não foi possível verificar o acesso ao Google AI (App Check).',
+      quota: 'O Google AI atingiu o limite de uso.',
       invalidResponse: 'A IA não retornou uma descrição e um texto válidos.',
       save: 'Não foi possível salvar o resultado.',
       timeout: 'O processamento demorou demais.',
@@ -190,12 +190,12 @@ const pt: AiSettingsTranslation = {
     scanError: 'Não foi possível buscar os áudios. Verifique a conexão e tente agora.',
     cloudLabel: 'Permitir transcrição de áudios na nuvem',
     cloudDescription:
-      'Desligada por padrão. Se você permitir, o Google Vertex AI recebe os trechos que não puderem ser transcritos no aparelho.',
+      'Desligada por padrão. Se você permitir, o Google AI recebe os trechos que não puderem ser transcritos no aparelho.',
     localOnly: 'Indisponível com o provedor Gemini Nano: ele só transcreve no aparelho.',
     failureDetails: 'Ver áudios com falha',
     confirmTitle: 'Permitir o envio de áudios?',
     confirmDescription:
-      'Se um trecho não puder ser transcrito no aparelho, ele será enviado ao Google Vertex AI para transcrição. A permissão inclui gravações pendentes e futuras das caixas.',
+      'Se um trecho não puder ser transcrito no aparelho, ele será enviado ao Google AI para transcrição. A permissão inclui gravações pendentes e futuras das caixas.',
     progress: (done, total) => `${done} de ${total} áudios transcritos`,
     failed: (count) =>
       count === 1 ? '1 áudio não foi transcrito' : `${count} áudios não foram transcritos`,
@@ -209,7 +209,7 @@ const pt: AiSettingsTranslation = {
       decode: 'O áudio está danificado ou usa um formato não compatível.',
       nanoUnavailable: 'O Gemini Nano não está pronto para áudio.',
       nano: 'Não foi possível transcrever com o Gemini Nano.',
-      cloud: 'O Google Vertex AI não conseguiu transcrever o trecho.',
+      cloud: 'O Google AI não conseguiu transcrever o trecho.',
       invalidResponse: 'A IA não retornou uma transcrição válida.',
     },
   },

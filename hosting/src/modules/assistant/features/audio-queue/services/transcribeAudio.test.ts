@@ -7,7 +7,7 @@ import { audioChunks, wavBytes } from './prepareAudio';
 import { transcribeAudio } from './transcribeAudio';
 
 vi.mock('../../media-queue/services/cloudMediaModel', () => ({
-  CLOUD_MEDIA_MODEL: 'vertex-test',
+  CLOUD_MEDIA_MODEL: 'google-test',
   generateMediaInCloud: vi.fn(),
 }));
 vi.mock('../../nano/services/nanoModel', () => ({
@@ -97,7 +97,7 @@ it('uses cloud only with explicit consent and only for a failed chunk', async ()
   vi.mocked(generateMediaInCloud).mockResolvedValueOnce('{"transcript":"Remoto"}');
   await expect(transcribeAudio(app, blob, 'pt-BR', true, signal)).resolves.toEqual({
     transcript: 'Local\nRemoto',
-    model: 'vertex-test',
+    model: 'google-test',
     localModel: 'gemini-nano',
   });
   expect(generateMediaInCloud).toHaveBeenCalledOnce();

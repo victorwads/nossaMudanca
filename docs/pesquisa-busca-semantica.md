@@ -3,6 +3,8 @@
 Registro da pesquisa de 29/11/2026. Implementado depois como embeddings NO APARELHO (EmbeddingGemma +
 cosseno local): ver docs/data-model.md, "IA por usuário, consumo e embeddings no aparelho".
 
+As opções de provedores avaliadas na pesquisa abaixo são históricas. A implementação atual não usa inferência em nuvem para embeddings.
+
 ## Implementação atual da ferramenta `boxes_search`
 
 No Assistente, a consulta é convertida em vetor no próprio aparelho, pelo worker já usado para

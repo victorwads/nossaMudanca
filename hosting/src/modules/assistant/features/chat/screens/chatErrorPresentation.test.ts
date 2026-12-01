@@ -5,7 +5,6 @@ import { presentChatError } from './chatErrorPresentation';
 
 const labels = {
   'gemini-nano-local': 'Nano',
-  'google-vertex': 'Vertex',
   'google-ai-studio': 'AI Studio',
   openai: 'OpenAI',
   anthropic: 'Anthropic',
@@ -16,36 +15,33 @@ const nano = {
 } as const;
 
 it('describes only the final cloud failure in Auto, never the local flag', () => {
-  const cloud = { provider: 'google-vertex', error: new Error('transport') } as const;
+  const cloud = { provider: 'google-ai-studio', error: new Error('transport') } as const;
   const shown = presentChatError(
     new ChatProvidersError([nano, cloud]),
     false,
     pt.errors,
     labels,
-    'example',
     'auto',
   );
-  expect(shown).toEqual({ text: pt.errors.cloudFailed('Vertex') });
+  expect(shown).toEqual({ text: pt.errors.cloudFailed('AI Studio') });
 });
 
 it('mentions the tool flag only with explicit Nano', () => {
   const error = new ChatProvidersError([nano]);
-  expect(
-    presentChatError(error, false, pt.errors, labels, undefined, 'gemini-nano-local').text,
-  ).toContain('chrome://flags/#prompt-api-tool-use');
-  expect(presentChatError(error, false, pt.errors, labels, undefined, 'auto').text).toBe(
-    pt.errors.unknown,
+  expect(presentChatError(error, false, pt.errors, labels, 'gemini-nano-local').text).toContain(
+    'chrome://flags/#prompt-api-tool-use',
   );
+  expect(presentChatError(error, false, pt.errors, labels, 'auto').text).toBe(pt.errors.unknown);
 });
 
 it('shows the cloud spending limit when the selected provider is capped', () => {
   const error = new ChatProvidersError([
     {
-      provider: 'google-vertex',
+      provider: 'google-ai-studio',
       error: new ChatProviderError('spend-cap', 'Spend cap breached for project 123'),
     },
   ]);
-  expect(presentChatError(error, false, pt.errors, labels, undefined, 'google-vertex')).toEqual({
+  expect(presentChatError(error, false, pt.errors, labels, 'google-ai-studio')).toEqual({
     text: 'Limite de gasto da nuvem atingido.',
   });
 });

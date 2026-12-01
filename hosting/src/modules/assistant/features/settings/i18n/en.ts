@@ -94,8 +94,8 @@ const en: AiSettingsTranslation = {
   providerAuto: 'Automatic',
   providerOpenAi: 'OpenAI (server, coming soon)',
   providerAnthropic: 'Anthropic (server, coming soon)',
-  providerAiStudio: 'Google · AI Studio (Gemini Developer API)',
-  providerVertex: 'Google · Vertex AI',
+  providerAiStudio: 'Google AI (Gemini Developer API)',
+  providerLegacyCloud: 'Cloud (historical)',
   providerNano: 'Gemini Nano (on this device)',
   nano: {
     checking: 'Checking Gemini Nano…',
@@ -130,13 +130,13 @@ const en: AiSettingsTranslation = {
     photosScanError: 'Could not find the photos. Check your connection and try again.',
     photosCloudLabel: 'Allow cloud photo analysis',
     photosCloudDescription:
-      'Off by default. If you allow it, Google Vertex AI receives a copy of the photo when on-device analysis fails.',
+      'Off by default. If you allow it, Google AI receives a copy of the photo when on-device analysis fails.',
     photosLocalOnly:
       'Unavailable with the Gemini Nano provider: it analyzes photos only on this device.',
     photosFailureDetails: 'View failed photos',
     photosConfirmTitle: 'Allow photos to be sent?',
     photosConfirmDescription:
-      'If on-device analysis fails, Google Vertex AI will receive a resized copy of the image without metadata to describe it and read visible text. This applies to pending and future box and item photos.',
+      'If on-device analysis fails, Google AI will receive a resized copy of the image without metadata to describe it and read visible text. This applies to pending and future box and item photos.',
     photosConfirmScope:
       'Permission applies to your account on all devices. Turn this option off to stop future uploads. It does not undo past uploads.',
     photosCancel: 'Cancel',
@@ -154,9 +154,9 @@ const en: AiSettingsTranslation = {
       decode: 'The image is damaged or uses an unsupported format.',
       nanoUnavailable: 'Gemini Nano is not ready for images.',
       nano: 'Gemini Nano could not analyze the photo.',
-      cloud: 'Google Vertex AI could not analyze the photo.',
-      appCheck: 'Could not verify access to Google Vertex AI (App Check).',
-      quota: 'Google Vertex AI reached its usage limit.',
+      cloud: 'Google AI could not analyze the photo.',
+      appCheck: 'Could not verify access to Google AI (App Check).',
+      quota: 'Google AI reached its usage limit.',
       invalidResponse: 'AI did not return a valid description and text.',
       save: 'Could not save the result.',
       timeout: 'Processing took too long.',
@@ -188,12 +188,12 @@ const en: AiSettingsTranslation = {
     scanError: 'Could not find recordings. Check your connection and try again.',
     cloudLabel: 'Allow cloud audio transcription',
     cloudDescription:
-      'Off by default. If you allow it, Google Vertex AI receives the segments that cannot be transcribed on your device.',
+      'Off by default. If you allow it, Google AI receives the segments that cannot be transcribed on your device.',
     localOnly: 'Unavailable with the Gemini Nano provider: it only transcribes on this device.',
     failureDetails: 'View failed recordings',
     confirmTitle: 'Allow recordings to be sent?',
     confirmDescription:
-      'If a segment cannot be transcribed on your device, it will be sent to Google Vertex AI for transcription. This includes pending and future box recordings.',
+      'If a segment cannot be transcribed on your device, it will be sent to Google AI for transcription. This includes pending and future box recordings.',
     progress: (done, total) => `${done} of ${total} recordings transcribed`,
     failed: (count) =>
       count === 1
@@ -209,7 +209,7 @@ const en: AiSettingsTranslation = {
       decode: 'The recording is damaged or uses an unsupported format.',
       nanoUnavailable: 'Gemini Nano is not ready for audio.',
       nano: 'Gemini Nano could not transcribe the recording.',
-      cloud: 'Google Vertex AI could not transcribe the segment.',
+      cloud: 'Google AI could not transcribe the segment.',
       invalidResponse: 'AI did not return a valid transcript.',
     },
   },

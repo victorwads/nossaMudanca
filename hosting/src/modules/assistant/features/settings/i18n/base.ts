@@ -69,7 +69,7 @@ export default interface AiSettingsTranslation extends Translation {
   providerOpenAi: string;
   providerAnthropic: string;
   providerAiStudio: string;
-  providerVertex: string;
+  providerLegacyCloud: string;
   providerNano: string;
   nano: {
     checking: string;

@@ -42,70 +42,56 @@ const sse = (part: object) =>
 const exceeded = () =>
   Response.json({ error: { message: 'Spend cap breached for project 123' } }, { status: 403 });
 
-it.each(['google-ai-studio', 'google-vertex'] as const)(
-  'sends function responses as user with %s',
-  async (provider) => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(sse(call))
-      .mockResolvedValueOnce(sse({ text: message }));
-    vi.stubGlobal('fetch', fetch);
-    const execute = vi.fn().mockResolvedValue({ response });
-    const messages = await runChatTurn({
-      providers: [createFirebaseAiChatProvider(app, provider)],
-      system: '',
-      messages: [user],
-      tools: [{ ...tool, execute }],
-      confirm: vi.fn(),
-      onEvent: vi.fn(),
-    });
-    expect(execute).toHaveBeenCalledExactlyOnceWith(args);
-    expect(fetch).toHaveBeenCalledTimes(2);
-    const [url, request] = fetch.mock.calls[1] ?? [];
-    if (typeof url !== 'string' || typeof request?.body !== 'string')
-      throw new Error('Expected Firebase SDK string URL and JSON request');
-    expect(url).toContain(
-      provider === 'google-vertex' ? '/locations/global/' : '/projects/demo-chat/models/',
-    );
-    const payload: unknown = JSON.parse(request.body);
-    expect(payload).toMatchObject({
-      contents: [
-        { role: 'user' },
-        { role: 'model', parts: [call] },
-        { role: 'user', parts: [{ functionResponse: { id: callId, name, response } }] },
-      ],
-    });
-    expect(messages.at(-1)).toMatchObject({ text: message, source: { provider } });
-  },
-);
+it('sends the tool history to Google AI', async () => {
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(sse(call))
+    .mockResolvedValueOnce(sse({ text: message }));
+  vi.stubGlobal('fetch', fetch);
+  const execute = vi.fn().mockResolvedValue({ response });
+  const messages = await runChatTurn({
+    providers: [createFirebaseAiChatProvider(app)],
+    system: '',
+    messages: [user],
+    tools: [{ ...tool, execute }],
+    confirm: vi.fn(),
+    onEvent: vi.fn(),
+  });
+  expect(execute).toHaveBeenCalledExactlyOnceWith(args);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  const [url, request] = fetch.mock.calls[1] ?? [];
+  if (typeof url !== 'string' || typeof request?.body !== 'string')
+    throw new Error('Expected Firebase SDK string URL and JSON request');
+  expect(url).toContain('/projects/demo-chat/models/');
+  expect(url).not.toContain('/locations/');
+  const payload: unknown = JSON.parse(request.body);
+  expect(payload).toMatchObject({
+    contents: [
+      { role: 'user' },
+      { role: 'model', parts: [call] },
+      { role: 'user', parts: [{ functionResponse: { id: callId, name, response } }] },
+    ],
+  });
+  expect(messages.at(-1)).toMatchObject({
+    text: message,
+    source: { provider: 'google-ai-studio' },
+  });
+});
 
-it('classifies a Vertex spending cap and allows an already authorized AI Studio fallback', async () => {
-  const run = (fallback: boolean) =>
+it('reports a Google AI spending cap without retrying another cloud provider', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(exceeded());
+  vi.stubGlobal('fetch', fetch);
+  await expect(
     runChatTurn({
-      providers: [
-        createFirebaseAiChatProvider(app, 'google-vertex'),
-        ...(fallback ? [createFirebaseAiChatProvider(app, 'google-ai-studio')] : []),
-      ],
+      providers: [createFirebaseAiChatProvider(app)],
       system: '',
       messages: [user],
       tools: [],
       confirm: vi.fn(),
       onEvent: vi.fn(),
-    });
-  const fetch = vi
-    .fn<typeof globalThis.fetch>()
-    .mockResolvedValueOnce(exceeded())
-    .mockResolvedValueOnce(exceeded())
-    .mockResolvedValueOnce(sse({ text: message }));
-  vi.stubGlobal('fetch', fetch);
-  await expect(run(false)).rejects.toMatchObject({
-    failures: [{ provider: 'google-vertex', error: { code: 'spend-cap' } }],
+    }),
+  ).rejects.toMatchObject({
+    failures: [{ provider: 'google-ai-studio', error: { code: 'spend-cap' } }],
   });
   expect(fetch).toHaveBeenCalledOnce();
-  const messages = await run(true);
-  expect(messages.at(-1)).toMatchObject({
-    text: message,
-    source: { provider: 'google-ai-studio' },
-  });
-  expect(fetch).toHaveBeenCalledTimes(3);
 });

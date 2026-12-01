@@ -35,7 +35,7 @@ const pt: AudiosTranslation = {
   transcriptLabel: 'Transcrição',
   byAi: 'IA',
   sourceDevice: 'No aparelho',
-  sourceCloud: 'Na nuvem (Vertex AI)',
+  sourceCloud: 'Na nuvem',
   sourceMcp: 'Ferramenta externa (MCP)',
   noSpeech: 'Sem fala reconhecível.',
   sourceManual: 'Manual',

@@ -4,8 +4,7 @@
  * para o próprio formato.
  */
 
-export type GoogleChatProviderId = 'google-ai-studio' | 'google-vertex';
-export type ChatProviderId = GoogleChatProviderId | 'gemini-nano-local' | 'openai' | 'anthropic';
+export type ChatProviderId = 'google-ai-studio' | 'gemini-nano-local' | 'openai' | 'anthropic';
 
 export interface ChatSource {
   provider: ChatProviderId;
