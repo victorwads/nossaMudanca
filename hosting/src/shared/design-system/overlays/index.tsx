@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
 import './sheet.css';
 
 export interface SheetProps {
@@ -8,23 +8,47 @@ export interface SheetProps {
   closeLabel: string;
   busy?: boolean;
   placement?: 'drawer';
+  toolbar?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
 /** Folha modal (diálogo nativo): fecha no Esc, no botão ou tocando fora. */
-export function Sheet({ open, onClose, title, closeLabel, children, busy, placement }: SheetProps) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  closeLabel,
+  children,
+  busy,
+  placement,
+  toolbar,
+  footer,
+}: SheetProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // React's autoFocus runs before a closed dialog becomes focusable.
+      dialog.querySelector<HTMLElement>('[data-sheet-autofocus="true"]')?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
   function handleBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (!busy && event.target === event.currentTarget) onClose();
+    if (busy || event.target !== event.currentTarget) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (
+      event.clientX < bounds.left ||
+      event.clientX >= bounds.right ||
+      event.clientY < bounds.top ||
+      event.clientY >= bounds.bottom
+    )
+      onClose();
   }
 
   return (
@@ -33,10 +57,10 @@ export function Sheet({ open, onClose, title, closeLabel, children, busy, placem
       className="ds-sheet"
       data-placement={placement}
       aria-labelledby={titleId}
-      onClose={onClose}
       onClick={handleBackdrop}
       onCancel={(event) => {
-        if (busy) event.preventDefault();
+        event.preventDefault();
+        if (!busy) onClose();
       }}
     >
       <div className="ds-sheet__body">
@@ -54,7 +78,16 @@ export function Sheet({ open, onClose, title, closeLabel, children, busy, placem
             ×
           </button>
         </div>
-        {open && children}
+        {open &&
+          (placement === 'drawer' ? (
+            <>
+              {toolbar && <div className="ds-sheet__toolbar">{toolbar}</div>}
+              <div className="ds-sheet__scroll">{children}</div>
+              {footer && <div className="ds-sheet__footer">{footer}</div>}
+            </>
+          ) : (
+            children
+          ))}
       </div>
     </dialog>
   );

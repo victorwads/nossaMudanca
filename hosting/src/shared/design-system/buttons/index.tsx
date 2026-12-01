@@ -29,6 +29,8 @@ export interface ButtonProps extends CommonProps {
   onClick?: () => void;
   type?: 'button' | 'submit';
   disabled?: boolean;
+  autoFocus?: boolean;
+  tooltip?: string;
 }
 
 export function Button(props: ButtonProps) {
@@ -39,6 +41,9 @@ export function Button(props: ButtonProps) {
       className={classes(props)}
       onClick={onClick}
       disabled={disabled}
+      autoFocus={props.autoFocus}
+      data-sheet-autofocus={props.autoFocus}
+      title={props.tooltip}
       aria-label={accessibleLabel}
     >
       {children}

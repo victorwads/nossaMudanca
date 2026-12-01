@@ -74,6 +74,7 @@ export function TextField(props: TextFieldProps) {
         value={value}
         placeholder={placeholder}
         autoFocus={autoFocus}
+        data-sheet-autofocus={autoFocus}
         aria-invalid={error ? true : undefined}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}

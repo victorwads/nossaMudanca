@@ -1,4 +1,65 @@
-@media (min-width: 900px) {
+.ds-sheet[data-placement='drawer'] {
+  height: min(85dvh, 44rem);
+  overflow: hidden;
+}
+.ds-sheet[data-placement='drawer'] .ds-sheet__body {
+  height: 100%;
+  gap: var(--ds-space-3);
+  padding-bottom: max(var(--ds-space-4), env(safe-area-inset-bottom));
+}
+.ds-sheet .ds-button--icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+.ds-sheet__scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  flex: 1;
+  padding: var(--ds-space-1);
+  margin: 0 calc(-1 * var(--ds-space-1));
+}
+.ds-sheet__footer {
+  border-top: 1px solid var(--ds-color-border);
+  padding-top: var(--ds-space-3);
+}
+.ds-sheet__scroll .ds-list {
+  gap: 0;
+}
+.ds-sheet__scroll .ds-list-item {
+  gap: var(--ds-space-1);
+  border: 0;
+  border-bottom: 1px solid var(--ds-color-border);
+  border-radius: 0;
+  padding: var(--ds-space-2) var(--ds-space-1);
+}
+.ds-sheet__scroll .ds-list-item[data-current] {
+  background: var(--ds-color-primary-soft);
+  border-inline-start: 3px solid var(--ds-color-primary);
+  padding-inline-start: var(--ds-space-2);
+}
+.ds-sheet__scroll .ds-list-item__select {
+  min-height: 44px;
+  justify-content: center;
+}
+.ds-sheet__scroll .ds-list-item__select:hover .ds-list-item__title {
+  text-decoration: underline;
+}
+.ds-sheet__scroll .ds-list-item__trailing .ds-button--ghost {
+  color: var(--ds-color-muted);
+}
+.ds-sheet[data-placement='drawer'] :focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 1px;
+}
+.ds-sheet[data-placement='drawer'] .ds-input {
+  border-color: var(--ds-color-muted);
+}
+.ds-sheet .ds-text {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 600px) {
   .ds-sheet[data-placement='drawer'] {
     margin: 0 0 0 auto;
     max-height: 100dvh;
