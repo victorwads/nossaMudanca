@@ -108,6 +108,13 @@ const pt: AiSettingsTranslation = {
     photosAutoRetry: 'Mantenha a página aberta para repetir as tentativas restantes.',
     photosRetryNow: 'Tentar agora',
   },
+  mediaErrors: {
+    clearErrors: 'Limpar erros',
+    clearAndRetry: 'Limpar erros e tentar de novo',
+    clearTitle: 'Limpar erros desta fila?',
+    clearDescription:
+      'Isso apaga os motivos e zera as tentativas neste aparelho. Os arquivos e os resultados já salvos não mudam. Sem tentar agora, os pendentes aguardam a próxima rodada da fila.',
+  },
   audio: {
     title: 'Fila de transcrição',
     hint: 'A fila cria transcrições dos áudios das caixas. A transcrição é local por padrão. Mantenha Configurações → IA aberta para processar.',

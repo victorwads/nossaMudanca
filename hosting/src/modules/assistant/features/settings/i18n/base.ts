@@ -69,6 +69,12 @@ export default interface AiSettingsTranslation extends Translation {
     photosAutoRetry: string;
     photosRetryNow: string;
   };
+  mediaErrors: {
+    clearErrors: string;
+    clearAndRetry: string;
+    clearTitle: string;
+    clearDescription: string;
+  };
   audio: {
     title: string;
     hint: string;

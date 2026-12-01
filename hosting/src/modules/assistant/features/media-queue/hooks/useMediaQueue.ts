@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getBlob, ref } from 'firebase/storage';
 import { LOCAL_MOVE_ID, useMoves } from '@/modules/moves';
 import type { Firestore } from 'firebase/firestore';
@@ -7,7 +7,7 @@ import { getFirebase } from '@/shared/config/firebase';
 import { NANO_MODEL, NANO_PROVIDER } from '../../nano/services/nanoModel';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createMediaFailureStore, MediaProcessingError } from '../services/mediaFailures';
-import { runMediaQueue, type MediaQueueProgress } from '../services/mediaQueue';
+import { mediaQueueProgress, runMediaQueue, type MediaQueueProgress } from '../services/mediaQueue';
 
 const INTERVAL = 180_000;
 const LIMIT = 100 * 1024 * 1024;
@@ -62,6 +62,13 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
   const running = useRef<AbortController | null>(null);
   const retry = useRef<(() => void) | null>(null);
   const key = JSON.stringify([uid, moveId]);
+  const store = useMemo(
+    () => createMediaFailureStore(processor.scope, key),
+    [processor.scope, key],
+  );
+  const savedProgress = useMemo(() => mediaQueueProgress(store.load()), [store]);
+  const [restart, setRestart] = useState(0);
+  const pendingReset = useRef<{ key: string; retry: boolean } | null>(null);
   const localReady = useRef(ready);
   useEffect(() => {
     localReady.current = ready;
@@ -74,7 +81,8 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
     const { signal } = controller;
     const repository = processor.createRepository(firebase.db, moveId);
     const usage = createAiUsageService(firebase.db, uid);
-    const store = createMediaFailureStore(processor.scope, key);
+    const reset = pendingReset.current?.key === key ? pendingReset.current : null;
+    pendingReset.current = null;
     let timer: number;
     let busy = false;
     const run = (retryNow: boolean) => {
@@ -139,7 +147,10 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
         });
     };
     retry.current = () => run(true);
-    timer = window.setTimeout(() => run(false), 0);
+    timer = window.setTimeout(
+      () => run(reset?.retry ?? false),
+      reset?.retry === false ? INTERVAL : 0,
+    );
     return () => {
       controller.abort();
       window.clearTimeout(timer);
@@ -148,13 +159,36 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
         retry.current = null;
       }
     };
-  }, [allowCloud, canControl, firebase, key, language, moveId, paused, processor, uid]);
+  }, [
+    allowCloud,
+    canControl,
+    firebase,
+    key,
+    language,
+    moveId,
+    paused,
+    processor,
+    restart,
+    store,
+    uid,
+  ]);
 
   return {
     paused,
     canControl,
     hasMove: Boolean(moveId),
-    progress: state?.key === key ? state.progress : null,
+    scopeKey: key,
+    progress: state?.key === key ? state.progress : savedProgress,
+    clearErrors: (retryImmediately: boolean) => {
+      if (!uid || !moveId) return;
+      // Prevent an outstanding pass from recording a failure after the reset.
+      running.current?.abort();
+      retry.current = null;
+      store.clear();
+      setState({ key, progress: mediaQueueProgress(new Map()) });
+      pendingReset.current = { key, retry: retryImmediately && canControl && !paused };
+      setRestart((version) => version + 1);
+    },
     retryNow: () => retry.current?.(),
     toggle: () => {
       if (!canControl) return;

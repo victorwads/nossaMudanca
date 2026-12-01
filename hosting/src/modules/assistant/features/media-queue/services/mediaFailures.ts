@@ -64,8 +64,19 @@ const memory = new Map<string, MediaFailures>();
 
 export function createMediaFailureStore(scope: 'photo' | 'audio', key: string) {
   const storageKey = `nossaMudanca.ai.${scope}Failures.v1:${key}`;
+  function save(failures: MediaFailures) {
+    try {
+      if (failures.size) window.localStorage.setItem(storageKey, JSON.stringify([...failures]));
+      else window.localStorage.removeItem(storageKey);
+      memory.delete(storageKey);
+    } catch {
+      memory.set(storageKey, new Map(failures));
+    }
+  }
   return {
     load(): MediaFailures {
+      const fallback = memory.get(storageKey);
+      if (fallback) return new Map(fallback);
       try {
         const raw: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? '[]');
         if (!Array.isArray(raw)) return new Map();
@@ -87,18 +98,11 @@ export function createMediaFailureStore(scope: 'photo' | 'audio', key: string) {
           }),
         );
       } catch {
-        return new Map(memory.get(storageKey));
+        return new Map();
       }
     },
-    save(failures: MediaFailures) {
-      try {
-        if (failures.size) window.localStorage.setItem(storageKey, JSON.stringify([...failures]));
-        else window.localStorage.removeItem(storageKey);
-        memory.delete(storageKey);
-      } catch {
-        memory.set(storageKey, new Map(failures));
-      }
-    },
+    save,
+    clear: () => save(new Map()),
   };
 }
 

@@ -57,7 +57,7 @@ describe.skipIf(!firestore || !storage)('media download authorization (emulator)
     connectStorageEmulator(client, host, +port, uid ? { mockUserToken: { user_id: uid } } : {});
     return client;
   }
-  let ownerStorage: ReturnType<typeof client>;
+  let ownerStorage: ReturnType<typeof client> | undefined;
   beforeAll(async () => {
     expect((await moveDocument('PATCH', [owner, member])).ok).toBe(true);
     ownerStorage = client(owner);
@@ -66,8 +66,9 @@ describe.skipIf(!firestore || !storage)('media download authorization (emulator)
     }
   });
   afterAll(async () => {
-    if (ownerStorage)
-      await Promise.allSettled(objects.map(({ path }) => deleteObject(ref(ownerStorage, path))));
+    const authorized = ownerStorage;
+    if (authorized)
+      await Promise.allSettled(objects.map(({ path }) => deleteObject(ref(authorized, path))));
     await moveDocument('DELETE');
     await Promise.all(apps.map(deleteApp));
   });

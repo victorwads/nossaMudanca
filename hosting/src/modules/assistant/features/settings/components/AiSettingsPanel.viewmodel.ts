@@ -175,6 +175,7 @@ export function useAiSettingsPanelViewModel() {
     resume: t.resume,
   };
   const commonCopy = {
+    ...t.mediaErrors,
     autoRetry: t.nano.photosAutoRetry,
     retryNow: t.nano.photosRetryNow,
     cancel: t.nano.photosCancel,

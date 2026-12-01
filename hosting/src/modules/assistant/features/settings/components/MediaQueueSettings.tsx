@@ -14,6 +14,10 @@ interface MediaQueueCopy {
   autoRetry: string;
   failureDetails: string;
   retryNow: string;
+  clearErrors: string;
+  clearAndRetry: string;
+  clearTitle: string;
+  clearDescription: string;
   cloudLabel: string;
   confirmTitle: string;
   cancel: string;
@@ -47,6 +51,11 @@ export function MediaQueueSettings({
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { cloud, failures } = queue;
+  const [clearFor, setClearFor] = useState<string | null>(null);
+  function clearErrors(retryImmediately: boolean) {
+    setClearFor(null);
+    queue.clearErrors(retryImmediately);
+  }
   return (
     <PanelGrid>
       <Card>
@@ -88,6 +97,11 @@ export function MediaQueueSettings({
                     </List>
                   </Collapsible>
                 )}
+                <Row>
+                  <Button variant="secondary" onClick={() => setClearFor(queue.scopeKey)}>
+                    {queue.canClearAndRetry && failures.exhausted ? t.clearAndRetry : t.clearErrors}
+                  </Button>
+                </Row>
               </>
             )}
             {queue.canControl && (
@@ -144,6 +158,28 @@ export function MediaQueueSettings({
           >
             {t.confirmAllow}
           </Button>
+        </Row>
+      </Sheet>
+      <Sheet
+        open={clearFor === queue.scopeKey && Boolean(failures)}
+        onClose={() => setClearFor(null)}
+        title={t.clearTitle}
+        closeLabel={t.cancel}
+      >
+        <Text>{t.clearDescription}</Text>
+        <Row justify="end">
+          <Button variant="ghost" autoFocus onClick={() => setClearFor(null)}>
+            {t.cancel}
+          </Button>
+          <Button
+            variant={queue.canClearAndRetry ? 'secondary' : 'primary'}
+            onClick={() => clearErrors(false)}
+          >
+            {t.clearErrors}
+          </Button>
+          {queue.canClearAndRetry && (
+            <Button onClick={() => clearErrors(true)}>{t.clearAndRetry}</Button>
+          )}
         </Row>
       </Sheet>
     </PanelGrid>

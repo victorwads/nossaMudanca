@@ -108,6 +108,13 @@ const en: AiSettingsTranslation = {
     photosAutoRetry: 'Keep this page open for the remaining automatic retries.',
     photosRetryNow: 'Retry now',
   },
+  mediaErrors: {
+    clearErrors: 'Clear errors',
+    clearAndRetry: 'Clear errors and retry',
+    clearTitle: 'Clear this queue’s errors?',
+    clearDescription:
+      'This clears the error details and resets retry counts on this device. It does not change files or saved results. If you don’t retry now, pending files wait for the next queue run.',
+  },
   audio: {
     title: 'Transcription queue',
     hint: 'The queue creates transcripts of box recordings. Transcription runs on your device by default. Keep Settings → AI open to process recordings.',

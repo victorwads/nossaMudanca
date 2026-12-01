@@ -8,7 +8,7 @@ import {
 } from './mediaFailures';
 
 export interface MediaQueueProgress {
-  phase: 'scanning' | 'processing' | 'done' | 'scanError';
+  phase: 'idle' | 'scanning' | 'processing' | 'done' | 'scanError';
   total: number;
   processed: number;
   failed: number;
@@ -16,6 +16,39 @@ export interface MediaQueueProgress {
   reasons: Partial<Record<MediaFailureReason, number>>;
   failureItems: { path: string; reason: MediaFailureReason; detail?: string }[];
   retryAt: number | null;
+}
+
+export function mediaQueueProgress(
+  failures: MediaFailures,
+  phase: MediaQueueProgress['phase'] = 'idle',
+  total = 0,
+  processed = 0,
+): MediaQueueProgress {
+  const reasons: MediaQueueProgress['reasons'] = {};
+  const failureItems: MediaQueueProgress['failureItems'] = [];
+  let exhausted = 0;
+  let retryAt: number | null = null;
+  for (const [path, failure] of failures) {
+    failureItems.push({
+      path,
+      reason: failure.reason,
+      ...(failure.detail ? { detail: failure.detail } : {}),
+    });
+    reasons[failure.reason] = (reasons[failure.reason] ?? 0) + 1;
+    if (failure.retryAt === null) exhausted += 1;
+    else retryAt = Math.min(retryAt ?? failure.retryAt, failure.retryAt);
+  }
+
+  return {
+    phase,
+    total,
+    processed,
+    failed: failures.size,
+    exhausted,
+    reasons,
+    failureItems,
+    retryAt,
+  };
 }
 
 // Read through a helper so TypeScript does not narrow across asynchronous boundaries.
@@ -47,32 +80,9 @@ export async function runMediaQueue<Candidate extends { path: string }, Result>(
   let total = failures.size;
   let processed = 0;
   function progress(phase: MediaQueueProgress['phase']) {
-    const reasons: MediaQueueProgress['reasons'] = {};
-    const failureItems: MediaQueueProgress['failureItems'] = [];
-    let exhausted = 0;
-    let retryAt: number | null = null;
-    for (const [path, failure] of failures) {
-      failureItems.push({
-        path,
-        reason: failure.reason,
-        ...(failure.detail ? { detail: failure.detail } : {}),
-      });
-      reasons[failure.reason] = (reasons[failure.reason] ?? 0) + 1;
-      if (failure.retryAt === null) exhausted += 1;
-      else retryAt = Math.min(retryAt ?? failure.retryAt, failure.retryAt);
-    }
-    if (!signal.aborted)
-      report({
-        phase,
-        total,
-        processed,
-        failed: failures.size,
-        exhausted,
-        reasons,
-        failureItems,
-        retryAt,
-      });
-    return retryAt;
+    const snapshot = mediaQueueProgress(failures, phase, total, processed);
+    if (!signal.aborted) report(snapshot);
+    return snapshot.retryAt;
   }
 
   let items: Candidate[];

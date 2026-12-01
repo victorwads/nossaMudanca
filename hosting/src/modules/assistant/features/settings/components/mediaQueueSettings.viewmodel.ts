@@ -37,15 +37,15 @@ export function mediaQueueSettings(
       ? copy.off
       : queue.paused
         ? copy.paused
-        : progress?.phase === 'processing'
+        : progress.phase === 'processing'
           ? copy.processing
-          : progress?.phase === 'scanError'
+          : progress.phase === 'scanError'
             ? copy.scanError
             : !ready && !allowCloud
               ? nano
                 ? copy.waiting
                 : copy.checking
-              : progress?.phase === 'done'
+              : progress.phase === 'done'
                 ? progress.failed
                   ? null
                   : copy.done
@@ -66,27 +66,29 @@ export function mediaQueueSettings(
   }
   return {
     statusLine,
-    failures: progress?.failed
+    failures: progress.failed
       ? {
           summary: copy.failed(progress.failed),
           items: failedItems(progress),
           retry: progress.exhausted ? copy.exhausted(progress.exhausted) : null,
+          exhausted: progress.exhausted > 0,
           autoRetry: enabled && progress.retryAt !== null && !queue.paused && (ready || allowCloud),
         }
       : null,
     canRetry:
       !queue.paused &&
       queue.canControl &&
-      (!progress ||
+      !progress.failed &&
+      (progress.phase === 'idle' ||
         progress.phase === 'scanError' ||
-        (progress.phase === 'done' && (progress.failed > 0 || !ready))),
+        (progress.phase === 'done' && !ready)),
+    scopeKey: queue.scopeKey,
     retryNow: queue.retryNow,
-    value: progress?.processed ?? 0,
-    max: progress?.total ?? 0,
-    progressText: copy.progress(
-      number.format(progress?.processed ?? 0),
-      number.format(progress?.total ?? 0),
-    ),
+    canClearAndRetry: queue.canControl && !queue.paused,
+    clearErrors: queue.clearErrors,
+    value: progress.processed,
+    max: progress.total,
+    progressText: copy.progress(number.format(progress.processed), number.format(progress.total)),
     canControl: queue.canControl,
     toggle: queue.toggle,
     toggleLabel: queue.paused ? copy.resume : copy.pause,
