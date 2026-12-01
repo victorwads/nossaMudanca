@@ -14,4 +14,7 @@ export const planningPaths = {
   tab: (tab: ApartmentTab) => `${root}/${APARTMENT_TAB_SEGMENTS[tab]}`,
   editFurniture: (id: string) => `${furniture}/${encodeURIComponent(id)}`,
   newFurniture: `${furniture}/new`,
+  room: (id: string) => `${root}/${APARTMENT_TAB_SEGMENTS.planta}?room=${encodeURIComponent(id)}`,
+  catalogEntry: (type: 'material' | 'model', id: string) =>
+    `${root}/${APARTMENT_TAB_SEGMENTS.catalogo}?${type}=${encodeURIComponent(id)}`,
 };

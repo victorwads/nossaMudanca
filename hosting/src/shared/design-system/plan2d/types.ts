@@ -15,6 +15,8 @@ export interface Plan2DRoom {
   name?: string;
   /** Área em m²; omitida = calculada do polígono. */
   area?: number;
+  /** Highlights the room without changing its saved appearance. */
+  highlighted?: boolean;
   color?: string;
   walls?: readonly Plan2DWall[] | undefined;
   fixtures?: readonly (readonly PlanPoint[])[] | undefined;

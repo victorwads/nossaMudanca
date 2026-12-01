@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../typography';
 import { Button, ButtonLink } from '../buttons';
+import { Link } from 'react-router';
 import { AudioPlayer } from '../audio';
 import './styles.css';
 
@@ -179,6 +180,38 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
         </div>
       )}
     </div>
+  );
+}
+
+export interface ChatEntityLink {
+  to: string;
+  label: string;
+  typeLabel?: string;
+  icon: string;
+}
+
+export function ChatEntityCards({
+  label,
+  items,
+}: {
+  label: string;
+  items: readonly ChatEntityLink[];
+}) {
+  return (
+    <ul className="ds-chat__entity-list" aria-label={label}>
+      {items.map(({ to, label: title, typeLabel, icon }) => (
+        <li key={to}>
+          <Link className="ds-chat__entity" to={to}>
+            <Icon name={icon} />
+            <span className="ds-chat__entity-label">
+              <strong>{title}</strong>
+              {typeLabel && <span>{typeLabel}</span>}
+            </span>
+            <Icon name="arrow-up-right" size={16} />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

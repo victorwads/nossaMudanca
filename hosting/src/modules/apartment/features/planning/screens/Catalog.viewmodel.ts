@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { getMaterial } from '@nossa-mudanca/materials';
 import { BOX_MODEL_ID } from '@nossa-mudanca/planner-core';
 import type { Viewer3DModel, Viewer3DPart } from '@design/viewer3d';
@@ -24,13 +25,16 @@ export function useCatalogViewModel() {
   const { current: move, local } = useMoves();
   const moveId = local ? undefined : move?.id;
   const { state, retry } = useCatalog(moveId);
-  const [type, setType] = useState('models');
+  const [params, setParams] = useSearchParams();
+  const type =
+    params.has('material') || params.get('view') === 'materials' ? 'materials' : 'models';
+  const picked = params.get(type === 'materials' ? 'material' : 'model') ?? '';
   const [filter, setFilter] = useState('');
   const [targetId, setTarget] = useState('');
   const [applied, setApplied] = useState(false);
   const modelImport = useMoveModelImport(retry);
-  const [picked, setPicked] = useState('');
-  const [tint, setTint] = useState<string>();
+  const [tintState, setTintState] = useState<{ picked: string; value: string }>();
+  const tint = tintState?.picked === picked ? tintState.value : undefined;
   const target = plan.furniture.find(({ id }) => id === targetId);
   const localized = (entry: { name: string; nameEn?: string | undefined }) =>
     current.locale === 'en-US' ? (entry.nameEn ?? entry.name) : entry.name;
@@ -55,8 +59,8 @@ export function useCatalogViewModel() {
     if ('source' in volume) preview = volume;
   }
   function pick(id: string) {
-    setPicked(id);
-    setTint(undefined);
+    setParams(id ? { [type === 'materials' ? 'material' : 'model']: id } : { view: type });
+    setTintState(undefined);
     setApplied(false);
   }
   function apply() {
@@ -92,9 +96,10 @@ export function useCatalogViewModel() {
     setTarget,
     retry,
     setType: (value: string) => {
-      setType(value);
+      setParams({ view: value });
       setFilter('');
-      pick('');
+      setTintState(undefined);
+      setApplied(false);
     },
     types: Object.entries(t.catalog.types).map(([value, label]) => ({ value, label })),
     filters: [
@@ -120,7 +125,10 @@ export function useCatalogViewModel() {
       open: () => pick(entry.id),
     })),
     selectedName: material ? localized(material) : model ? localized(model) : null,
-    tint: material?.type === 'tintable' ? { value: tint ?? material.color, set: setTint } : null,
+    tint:
+      material?.type === 'tintable'
+        ? { value: tint ?? material.color, set: (value: string) => setTintState({ picked, value }) }
+        : null,
     preview,
     close: () => pick(''),
     apply,

@@ -11,6 +11,7 @@ import {
 import { collectChatMedia, type ResolvedChatMedia } from '../models/chatMedia';
 import type { ChatTool, ChatToolOutput } from '../models/chatTurn';
 import { modelMessages } from '../models/modelMessages';
+import { resolveChatEntities } from './chatEntityResolver';
 
 const VISION_MIME_TYPES = new Set([
   'image/jpeg',
@@ -84,7 +85,18 @@ export function createChatTools(
     },
     needsConfirmation: false,
     async execute(args) {
-      const parsed = tool.input.safeParse(args);
+      if (name === 'assistant_show_entities') {
+        const parsed = assistantUiTools.assistant_show_entities.input.safeParse(args);
+        if (!parsed.success) return { response: { error: modelMessages.invalidPresentation } };
+        const entities = await resolveChatEntities(port, ctx, moveId, parsed.data.entities);
+        if (!entities.length) return { response: { error: modelMessages.invalidPresentation } };
+        return { entities, response: { result: { shown: entities.map(({ entity }) => entity) } } };
+      }
+      const parsed = (
+        name === 'assistant_show_image'
+          ? assistantUiTools.assistant_show_image
+          : assistantUiTools.assistant_show_audio
+      ).input.safeParse(args);
       if (!parsed.success) return { response: { error: modelMessages.invalidPresentation } };
       const { path, caption } = parsed.data;
       const [ref] = collectChatMedia({ path }, moveId);

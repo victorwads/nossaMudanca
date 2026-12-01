@@ -348,3 +348,43 @@
   white-space: normal;
   text-align: center;
 }
+
+.ds-chat__entity-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--ds-space-2);
+  width: min(100%, 36rem);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ds-chat__entity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  height: 100%;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  color: var(--ds-color-text);
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  text-decoration: none;
+}
+.ds-chat__entity:hover {
+  background: var(--ds-color-primary-soft);
+  border-color: var(--ds-color-primary);
+}
+.ds-chat__entity:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 2px;
+}
+.ds-chat__entity-label {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.ds-chat__entity-label span {
+  font-size: 0.8125rem;
+  color: var(--ds-color-muted);
+}

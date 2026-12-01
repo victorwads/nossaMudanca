@@ -14,11 +14,13 @@ import {
 } from './chatProvider';
 import { modelMessages } from './modelMessages';
 import type { ChatMediaRef } from './chatMedia';
+import type { ChatEntityRef } from './chatEntity';
 
 export interface ChatToolOutput {
   response: Record<string, unknown>;
   media?: ChatMediaRef[];
   image?: ChatInlineImage;
+  entities?: ChatEntityRef[];
 }
 
 /** Ferramenta pronta para o chat: declaração + execução local + se pede confirmação. */
@@ -42,6 +44,7 @@ export type ChatTurnEvent =
       response: Record<string, unknown>;
       durationMs: number | null;
       media?: ChatMediaRef[];
+      entities?: ChatEntityRef[];
     }
   | { type: 'usage'; usage: ChatUsage; source: ChatSource };
 
@@ -169,6 +172,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         response,
         durationMs: Math.round(performance.now() - startedAt),
         ...(output.media?.length ? { media: output.media } : {}),
+        ...(output.entities?.length ? { entities: output.entities } : {}),
       });
       results.push({ id: call.id, name: call.name, response });
     }

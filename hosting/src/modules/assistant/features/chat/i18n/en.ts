@@ -44,6 +44,19 @@ const en: ChatTranslation = {
       prompt: 'Which photos and audios are still pending?',
     },
   ],
+  entities: {
+    label: 'Move shortcuts',
+    type: {
+      box: 'Box',
+      item: 'Item',
+      truck: 'Transport',
+      apartment: 'New home',
+      room: 'Room',
+      furniture: 'Furniture',
+      material: 'Material',
+      model: 'Model',
+    },
+  },
   media: {
     photo: 'Photo',
     audio: 'Recording',

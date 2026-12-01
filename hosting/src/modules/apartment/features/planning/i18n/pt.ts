@@ -111,6 +111,7 @@ const pt: PlanningTranslation = {
   },
   importWarningsTitle: 'Importado com observações:',
   plan2d: {
+    clearRoom: 'Limpar destaque',
     label: 'Planta do novo lar com móveis e caixas',
     rotate: 'Girar 90°',
     hint: 'Arraste um objeto para movê-lo ou selecione-o para girar. Setas e R também funcionam.',

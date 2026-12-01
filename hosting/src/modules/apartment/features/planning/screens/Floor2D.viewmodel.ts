@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import type { Plan2DItem, Plan2DRoom } from '@design/plan2d';
 import { packingPaths } from '@/modules/boxes';
 import { useTranslation } from '@/shared/i18n';
@@ -24,12 +25,16 @@ export function useFloor2DViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.apartment.planning);
   const { plan, objects, boxById, editBox, editingBox, warnings, commit } = usePlanSession();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const roomId = params.get('room');
+  const focusedRoom = plan.rooms.find((room) => room.id === roomId && room.enabled !== false);
 
   const rooms: Plan2DRoom[] = plan.rooms.map((room) => ({
     id: room.id,
     name: room.name,
     points: roomPoints(room),
     color: roomColor(room),
+    highlighted: focusedRoom?.id === room.id,
     ...(room.walls && {
       walls: room.walls.map(({ a, b, id, kind, thickness }) => ({
         from: planPoint(a),
@@ -69,6 +74,8 @@ export function useFloor2DViewModel() {
     rooms,
     items,
     selectedId: selected?.id ?? null,
+    focusedRoom: focusedRoom?.name ?? null,
+    clearRoom: () => setParams({}, { replace: true }),
     select: setSelectedId,
     move: (id: string, x: number, z: number) => {
       const box = boxById.get(id);

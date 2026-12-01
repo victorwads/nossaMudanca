@@ -1,4 +1,4 @@
-import { ButtonLink } from '@design/buttons';
+import { Button, ButtonLink } from '@design/buttons';
 import { Card, Row, Stack } from '@design/containers';
 import { Badge, Banner } from '@design/feedback';
 import { Plan2D } from '@design/plan2d';
@@ -9,6 +9,16 @@ export function Floor2DPage() {
   const vm = useFloor2DViewModel();
   return (
     <Stack gap={3}>
+      {vm.focusedRoom && (
+        <Banner tone="info">
+          <Row justify="between">
+            <Text variant="strong">{vm.focusedRoom}</Text>
+            <Button size="small" variant="subtle" onClick={vm.clearRoom}>
+              {vm.t.plan2d.clearRoom}
+            </Button>
+          </Row>
+        </Banner>
+      )}
       <Plan2D
         label={vm.t.plan2d.label}
         rotateLabel={vm.t.plan2d.rotate}

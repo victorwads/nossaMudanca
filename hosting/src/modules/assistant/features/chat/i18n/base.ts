@@ -41,6 +41,19 @@ export default interface ChatTranslation extends Translation {
   emptyDescription: string;
   suggestionsLabel: string;
   suggestions: ChatSuggestion[];
+  entities: {
+    label: string;
+    type: {
+      box: string;
+      item: string;
+      truck: string;
+      apartment: string;
+      room: string;
+      furniture: string;
+      material: string;
+      model: string;
+    };
+  };
   media: {
     photo: string;
     audio: string;

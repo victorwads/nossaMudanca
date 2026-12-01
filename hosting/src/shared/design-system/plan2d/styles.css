@@ -86,3 +86,9 @@
 .ds-plan2d__rotate:focus-visible circle {
   stroke: var(--ds-color-text);
 }
+
+.ds-plan2d__room .ds-plan2d__room--highlighted {
+  stroke: var(--ds-color-primary);
+  stroke-width: 3px;
+  fill: var(--ds-color-primary-soft);
+}

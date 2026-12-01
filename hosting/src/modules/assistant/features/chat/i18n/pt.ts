@@ -44,6 +44,19 @@ const pt: ChatTranslation = {
       prompt: 'Quais fotos e áudios ainda estão pendentes?',
     },
   ],
+  entities: {
+    label: 'Atalhos da mudança',
+    type: {
+      box: 'Caixa',
+      item: 'Item',
+      truck: 'Transporte',
+      apartment: 'Novo lar',
+      room: 'Cômodo',
+      furniture: 'Móvel',
+      material: 'Material',
+      model: 'Modelo',
+    },
+  },
   media: {
     photo: 'Foto',
     audio: 'Áudio',

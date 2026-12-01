@@ -109,6 +109,7 @@ const en: PlanningTranslation = {
   },
   importWarningsTitle: 'Imported with notes:',
   plan2d: {
+    clearRoom: 'Clear highlight',
     label: 'New home floor plan with furniture and boxes',
     rotate: 'Rotate 90°',
     hint: 'Drag an object to move it or select it to rotate. Arrow keys and R work too.',

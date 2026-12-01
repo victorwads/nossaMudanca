@@ -4,6 +4,9 @@ import { Button } from '../buttons';
 import {
   ChatBubble,
   ChatComposer,
+  ChatMediaCard,
+  ChatMediaList,
+  ChatEntityCards,
   ChatErrorActions,
   ChatLayout,
   ChatMessageList,
@@ -41,6 +44,61 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
           onSubmit={() => setValue('')}
           sendLabel="Send"
         />
+      );
+    case 'ChatEntityCards':
+      return (
+        <ChatEntityCards
+          label="Materials"
+          items={[
+            {
+              to: '/home/catalog?material=brushed-steel',
+              label: 'Brushed steel',
+              typeLabel: 'Material',
+              icon: 'layers',
+            },
+            {
+              to: '/home/catalog?material=chrome',
+              label: 'Chrome',
+              typeLabel: 'Material',
+              icon: 'layers',
+            },
+          ]}
+        />
+      );
+    case 'ChatMediaCard':
+      return (
+        <ChatMediaCard
+          kind="photo"
+          label="Photo"
+          origin="CX-012 · Kitchen"
+          caption="Packing material"
+          src="/materials/cardboard.webp"
+          sourcePath="/boxes/CX-012"
+          featured
+          links={[{ to: '/boxes/CX-012', label: 'Go to box' }]}
+        />
+      );
+    case 'ChatMediaList':
+      return (
+        <ChatMediaList>
+          <ChatMediaCard
+            kind="photo"
+            label="Photo"
+            origin="CX-012 · Kitchen"
+            text="Packing material"
+            src="/materials/cardboard.webp"
+            sourcePath="/boxes/CX-012/photos"
+          />
+          <ChatMediaCard
+            kind="audio"
+            label="Audio"
+            origin="CX-014"
+            src={null}
+            text="The plates are wrapped in bubble wrap."
+            notice="Recording unavailable"
+            sourcePath="/boxes/CX-014/audios"
+          />
+        </ChatMediaList>
       );
     case 'ChatErrorActions':
       return <ChatErrorActions items={[{ label: 'Help', url: 'https://example.com/help' }]} />;

@@ -90,6 +90,7 @@ export default interface PlanningTranslation extends Translation {
   };
   importWarningsTitle: string;
   plan2d: {
+    clearRoom: string;
     label: string;
     rotate: string;
     hint: string;

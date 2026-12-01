@@ -47,9 +47,12 @@ function RoomShape({
         points={room.points.map(([x, z]) => `${x},${z}`).join(' ')}
         fill={room.color ?? 'var(--ds-color-surface)'}
         vectorEffect="non-scaling-stroke"
-        className={
-          room.walls || room.wallFootprints?.length ? 'ds-plan2d__room--explicit' : undefined
-        }
+        className={[
+          room.walls || room.wallFootprints?.length ? 'ds-plan2d__room--explicit' : '',
+          room.highlighted ? 'ds-plan2d__room--highlighted' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
       />
       <text x={cx} y={cz} fontSize={fontSize} textAnchor="middle">
         {room.name ? <tspan className="ds-plan2d__room-name">{room.name}</tspan> : null}
