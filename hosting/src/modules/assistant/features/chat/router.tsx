@@ -3,5 +3,5 @@ import { chatPaths } from './paths';
 import { AssistantPage } from './screens/Assistant.page';
 
 export const chatRoutes: RouteObject[] = [
-  { path: chatPaths.home.slice(1), element: <AssistantPage /> },
+  { path: chatPaths.home.slice(1) + '/:conversationId?', element: <AssistantPage /> },
 ];

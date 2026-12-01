@@ -194,6 +194,35 @@ O ID do documento continua sendo o código (moves/{moveId}/boxes/{code}).
   Repetir `boxes_change_box_code` com o mesmo prefixo retoma/conclui; leituras do código antigo apontam o novo (`renamedTo`).
 - Caminhão: só entram caixas de primeiro nível (sem `parentBoxCode`), com prefixo CX e `transport` caminhão.
 
+## Conversas privadas do Assistente
+
+```text
+users/{uid}/assistantMoves/{moveId}/conversations/{conversationId}
+  title: string | null, automaticTitle: string | null, createdAt, updatedAt,
+  deletedAt: timestamp | null, deletedBy?: uid, importing: boolean
+  # uid/moveId no caminho; assistantMoves/{moveId} não precisa de documento próprio.
+
+users/{uid}/assistantMoves/{moveId}/conversations/{conversationId}/records/{fragmentId}
+  kind: 'entry' | 'message', turn, position, part, total, payload: string (JSON fragmentado)
+```
+
+- Somente o dono do histórico que ainda está em `moves/{moveId}.members` pode listar, ler ou escrever.
+  Outros membros não têm acesso aos títulos nem aos registros. Excluir grava `deletedAt` e `deletedBy`,
+  retém os registros e bloqueia acesso a eles e reativação pelo cliente. Não há TTL nem remoção física.
+- `/assistant` começa com um rascunho. O primeiro envio salva pergunta e título automático (até 100
+  caracteres), antes de aguardar a IA; **Nova conversa** cria outro ID sem alterar a anterior.
+  `/assistant/:conversationId` reabre na mudança ativa. Renomear substitui o título exibido.
+- Entradas da interface (inclusive tools) são persistidas conforme as respostas/atividades são concluídas;
+  `message` guarda o transcript de rodadas bem-sucedidas para continuação. Cada registro é ordenado pelo
+  turno (início + ID único) e posição; fragmentos de até 96 mil unidades UTF-16 evitam o teto de 1 MiB
+  por documento e preservam payloads JSON aninhados. O payload não é indexado.
+- O SDK Firestore usa o cache persistente do app para leitura offline de conversas já carregadas e fila
+  de gravação. Alterações pendentes sincronizam ao reconectar; a geração ainda depende do provedor.
+- Ao conectar, o histórico legado em IndexedDB (`uid__moveId`) migra para um ID derivado do hash do
+  snapshot, sem sobrescrever conversas de outros aparelhos. A cópia fica oculta com `importing` até
+  o servidor confirmar os registros; só então a cópia antiga é apagada do cache legado.
+- Para validar privacidade, migração e fila offline com o emulador existente: `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 pnpm test -- conversationRepository.emulator.test.ts`.
+
 ## IA por usuário, consumo e embeddings no aparelho (implementado)
 
 ```text
@@ -218,9 +247,9 @@ moves/{moveId}/embeddings/{entity}__{id}__{chunk}       # índice vetorial compa
   # id = código da caixa, ID do doc (item/foto/áudio) ou ID do móvel (URL-encoded no índice)
 ```
 
-Rules: `users/**` leitura para qualquer usuário logado; escrita só no próprio uid (inclui `aiUsage`, porque o
-embedding local é contado no aparelho — pode ser forjado pelo próprio usuário; o consumo de provedores pagos,
-quando existir, deve ser gravado pelo backend). `embeddings` segue os members da mudança.
+Rules: perfil, preferências e consumo em `users/{uid}` são privados (leitura/escrita só pelo próprio uid).
+O embedding local é contado no aparelho; consumo de provedores pagos deve ser gravado pelo backend.
+`embeddings` segue os members da mudança. O histórico do Assistente também exige vínculo com a mudança.
 
 Embeddings no aparelho (hosting/src/modules/assistant/features/embeddings):
 - Modelo aberto EmbeddingGemma 300M (`onnx-community/embeddinggemma-300m-ONNX`, q4, ~230 MB com tokenizer) via
@@ -266,7 +295,7 @@ users/{uid}/aiRequests/{autoId}                          # log detalhado opciona
   moveId?, boxCode?, latencyMs, ok, error?, createdAt, expireAt (+30 dias)
 ```
 
-Rules: `users/**` leitura para qualquer usuário logado; escrita no próprio `users/{uid}` só nos campos `ai.*`/perfil; `aiUsage` e `aiRequests` escritos SÓ pelo backend (Admin SDK) para o consumo não ser forjado.
+Esta proposta não substitui as regras implementadas acima. Consumo pago e logs detalhados deverão ser escritos só pelo backend (Admin SDK).
 Provedor trocável: interface única no backend (Genkit/AI SDK) que recebe a tarefa e devolve texto + uso normalizado; o registro de uso fica num único ponto.
 Embeddings: OpenAI `text-embedding-3-*`, Gemini `gemini-embedding-001` (texto, até 3072 dims com redução para 768/1536) ou Qwen3-Embedding aberto; imagem no mesmo espaço só via Vertex `multimodalembedding@001` ou CLIP/SigLIP.
 

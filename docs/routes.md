@@ -10,7 +10,7 @@ URLs canônicas são em inglês; os nomes das telas continuam traduzidos.
 | Transporte | `/transport/3d`, `/transport/configuration`, `/transport/cargo` |
 | Mudança | `/move`, `/move/new` |
 | Configurações | `/settings/appearance`, `/settings/storage`, `/settings/ai` |
-| Assistente | `/assistant`, `/assistant/tools` |
+| Assistente | `/assistant`, `/assistant/:conversationId`, `/assistant/tools` |
 | Guia do planejador (público) | `/docs` |
 | Login de teste (sem link no menu) | `/login/phone` |
 

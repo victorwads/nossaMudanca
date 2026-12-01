@@ -16,6 +16,7 @@ import { useTranslation } from '@/shared/i18n';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { toolPaths } from '../../tools/paths';
 import { useAssistantViewModel } from './Assistant.viewmodel';
+import { ConversationHistory } from './ConversationHistory';
 import { ChatToolMedia } from './ChatToolMedia';
 import { ChatToolEntities } from './ChatToolEntities';
 
@@ -37,11 +38,26 @@ export function AssistantPage() {
   );
 
   const nanoNotice = vm.nanoNotice && <NanoAvailabilityNotice kind={vm.nanoNotice} />;
+  const historyTitle = vm.history.items.find(({ id }) => id === vm.history.routeId);
+  const subtitle = historyTitle
+    ? (historyTitle.title ?? historyTitle.automaticTitle ?? t.history.untitled)
+    : undefined;
+  const historyActions = vm.history.repository && (
+    <ConversationHistory
+      t={t}
+      history={vm.history}
+      locale={vm.locale}
+      busy={vm.busy}
+      newConversation={vm.newConversation}
+      openConversation={vm.openConversation}
+      allowCreate={vm.availability === 'ready'}
+    />
+  );
 
-  if (vm.availability !== 'ready') {
+  if (vm.availability !== 'ready' && (!vm.history.repository || !vm.history.routeId)) {
     const local = vm.availability === 'local';
     return (
-      <Screen title={title}>
+      <Screen title={title} actions={historyActions}>
         <EmptyState
           icon={<Icon name="message-circle" size={28} />}
           title={local ? t.unavailable.localTitle : t.unavailable.disabledTitle}
@@ -63,22 +79,19 @@ export function AssistantPage() {
   }
 
   return (
-    <Screen
-      title={title}
-      actions={
-        vm.entries.length > 0 && (
-          <Button
-            variant="secondary"
-            size="small"
-            onClick={vm.newConversation}
-            disabled={vm.busy || vm.loading}
-          >
-            {t.newConversation}
-          </Button>
-        )
-      }
-    >
-      {vm.historyError && <Banner tone="warning">{t.errors.history}</Banner>}
+    <Screen title={title} subtitle={subtitle} actions={historyActions}>
+      {vm.history.writeError && <Banner tone="warning">{t.history.writeError}</Banner>}
+      {vm.history.currentState === 'error' && (
+        <Banner tone="warning">
+          <Row justify="between">
+            {t.history.openError}
+            <Button variant="secondary" onClick={vm.history.reload}>
+              {t.history.retry}
+            </Button>
+          </Row>
+        </Banner>
+      )}
+      {vm.history.currentState === 'missing' && <Banner tone="warning">{t.history.missing}</Banner>}
       <ChatLayout
         composer={
           <>
@@ -87,7 +100,7 @@ export function AssistantPage() {
                 label={t.suggestionsLabel}
                 items={vm.suggestions}
                 onSelect={vm.suggestion}
-                disabled={vm.busy || vm.loading}
+                disabled={vm.busy || vm.loading || !vm.canSend}
               />
             )}
             <ChatComposer
@@ -97,7 +110,7 @@ export function AssistantPage() {
               onChange={vm.setDraft}
               onSubmit={vm.send}
               sendLabel={t.send}
-              disabled={vm.busy || vm.loading}
+              disabled={vm.busy || vm.loading || !vm.canSend}
               secondaryAction={
                 vm.busy ? (
                   <Button variant="ghost" size="small" onClick={vm.stop}>
@@ -111,8 +124,8 @@ export function AssistantPage() {
         }
       >
         {vm.loading ? (
-          <Loading label={t.typing} />
-        ) : vm.entries.length === 0 ? (
+          <Loading label={t.history.loading} />
+        ) : vm.canSend && vm.entries.length === 0 ? (
           <EmptyState
             icon={<Icon name="message-circle" size={28} />}
             title={t.emptyTitle}

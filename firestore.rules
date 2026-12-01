@@ -38,15 +38,61 @@ service cloud.firestore {
       }
     }
 
-    // Perfil e preferências do usuário (ex.: users/{uid}.ai) e o consumo de IA (aiUsage):
-    // qualquer usuário logado lê; só o próprio uid escreve (o embedding local é contado no aparelho).
+    // Perfil, preferências e consumo são privados (o embedding local é contado no aparelho).
     match /users/{uid} {
-      allow read: if signedIn();
-      allow write: if signedIn() && request.auth.uid == uid;
+      function isOwner() {
+        return signedIn() && request.auth.uid == uid;
+      }
+      allow read, write: if isOwner();
 
       match /{collection}/{document=**} {
-        allow read: if collection != 'models' && signedIn();
-        allow write: if collection != 'models' && signedIn() && request.auth.uid == uid;
+        allow read, write: if collection != 'models' && collection != 'assistantMoves' && isOwner();
+      }
+
+      match /assistantMoves/{moveId}/conversations/{conversationId} {
+        function canAccess() {
+          return isOwner() && isMember(moveId);
+        }
+        function isTitle(title) {
+          return title == null || (title is string && title.size() > 0 && title.size() <= 100);
+        }
+        function validMetadata(data) {
+          return data.keys().hasOnly(['title', 'automaticTitle', 'createdAt', 'updatedAt', 'deletedAt', 'deletedBy', 'importing'])
+            && isTitle(data.title) && isTitle(data.automaticTitle)
+            && data.createdAt is timestamp && data.updatedAt is timestamp
+            && data.importing is bool;
+        }
+        allow read: if canAccess();
+        allow create: if canAccess() && validMetadata(request.resource.data)
+          && request.resource.data.deletedAt == null && !('deletedBy' in request.resource.data)
+          && (request.resource.data.importing ? conversationId.matches('legacy_[a-f0-9]{64}')
+            : request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time);
+        allow update: if canAccess() && resource.data.deletedAt == null
+          && validMetadata(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && !request.resource.data.importing
+          && ((request.resource.data.deletedAt == null && !('deletedBy' in request.resource.data)
+                && (request.resource.data.updatedAt == request.time
+                    || (resource.data.importing && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['importing']))))
+              || (!resource.data.importing && request.resource.data.deletedAt == request.time
+                  && request.resource.data.updatedAt == request.time && request.resource.data.deletedBy == uid
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedAt', 'deletedBy', 'updatedAt'])));
+
+        match /records/{fragmentId} {
+          function parent() {
+            return /databases/$(database)/documents/users/$(uid)/assistantMoves/$(moveId)/conversations/$(conversationId);
+          }
+          function validFragment(data) {
+            return data.keys().hasOnly(['kind', 'turn', 'position', 'part', 'total', 'payload'])
+              && data.kind in ['entry', 'message'] && data.turn is string && data.turn.size() <= 64
+              && data.position is int && data.position >= 0 && data.part is int && data.part >= 0
+              && data.total is int && data.total > data.part
+              && data.payload is string && data.payload.size() <= 96000;
+          }
+          allow read: if canAccess() && get(parent()).data.deletedAt == null && !get(parent()).data.importing;
+          allow create, update: if canAccess() && getAfter(parent()).data.deletedAt == null
+            && validFragment(request.resource.data);
+        }
       }
     }
 

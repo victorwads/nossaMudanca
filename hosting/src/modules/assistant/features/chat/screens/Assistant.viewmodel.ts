@@ -10,40 +10,29 @@ import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
 import { createStorageMediaFiles } from '../../webmcp/services/webMediaFiles';
-import {
-  conversationKey,
-  emptyConversation,
-  formatToolResult,
-  type ChatEntry,
-  type Conversation,
-} from '../models/chatEntry';
+import { formatToolResult, type ChatEntry, type Conversation } from '../models/chatEntry';
 import { mediaOrigin, type ChatMediaRef } from '../models/chatMedia';
 import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
 import { toolActivity } from '../models/toolActivity';
 import { buildSystemPrompt } from '../models/systemPrompt';
-import { createChatHistoryStore } from '../services/chatHistoryStore';
+import { formatConversationTitle } from '../services/conversationRecords';
+import { newTurnId } from '../services/conversationRepository';
+import { useConversationHistory } from './conversationHistory.viewmodel';
 import { createChatProviders } from '../services/chatProviders';
 import { createChatTools } from '../services/chatTools';
 import { presentChatError } from './chatErrorPresentation';
 
 export type AssistantAvailability = 'local' | 'disabled' | 'server-soon' | 'ready';
 
-const historyStore = typeof indexedDB === 'undefined' ? null : createChatHistoryStore();
 let entryCounter = 0;
 const newEntryId = () => {
   entryCounter += 1;
   return `e${Date.now().toString(36)}${entryCounter}`;
 };
 
-interface LoadedConversation {
-  key: string;
-  conversation: Conversation;
-  historyError: boolean;
-}
-
 /**
- * Chat do assistente: conversa por mudança guardada no aparelho, Gemini pelo Firebase AI
+ * Chat do assistente: conversas privadas por usuário e mudança no Firestore, Gemini pelo Firebase AI
  * Logic, ferramentas do app executadas localmente como o usuário (confirmando alterações) e
  * consumo somado em users/{uid}/aiUsage.
  */
@@ -82,32 +71,14 @@ export function useAssistantViewModel() {
         : server
           ? 'server-soon'
           : 'ready';
-  const key = uid && moveId ? conversationKey(uid, moveId) : null;
+  const historyVm = useConversationHistory(firebase?.db, uid, moveId);
+  const { key, routeId, conversation, repository, track, openSaved, update, create } = historyVm;
 
-  const [loaded, setLoaded] = useState<LoadedConversation | null>(null);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const confirmations = useRef(new Map<string, (accepted: boolean) => void>());
-
-  // Histórico do aparelho ao abrir a mudança.
-  useEffect(() => {
-    if (!key || !uid || !moveId) return;
-    let active = true;
-    const fresh = emptyConversation(uid, moveId, new Date().toISOString());
-    const load = historyStore ? historyStore.load(key) : Promise.resolve(null);
-    load
-      .then((stored) => {
-        if (active) setLoaded({ key, conversation: stored ?? fresh, historyError: false });
-      })
-      .catch(() => {
-        if (active) setLoaded({ key, conversation: fresh, historyError: true });
-      });
-    return () => {
-      active = false;
-    };
-  }, [key, uid, moveId]);
 
   // Sai da tela ou troca de mudança: interrompe a resposta em andamento.
   useEffect(
@@ -118,8 +89,6 @@ export function useAssistantViewModel() {
     },
     [key, availability, selected],
   );
-
-  const conversation = loaded?.key === key ? loaded.conversation : null;
 
   const providers = useMemo(
     () => (firebase && availability === 'ready' ? createChatProviders(firebase.app, selected) : []),
@@ -151,27 +120,15 @@ export function useAssistantViewModel() {
     async (path: string) => {
       if (!appToolSession) return null;
       const { port, ctx, moveId } = appToolSession;
-      const ref: ChatMediaRef = { kind: path.includes('/audios/') ? 'audio' : 'photo', path };
+      const ref: ChatMediaRef = {
+        kind: path.includes('/audios/') ? 'audio' : 'photo',
+        path,
+      };
       if (mediaOrigin(ref)?.moveId !== moveId) return null;
       return port.resolveMedia(ctx, path).catch(() => null);
     },
     [appToolSession],
   );
-
-  const update = useCallback(
-    (change: (conversation: Conversation) => Conversation) => {
-      setLoaded((previous) =>
-        previous?.key === key
-          ? { ...previous, conversation: change(previous.conversation) }
-          : previous,
-      );
-    },
-    [key],
-  );
-
-  const persist = useCallback((next: Conversation) => {
-    void historyStore?.save(next).catch(() => undefined);
-  }, []);
 
   const send = useCallback(
     (text: string, forceTools = false) => {
@@ -180,6 +137,8 @@ export function useAssistantViewModel() {
         !question ||
         controller.current ||
         !conversation ||
+        !key ||
+        !repository ||
         !providers.length ||
         !firebase ||
         !uid ||
@@ -199,6 +158,9 @@ export function useAssistantViewModel() {
         { id: newEntryId(), kind: 'user', text: question },
       ];
       const history = [...conversation.messages, { role: 'user' as const, text: question }];
+      const turn = newTurnId();
+      const offset = conversation.entries.length;
+      let savedOffset = 0;
       let textEntryId: string | null = null;
       const toolEntryIds = new Map<string, string>();
 
@@ -209,8 +171,21 @@ export function useAssistantViewModel() {
           messages,
           updatedAt: new Date().toISOString(),
         };
-        update(() => next);
+        update(key, next);
         return next;
+      };
+      const checkpoint = (messages: Conversation['messages'] = [], create = false) => {
+        const delta = entries.slice(offset + savedOffset);
+        const automaticTitle =
+          savedOffset === 0 && offset === 0 ? formatConversationTitle(question) : null;
+        track(
+          repository.writeRecords(conversation.key, turn, delta, messages, {
+            entryOffset: savedOffset,
+            automaticTitle,
+            create,
+          }),
+        );
+        savedOffset += delta.length;
       };
       const patchTool = (
         call: ChatToolCall,
@@ -229,7 +204,12 @@ export function useAssistantViewModel() {
               textEntryId = newEntryId();
               entries = [
                 ...entries,
-                { id: textEntryId, kind: 'assistant', text: event.delta, source: event.source },
+                {
+                  id: textEntryId,
+                  kind: 'assistant',
+                  text: event.delta,
+                  source: event.source,
+                },
               ];
             } else {
               const id = textEntryId;
@@ -251,7 +231,12 @@ export function useAssistantViewModel() {
             if (text && !textEntryId) {
               entries = [
                 ...entries,
-                { id: newEntryId(), kind: 'assistant', text, ...(source ? { source } : {}) },
+                {
+                  id: newEntryId(),
+                  kind: 'assistant',
+                  text,
+                  ...(source ? { source } : {}),
+                },
               ];
             }
             textEntryId = null;
@@ -303,6 +288,7 @@ export function useAssistantViewModel() {
             break;
         }
         commit();
+        if (event.type === 'assistant-done' || event.type === 'tool-end') checkpoint();
       };
       const confirm = (call: ChatToolCall) =>
         new Promise<boolean>((resolve) => {
@@ -312,7 +298,9 @@ export function useAssistantViewModel() {
           });
         });
 
-      commit();
+      checkpoint([], !routeId);
+      const next = commit();
+      if (!routeId) openSaved(key, next);
       const system = buildSystemPrompt({
         moveId: move.id,
         moveName: move.name,
@@ -331,7 +319,8 @@ export function useAssistantViewModel() {
         forceTools,
       })
         .then((messages) => {
-          persist(commit(messages));
+          commit(messages);
+          checkpoint(messages.slice(conversation.messages.length));
         })
         .catch((error: unknown) => {
           const aborted = abort.signal.aborted;
@@ -356,7 +345,8 @@ export function useAssistantViewModel() {
             },
           ];
           // Não coloque uma pergunta sem resposta no transcript da próxima interação.
-          persist(commit(conversation.messages));
+          commit(conversation.messages);
+          checkpoint();
         })
         .finally(() => {
           if (controller.current === abort) controller.current = null;
@@ -374,7 +364,11 @@ export function useAssistantViewModel() {
       availability,
       update,
       tools,
-      persist,
+      key,
+      routeId,
+      repository,
+      track,
+      openSaved,
       name,
       language.locale,
       t,
@@ -387,12 +381,10 @@ export function useAssistantViewModel() {
   }, []);
 
   const newConversation = useCallback(() => {
-    if (!uid || !moveId || !key || controller.current) return;
+    if (!repository || controller.current) return;
     setDraft('');
-    const fresh = emptyConversation(uid, moveId, new Date().toISOString());
-    setLoaded({ key, conversation: fresh, historyError: false });
-    void historyStore?.remove(key).catch(() => undefined);
-  }, [uid, moveId, key]);
+    create();
+  }, [repository, create]);
 
   const answer = useCallback((callId: string, accepted: boolean) => {
     confirmations.current.get(callId)?.(accepted);
@@ -417,8 +409,15 @@ export function useAssistantViewModel() {
     serverSoon: server ? t.errors.serverSoon(providerLabels[server]) : null,
     responseSource: ({ provider, model }: ChatSource) =>
       t.responseSource(providerLabels[provider], model),
-    loading: availability === 'ready' && !conversation,
-    historyError: loaded?.key === key && loaded.historyError,
+    loading: historyVm.loading,
+    history: historyVm,
+    locale: language.locale,
+    canSend: availability === 'ready' && conversation !== null,
+    openConversation: (id: string) => {
+      if (controller.current) return;
+      setDraft('');
+      historyVm.open(id);
+    },
     entries,
     toolPresentation: (entry: Extract<ChatEntry, { kind: 'tool' }>) => ({
       ...toolActivity(entry.name, language.locale.startsWith('en') ? 'en' : 'pt', t.tool.unknown),
@@ -427,7 +426,7 @@ export function useAssistantViewModel() {
     }),
     resolveMedia,
     formatArgs: (args: Record<string, unknown>) => JSON.stringify(args, null, 2),
-    scrollKey: `${entries.length}:${lastEntry && 'text' in lastEntry ? lastEntry.text.length : 0}`,
+    scrollKey: `${key}:${entries.length}:${lastEntry && 'text' in lastEntry ? lastEntry.text.length : 0}`,
     draft,
     setDraft,
     busy,
