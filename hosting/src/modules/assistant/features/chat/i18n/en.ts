@@ -25,6 +25,7 @@ const en: ChatTranslation = {
     auto: 'Read replies automatically',
     playbackFailed: 'Could not read the reply. Try the read aloud button on the message.',
     playbackUnsupported: 'Read aloud is not available in this browser.',
+    options: 'Voice settings',
     preferredVoice: 'Brazilian Portuguese voice',
     close: 'Close',
     defaultVoice: 'Automatic',

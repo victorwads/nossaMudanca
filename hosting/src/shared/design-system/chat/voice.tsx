@@ -130,11 +130,13 @@ export function ChatReadAloud({
   readLabel,
   stopLabel,
   playing,
+  disabled,
   onToggle,
 }: {
   readLabel: string;
   stopLabel: string;
   playing: boolean;
+  disabled?: boolean;
   onToggle: () => void;
 }) {
   const label = playing ? stopLabel : readLabel;
@@ -144,6 +146,7 @@ export function ChatReadAloud({
       className="ds-button ds-button--ghost ds-button--icon ds-chat-voice-button"
       aria-label={label}
       title={label}
+      disabled={disabled}
       data-active={playing}
       onClick={onToggle}
     >
@@ -182,6 +185,7 @@ export function ChatAutoRead({
 
 export function ChatVoiceOptions({
   label,
+  triggerLabel,
   closeLabel,
   options,
   value,
@@ -190,6 +194,7 @@ export function ChatVoiceOptions({
 }: {
   label: string;
   closeLabel: string;
+  triggerLabel: string;
   options: readonly SelectOption[];
   value: string;
   hint?: string | undefined;
@@ -200,13 +205,12 @@ export function ChatVoiceOptions({
     <>
       <button
         type="button"
-        className="ds-button ds-button--ghost ds-button--icon ds-chat-voice-button"
-        aria-label={label}
+        className="ds-button ds-button--subtle ds-button--small ds-chat-voice-button"
         aria-haspopup="dialog"
         title={label}
         onClick={() => setOpen(true)}
       >
-        <SlidersHorizontal aria-hidden="true" size={16} />
+        <SlidersHorizontal aria-hidden="true" size={16} /> {triggerLabel}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={label} closeLabel={closeLabel}>
         <SelectField label={label} options={options} value={value} onChange={onChange} />

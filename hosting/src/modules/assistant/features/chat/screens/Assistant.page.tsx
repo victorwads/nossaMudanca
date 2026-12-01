@@ -233,6 +233,7 @@ export function AssistantPage() {
                     <ChatReadAloud
                       readLabel={t.voice.read}
                       stopLabel={t.voice.stop}
+                      disabled={voice.dictating}
                       playing={voice.playing === entry.id}
                       onToggle={() => voice.toggleRead(entry.id, entry.text)}
                     />
@@ -260,6 +261,7 @@ export function AssistantPage() {
         {voice.readerSupported && (
           <ChatVoiceOptions
             label={t.voice.preferredVoice}
+            triggerLabel={t.voice.options}
             closeLabel={t.voice.close}
             options={[{ value: '', label: t.voice.defaultVoice }, ...voice.ptVoices]}
             value={voice.preferredVoice}

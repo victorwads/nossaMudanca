@@ -130,7 +130,7 @@ export function useChatVoice(locale: string, scope: string | null, t: ChatTransl
     hintDictation: microphone.hint,
     cancelDictation: microphone.cancel,
     canRead: (id: string, text: string) =>
-      playing === id || (reader.supported && dictation.phase === 'idle' && !!speechText(text)),
+      playing === id || (reader.supported && !!speechText(text)),
     toggleRead(id: string, text: string) {
       if (microphone.active) return;
       setPlaybackFailed(false);

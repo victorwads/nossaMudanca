@@ -46,6 +46,7 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
       return (
         <ChatVoiceOptions
           label="Brazilian Portuguese voice"
+          triggerLabel="Voice settings"
           closeLabel="Close"
           value={value}
           onChange={setValue}

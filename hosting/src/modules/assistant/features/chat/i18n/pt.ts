@@ -25,6 +25,7 @@ const pt: ChatTranslation = {
     auto: 'Ler respostas automaticamente',
     playbackFailed: 'Não foi possível ler a resposta. Tente o botão de leitura na mensagem.',
     playbackUnsupported: 'A leitura em voz alta não está disponível neste navegador.',
+    options: 'Ajustar voz',
     preferredVoice: 'Voz em português do Brasil',
     close: 'Fechar',
     defaultVoice: 'Automática',
