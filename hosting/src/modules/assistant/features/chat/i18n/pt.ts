@@ -17,7 +17,10 @@ const pt: ChatTranslation = {
     reached: 'Limite atingido. Abra uma nova conversa para continuar.',
     newConversation: 'Nova conversa',
     amount: (used, limit) => `${used} / ${limit} tokens`,
-    exact: (used, limit) => `${used} de ${limit} tokens`,
+    input: 'Entrada',
+    output: 'Saída',
+    cached: 'Da entrada, em cache',
+    estimated: 'Inclui valores estimados.',
   },
   voice: {
     holdHint: 'Segure para falar',

@@ -459,43 +459,7 @@ export function ChatMediaCard({
 }
 
 /** Linha secundária do compositor, acima do campo de texto. */
-export function ChatUsageMeter({
-  label,
-  value,
-  max,
-  valueText,
-  exactText,
-  warning,
-  action,
-}: {
-  label: string;
-  value: number;
-  max: number;
-  valueText: string;
-  exactText: string;
-  warning?: string | undefined;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="ds-chat__usage" data-warning={!!warning} data-limit={value >= max}>
-      <div className="ds-chat__usage-row">
-        <meter
-          aria-label={label}
-          aria-valuetext={exactText}
-          title={exactText}
-          min={0}
-          max={max}
-          value={Math.min(value, max)}
-        />
-        <span aria-hidden="true">{valueText}</span>
-      </div>
-      <div className="ds-chat__usage-status">
-        <span role="status">{warning}</span>
-        {action}
-      </div>
-    </div>
-  );
-}
+export { ChatUsageRing } from './ChatUsageRing';
 
 export function ChatComposerToolbar({ notice, children }: { notice: string; children: ReactNode }) {
   return (

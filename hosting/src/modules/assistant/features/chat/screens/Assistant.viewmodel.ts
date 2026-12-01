@@ -236,10 +236,6 @@ export function useAssistantViewModel() {
   const entries = conversation?.entries ?? [];
   const lastEntry = entries.at(-1);
   const tokenBudget = conversationTokenBudget(entries);
-  const compactTokens = new Intl.NumberFormat(language.locale, {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  });
   const number = new Intl.NumberFormat(language.locale);
   const modelText = t.nextModel;
   const cloudModel = chatModelName(GEMINI_CHAT_MODEL);
@@ -338,19 +334,16 @@ export function useAssistantViewModel() {
     canSend: availability === 'ready' && conversation !== null && !tokenBudget.reached,
     tokenBudget: {
       ...tokenBudget,
-      visible: conversation !== null && tokenBudget.total > 0,
+      visible: conversation !== null,
       text: t.tokenBudget.amount(
-        tokenBudget.near
-          ? number.format(tokenBudget.total)
-          : compactTokens.format(tokenBudget.total),
-        tokenBudget.near
-          ? number.format(tokenBudget.limit)
-          : compactTokens.format(tokenBudget.limit),
-      ),
-      accessibleText: t.tokenBudget.exact(
         number.format(tokenBudget.total),
         number.format(tokenBudget.limit),
       ),
+      details: [
+        { label: t.tokenBudget.input, value: number.format(tokenBudget.usage.inputTokens) },
+        { label: t.tokenBudget.output, value: number.format(tokenBudget.usage.outputTokens) },
+        { label: t.tokenBudget.cached, value: number.format(tokenBudget.usage.cachedInputTokens) },
+      ],
     },
     openConversation: (id: string) => {
       setDraft('');

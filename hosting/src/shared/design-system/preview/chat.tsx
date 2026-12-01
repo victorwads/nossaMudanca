@@ -11,7 +11,7 @@ import {
   ChatBubble,
   ChatComposer,
   ChatComposerToolbar,
-  ChatUsageMeter,
+  ChatUsageRing,
   ChatMediaCard,
   ChatPhotoGallery,
   ChatMarkdown,
@@ -55,15 +55,20 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
           Chat preferences
         </ChatOptions>
       );
-    case 'ChatUsageMeter':
+    case 'ChatUsageRing':
       return (
-        <ChatUsageMeter
+        <ChatUsageRing
           label="Conversation token usage"
-          value={115200}
+          value={12340}
           max={128000}
-          valueText="115,200 / 128,000 tokens"
-          exactText="115,200 of 128,000 tokens"
-          warning="Nearing the limit."
+          total="12,340 / 128,000 tokens"
+          details={[
+            { label: 'Input', value: '12,000' },
+            { label: 'Output', value: '340' },
+            { label: 'Cached input', value: '2,000' },
+          ]}
+          warning={false}
+          nearLabel="Nearing the limit"
         />
       );
     case 'ChatComposerToolbar':
