@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { WebGLPathTracer } from 'three-gpu-pathtracer';
 import { skyEnvironment } from './surfaces';
-import type { Viewer3DLighting, Viewer3DQuality } from './types';
+import { isRaytracing, type Viewer3DLighting, type Viewer3DQuality } from './types';
 
 export type TraceState = 'idle' | 'preparing' | 'active' | 'unavailable';
+export const TRACE_SAMPLES = 96;
 
 export class SceneQuality {
   private quality: Viewer3DQuality = 'fast';
@@ -42,7 +43,9 @@ export class SceneQuality {
     const revision = ++this.revision;
     const realistic = quality !== 'fast';
     this.renderer.shadowMap.enabled = realistic;
-    this.renderer.toneMapping = realistic ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+    // Khronos Neutral is ~identity for mid-tones (keeps the Fast look) and only rolls off
+    // highlights, so ceiling lights no longer clip; it also honours auto exposure.
+    this.renderer.toneMapping = realistic ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
     this.applyLighting();
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
@@ -50,7 +53,7 @@ export class SceneQuality {
           material.needsUpdate = true;
       }
     });
-    if (quality !== 'raytracing') {
+    if (!isRaytracing(quality)) {
       this.report('idle');
       return;
     }
@@ -116,7 +119,10 @@ export class SceneQuality {
 
   render(moved: boolean, interacting: boolean) {
     const tracer = this.tracer;
-    if (tracer && this.quality === 'raytracing' && this.trace !== 'unavailable' && !interacting) {
+    // Performance falls back to raster while moving; Full keeps tracing (noisy, lower res).
+    const full = this.quality === 'raytracingFull';
+    const tracing = isRaytracing(this.quality) && (full || !interacting);
+    if (tracer && tracing && this.trace !== 'unavailable') {
       try {
         if (this.dirty) {
           tracer.setScene(this.scene, this.camera);
@@ -129,9 +135,12 @@ export class SceneQuality {
         }
         this.backgroundDirty = this.materialsDirty = this.lightsDirty = false;
         // The tracer tracks the drawing buffer (including the user-selected pixel ratio).
-        tracer.renderScale = 1;
+        const live = full && interacting;
+        tracer.renderScale = live ? 0.5 : 1;
+        tracer.tiles.set(live ? 1 : 2, live ? 1 : 2);
+        tracer.renderDelay = full ? 0 : 160;
         const samples = Math.floor(tracer.samples);
-        tracer.pausePathTracing = samples >= 96;
+        tracer.pausePathTracing = samples >= TRACE_SAMPLES;
         tracer.renderSample();
         if (samples < Math.floor(tracer.samples) || (samples === 0 && this.trace === 'active')) {
           this.report('active', Math.floor(tracer.samples));

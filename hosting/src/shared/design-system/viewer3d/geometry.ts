@@ -105,3 +105,10 @@ export function wallSegments(points: readonly FloorPoint[]): WallSegment[] {
   });
   return segments;
 }
+
+/** Vertical FOV (degrees) giving ~100° horizontally, clamped so portrait screens don't fisheye. */
+export function firstPersonFov(aspect: number, horizontal = 100) {
+  const half = Math.tan((horizontal * Math.PI) / 360);
+  const vertical = (2 * Math.atan(half / Math.max(aspect, 0.1)) * 180) / Math.PI;
+  return Math.min(85, Math.max(60, vertical));
+}

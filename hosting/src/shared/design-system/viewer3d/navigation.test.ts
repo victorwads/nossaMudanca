@@ -3,6 +3,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial, PerspectiveCamera } from 'thre
 import { clearStep, collisionWalls, walkOrigin } from './walkGeometry';
 import { mirrorFace } from './planarMirror';
 import { FirstPerson } from './firstPerson';
+import { firstPersonFov } from './geometry';
 import type { Scene3DContent } from './types';
 
 const content: Scene3DContent = {
@@ -118,7 +119,7 @@ describe('first-person navigation', () => {
     expect(clearStep(3, 0, walls)).toBe(false);
     expect(clearStep(0.5, 2, walls)).toBe(false);
   });
-  it('locks walking height, stops at walls even after a long frame and allows vertical flight', () => {
+  it('locks walking height, walks through walls and allows vertical flight', () => {
     vi.stubGlobal('window', new EventTarget());
     const canvas = Object.assign(new EventTarget(), {
       focus: vi.fn(),
@@ -126,14 +127,13 @@ describe('first-person navigation', () => {
     const camera = new PerspectiveCamera();
     const controls = new FirstPerson(camera, canvas);
     const truck = { ...content, rooms: [] };
-    controls.setContent(truck);
     controls.configure('walk', 1.75, truck);
     controls.setStick(1, 0);
     controls.setLift(1);
     for (let i = 0; i < 120; i++) controls.update(1);
     expect(camera.position.y).toBe(1.75);
-    expect(camera.position.x).toBeGreaterThan(10.5);
-    expect(camera.position.x).toBeLessThanOrEqual(10.8);
+    // The truck walls would stop at x≈10.8; walking now passes through them.
+    expect(camera.position.x).toBeGreaterThan(12);
     controls.configure('walk', 1.82, truck);
     expect(camera.position.y).toBe(1.82);
     controls.configure('fly', 1.82, truck);
@@ -142,6 +142,12 @@ describe('first-person navigation', () => {
     expect(camera.position.y).toBeGreaterThan(1.82);
     controls.dispose();
   });
+});
+it('widens the first-person field of view without fisheye on portrait screens', () => {
+  expect(firstPersonFov(16 / 9)).toBeGreaterThan(60);
+  expect(firstPersonFov(16 / 9)).toBeLessThan(85);
+  expect(firstPersonFov(9 / 19.5)).toBe(85);
+  expect(firstPersonFov(4)).toBe(60);
 });
 it('reflects a thin polished panel, not a chrome cube or matte wood', () => {
   const material = new MeshStandardMaterial({ metalness: 1, roughness: 0.015 });

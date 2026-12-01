@@ -24,7 +24,9 @@ export function labelSprite(text: string): THREE.Sprite {
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture, depthWrite: false, toneMapped: false }),
+  );
   const heightM = 0.3;
   sprite.scale.set((heightM * canvas.width) / canvas.height, heightM, 1);
   sprite.renderOrder = 10;

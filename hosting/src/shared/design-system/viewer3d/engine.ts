@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildArchitecture } from './architecture';
+import { AutoExposure } from './exposure';
 import { SceneEnvironment } from './environment';
-import { contentBounds, framing, toRadians, wallSegments } from './geometry';
+import { contentBounds, firstPersonFov, framing, toRadians, wallSegments } from './geometry';
 import { FirstPerson } from './firstPerson';
 import { RoomLights } from './lighting';
 import { PlanarMirror } from './planarMirror';
@@ -62,6 +63,8 @@ export class SceneEngine {
   private readonly roomLights = new RoomLights();
   private readonly fill = new THREE.HemisphereLight(0xffffff, 0x8d8a7a, 1.25);
   private lighting: Viewer3DLighting = 'day';
+  private interiorLights = true;
+  private readonly exposure: AutoExposure;
   private readonly sun = new THREE.DirectionalLight(0xffffff, 2.1);
   private readonly raycaster = new THREE.Raycaster();
   private readonly observer: ResizeObserver;
@@ -108,6 +111,7 @@ export class SceneEngine {
       options.onTrace,
     );
 
+    this.exposure = new AutoExposure(this.renderer);
     this.backdrop = new SceneEnvironment(
       this.scene,
       options.background,
@@ -151,6 +155,9 @@ export class SceneEngine {
         this.mirror.update(this.camera);
       }
       this.resized = false;
+      this.renderer.toneMappingExposure = this.exposure.update(this.scene, this.camera, now, dt);
+      const exposure = this.renderer.toneMappingExposure.toFixed(2);
+      if (this.host.dataset.exposure !== exposure) this.host.dataset.exposure = exposure;
       this.quality.render(moved, this.interacting || (!this.controls.enabled && moved));
       this.renderer.autoClear = false;
       this.renderer.clearDepth();
@@ -202,6 +209,13 @@ export class SceneEngine {
     this.quality.setLighting(lighting);
   }
 
+  setInteriorLights(on: boolean) {
+    if (this.interiorLights === on) return;
+    this.interiorLights = on;
+    this.roomLights.set(this.lighting, this.wallMode === 'full' && this.ceiling, on);
+    this.quality.setLighting(this.lighting);
+  }
+
   setArchitecture(mode: Viewer3DWallMode, ceiling: boolean) {
     if (this.wallMode === mode && this.ceiling === ceiling) return;
     this.wallMode = mode;
@@ -220,7 +234,6 @@ export class SceneEngine {
   setContent(content: Scene3DContent) {
     this.mirror.clear();
     this.mirrorDirty = true;
-    this.firstPerson.setContent(content);
     const revision = ++this.revision;
     disposeTree(this.outlines);
     disposeTree(this.content, this.ownedTextures);
@@ -281,6 +294,7 @@ export class SceneEngine {
     const back = mode === 'orbit' && !this.controls.enabled;
     this.controls.enabled = mode === 'orbit';
     this.firstPerson.configure(mode, height, this.lastContent);
+    this.applyFov();
     if (back) this.fit();
   }
   setAccessibleLabel(label: string) {
@@ -334,6 +348,7 @@ export class SceneEngine {
     canvas.removeEventListener('pointercancel', this.handlePointerCancel);
     this.controls.dispose();
     this.quality.dispose();
+    this.exposure.dispose();
     disposeTree(this.content, this.ownedTextures);
     disposeTree(this.overlay);
     disposeTree(this.architecture);
@@ -352,6 +367,13 @@ export class SceneEngine {
     const height = Math.max(1, this.host.clientHeight);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
+    this.applyFov();
+    this.resized = true;
+  }
+
+  /** Orbit keeps a tele-like 45°; first person widens to a human-like field of view. */
+  private applyFov() {
+    this.camera.fov = this.controls.enabled ? 45 : firstPersonFov(this.camera.aspect);
     this.camera.updateProjectionMatrix();
     this.resized = true;
   }
@@ -676,6 +698,7 @@ export class SceneEngine {
       const bounds = new THREE.Box3().setFromObject(object).expandByScalar(0.012);
       if (container) bounds.max.y += container.size.height;
       const helper = new THREE.Box3Helper(bounds, color);
+      (helper.material as THREE.Material).toneMapped = false;
       this.selection.add(helper);
     }
   }

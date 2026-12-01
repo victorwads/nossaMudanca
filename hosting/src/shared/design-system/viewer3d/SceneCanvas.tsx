@@ -3,7 +3,8 @@ import { SceneEngine } from './engine';
 import { Joystick } from './Joystick';
 import type { NavigationMode, CameraPreset } from './types';
 import type { ViewerCopy as T } from './i18n/base';
-import type { TraceState } from './quality';
+import { TRACE_SAMPLES, type TraceState } from './quality';
+import { isRaytracing } from './types';
 import type { Viewer3DLighting, Viewer3DProps, Viewer3DQuality, Viewer3DVisibility } from './types';
 
 const EMPTY: readonly never[] = [];
@@ -20,6 +21,7 @@ interface CanvasProps extends Viewer3DProps {
   view: { preset: CameraPreset } | null;
   quality: Viewer3DQuality;
   lighting: Viewer3DLighting;
+  interiorLights: boolean;
   visibility: Viewer3DVisibility;
   preparingRaytracingLabel: string;
   raytracingUnavailableLabel: string;
@@ -49,6 +51,7 @@ export default function SceneCanvas({
   unavailableLabel,
   quality,
   lighting,
+  interiorLights,
   visibility: { names, dimensions, areaNames },
   preparingRaytracingLabel,
   raytracingUnavailableLabel,
@@ -108,6 +111,9 @@ export default function SceneCanvas({
     engineRef.current?.setLighting(lighting);
   }, [lighting, background]);
   useEffect(() => {
+    engineRef.current?.setInteriorLights(interiorLights);
+  }, [interiorLights, background]);
+  useEffect(() => {
     engineRef.current?.setContent({ boxes, models, rooms, containers });
   }, [boxes, models, rooms, containers, background]);
   useEffect(() => {
@@ -135,6 +141,7 @@ export default function SceneCanvas({
   useEffect(() => {
     if (view) engineRef.current?.fit(view.preset);
   }, [view, background]);
+  const tracing = isRaytracing(quality);
   return (
     <>
       <div
@@ -145,6 +152,7 @@ export default function SceneCanvas({
         data-navigation={mode}
         data-quality={quality}
         data-lighting={lighting}
+        data-interior-lights={interiorLights}
         data-trace={trace.state}
         data-samples={trace.samples}
       />
@@ -161,21 +169,21 @@ export default function SceneCanvas({
           {unavailableLabel}
         </span>
       )}
-      {quality === 'raytracing' && trace.state === 'preparing' && (
+      {tracing && trace.state === 'preparing' && (
         <p role="status" className="ds-scene3d__progress">
           {preparingRaytracingLabel}
         </p>
       )}
-      {quality === 'raytracing' && trace.state === 'unavailable' && (
+      {tracing && trace.state === 'unavailable' && (
         <p role="status" className="ds-scene3d__progress">
           {raytracingUnavailableLabel}
         </p>
       )}
-      {quality === 'raytracing' && trace.state === 'active' && trace.samples < 96 && (
+      {tracing && trace.state === 'active' && trace.samples < TRACE_SAMPLES && (
         <progress
           className="ds-scene3d__progress"
           value={trace.samples}
-          max={96}
+          max={TRACE_SAMPLES}
           aria-label={preparingRaytracingLabel}
         />
       )}

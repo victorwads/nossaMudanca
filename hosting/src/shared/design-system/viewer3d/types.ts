@@ -166,7 +166,11 @@ export type Viewer3DWallMode = 'full' | 'half' | 'none';
 export type NavigationMode = 'orbit' | 'fly' | 'walk';
 export type CameraPreset = 'iso' | 'top' | 'front' | 'side';
 
-export type Viewer3DQuality = 'fast' | 'realistic' | 'raytracing';
+/** raytracing troca para o raster enquanto a câmera se move; raytracingFull nunca troca. */
+export type Viewer3DQuality = 'fast' | 'realistic' | 'raytracing' | 'raytracingFull';
+
+export const isRaytracing = (quality: Viewer3DQuality) =>
+  quality === 'raytracing' || quality === 'raytracingFull';
 export type Viewer3DLighting = 'day' | 'night';
 
 export interface Viewer3DVisibility {
@@ -181,6 +185,9 @@ export interface Viewer3DProps extends Scene3DProps {
   onQualityChange?: (quality: Viewer3DQuality) => void;
   lighting?: Viewer3DLighting;
   onLightingChange?: (lighting: Viewer3DLighting) => void;
+  /** Luzes internas dos cômodos, independentes de Dia/Noite. Padrão: preferência local (ligadas). */
+  interiorLights?: boolean;
+  onInteriorLightsChange?: (on: boolean) => void;
   visibility?: Partial<Viewer3DVisibility>;
   onVisibilityChange?: (visibility: Viewer3DVisibility) => void;
   onHover?: (id: string | null) => void;
@@ -201,6 +208,8 @@ export interface Viewer3DProps extends Scene3DProps {
           | 'fullscreen'
           | 'quality'
           | 'lighting'
+          | 'interiorLights'
+          | 'resolution'
           | 'environment'
           | 'wallMode'
           | 'ceiling',

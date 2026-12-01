@@ -25,18 +25,25 @@ export class RoomLights {
   readonly lights = new THREE.Group();
   private mode: Viewer3DLighting = 'day';
   private roof = false;
+  private on = true;
 
-  set(mode: Viewer3DLighting, roof: boolean) {
+  /** Interior lights are a switch of their own, independent of Day/Night. */
+  set(mode: Viewer3DLighting, roof: boolean, on = this.on) {
     this.mode = mode;
     this.roof = roof;
+    this.on = on;
     const night = mode === 'night';
     this.fittings.visible = roof;
     this.fittings.traverse((object) => {
       if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial)
-        object.material.emissiveIntensity = night ? 3 : 0;
+        object.material.emissiveIntensity = on ? (night ? 3 : 1.5) : 0;
     });
     // The path tracer tests the light itself, not the visibility of its group.
-    for (const light of this.lights.children) light.visible = night;
+    for (const light of this.lights.children) light.visible = on;
+  }
+
+  get count() {
+    return this.lights.children.length;
   }
 
   rebuild(rooms: readonly Scene3DRoom[]) {
@@ -61,7 +68,7 @@ export class RoomLights {
       fixture.position.set(center.x, ceiling - 0.014, center.y);
       this.fittings.add(fixture);
     }
-    this.set(this.mode, this.roof);
+    this.set(this.mode, this.roof, this.on);
   }
 
   dispose() {

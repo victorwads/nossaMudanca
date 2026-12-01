@@ -1,6 +1,6 @@
 import { Euler, type PerspectiveCamera, Vector3 } from 'three';
 import type { NavigationMode, Scene3DContent } from './types';
-import { clearStep, collisionWalls, walkOrigin } from './walkGeometry';
+import { walkOrigin } from './walkGeometry';
 
 const keys = new Set([
   'KeyW',
@@ -28,7 +28,6 @@ export class FirstPerson {
   private drag: PointerEvent | null = null;
   private angles = new Euler(0, 0, 0, 'YXZ');
   private velocity = new Vector3();
-  private walls: ReturnType<typeof collisionWalls> = [];
   private floor = 0;
   private height = 1.75;
   private dirty = false;
@@ -88,9 +87,6 @@ export class FirstPerson {
     this.events.abort();
     this.stop();
   }
-  setContent(content: Scene3DContent) {
-    this.walls = collisionWalls(content);
-  }
   configure(mode: NavigationMode, height: number, content: Scene3DContent) {
     const enter = mode !== this.mode;
     if (enter) {
@@ -139,12 +135,9 @@ export class FirstPerson {
     if (v.lengthSq() < 0.000001) return moved;
     v.clampLength(0, 1).multiplyScalar(dt * (this.mode === 'walk' ? 1.7 : 3.5));
     const p = this.camera.position;
-    if (this.mode === 'fly') p.add(v);
-    else {
-      if (clearStep(p.x + v.x, p.z, this.walls)) p.x += v.x;
-      if (clearStep(p.x, p.z + v.z, this.walls)) p.z += v.z;
-      p.y = this.floor + this.height;
-    }
+    p.add(v);
+    // Walking only locks the eye height; walls and furniture never block the way.
+    if (this.mode === 'walk') p.y = this.floor + this.height;
     return true;
   }
 }

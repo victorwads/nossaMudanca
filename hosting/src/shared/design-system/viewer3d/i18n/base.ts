@@ -29,7 +29,10 @@ export default interface Viewer3DTranslation extends Translation {
   quality: string;
   lighting: string;
   lightingModes: Record<'day' | 'night', string>;
-  modes: Record<'fast' | 'realistic' | 'raytracing', string>;
+  interiorLights: string;
+  interiorLightsOn: string;
+  interiorLightsOff: string;
+  modes: Record<'fast' | 'realistic' | 'raytracing' | 'raytracingFull', string>;
   visibility: Record<'names' | 'dimensions' | 'areaNames', string>;
   wallMode: string;
   wallModes: Record<'full' | 'half' | 'none', string>;

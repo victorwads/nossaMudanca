@@ -17,6 +17,40 @@ import './styles.css';
 export type * from './types';
 
 const SceneCanvas = lazy(() => import('./SceneCanvas'));
+const LIGHTS_KEY = 'ds-scene3d:interior-lights';
+function storedLights() {
+  try {
+    return globalThis.localStorage.getItem(LIGHTS_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+function storeLights(on: boolean) {
+  try {
+    globalThis.localStorage.setItem(LIGHTS_KEY, on ? 'on' : 'off');
+  } catch {
+    /* Private mode or storage disabled: keep it for this session only. */
+  }
+}
+
+const SCALE_KEY = 'ds-scene3d:resolution';
+const SCALES = [1, 0.75, 0.5, 0.25];
+function storedScale() {
+  try {
+    const value = Number(globalThis.localStorage.getItem(SCALE_KEY));
+    return SCALES.includes(value) ? value : 1;
+  } catch {
+    return 1;
+  }
+}
+function storeScale(scale: number) {
+  try {
+    globalThis.localStorage.setItem(SCALE_KEY, String(scale));
+  } catch {
+    /* Storage disabled: keep it for this session only. */
+  }
+}
+
 const DEFAULT_VISIBILITY: Viewer3DVisibility = {
   names: false,
   dimensions: false,
@@ -30,6 +64,8 @@ export function Viewer3D({
   onQualityChange,
   lighting: controlledLighting,
   onLightingChange,
+  interiorLights: controlledInteriorLights,
+  onInteriorLightsChange,
   visibility: controlledVisibility,
   onVisibilityChange,
   environment: controlledEnvironment,
@@ -48,7 +84,7 @@ export function Viewer3D({
   const [mode, setMode] = useState<NavigationMode>('orbit');
   const areas = [...(props.rooms ?? []), ...(props.containers ?? [])];
   const [eyeHeight, setEyeHeight] = useState(1.75);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(storedScale);
   const [view, setView] = useState<{ preset: CameraPreset } | null>(null);
   const [pngFailed, setPngFailed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -75,6 +111,13 @@ export function Viewer3D({
   );
   const [lighting, setLighting] = useState<Viewer3DLighting>('day');
   const currentLighting = controlledLighting ?? lighting;
+  const [interiorLights, setInteriorLights] = useState(storedLights);
+  const currentInteriorLights = controlledInteriorLights ?? interiorLights;
+  const architecture = props.rooms?.some((room) => room.architecture !== undefined) ?? false;
+  const roomLights =
+    props.rooms?.some(
+      (room) => room.architecture !== undefined && room.architecture.ceilingHeight !== null,
+    ) ?? false;
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY);
   const [environment, setEnvironment] = useState<Viewer3DEnvironment>('nature');
   const [wallMode, setWallMode] = useState<Viewer3DWallMode>('half');
@@ -146,11 +189,17 @@ export function Viewer3D({
           onLightingChange?.(next);
         }}
         environment={currentEnvironment}
+        interiorLights={roomLights ? currentInteriorLights : null}
+        onInteriorLights={(next) => {
+          setInteriorLights(next);
+          storeLights(next);
+          onInteriorLightsChange?.(next);
+        }}
         onEnvironment={(next) => {
           setEnvironment(next);
           onEnvironmentChange?.(next);
         }}
-        architecture={props.rooms?.some((room) => room.architecture !== undefined) ?? false}
+        architecture={architecture}
         wallMode={currentCeiling && currentWallMode === 'full' ? 'roof' : currentWallMode}
         onWallMode={(next) => {
           const roof = next === 'roof';
@@ -161,7 +210,10 @@ export function Viewer3D({
           onCeilingChange?.(roof);
         }}
         scale={scale}
-        onScale={setScale}
+        onScale={(next) => {
+          setScale(next);
+          storeScale(next);
+        }}
         onPng={() => void savePng()}
         onView={(preset) => {
           setMode('orbit');
@@ -183,7 +235,7 @@ export function Viewer3D({
             t={t}
             mode={mode}
             eyeHeight={eyeHeight}
-            scale={full === 'none' ? 1 : scale}
+            scale={scale}
             actions={actions}
             view={view}
             selectedId={selectedId}
@@ -196,6 +248,7 @@ export function Viewer3D({
             ceiling={currentCeiling}
             quality={currentQuality}
             lighting={currentLighting}
+            interiorLights={currentInteriorLights}
             visibility={currentVisibility}
             unavailableLabel={unavailableLabel ?? t.unavailable}
             preparingRaytracingLabel={t.preparingRaytracing}

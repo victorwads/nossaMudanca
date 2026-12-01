@@ -30,7 +30,7 @@ describe('room lighting', () => {
     setup.dispose();
   });
 
-  it('turns on lights at night even in cutaway and only shows the fittings with a roof', () => {
+  it('switches lights independently of Day/Night and only shows the fittings with a roof', () => {
     const setup = new RoomLights();
     setup.rebuild([room]);
     const [light] = setup.lights.children;
@@ -38,16 +38,23 @@ describe('room lighting', () => {
     if (!(fixture instanceof Mesh) || !(fixture.material instanceof MeshStandardMaterial)) {
       throw new Error('Expected a ceiling fitting');
     }
-    expect(light?.visible).toBe(false);
+    expect(light?.visible).toBe(true);
     setup.set('night', false);
     expect(light?.visible).toBe(true);
     expect(setup.fittings.visible).toBe(false);
     setup.set('night', true);
     expect(setup.fittings.visible).toBe(true);
-    expect(fixture.material.emissiveIntensity).toBeGreaterThan(0);
+    const night = fixture.material.emissiveIntensity;
+    expect(night).toBeGreaterThan(0);
     setup.set('day', true);
+    expect(light?.visible).toBe(true);
+    expect(fixture.material.emissiveIntensity).toBeGreaterThan(0);
+    expect(fixture.material.emissiveIntensity).toBeLessThan(night);
+    setup.set('night', true, false);
     expect(light?.visible).toBe(false);
     expect(fixture.material.emissiveIntensity).toBe(0);
+    setup.set('day', true);
+    expect(light?.visible).toBe(false);
     setup.dispose();
   });
 });

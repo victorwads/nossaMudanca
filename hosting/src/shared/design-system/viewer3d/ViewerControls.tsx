@@ -16,6 +16,9 @@ interface Props {
   onQuality: (q: Viewer3DQuality) => void;
   lighting: Viewer3DLighting;
   onLighting: (lighting: Viewer3DLighting) => void;
+  /** null hides the switch (no room has a ceiling light). */
+  interiorLights: boolean | null;
+  onInteriorLights: (on: boolean) => void;
   environment: Viewer3DEnvironment;
   onEnvironment: (v: Viewer3DEnvironment) => void;
   architecture: boolean;
@@ -35,6 +38,8 @@ export function ViewerControls({
   onQuality,
   lighting,
   onLighting,
+  interiorLights,
+  onInteriorLights,
   environment,
   onEnvironment,
   architecture,
@@ -93,10 +98,24 @@ export function ViewerControls({
               value={quality}
               onChange={(e) => onQuality(e.target.value as Viewer3DQuality)}
             >
-              {(['fast', 'realistic', 'raytracing'] as const).map((v) => (
+              {(['fast', 'realistic', 'raytracing', 'raytracingFull'] as const).map((v) => (
                 <option value={v} key={v}>
                   {t.modes[v]}
                 </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {controls?.resolution !== false && (
+          <label className="ds-scene3d__select ds-scene3d__resolution" title={t.resolution}>
+            <ViewerIcon name="resolution" />
+            <select
+              aria-label={t.resolution}
+              value={scale}
+              onChange={(e) => onScale(Number(e.target.value))}
+            >
+              {[1, 0.75, 0.5, 0.25].map((n) => (
+                <option value={n} key={n}>{`${n * 100}%`}</option>
               ))}
             </select>
           </label>
@@ -119,6 +138,15 @@ export function ViewerControls({
                 }}
               />
             ))}
+            {interiorLights !== null && controls?.interiorLights !== false && (
+              <IconControl
+                icon={interiorLights ? 'lightsOn' : 'lightsOff'}
+                label={interiorLights ? t.interiorLightsOff : t.interiorLightsOn}
+                caption={t.interiorLights}
+                pressed={interiorLights}
+                onClick={() => onInteriorLights(!interiorLights)}
+              />
+            )}
           </div>
         )}
         {controls?.fullscreen !== false && (
@@ -134,18 +162,6 @@ export function ViewerControls({
       </div>
       {fullscreen && (
         <div className="ds-scene3d__extras">
-          <label className="ds-scene3d__select" title={t.resolution}>
-            <ViewerIcon name="resolution" />
-            <select
-              aria-label={t.resolution}
-              value={scale}
-              onChange={(e) => onScale(Number(e.target.value))}
-            >
-              {[1, 0.75, 0.5, 0.25].map((n) => (
-                <option value={n} key={n}>{`${n * 100}%`}</option>
-              ))}
-            </select>
-          </label>
           <label className="ds-scene3d__select" title={t.views}>
             <ViewerIcon name="views" />
             <select
