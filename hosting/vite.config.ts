@@ -76,10 +76,13 @@ export default defineConfig({
           {
             // Conteúdo (alt=media) de fotos e áudios: imutável, cada upload tem caminho novo.
             // O bucket envia CORS, então guardamos só respostas completas (200, não opacas).
-            urlPattern: ({ url }) =>
+            // SDK downloads (getBlob/getBytes) must keep Authorization and reach the rules.
+            urlPattern: ({ url, request }) =>
               url.origin === 'https://firebasestorage.googleapis.com' &&
               url.pathname.startsWith('/v0/b/nossamudanca.firebasestorage.app/o/') &&
-              url.searchParams.get('alt') === 'media',
+              url.searchParams.get('alt') === 'media' &&
+              Boolean(url.searchParams.get('token')) &&
+              !request.headers.has('Authorization'),
             method: 'GET',
             handler: 'CacheFirst',
             options: {
