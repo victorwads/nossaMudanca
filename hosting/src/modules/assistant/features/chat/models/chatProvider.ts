@@ -34,7 +34,9 @@ export interface AssistantMessage {
 }
 
 export type ChatMessage =
-  { role: 'user'; text: string } | AssistantMessage | { role: 'tool'; results: ChatToolResult[] };
+  | { role: 'user'; text: string; appContext?: string }
+  | AssistantMessage
+  | { role: 'tool'; results: ChatToolResult[] };
 
 /** Ferramenta oferecida ao modelo; parameters em JSON Schema (o provedor converte). */
 export interface ChatToolDeclaration {
@@ -46,6 +48,7 @@ export interface ChatToolDeclaration {
 export interface ChatUsage {
   inputTokens: number;
   outputTokens: number;
+  cachedInputTokens?: number;
   estimated?: boolean;
 }
 

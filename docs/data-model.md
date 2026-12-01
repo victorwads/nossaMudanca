@@ -251,7 +251,8 @@ users/{uid}
 
 users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só FieldValue.increment
   period, provider, model, kind: 'embedding'|'generate'|'transcription',
-  requests, inputTokens, outputTokens?, estimatedRequests?, embeddingTokens (kind embedding), updatedAt
+  requests, inputTokens, cachedInputTokens?, outputTokens?, estimatedRequests?, embeddingTokens (kind embedding), updatedAt
+  # cachedInputTokens é subconjunto de inputTokens; o provedor o reporta para cálculo de desconto.
   # embedding local: provider 'local', model 'embeddinggemma-300m'; requests = trechos/consultas embedados,
   # tokens = contagem real do tokenizer. O aparelho soma em memória e grava a cada ~20 s.
   # geração local (chat e OCR): provider gemini-nano-local, model gemini-nano, kind generate.

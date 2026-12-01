@@ -34,9 +34,9 @@ const tool = {
   needsConfirmation: false,
 };
 
-const sse = (part: object) =>
+const sse = (part: object, usageMetadata?: Record<string, number>) =>
   new Response(
-    `data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [part] }, finishReason: 'STOP' }] })}\n\n`,
+    `data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [part] }, finishReason: 'STOP' }], usageMetadata })}\n\n`,
     { headers: { 'Content-Type': 'text/event-stream' } },
   );
 const exceeded = () =>
@@ -46,16 +46,27 @@ it('sends the tool history to Google AI', async () => {
   const fetch = vi
     .fn<typeof globalThis.fetch>()
     .mockResolvedValueOnce(sse(call))
-    .mockResolvedValueOnce(sse({ text: message }));
+    .mockResolvedValueOnce(
+      sse(
+        { text: message },
+        {
+          promptTokenCount: 5000,
+          cachedContentTokenCount: 4200,
+          candidatesTokenCount: 25,
+          thoughtsTokenCount: 15,
+        },
+      ),
+    );
   vi.stubGlobal('fetch', fetch);
   const execute = vi.fn().mockResolvedValue({ response });
+  const onEvent = vi.fn();
   const messages = await runChatTurn({
     providers: [createFirebaseAiChatProvider(app)],
     system: '',
     messages: [user],
     tools: [{ ...tool, execute }],
     confirm: vi.fn(),
-    onEvent: vi.fn(),
+    onEvent,
   });
   expect(execute).toHaveBeenCalledExactlyOnceWith(args);
   expect(fetch).toHaveBeenCalledTimes(2);
@@ -71,6 +82,11 @@ it('sends the tool history to Google AI', async () => {
       { role: 'model', parts: [call] },
       { role: 'user', parts: [{ functionResponse: { id: callId, name, response } }] },
     ],
+  });
+  expect(onEvent).toHaveBeenCalledWith({
+    type: 'usage',
+    usage: { inputTokens: 5000, outputTokens: 40, cachedInputTokens: 4200 },
+    source: { provider: 'google-ai-studio', model: 'gemini-3.8-flash' },
   });
   expect(messages.at(-1)).toMatchObject({
     text: message,

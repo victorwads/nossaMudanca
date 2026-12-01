@@ -13,6 +13,8 @@ import {
   type ChatToolResult,
   type ChatUsage,
 } from './chatProvider';
+import { boundedChatHistory, compactToolResponse } from './chatContext';
+import { createChatToolCatalog } from './chatToolCatalog';
 import { modelMessages } from './modelMessages';
 import type { ChatPresentationItem } from './chatPresentation';
 
@@ -63,6 +65,9 @@ export interface ChatTurnOptions {
   maxRounds?: number;
   /** Built-in suggestions already known to require app data. */
   forceTools?: boolean;
+  optimizeContext?: boolean;
+  requestContext?: string;
+  prepareImage?: (image: ChatInlineImage, signal?: AbortSignal) => Promise<ChatInlineImage>;
 }
 
 const REJECTED = { error: modelMessages.rejected };
@@ -76,13 +81,20 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
   const { providers, system, tools, confirm, onEvent, signal, maxRounds = 8 } = options;
   let providerIndex = 0;
   const messages: ChatMessage[] = [...options.messages];
+  const last = messages.at(-1);
+  if (last?.role === 'user' && options.requestContext)
+    messages[messages.length - 1] = { ...last, appContext: options.requestContext };
   const byName = new Map(tools.map((tool) => [tool.declaration.name, tool]));
-  const declarations = tools.map((tool) => tool.declaration);
+  const catalog = options.optimizeContext ? createChatToolCatalog(tools, messages) : null;
+  const initialContext = options.optimizeContext ? boundedChatHistory(messages) : [...messages];
+  const start = messages.length;
+  const allDeclarations = tools.map((tool) => tool.declaration);
   const inlineImages = new Map<string, ChatInlineImage>();
   // Leave headroom for the rest of the request within Firebase AI Logic’s inline limit.
-  let imageBudget = 16 * 1024 * 1024;
+  let imageBudget = options.prepareImage ? 600_000 : 16 * 1024 * 1024;
 
   for (let round = 0; round < maxRounds; round += 1) {
+    const declarations = catalog?.declarations() ?? allDeclarations;
     let final: AssistantMessage | null = null;
     let needsToolCall = round === 0 && options.forceTools === true;
     const failures: ChatProviderFailure[] = [];
@@ -96,7 +108,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       try {
         for await (const event of provider.send({
           system,
-          messages,
+          messages: [...initialContext, ...messages.slice(start)],
           tools: declarations,
           ...(inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
           ...(needsToolCall && declarations.length ? { forceTools: true } : {}),
@@ -136,7 +148,12 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     const results: ChatToolResult[] = [];
     for (const call of final.toolCalls) {
       signal?.throwIfAborted();
-      const tool = byName.get(call.name);
+      const discoveryResult = catalog?.discover(call);
+      if (discoveryResult) {
+        results.push({ id: call.id, name: call.name, response: discoveryResult });
+        continue;
+      }
+      const tool = catalog ? catalog.get(call.name) : byName.get(call.name);
       if (!tool) {
         const response = { error: modelMessages.unknownTool(call.name) };
         onEvent({ type: 'tool-start', call, awaiting: false });
@@ -172,10 +189,16 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       signal?.throwIfAborted();
       let { response } = output;
       if (output.image) {
-        if (output.image.data.length <= imageBudget) {
-          inlineImages.set(call.id, output.image);
-          imageBudget -= output.image.data.length;
-        } else {
+        try {
+          if (options.prepareImage && inlineImages.size >= 2) throw new Error();
+          const image = options.prepareImage
+            ? await options.prepareImage(output.image, signal)
+            : output.image;
+          if (image.data.length > imageBudget) throw new Error();
+          inlineImages.set(call.id, image);
+          imageBudget -= image.data.length;
+        } catch {
+          signal?.throwIfAborted();
           response = { ...response, note: modelMessages.imageBudget };
         }
       }
@@ -187,7 +210,11 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         durationMs: Math.round(performance.now() - startedAt),
         ...(output.presentation?.length ? { presentation: output.presentation } : {}),
       });
-      results.push({ id: call.id, name: call.name, response });
+      results.push({
+        id: call.id,
+        name: call.name,
+        response: options.optimizeContext ? compactToolResponse(response, call.name) : response,
+      });
     }
     messages.push({ role: 'tool', results });
   }

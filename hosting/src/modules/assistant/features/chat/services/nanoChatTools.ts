@@ -21,7 +21,15 @@ export async function chatWithNanoTools(request: ChatRequest, onUsage: (usage: C
   }
   for (const message of messages.slice(Math.max(0, start))) {
     if (message.role === 'user')
-      transcript.push({ role: 'user', content: [{ type: 'text', value: message.text }] });
+      transcript.push({
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            value: message.text + (message.appContext ? `\n${message.appContext}` : ''),
+          },
+        ],
+      });
     else if (message.role === 'assistant')
       transcript.push({
         role: 'assistant',

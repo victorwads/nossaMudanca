@@ -18,7 +18,8 @@ import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatPro
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
 import { availableChatModels, chatModelName, chatProviderOrder } from '../models/chatRouting';
 import { historicalToolSummary, summarizeTool, toolActivity } from '../models/toolActivity';
-import { buildSystemPrompt } from '../models/systemPrompt';
+import { ASSISTANT_SYSTEM, chatRequestContext } from '../models/systemPrompt';
+import { prepareChatImage } from '../services/prepareChatImage';
 import { formatConversationTitle } from '../services/conversationRecords';
 import { newTurnId } from '../services/conversationRepository';
 import { useConversationHistory } from './conversationHistory.viewmodel';
@@ -264,6 +265,9 @@ export function useAssistantViewModel() {
                 requests: 1,
                 inputTokens: event.usage.inputTokens,
                 outputTokens: event.usage.outputTokens,
+                ...(event.usage.cachedInputTokens !== undefined
+                  ? { cachedInputTokens: event.usage.cachedInputTokens }
+                  : {}),
                 ...(event.usage.estimated ? { estimated: true } : {}),
               },
               new Date(),
@@ -317,23 +321,20 @@ export function useAssistantViewModel() {
       checkpoint([], !routeId);
       const next = commit();
       if (!routeId) openSaved(key, next);
-      const system = buildSystemPrompt({
-        moveId: move.id,
-        moveName: move.name,
-        userName: name,
-        language: language.locale,
-        today: new Date().toLocaleDateString(language.locale),
-      });
+      const requestContext = chatRequestContext(
+        new Date().toLocaleDateString(language.locale),
+        readOnly,
+      );
       runChatTurn({
         providers: forceTools
           ? providers.filter((provider) =>
               chatProviderOrder(selected, nanoReady, true, nanoTools).includes(provider.id),
             )
           : providers,
-        system: readOnly
-          ? `${system}
-This is a retry after an interrupted turn. A write may already have taken effect. Only read current data and report what happened. Do not repeat any change.`
-          : system,
+        system: ASSISTANT_SYSTEM,
+        requestContext,
+        optimizeContext: true,
+        prepareImage: prepareChatImage,
         messages: history,
         tools: readOnly ? tools.filter((tool) => tool.readOnly) : tools,
         confirm,
@@ -391,7 +392,6 @@ This is a retry after an interrupted turn. A write may already have taken effect
       repository,
       track,
       openSaved,
-      name,
       language.locale,
       t,
       sendStarted,

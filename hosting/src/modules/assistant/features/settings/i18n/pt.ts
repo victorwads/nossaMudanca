@@ -232,6 +232,7 @@ const pt: AiSettingsTranslation = {
   usageTitle: (month) => `Consumo de ${month}`,
   usageLoading: 'Carregando…',
   usageEmpty: 'Nenhum uso de IA neste mês.',
+  usageCachedTokens: (uncached, cached) => `${uncached} sem cache + ${cached} em cache`,
   usageEstimatedTokens: (tokens) => `${tokens} (estimativa)`,
   usageLine: (provider, model, requests, tokens) =>
     `${provider} · ${model}: ${requests} requisições · ${tokens} tokens`,

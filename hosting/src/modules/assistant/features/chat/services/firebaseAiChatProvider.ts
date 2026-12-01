@@ -42,7 +42,15 @@ export function toGeminiContents(
 ): Content[] {
   return messages.map((message): Content => {
     if (message.role === 'user') {
-      return { role: 'user', parts: [{ type: 'text', text: message.text }] };
+      return {
+        role: 'user',
+        parts: [
+          {
+            type: 'text',
+            text: message.text + (message.appContext ? `\n${message.appContext}` : ''),
+          },
+        ],
+      };
     }
     if (message.role === 'tool') {
       return {
@@ -177,7 +185,7 @@ export function createFirebaseAiChatProvider(
         );
         for await (const chunk of result.stream) {
           // Firebase 13 does not forward usageMetadata when it aggregates stream chunks.
-          streamedUsage = chunk.usageMetadata ?? streamedUsage;
+          if (chunk.usageMetadata) streamedUsage = { ...streamedUsage, ...chunk.usageMetadata };
           const delta = chunkText(chunk);
           if (delta) yield { type: 'text', delta };
         }
@@ -186,13 +194,16 @@ export function createFirebaseAiChatProvider(
         throw toProviderError(error);
       }
       // Streaming responses from the API can omit zero counts despite the SDK type.
-      const usage: Partial<NonNullable<typeof response.usageMetadata>> | undefined =
-        response.usageMetadata ?? streamedUsage;
+      const usage = { ...streamedUsage, ...response.usageMetadata };
       yield {
         type: 'usage',
         usage: {
-          inputTokens: usage?.promptTokenCount ?? 0,
-          outputTokens: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
+          inputTokens: usage.promptTokenCount ?? 0,
+          cachedInputTokens: Math.min(
+            usage.promptTokenCount ?? 0,
+            usage.cachedContentTokenCount ?? 0,
+          ),
+          outputTokens: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
         },
       };
       const calls = response.functionCalls() ?? [];

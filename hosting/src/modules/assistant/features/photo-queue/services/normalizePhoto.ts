@@ -14,12 +14,16 @@ async function decodePhoto(blob: Blob) {
 }
 
 /** Apply the file orientation, preserve aspect ratio and strip metadata before inference. */
-export async function normalizePhoto(blob: Blob, signal: AbortSignal): Promise<Blob> {
+export async function normalizePhoto(
+  blob: Blob,
+  signal: AbortSignal,
+  maxSide = MAX_PHOTO_SIDE,
+): Promise<Blob> {
   signal.throwIfAborted();
   const image = await decodePhoto(blob);
   try {
     signal.throwIfAborted();
-    const ratio = Math.min(1, MAX_PHOTO_SIDE / Math.max(image.width, image.height));
+    const ratio = Math.min(1, maxSide / Math.max(image.width, image.height));
     const canvas = new OffscreenCanvas(
       Math.max(1, Math.round(image.width * ratio)),
       Math.max(1, Math.round(image.height * ratio)),

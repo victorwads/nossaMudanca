@@ -14,6 +14,14 @@ Para ferramentas no chat, ative `chrome://flags/#prompt-api-tool-use` e reinicie
 
 Em Revisões, o Nano pode propor o plano com tool nativa ou usar saída JSON estruturada no mesmo aparelho. O app valida o plano antes de gravar; se ele não couber mesmo após dividir as evidências, nada é aplicado.
 
+## Contexto e consumo
+
+O Assistente mantém a instrução de sistema estável e monta a lista de ferramentas por conversa. A chamada `tools_enable_domains` lista nomes e descrições curtas; `tools_describe` habilita os esquemas necessários. Ordens de ativação são reconstruídas do transcript privado. Buscas reconhecíveis de caixa já incluem `boxes_search` e apresentação, sem rodada extra. A fila automática revisa evidência de uma caixa e não carrega o catálogo do chat.
+
+Dentro de uma pergunta, o histórico só recebe novos turnos. Entre perguntas, a janela transmite até seis interações anteriores (~8 KiB), mantendo pares de chamada e resposta. Resultados grandes são projetados e marcados como incompletos. Pixels só seguem quando pedidos por uma ferramenta: JPEG com lado maior de 768 px, até duas imagens por pergunta. Os arquivos originais não mudam.
+
+O [cache implícito do Google](https://ai.google.dev/gemini-api/docs/caching) para Gemini 3.8 Flash tem piso documentado de 4.096 tokens e não garante acerto. O app não aumenta o prompt para atingir esse piso. Alterar esquemas ou deslocar a janela pode reduzir hits. O SDK informa `cachedContentTokenCount`: o app guarda esse subconjunto dos tokens de entrada, com desconto conforme tabela do provedor, não como tokens gratuitos. O [cache explícito do Firebase AI Logic](https://firebase.google.com/docs/ai-logic/context-caching) requer templates e gerenciamento externo; não está habilitado neste chat dinâmico.
+
 ## App Check e ambiente local
 
 - O app web do projeto Nossa Mudança já está registrado no App Check com reCAPTCHA Enterprise. Para outro projeto: registre o app e seus domínios, configure `VITE_FIREBASE_APP_CHECK_SITE_KEY` com a site key pública e ative a exigência no Firebase AI Logic conforme a [documentação](https://firebase.google.com/docs/ai-logic/app-check). Não é necessário ativar enforcement no Firestore/Storage para usar o chat.

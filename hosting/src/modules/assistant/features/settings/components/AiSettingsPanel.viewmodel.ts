@@ -102,7 +102,12 @@ export function useAiSettingsPanelViewModel() {
               number.format(entry.requests),
               entry.estimatedRequests > 0
                 ? t.usageEstimatedTokens(number.format(usageTokens(entry)))
-                : number.format(usageTokens(entry)),
+                : entry.cachedInputTokens > 0
+                  ? t.usageCachedTokens(
+                      number.format(usageTokens(entry) - entry.cachedInputTokens),
+                      number.format(entry.cachedInputTokens),
+                    )
+                  : number.format(usageTokens(entry)),
             ),
           )
       : [];

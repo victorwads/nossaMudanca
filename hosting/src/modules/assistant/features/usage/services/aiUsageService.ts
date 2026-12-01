@@ -16,6 +16,7 @@ export interface UsageIncrement {
   /** Tokens de entrada (em embeddings, também somados em embeddingTokens). */
   inputTokens: number;
   outputTokens?: number;
+  cachedInputTokens?: number;
   estimated?: boolean;
 }
 
@@ -31,6 +32,7 @@ export function createAiUsageService(db: Firestore, uid: string) {
       if (entry.requests <= 0 && entry.inputTokens <= 0 && output <= 0) return;
       const period = usagePeriod(now);
       const tokens = increment(entry.inputTokens);
+      const cached = Math.max(0, Math.min(entry.inputTokens, entry.cachedInputTokens ?? 0));
       setDoc(
         doc(usage, usageDocumentId(period, entry.provider, entry.model)),
         {
@@ -41,6 +43,7 @@ export function createAiUsageService(db: Firestore, uid: string) {
           requests: increment(entry.requests),
           ...(entry.estimated ? { estimatedRequests: increment(entry.requests) } : {}),
           inputTokens: tokens,
+          ...(cached > 0 ? { cachedInputTokens: increment(cached) } : {}),
           ...(output > 0 ? { outputTokens: increment(output) } : {}),
           ...(entry.kind === 'embedding' ? { embeddingTokens: tokens } : {}),
           updatedAt: now.toISOString(),

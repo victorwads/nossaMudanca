@@ -8,6 +8,7 @@ export interface AiUsage {
   kind: AiUsageKind;
   requests: number;
   inputTokens: number;
+  cachedInputTokens: number;
   outputTokens: number;
   embeddingTokens: number;
   estimatedRequests: number;
@@ -36,6 +37,10 @@ export function parseAiUsage(data: Record<string, unknown>): AiUsage {
     kind: kind === 'generate' || kind === 'transcription' ? kind : 'embedding',
     requests: count(data.requests),
     inputTokens: count(data.inputTokens),
+    cachedInputTokens: Math.max(
+      0,
+      Math.min(count(data.inputTokens), count(data.cachedInputTokens)),
+    ),
     outputTokens: count(data.outputTokens),
     embeddingTokens: count(data.embeddingTokens),
     estimatedRequests: count(data.estimatedRequests),

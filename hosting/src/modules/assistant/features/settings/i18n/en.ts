@@ -232,6 +232,7 @@ const en: AiSettingsTranslation = {
   usageTitle: (month) => `Usage in ${month}`,
   usageLoading: 'Loading…',
   usageEmpty: 'No AI usage this month.',
+  usageCachedTokens: (uncached, cached) => `${uncached} uncached + ${cached} cached`,
   usageEstimatedTokens: (tokens) => `${tokens} (estimated)`,
   usageLine: (provider, model, requests, tokens) =>
     `${provider} · ${model}: ${requests} requests · ${tokens} tokens`,

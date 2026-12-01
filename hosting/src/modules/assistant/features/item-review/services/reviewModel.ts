@@ -44,7 +44,8 @@ export async function reviewBox(
     })),
     audios: box.audios.map(({ transcript }) => transcript),
   });
-  const instructions = `${SYSTEM} Write any new item text in ${locale}.`;
+  const localeHint = `Write any new item text in ${locale}.`;
+  const instructions = `${SYSTEM} ${localeHint}`;
   const choices = createChatProviders(
     app,
     providers.filter((id) => id !== 'gemini-nano-local'),
@@ -62,8 +63,8 @@ export async function reviewBox(
       if (!provider) continue;
       let text = '';
       for await (const event of provider.send({
-        system: instructions,
-        messages: [{ role: 'user', text: evidence }],
+        system: SYSTEM,
+        messages: [{ role: 'user', text: evidence, appContext: localeHint }],
         tools: [],
         signal,
       })) {
