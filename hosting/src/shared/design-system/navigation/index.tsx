@@ -98,15 +98,29 @@ export interface TabItem {
   end?: boolean;
 }
 
-type TabBarProps = { label: string; orientation?: 'horizontal' | 'vertical-desktop' } & (
+type TabBarProps = {
+  label: string;
+  orientation?: 'horizontal' | 'vertical-desktop';
+  variant?: 'line' | 'segmented';
+} & (
   | { items: readonly TabItem[] }
   | { items: readonly { id: string; label: string; selected: boolean; onSelect: () => void }[] }
 );
 
 /** Abas de navegação (links) ou de um filtro local (botões). */
-export function TabBar({ items, label, orientation = 'horizontal' }: TabBarProps) {
-  const className =
-    orientation === 'vertical-desktop' ? 'ds-tabs ds-tabs--vertical-desktop' : 'ds-tabs';
+export function TabBar({
+  items,
+  label,
+  orientation = 'horizontal',
+  variant = 'line',
+}: TabBarProps) {
+  const className = [
+    'ds-tabs',
+    orientation === 'vertical-desktop' && 'ds-tabs--vertical-desktop',
+    variant === 'segmented' && 'ds-tabs--segmented',
+  ]
+    .filter(Boolean)
+    .join(' ');
   if (items.every((item): item is TabItem => 'to' in item)) {
     return (
       <nav className={className} aria-label={label}>

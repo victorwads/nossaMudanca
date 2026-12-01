@@ -1259,6 +1259,31 @@ select.ds-input {
   outline: 3px solid color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
   outline-offset: -3px;
 }
+.ds-tabs--segmented {
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+  padding: var(--ds-space-1);
+}
+.ds-tabs--segmented .ds-tabs__tab {
+  flex: 1 1 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: var(--ds-space-1);
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  font-size: 0.875rem;
+}
+.ds-tabs--segmented .ds-tabs__tab:hover {
+  background: var(--ds-color-neutral-soft);
+}
+.ds-tabs--segmented .ds-tabs__tab:is([aria-current='page'], [aria-pressed='true']) {
+  background: var(--ds-color-primary-soft);
+}
+.ds-tabs--segmented .ds-tabs__tab:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: -2px;
+}
 .ds-print-sheet {
   display: none;
 }

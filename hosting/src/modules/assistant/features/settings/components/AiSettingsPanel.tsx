@@ -1,28 +1,63 @@
 import { Button } from '@design/buttons';
-import { Card, Collapsible, Row, Stack } from '@design/containers';
+import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
 import { Banner, Loading, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
 import { TabBar } from '@design/navigation';
-import { Text } from '@design/typography';
+import { Text, Title } from '@design/typography';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
 import { MediaQueueSettings } from './MediaQueueSettings';
 
-/** Seção "IA" das configurações: interruptores, provedor, fila de embeddings e consumo. */
+type Panel = ReturnType<typeof useAiSettingsPanelViewModel>;
+
+/** Seção de IA: preferências da conta e acompanhamento do trabalho neste aparelho. */
 export function AiSettingsPanel() {
   const vm = useAiSettingsPanelViewModel();
   if (!vm.available) return <Text variant="muted">{vm.t.unavailable}</Text>;
+  const media = vm.section === 'images' || vm.section === 'audio';
+  const general = vm.tabs.find((tab) => tab.id === 'general');
   return (
-    <Stack gap={3}>
-      <SwitchField
-        label={vm.t.enabledLabel}
-        description={vm.t.enabledDescription}
-        checked={vm.enabled}
-        onChange={vm.setEnabled}
-      />
-      <TabBar label={vm.t.sectionsLabel} items={vm.tabs} />
-      {vm.section === 'general' && (
-        <>
+    <Stack gap={4}>
+      <TabBar label={vm.t.sectionsLabel} items={vm.tabs} variant="segmented" />
+      {!vm.enabled && vm.section !== 'general' && general && (
+        <Banner>
+          <Row justify="between">
+            <Text>{vm.t.servicesOff}</Text>
+            <Button variant="secondary" onClick={general.onSelect}>
+              {vm.t.openGeneral}
+            </Button>
+          </Row>
+        </Banner>
+      )}
+      {vm.section === 'general' && <GeneralSettings vm={vm} />}
+      {vm.section === 'search' && <SearchSettings vm={vm} />}
+      {media && (
+        <MediaQueueSettings
+          key={vm.section}
+          queue={vm.section === 'images' ? vm.photos : vm.audio}
+          showStatus={vm.enabled}
+          t={vm.section === 'images' ? vm.photoCopy : vm.audioCopy}
+          setup={<NanoSettings vm={vm} />}
+          cloudTitle={vm.t.cloudTitle}
+          localNote={vm.section === 'images' ? vm.t.nano.photosPreparation : undefined}
+        />
+      )}
+    </Stack>
+  );
+}
+
+function GeneralSettings({ vm }: { vm: Panel }) {
+  return (
+    <PanelGrid>
+      <Card>
+        <Stack gap={4}>
+          <Title level={2}>{vm.t.sections.general}</Title>
+          <SwitchField
+            label={vm.t.enabledLabel}
+            description={vm.t.enabledDescription}
+            checked={vm.enabled}
+            onChange={vm.setEnabled}
+          />
           <Stack gap={1}>
             <SelectField
               label={vm.t.providerLabel}
@@ -32,22 +67,32 @@ export function AiSettingsPanel() {
             />
             <Text variant="small">{vm.t.providerHint}</Text>
           </Stack>
-          <Collapsible title={vm.usage.title}>
-            <Stack gap={2}>
-              {vm.usage.loading && <Loading label={vm.t.usageLoading} />}
-              {vm.usage.failed && <Banner tone="error">{vm.t.usageError}</Banner>}
-              {vm.usage.empty && <Text variant="small">{vm.t.usageEmpty}</Text>}
-              {vm.usage.lines.map((line) => (
-                <Text key={line} variant="small">
-                  {line}
-                </Text>
-              ))}
-            </Stack>
-          </Collapsible>
-        </>
-      )}
-      {vm.section === 'search' && (
-        <>
+        </Stack>
+      </Card>
+      <Stack gap={4}>
+        <NanoSettings vm={vm} />
+        <Collapsible title={vm.usage.title}>
+          <Stack gap={2}>
+            {vm.usage.loading && <Loading label={vm.t.usageLoading} />}
+            {vm.usage.failed && <Banner tone="error">{vm.t.usageError}</Banner>}
+            {vm.usage.empty && <Text variant="small">{vm.t.usageEmpty}</Text>}
+            {vm.usage.lines.map((line) => (
+              <Text key={line} variant="small">
+                {line}
+              </Text>
+            ))}
+          </Stack>
+        </Collapsible>
+      </Stack>
+    </PanelGrid>
+  );
+}
+
+function SearchSettings({ vm }: { vm: Panel }) {
+  return (
+    <PanelGrid>
+      <Card>
+        <Stack gap={3}>
           <SwitchField
             label={vm.t.embeddingsLabel}
             description={vm.embeddingsDescription}
@@ -56,16 +101,20 @@ export function AiSettingsPanel() {
             onChange={vm.setEmbeddings}
           />
           {vm.needsDownload && (
-            <Banner tone="warning">
-              <Stack gap={2}>
-                {vm.downloadNeededText}
-                <Button variant="secondary" size="small" onClick={vm.download}>
+            <Stack gap={2}>
+              <Banner tone="warning">{vm.downloadNeededText}</Banner>
+              <Row>
+                <Button variant="secondary" onClick={vm.download}>
                   {vm.downloadLabel}
                 </Button>
-              </Stack>
-            </Banner>
+              </Row>
+            </Stack>
           )}
-          {vm.modelLine && <Text variant="small">{vm.modelLine}</Text>}
+          {vm.modelLine && (
+            <Text variant="small" live>
+              {vm.modelLine}
+            </Text>
+          )}
           {vm.modelProgress && (
             <ProgressBar
               label={vm.t.embeddingsLabel}
@@ -73,66 +122,63 @@ export function AiSettingsPanel() {
               max={vm.modelProgress.max}
             />
           )}
-          {vm.queue.visible && (
-            <Card>
-              <Stack gap={2}>
-                <Text variant="strong">{vm.t.queueTitle}</Text>
-                <ProgressBar
-                  label={vm.t.queueTitle}
-                  value={vm.queue.value}
-                  max={vm.queue.max}
-                  valueText={vm.queue.progressText}
-                />
-                <Text variant="small">{vm.queue.statusLine}</Text>
-                <Row gap={2}>
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    disabled={!vm.queue.canControl}
-                    onClick={vm.queue.toggle}
-                  >
-                    {vm.queue.toggleLabel}
-                  </Button>
-                  <Button
-                    variant="subtle"
-                    size="small"
-                    disabled={vm.queue.reindexDisabled}
-                    onClick={vm.queue.reindex}
-                  >
-                    {vm.t.reindex}
-                  </Button>
-                </Row>
-              </Stack>
-            </Card>
-          )}
-        </>
-      )}
-      {vm.section !== 'search' && (
-        <>
-          {vm.nano.notice && <NanoAvailabilityNotice kind={vm.nano.notice} />}
-          <Card>
-            <Stack gap={2}>
-              <Text variant="strong">{vm.t.providerNano}</Text>
-              <Text variant="small">{vm.nano.line}</Text>
-              {vm.nano.error && <Banner tone="warning">{vm.t.nano.downloadError}</Banner>}
-              {vm.nano.progress !== null && (
-                <ProgressBar label={vm.t.providerNano} value={vm.nano.progress} max={100} />
-              )}
-              {vm.nano.canDownload && (
-                <Button variant="secondary" size="small" onClick={vm.nano.download}>
-                  {vm.t.nano.download}
+        </Stack>
+      </Card>
+      {vm.queue.visible && (
+        <Card>
+          <Stack gap={2}>
+            <Title level={2}>{vm.t.queueTitle}</Title>
+            <Text live>{vm.needsDownload ? vm.t.indexNeedsDownload : vm.queue.statusLine}</Text>
+            {vm.queue.max > 0 && (
+              <ProgressBar
+                label={vm.t.queueTitle}
+                value={vm.queue.value}
+                max={vm.queue.max}
+                valueText={vm.queue.progressText}
+              />
+            )}
+            {vm.queue.canControl && (
+              <Row>
+                <Button variant="secondary" onClick={vm.queue.toggle}>
+                  {vm.queue.toggleLabel}
                 </Button>
-              )}
-            </Stack>
-          </Card>
-        </>
+                <Button
+                  variant="ghost"
+                  disabled={vm.queue.reindexDisabled}
+                  onClick={vm.queue.reindex}
+                >
+                  {vm.t.reindex}
+                </Button>
+              </Row>
+            )}
+          </Stack>
+        </Card>
       )}
-      {vm.section === 'images' && (
-        <MediaQueueSettings key="images" queue={vm.photos} t={vm.photoCopy} />
-      )}
-      {vm.section === 'audio' && (
-        <MediaQueueSettings key="audio" queue={vm.audio} t={vm.audioCopy} />
-      )}
-    </Stack>
+    </PanelGrid>
+  );
+}
+
+function NanoSettings({ vm }: { vm: Panel }) {
+  return (
+    <Card>
+      <Stack gap={2}>
+        <Title level={2}>{vm.t.providerNano}</Title>
+        <Text live>{vm.nano.line}</Text>
+        {vm.nano.notice === 'chrome-ai-settings' && (
+          <NanoAvailabilityNotice kind={vm.nano.notice} embedded />
+        )}
+        {vm.nano.error && <Banner tone="warning">{vm.t.nano.downloadError}</Banner>}
+        {vm.nano.progress !== null && (
+          <ProgressBar label={vm.t.providerNano} value={vm.nano.progress} max={100} />
+        )}
+        {vm.nano.canDownload && (
+          <Row>
+            <Button variant="secondary" onClick={vm.nano.download}>
+              {vm.t.nano.download}
+            </Button>
+          </Row>
+        )}
+      </Stack>
+    </Card>
   );
 }

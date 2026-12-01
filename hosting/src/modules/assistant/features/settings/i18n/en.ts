@@ -4,13 +4,18 @@ const en: AiSettingsTranslation = {
   unavailable: 'Sign in to use the AI features.',
   sectionsLabel: 'AI sections',
   sections: { general: 'General', search: 'Search', images: 'Images', audio: 'Audio' },
+  servicesOff: 'AI services are off for your account.',
+  openGeneral: 'Open General',
+  cloudTitle: 'Cloud option',
+  indexNeedsDownload: 'Indexing starts after the model is downloaded.',
   nanoReady: {
     text: 'Ready for chat.',
     image: 'Ready to analyze images.',
     audio: 'Ready to transcribe recordings.',
   },
   enabledLabel: 'AI services',
-  enabledDescription: 'Turns on the app artificial intelligence features for your account.',
+  enabledDescription:
+    'Turns on AI features for your account. Media uploads for AI analysis require separate permission.',
   embeddingsLabel: 'Smart search on this device',
   embeddingsDescription: (megabytes) =>
     `Finds boxes by meaning (e.g. "kitchen stuff"), even offline. Uses an open model (EmbeddingGemma, ~${megabytes} MB) downloaded once on this device.`,
@@ -27,9 +32,9 @@ const en: AiSettingsTranslation = {
   modelError: 'Could not open the model. We will try again later.',
   deviceWebGpu: 'WebGPU',
   deviceWasm: 'WASM',
-  providerLabel: 'Preferred provider',
+  providerLabel: 'Assistant provider',
   providerHint:
-    'Automatic tries Nano for replies without tools, then Vertex AI and AI Studio. The Gemini Nano option does not send chat to the cloud. OpenAI and Anthropic are not available yet.',
+    'In Automatic mode, the Assistant tries Gemini Nano for replies without tools and can fall back to Google cloud services. Choose Gemini Nano to keep chat on your device. Manage upload permissions in Images and Audio.',
   providerAuto: 'Automatic',
   providerOpenAi: 'OpenAI (server, coming soon)',
   providerAnthropic: 'Anthropic (server, coming soon)',
@@ -47,16 +52,18 @@ const en: AiSettingsTranslation = {
     downloadPercent: (percent) => `Downloading Gemini Nano: ${percent}%`,
     downloadError: 'Could not download. Check free space and use an unmetered connection.',
     unavailable: {
-      desktop: 'Unavailable: only on Chrome for desktop.',
+      desktop: 'This Gemini Nano feature requires Chrome on a computer.',
       secure: 'Unavailable: open the app over a secure connection (HTTPS).',
       browser:
-        'Unavailable: the Prompt API is not enabled in this Chrome browser. Update Chrome and check the flags.',
+        'Gemini Nano is unavailable in this browser. Try the latest version of Chrome on a computer.',
       model:
-        'Unavailable: Chrome did not make the model available. Check hardware, free space, flags, and browser policies.',
+        'Chrome has not made the model available on this device. Check your Chrome settings and free storage.',
     },
+    photosPreparation:
+      'The app scales down the copy used for analysis and removes metadata such as location. The original photo is unchanged.',
     photosTitle: 'Photo queue',
     photosHint:
-      'Keep this page open to describe photos and read the text in them. By default, analysis runs only on your device.',
+      'The queue describes box and item photos and reads visible text. Analysis runs on your device by default. Keep Settings → AI open to process photos.',
     photosProgress: (done, total) => `${done} of ${total} photos processed`,
     photosNoMove: 'Open a shared move to process photos.',
     photosOff: 'Turn on AI services to process photos.',
@@ -67,15 +74,15 @@ const en: AiSettingsTranslation = {
     photosScanError: 'Could not find the photos. Check your connection and try again.',
     photosCloudLabel: 'Allow cloud photo analysis',
     photosCloudDescription:
-      'When this is on, the app sends the image to Google Vertex AI if Gemini Nano cannot analyze it.',
+      'Off by default. If you allow it, Google Vertex AI receives a copy of the photo when on-device analysis fails.',
     photosLocalOnly:
       'Unavailable with the Gemini Nano provider: it analyzes photos only on this device.',
     photosFailureDetails: 'View failed photos',
     photosConfirmTitle: 'Allow photos to be sent?',
     photosConfirmDescription:
-      'If Gemini Nano cannot analyze a photo, the app will send the image to Google Vertex AI to describe it and read any visible text. This includes pending and future box and item photos.',
+      'If on-device analysis fails, Google Vertex AI will receive a resized copy of the image without metadata to describe it and read visible text. This applies to pending and future box and item photos.',
     photosConfirmScope:
-      'Permission applies to your account across devices. Turn it off here at any time to stop future uploads for analysis.',
+      'Permission applies to your account on all devices. Turn this option off to stop future uploads. It does not undo past uploads.',
     photosCancel: 'Cancel',
     photosConfirmAllow: 'Allow sending',
     photosFailed: (count) =>
@@ -103,7 +110,7 @@ const en: AiSettingsTranslation = {
   },
   audio: {
     title: 'Transcription queue',
-    hint: 'Keep this page open to transcribe box recordings. By default, transcription runs only on your device.',
+    hint: 'The queue creates transcripts of box recordings. Transcription runs on your device by default. Keep Settings → AI open to process recordings.',
     noMove: 'Open a shared move to transcribe audio.',
     off: 'Turn on AI services to transcribe audio.',
     localWaiting:
@@ -113,12 +120,12 @@ const en: AiSettingsTranslation = {
     scanError: 'Could not find recordings. Check your connection and try again.',
     cloudLabel: 'Allow cloud audio transcription',
     cloudDescription:
-      'If Gemini Nano cannot transcribe, the app sends the audio segment to Google Vertex AI.',
+      'Off by default. If you allow it, Google Vertex AI receives the segments that cannot be transcribed on your device.',
     localOnly: 'Unavailable with the Gemini Nano provider: it only transcribes on this device.',
     failureDetails: 'View failed recordings',
     confirmTitle: 'Allow recordings to be sent?',
     confirmDescription:
-      'If Gemini Nano cannot transcribe, the app will send segments of pending and future recordings to Google Vertex AI for transcription.',
+      'If a segment cannot be transcribed on your device, it will be sent to Google Vertex AI for transcription. This includes pending and future box recordings.',
     progress: (done, total) => `${done} of ${total} recordings transcribed`,
     failed: (count) =>
       count === 1
@@ -150,9 +157,9 @@ const en: AiSettingsTranslation = {
   statusWaiting: 'Waiting for the device to be idle.',
   pause: 'Pause',
   resume: 'Resume',
-  reindex: 'Reindex everything',
+  reindex: 'Rebuild index',
   confirmReindex:
-    'Generate the vectors of every box, item, photo and audio again? It may take a few minutes.',
+    'Rebuild the search index for boxes, items, photos and recordings? This can take a few minutes.',
   usageTitle: (month) => `Usage in ${month}`,
   usageLoading: 'Loading…',
   usageEmpty: 'No AI usage this month.',

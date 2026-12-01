@@ -4,13 +4,18 @@ const pt: AiSettingsTranslation = {
   unavailable: 'Entre com sua conta para usar os recursos de IA.',
   sectionsLabel: 'Seções de IA',
   sections: { general: 'Geral', search: 'Pesquisa', images: 'Imagens', audio: 'Áudios' },
+  servicesOff: 'Os serviços de IA estão desligados para sua conta.',
+  openGeneral: 'Abrir Geral',
+  cloudTitle: 'Opção de nuvem',
+  indexNeedsDownload: 'A indexação começa depois que o modelo for baixado.',
   nanoReady: {
     text: 'Pronto para o chat.',
     image: 'Pronto para analisar imagens.',
     audio: 'Pronto para transcrever áudios.',
   },
   enabledLabel: 'Serviços de IA',
-  enabledDescription: 'Liga os recursos de inteligência artificial do app para a sua conta.',
+  enabledDescription:
+    'Ativa os recursos de IA do app para sua conta. As permissões de envio de mídia são separadas.',
   embeddingsLabel: 'Busca inteligente no aparelho',
   embeddingsDescription: (megabytes) =>
     `Encontra caixas pelo significado (ex.: "coisas de cozinha"), mesmo offline. Usa um modelo aberto (EmbeddingGemma, ~${megabytes} MB) baixado uma vez neste aparelho.`,
@@ -27,9 +32,9 @@ const pt: AiSettingsTranslation = {
   modelError: 'Não foi possível abrir o modelo. Tentaremos de novo mais tarde.',
   deviceWebGpu: 'WebGPU',
   deviceWasm: 'WASM',
-  providerLabel: 'Provedor preferido',
+  providerLabel: 'Provedor do Assistente',
   providerHint:
-    'Automático tenta o Nano para respostas sem ferramentas, depois Vertex AI e AI Studio. A opção Gemini Nano não envia o chat para a nuvem. OpenAI e Anthropic ainda não estão disponíveis.',
+    'No modo Automático, o Assistente tenta o Gemini Nano para respostas sem ferramentas e pode recorrer ao Google na nuvem. Para manter o chat no aparelho, escolha Gemini Nano. As permissões de envio ficam em Imagens e Áudios.',
   providerAuto: 'Automático',
   providerOpenAi: 'OpenAI (servidor, em breve)',
   providerAnthropic: 'Anthropic (servidor, em breve)',
@@ -48,16 +53,18 @@ const pt: AiSettingsTranslation = {
     downloadError:
       'Não foi possível baixar. Confira o espaço livre e use uma rede sem limite de dados.',
     unavailable: {
-      desktop: 'Indisponível: só no Chrome para computador.',
+      desktop: 'Este recurso do Gemini Nano requer o Chrome para computador.',
       secure: 'Indisponível: abra o app em uma conexão segura (HTTPS).',
       browser:
-        'Indisponível: a Prompt API não está ativa neste Chrome. Atualize o navegador e confira as flags.',
+        'O Gemini Nano não está disponível neste navegador. Use uma versão atualizada do Chrome para computador.',
       model:
-        'Indisponível: o Chrome não liberou o modelo. Confira os requisitos de hardware, espaço, as flags e as políticas do navegador.',
+        'O Chrome ainda não disponibilizou o modelo neste aparelho. Confira as configurações do navegador e o espaço livre.',
     },
+    photosPreparation:
+      'O app reduz a cópia usada na análise e remove seus metadados, como a localização. A foto original não muda.',
     photosTitle: 'Fila de fotos',
     photosHint:
-      'Com esta página aberta, o app descreve fotos e lê o texto das imagens. Por padrão, a análise é feita só no aparelho.',
+      'A fila descreve fotos de caixas e itens e lê o texto visível. A análise é local por padrão. Mantenha Configurações → IA aberta para processar.',
     photosProgress: (done, total) => `${done} de ${total} fotos processadas`,
     photosNoMove: 'Abra uma mudança compartilhada para processar fotos.',
     photosOff: 'Ligue os Serviços de IA para processar fotos.',
@@ -68,14 +75,14 @@ const pt: AiSettingsTranslation = {
     photosScanError: 'Não foi possível buscar as fotos. Verifique a conexão e tente agora.',
     photosCloudLabel: 'Permitir análise de fotos na nuvem',
     photosCloudDescription:
-      'Quando esta opção está ligada, o app envia a imagem ao Google Vertex AI se o Gemini Nano não conseguir analisá-la.',
+      'Desligada por padrão. Se você permitir, o Google Vertex AI recebe uma cópia da foto quando a análise no aparelho falhar.',
     photosLocalOnly: 'Indisponível com o provedor Gemini Nano: ele só analisa fotos no aparelho.',
     photosFailureDetails: 'Ver fotos com falha',
     photosConfirmTitle: 'Permitir o envio de fotos?',
     photosConfirmDescription:
-      'Se o Gemini Nano não conseguir analisar uma foto, o app enviará a imagem ao Google Vertex AI para descrevê-la e ler o texto visível. Isso inclui fotos pendentes e futuras de caixas e itens.',
+      'Se a análise no aparelho falhar, o Google Vertex AI receberá uma cópia da imagem, redimensionada e sem metadados, para descrevê-la e ler o texto visível. Isso vale para fotos pendentes e futuras de caixas e itens.',
     photosConfirmScope:
-      'A permissão vale para sua conta em todos os aparelhos. Desative-a aqui a qualquer momento para impedir novos envios.',
+      'A permissão vale para sua conta em todos os aparelhos. Desligue esta opção para impedir novos envios. Isso não desfaz envios anteriores.',
     photosCancel: 'Cancelar',
     photosConfirmAllow: 'Permitir envio',
     photosFailed: (count) =>
@@ -103,7 +110,7 @@ const pt: AiSettingsTranslation = {
   },
   audio: {
     title: 'Fila de transcrição',
-    hint: 'Mantenha esta página aberta para transcrever os áudios das caixas. Por padrão, a transcrição roda só no aparelho.',
+    hint: 'A fila cria transcrições dos áudios das caixas. A transcrição é local por padrão. Mantenha Configurações → IA aberta para processar.',
     noMove: 'Abra uma mudança compartilhada para transcrever áudios.',
     off: 'Ligue os Serviços de IA para transcrever áudios.',
     localWaiting:
@@ -113,12 +120,12 @@ const pt: AiSettingsTranslation = {
     scanError: 'Não foi possível buscar os áudios. Verifique a conexão e tente agora.',
     cloudLabel: 'Permitir transcrição de áudios na nuvem',
     cloudDescription:
-      'Se o Gemini Nano não conseguir transcrever, o app envia o trecho de áudio ao Google Vertex AI.',
+      'Desligada por padrão. Se você permitir, o Google Vertex AI recebe os trechos que não puderem ser transcritos no aparelho.',
     localOnly: 'Indisponível com o provedor Gemini Nano: ele só transcreve no aparelho.',
     failureDetails: 'Ver áudios com falha',
     confirmTitle: 'Permitir o envio de áudios?',
     confirmDescription:
-      'Se o Gemini Nano não conseguir transcrever, o app enviará trechos de gravações pendentes e futuras ao Google Vertex AI para transcrição.',
+      'Se um trecho não puder ser transcrito no aparelho, ele será enviado ao Google Vertex AI para transcrição. A permissão inclui gravações pendentes e futuras das caixas.',
     progress: (done, total) => `${done} de ${total} áudios transcritos`,
     failed: (count) =>
       count === 1 ? '1 áudio não foi transcrito' : `${count} áudios não foram transcritos`,
@@ -148,9 +155,9 @@ const pt: AiSettingsTranslation = {
   statusWaiting: 'Aguardando o aparelho ficar livre.',
   pause: 'Pausar',
   resume: 'Retomar',
-  reindex: 'Reindexar tudo',
+  reindex: 'Refazer índice',
   confirmReindex:
-    'Gerar de novo os vetores de todas as caixas, itens, fotos e áudios? Pode levar alguns minutos.',
+    'Refazer o índice de busca de caixas, itens, fotos e áudios? Pode levar alguns minutos.',
   usageTitle: (month) => `Consumo de ${month}`,
   usageLoading: 'Carregando…',
   usageEmpty: 'Nenhum uso de IA neste mês.',

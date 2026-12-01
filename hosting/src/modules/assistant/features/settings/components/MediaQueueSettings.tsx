@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@design/buttons';
-import { Card, Collapsible, Row, Stack } from '@design/containers';
+import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
 import { Banner, ProgressBar } from '@design/feedback';
 import { SwitchField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
@@ -30,67 +30,99 @@ type Queue = ReturnType<typeof mediaQueueSettings> & {
   };
 };
 
-export function MediaQueueSettings({ queue, t }: { queue: Queue; t: MediaQueueCopy }) {
+export function MediaQueueSettings({
+  queue,
+  t,
+  setup,
+  cloudTitle,
+  localNote,
+  showStatus,
+}: {
+  queue: Queue;
+  t: MediaQueueCopy;
+  setup: ReactNode;
+  cloudTitle: string;
+  localNote: string | undefined;
+  showStatus: boolean;
+}) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { cloud, failures } = queue;
   return (
-    <Card>
-      <Stack gap={3}>
-        <Stack gap={1}>
-          <Title level={2}>{t.title}</Title>
-          <Text variant="small">{t.hint}</Text>
-        </Stack>
-        <Stack gap={2}>
-          {queue.statusLine && <Text live>{queue.statusLine}</Text>}
-          {queue.max > 0 && (
-            <ProgressBar
-              label={t.title}
-              value={queue.value}
-              max={queue.max}
-              valueText={queue.progressText}
-            />
-          )}
-          {failures && (
-            <>
-              <Banner tone="warning">
-                <Stack gap={1}>
-                  <Text variant="strong">{failures.summary}</Text>
-                  {failures.retry && <Text>{failures.retry}</Text>}
-                  {failures.autoRetry && <Text>{t.autoRetry}</Text>}
-                </Stack>
-              </Banner>
-              <Collapsible title={t.failureDetails}>
-                <List label={t.failureDetails}>
-                  {failures.items.map((item) => (
-                    <ListItem key={item.key} title={item.label} subtitle={item.reason} wrapText />
-                  ))}
-                </List>
-              </Collapsible>
-            </>
-          )}
-          {queue.canControl && (
-            <Row>
-              {queue.canRetry && (
-                <Button variant="secondary" onClick={queue.retryNow}>
-                  {t.retryNow}
+    <PanelGrid>
+      <Card>
+        <Stack gap={3}>
+          <Stack gap={1}>
+            <Title level={2}>{t.title}</Title>
+            <Text variant="small">{t.hint}</Text>
+          </Stack>
+          <Stack gap={2}>
+            {showStatus && <Text live>{queue.statusLine}</Text>}
+            {queue.max > 0 && (
+              <ProgressBar
+                label={t.title}
+                value={queue.value}
+                max={queue.max}
+                valueText={queue.progressText}
+              />
+            )}
+            {failures && (
+              <>
+                <Banner tone="warning">
+                  <Stack gap={1}>
+                    <Text variant="strong">{failures.summary}</Text>
+                    {failures.retry && <Text>{failures.retry}</Text>}
+                    {failures.autoRetry && <Text>{t.autoRetry}</Text>}
+                  </Stack>
+                </Banner>
+                {failures.items.length > 0 && (
+                  <Collapsible title={t.failureDetails}>
+                    <List label={t.failureDetails}>
+                      {failures.items.map((item) => (
+                        <ListItem
+                          key={item.key}
+                          title={item.label}
+                          subtitle={item.reason}
+                          wrapText
+                        />
+                      ))}
+                    </List>
+                  </Collapsible>
+                )}
+              </>
+            )}
+            {queue.canControl && (
+              <Row>
+                {queue.canRetry && (
+                  <Button variant="secondary" onClick={queue.retryNow}>
+                    {t.retryNow}
+                  </Button>
+                )}
+                <Button variant="ghost" onClick={queue.toggle}>
+                  {queue.toggleLabel}
                 </Button>
-              )}
-              <Button variant="ghost" onClick={queue.toggle}>
-                {queue.toggleLabel}
-              </Button>
-            </Row>
-          )}
+              </Row>
+            )}
+          </Stack>
+          {localNote && <Text variant="small">{localNote}</Text>}
         </Stack>
-        <SwitchField
-          label={t.cloudLabel}
-          description={cloud.description}
-          checked={cloud.allowed}
-          disabled={cloud.disabled}
-          onChange={(value) => {
-            if (value) setConfirmOpen(true);
-            else cloud.toggle(false);
-          }}
-        />
+      </Card>
+      <Stack gap={4}>
+        {setup}
+        <Card>
+          <Stack gap={2}>
+            <Title level={2}>{cloudTitle}</Title>
+            <SwitchField
+              label={t.cloudLabel}
+              description={cloud.description}
+              checked={cloud.allowed}
+              disabled={cloud.disabled}
+              onChange={(value) => {
+                if (value) setConfirmOpen(true);
+                else cloud.toggle(false);
+              }}
+            />
+          </Stack>
+        </Card>
       </Stack>
       <Sheet
         open={confirmOpen && !cloud.disabled && !cloud.allowed}
@@ -114,6 +146,6 @@ export function MediaQueueSettings({ queue, t }: { queue: Queue; t: MediaQueueCo
           </Button>
         </Row>
       </Sheet>
-    </Card>
+    </PanelGrid>
   );
 }
