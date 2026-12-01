@@ -29,7 +29,11 @@ export function ItemDetailPage() {
       </Row>
 
       <Section title={vm.photosTitle}>
-        <PhotoSection target={vm.photoTarget} onCountChange={vm.setPhotoCount} />
+        <PhotoSection
+          target={vm.photoTarget}
+          onCountChange={vm.setPhotoCount}
+          locked={vm.photosLocked}
+        />
       </Section>
 
       <Section title={vm.t.dataTitle}>

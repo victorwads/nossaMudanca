@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sortBoxes } from '../services/boxRepository';
 import { createBoxScopeStorage } from '../services/boxScopeStorage';
-import { createBox, inBoxScope, withContributor, type Box } from './box';
+import { createBox, matchesBoxFilters, withContributor, type Box } from './box';
 
 const item = {
   id: 'i',
@@ -33,12 +33,22 @@ describe('ordem e filtro da lista de caixas', () => {
     expect(order).toEqual([6, 5, 4, 3, 2, 1]);
   });
 
-  it('"Minhas caixas" mostra só as caixas em que o usuário contribuiu', () => {
+  it('"Só minhas" e "Só abertas" combinam; ambos desligados mostram todas', () => {
     const mine = box(1, 't', { contributors: ['a', 'me'] });
-    const other = box(2, 't', { contributors: ['a'] });
-    expect([mine, other].filter((b) => inBoxScope(b, 'mine', 'me'))).toEqual([mine]);
-    expect([mine, other].filter((b) => inBoxScope(b, 'all', 'me'))).toHaveLength(2);
-    expect(inBoxScope(mine, 'mine', null)).toBe(false);
+    const mineClosed = box(2, 't', {
+      contributors: ['me'],
+      closed: { at: 't', by: 'me' },
+    });
+    const other = box(3, 't', { contributors: ['a'] });
+    const otherClosed = box(4, 't', { contributors: ['a'], closed: { at: 't', by: 'a' } });
+    const all = [mine, mineClosed, other, otherClosed];
+    const pick = (filters: { mineOnly: boolean; openOnly: boolean }, uid: string | null = 'me') =>
+      all.filter((b) => matchesBoxFilters(b, filters, uid)).map((b) => b.sequence);
+    expect(pick({ mineOnly: false, openOnly: false })).toEqual([1, 2, 3, 4]);
+    expect(pick({ mineOnly: true, openOnly: false })).toEqual([1, 2]);
+    expect(pick({ mineOnly: false, openOnly: true })).toEqual([1, 3]);
+    expect(pick({ mineOnly: true, openOnly: true })).toEqual([1]);
+    expect(pick({ mineOnly: true, openOnly: false }, null)).toEqual([]);
   });
 
   it('withContributor inclui o uid uma vez só', () => {
@@ -55,8 +65,16 @@ describe('ordem e filtro da lista de caixas', () => {
       getItem: (key) => data.get(key) ?? null,
       setItem: (key, value) => data.set(key, value),
     });
-    expect(storage.get()).toBe('all');
-    storage.set('mine');
-    expect(storage.get()).toBe('mine');
+    expect(storage.get()).toEqual({ mineOnly: false, openOnly: false });
+    storage.set({ mineOnly: true, openOnly: true });
+    expect(storage.get()).toEqual({ mineOnly: true, openOnly: true });
+  });
+
+  it('migra a escolha antiga "Minhas caixas"', () => {
+    const storage = createBoxScopeStorage({
+      getItem: (key) => (key === 'nossaMudanca.boxes.scope' ? 'mine' : null),
+      setItem: () => undefined,
+    });
+    expect(storage.get()).toEqual({ mineOnly: true, openOnly: false });
   });
 });

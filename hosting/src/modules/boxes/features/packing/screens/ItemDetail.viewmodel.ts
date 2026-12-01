@@ -67,6 +67,7 @@ export function useItemDetailViewModel() {
     title: item?.name ?? '',
     photosTitle: photosT.itemTitle(item?.photoCount ?? 0),
     photoTarget: { boxCode: box.code, itemId },
+    photosLocked: !!box.closed,
     setPhotoCount: (photoCount: number) => {
       session.replace((current) =>
         setMediaCount(current, { itemPhotos: { itemId, count: photoCount } }, now()),

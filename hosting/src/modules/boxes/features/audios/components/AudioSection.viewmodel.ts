@@ -27,12 +27,18 @@ export interface AudioSectionOptions {
   boxCode: string;
   /** Avisa o total de áudios (para atualizar o contador da caixa). */
   onCountChange?: (count: number) => void;
+  /** Caixa fechada: não grava áudios novos (os existentes continuam na lista). */
+  locked?: boolean;
 }
 
 const TICK_MS = 100;
 
 /** Gravação "segure para gravar" com envio imediato, e a lista de áudios da caixa. */
-export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectionOptions) {
+export function useAudioSectionViewModel({
+  boxCode,
+  onCountChange,
+  locked = false,
+}: AudioSectionOptions) {
   const { scoped: t } = useTranslation((translation) => translation.boxes.audios);
   const sourceLabels = {
     manual: t.sourceManual,
@@ -131,7 +137,7 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
   };
 
   async function start() {
-    if (!repository || press.current) return;
+    if (!repository || press.current || locked) return;
     const current = { released: false };
     press.current = current;
     setFeedback(null);
@@ -269,6 +275,7 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
   return {
     t,
     available: repository !== null && queue !== null,
+    locked,
     status: load.status,
     count: audios.length + pending.length,
     recording: phase === 'recording',

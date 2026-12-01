@@ -8,7 +8,7 @@ export function BoxPhotosPage() {
   return (
     <Section title={vm.title}>
       <Text variant="muted">{vm.hint}</Text>
-      <PhotoSection target={vm.target} onCountChange={vm.setCount} />
+      <PhotoSection target={vm.target} onCountChange={vm.setCount} locked={vm.locked} />
     </Section>
   );
 }

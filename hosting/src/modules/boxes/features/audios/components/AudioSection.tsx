@@ -12,17 +12,21 @@ export function AudioSection(props: AudioSectionOptions) {
   if (!vm.available) return <Text variant="small">{vm.t.localUnavailable}</Text>;
   return (
     <Stack gap={3}>
-      <HoldToRecordButton
-        label={vm.t.holdToRecord}
-        hint={vm.hint}
-        recording={vm.recording}
-        busy={vm.starting}
-        elapsed={vm.elapsed}
-        level={vm.level}
-        levelLabel={vm.t.level}
-        onStart={vm.start}
-        onStop={vm.stop}
-      />
+      {vm.locked ? (
+        <Banner tone="info">{vm.t.closedHint}</Banner>
+      ) : (
+        <HoldToRecordButton
+          label={vm.t.holdToRecord}
+          hint={vm.hint}
+          recording={vm.recording}
+          busy={vm.starting}
+          elapsed={vm.elapsed}
+          level={vm.level}
+          levelLabel={vm.t.level}
+          onStart={vm.start}
+          onStop={vm.stop}
+        />
+      )}
       {vm.feedback && (
         <Banner tone={vm.feedback.tone}>
           <Stack gap={2}>

@@ -4,12 +4,12 @@ import { useSemanticSearch, type SemanticHit } from '@/modules/assistant';
 import { useSession } from '@/modules/shell';
 import { useTranslation } from '@/shared/i18n';
 import {
-  inBoxScope,
+  matchesBoxFilters,
   matchesBoxQuery,
   totalUnits,
   type Box,
   type BoxPrefix,
-  type BoxScope,
+  type BoxFilters,
 } from '../models/box';
 import { boxScopeStorage } from '../services/boxScopeStorage';
 import { boxMarks, emptyBoxMark } from './boxMarks';
@@ -29,11 +29,15 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
   const session = useSession();
   const uid = session.status === 'signedIn' ? session.user.uid : null;
   const [query, setQuery] = useState('');
-  const [scope, setScopeState] = useState<BoxScope>(() => boxScopeStorage.get());
-  // Sem usuário (mudança local), não há "minhas": mostra todas.
-  const activeScope: BoxScope = uid ? scope : 'all';
-  const setScope = (next: BoxScope) => {
-    setScopeState(next);
+  const [stored, setStored] = useState<BoxFilters>(() => boxScopeStorage.get());
+  // Sem usuário (mudança local), não há "minhas": o filtro fica desligado.
+  const filters = useMemo<BoxFilters>(
+    () => ({ ...stored, mineOnly: !!uid && stored.mineOnly }),
+    [stored, uid],
+  );
+  const setFilter = (key: keyof BoxFilters, value: boolean) => {
+    const next = { ...stored, [key]: value };
+    setStored(next);
     boxScopeStorage.set(next);
   };
   const [creating, setCreating] = useState(false);
@@ -66,8 +70,9 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
   const boxes = useMemo(() => (state.status === 'ready' ? state.boxes : []), [state]);
   // A ordem vem do repositório (sortBoxes); filtro e busca só recortam a lista.
   const visible = useMemo(
-    () => boxes.filter((box) => inBoxScope(box, activeScope, uid) && matchesBoxQuery(box, query)),
-    [boxes, activeScope, uid, query],
+    () =>
+      boxes.filter((box) => matchesBoxFilters(box, filters, uid) && matchesBoxQuery(box, query)),
+    [boxes, filters, uid, query],
   );
 
   const semantic = useSemanticSearch(query);
@@ -92,7 +97,7 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
     return semantic.hits.flatMap((hit) => {
       const box = byCode.get(hit.boxCode);
       const kind = box && kindLabel(hit, box);
-      if (!box || !kind || !inBoxScope(box, activeScope, uid)) return [];
+      if (!box || !kind || !matchesBoxFilters(box, filters, uid)) return [];
       if (hit.itemId && !box.items.some((entry) => entry.id === hit.itemId)) return [];
       return [
         {
@@ -103,7 +108,7 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
         },
       ];
     });
-  }, [semantic.hits, boxes, t, activeScope, uid]);
+  }, [semantic.hits, boxes, t, filters, uid]);
 
   async function createBox(prefix: BoxPrefix = 'CX') {
     setCreating(true);
@@ -124,26 +129,34 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
     status: state.status,
     total: boxes.length,
     printBatchTo: packingPaths.batchLabels,
-    scope: uid
-      ? {
-          label: t.scopeLabel,
-          items: [
-            {
-              id: 'all',
-              label: t.scopeAll,
-              selected: activeScope === 'all',
-              onSelect: () => setScope('all'),
-            },
+    filters: [
+      ...(uid
+        ? [
             {
               id: 'mine',
-              label: t.scopeMine,
-              selected: activeScope === 'mine',
-              onSelect: () => setScope('mine'),
+              label: t.filterMine,
+              checked: filters.mineOnly,
+              onChange: (checked: boolean) => {
+                setFilter('mineOnly', checked);
+              },
             },
-          ],
-        }
-      : null,
-    noResultsText: activeScope === 'mine' && !query.trim() ? t.noMine : t.noResults,
+          ]
+        : []),
+      {
+        id: 'open',
+        label: t.filterOpen,
+        checked: filters.openOnly,
+        onChange: (checked: boolean) => {
+          setFilter('openOnly', checked);
+        },
+      },
+    ],
+    noResultsText:
+      !query.trim() && filters.mineOnly && !filters.openOnly
+        ? t.noMine
+        : !query.trim() && (filters.mineOnly || filters.openOnly)
+          ? t.noFiltered
+          : t.noResults,
     query,
     setQuery,
     creating,

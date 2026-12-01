@@ -14,17 +14,21 @@ export function PhotoSection(props: PhotoSectionOptions) {
   if (!vm.available) return <Text variant="small">{vm.t.localUnavailable}</Text>;
   return (
     <Stack gap={3}>
-      <Stack gap={2}>
-        <FileButton
-          label={vm.t.add}
-          onFiles={vm.addFiles}
-          capture
-          variant="primary"
-          size="large"
-          block
-        />
-        <FileButton label={vm.t.addFromGallery} onFiles={vm.addFiles} multiple block />
-      </Stack>
+      {vm.locked ? (
+        <Banner tone="info">{vm.t.closedHint}</Banner>
+      ) : (
+        <Stack gap={2}>
+          <FileButton
+            label={vm.t.add}
+            onFiles={vm.addFiles}
+            capture
+            variant="primary"
+            size="large"
+            block
+          />
+          <FileButton label={vm.t.addFromGallery} onFiles={vm.addFiles} multiple block />
+        </Stack>
+      )}
       {vm.error && <Banner tone="error">{vm.error}</Banner>}
       {vm.pending.length > 0 && (
         <PhotoCardList

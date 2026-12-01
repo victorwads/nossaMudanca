@@ -42,4 +42,6 @@ export default interface PhotosTranslation extends Translation {
   textCleared: string;
   close: string;
   localUnavailable: string;
+  /** Caixa fechada: não aceita fotos nem áudios novos até ser reaberta. */
+  closedHint: string;
 }

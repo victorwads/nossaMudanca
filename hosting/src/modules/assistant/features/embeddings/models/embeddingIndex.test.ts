@@ -48,6 +48,22 @@ describe('textos das entidades', () => {
   });
 });
 
+describe('edição de detalhes de caixa fechada', () => {
+  it('mudar nome, categoria ou observação frágil reprocessa o vetor da caixa', () => {
+    const before = { code: 'CX-007', name: 'Livros', category: 'Sala', fragileNote: '' };
+    const indexed = entryOf(box('CX-007', boxText(before)));
+    const index = new Map([[indexed.key, indexed]]);
+    const plan = (patch: Partial<typeof before>) =>
+      planIndex(toChunks([box('CX-007', boxText({ ...before, ...patch }))], model), index, {
+        removeOrphans: true,
+      });
+    expect(plan({}).pending).toHaveLength(0);
+    expect(plan({ name: 'Livros de arte' }).pending).toHaveLength(1);
+    expect(plan({ category: 'Escritório' }).pending).toHaveLength(1);
+    expect(plan({ fragileNote: 'Contém vidro' }).pending).toHaveLength(1);
+  });
+});
+
 describe('toChunks', () => {
   it('gera chave {entity}__{id}__{chunk} e ignora entidades sem texto', () => {
     const chunks = toChunks(

@@ -50,6 +50,7 @@ const en: AudiosTranslation = {
   transcriptCleared: 'Transcript removed. The recording was returned to the audio queue.',
   clearTranscriptError: 'Could not remove the transcript.',
   removeError: 'Could not remove the audio.',
+  closedHint: 'Box closed — reopen it to add photos or audios',
   localUnavailable: 'Audios require signing in (unavailable in local mode).',
 };
 

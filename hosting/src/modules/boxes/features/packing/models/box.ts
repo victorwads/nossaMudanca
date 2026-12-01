@@ -175,11 +175,23 @@ export function compareBoxes(
   );
 }
 
-export type BoxScope = 'all' | 'mine';
+/** Filtros combináveis da lista; ambos desligados = todas as caixas. */
+export interface BoxFilters {
+  /** "Só minhas": caixas em que o usuário contribuiu. */
+  mineOnly: boolean;
+  /** "Só abertas": esconde as caixas fechadas. */
+  openOnly: boolean;
+}
 
-/** Filtro "Minhas caixas": caixas em que o usuário contribuiu. */
-export function inBoxScope(box: Pick<Box, 'contributors'>, scope: BoxScope, uid: string | null) {
-  return scope === 'all' || (!!uid && box.contributors.includes(uid));
+export const NO_BOX_FILTERS: BoxFilters = { mineOnly: false, openOnly: false };
+
+export function matchesBoxFilters(
+  box: Pick<Box, 'contributors' | 'closed'>,
+  filters: BoxFilters,
+  uid: string | null,
+) {
+  if (filters.openOnly && box.closed) return false;
+  return !filters.mineOnly || (!!uid && box.contributors.includes(uid));
 }
 
 export function totalUnits(box: Pick<Box, 'items'>): number {

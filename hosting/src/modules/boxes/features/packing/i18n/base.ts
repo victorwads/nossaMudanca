@@ -43,9 +43,10 @@ export default interface PackingTranslation extends Translation {
     itemsSummary: (units: number, kinds: number) => string;
     noCategory: string;
     rowSubtitle: (category: string, summary: string) => string;
-    scopeLabel: string;
-    scopeAll: string;
-    scopeMine: string;
+    filtersLabel: string;
+    filterMine: string;
+    filterOpen: string;
+    noFiltered: string;
     noMine: string;
     printBatch: string;
     semanticTitle: string;

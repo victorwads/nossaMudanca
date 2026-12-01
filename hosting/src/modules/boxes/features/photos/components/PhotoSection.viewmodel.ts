@@ -20,9 +20,15 @@ export interface PhotoSectionOptions {
   target: PhotoTarget;
   /** Avisa o novo total de fotos (para atualizar contadores na tela). */
   onCountChange?: (count: number) => void;
+  /** Caixa fechada: não aceita fotos novas (as existentes continuam visíveis). */
+  locked?: boolean;
 }
 
-export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSectionOptions) {
+export function usePhotoSectionViewModel({
+  target,
+  onCountChange,
+  locked = false,
+}: PhotoSectionOptions) {
   const { scoped: t } = useTranslation((translation) => translation.boxes.photos);
   const sourceLabels = {
     manual: t.sourceManual,
@@ -91,7 +97,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
 
   /** Cada foto entra na fila global na hora (salva no aparelho); o botão nunca trava. */
   function addFiles(files: File[]) {
-    if (!queue || !userId) return;
+    if (!queue || !userId || locked) return;
     setError(null);
     for (const file of files) {
       queue
@@ -189,6 +195,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
   return {
     t,
     available: repository !== null && queue !== null,
+    locked,
     status: load.status,
     count: photos.length + pending.length,
     error,

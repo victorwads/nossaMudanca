@@ -51,6 +51,7 @@ const pt: AudiosTranslation = {
   transcriptCleared: 'Transcrição removida. A gravação voltou para a fila de áudios.',
   clearTranscriptError: 'Não foi possível remover a transcrição.',
   removeError: 'Não foi possível remover o áudio.',
+  closedHint: 'Caixa fechada — reabra para adicionar fotos ou áudios',
   localUnavailable: 'Áudios exigem login (indisponível no modo local).',
 };
 

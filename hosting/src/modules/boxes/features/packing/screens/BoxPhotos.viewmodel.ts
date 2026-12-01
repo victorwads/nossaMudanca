@@ -10,6 +10,7 @@ export function useBoxPhotosViewModel() {
     title: t.boxTitle(session.box.photoCount),
     hint: t.boxHint,
     target: { boxCode: session.box.code },
+    locked: !!session.box.closed,
     setCount: (photoCount: number) => {
       session.replace((box) => setMediaCount(box, { photoCount }, new Date().toISOString()));
     },
