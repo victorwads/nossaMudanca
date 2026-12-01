@@ -482,28 +482,39 @@ export function QuickReplies({
   label,
   items,
   onSelect,
+  description,
   disabled = false,
 }: {
   label: string;
+  description?: string;
   items: readonly QuickReply[];
   onSelect: (id: string) => void;
   disabled?: boolean;
 }) {
+  const hintId = useId();
   return (
     <div className="ds-chat__chips" role="group" aria-label={label}>
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className="ds-chat__chip"
-          disabled={disabled}
-          onClick={() => {
-            onSelect(item.id);
-          }}
-        >
-          {item.label}
-        </button>
-      ))}
+      {description && (
+        <span id={hintId} className="ds-chat__chips-hint">
+          {description}
+        </span>
+      )}
+      <div className="ds-chat__chips-row">
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className="ds-chat__chip"
+            aria-describedby={description ? hintId : undefined}
+            disabled={disabled}
+            onClick={() => {
+              onSelect(item.id);
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

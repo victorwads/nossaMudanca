@@ -235,7 +235,7 @@ export function ChatOptions({
         aria-label={accessibleLabel}
         data-variant={variant}
         disabled={disabled}
-        title={title}
+        title={accessibleLabel ?? title}
         onClick={() => setOpen(true)}
       >
         {variant === 'options' ? (

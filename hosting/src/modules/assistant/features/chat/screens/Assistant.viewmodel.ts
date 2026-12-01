@@ -429,6 +429,27 @@ export function useAssistantViewModel() {
     'google-vertex': modelText.backend(cloudSummary, modelText.vertex),
     'google-ai-studio': modelText.backend(cloudSummary, modelText.studio),
   };
+  // Report the possible inference destinations, not just the first candidate in Auto.
+  const hasNano = nextProvider === 'gemini-nano-local';
+  const canUseCloud = providers.some(
+    ({ id }) => id === 'google-vertex' || id === 'google-ai-studio',
+  );
+  const routeLabel =
+    hasNano && canUseCloud
+      ? modelText.routeFlexible
+      : hasNano && nanoReady
+        ? modelText.routeDevice
+        : canUseCloud
+          ? modelText.routeCloud
+          : modelText.routeUnavailable;
+  const detail =
+    hasNano && canUseCloud
+      ? modelText.autoHint
+      : hasNano && nanoReady
+        ? modelText.deviceHint
+        : canUseCloud
+          ? modelText.cloudHint
+          : undefined;
   const modelOptions: { value: string; label: string }[] = modelChoices.map((value) => ({
     value,
     label: modelLabels[value],
@@ -442,6 +463,8 @@ export function useAssistantViewModel() {
     availability,
     model: {
       summary: nextModel,
+      routeLabel,
+      detail,
       selected,
       options: modelOptions,
       select(value: string) {

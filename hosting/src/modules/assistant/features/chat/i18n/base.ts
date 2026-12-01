@@ -57,6 +57,13 @@ export default interface ChatTranslation extends Translation {
     backend: (model: string, backend: string) => string;
     vertex: string;
     studio: string;
+    routeFlexible: string;
+    routeDevice: string;
+    routeCloud: string;
+    routeUnavailable: string;
+    deviceHint: string;
+    cloudHint: string;
+    suggestionHint: string;
   };
   readOnly: string;
   composerLabel: string;

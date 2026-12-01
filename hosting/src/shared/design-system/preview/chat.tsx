@@ -56,7 +56,7 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
         <ChatComposerToolbar notice="AI can make mistakes.">
           <ChatOptions
             variant="selector"
-            label="Gemini Flash · cloud"
+            label="In the cloud"
             title="Next model"
             closeLabel="Close"
           >

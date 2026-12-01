@@ -63,9 +63,9 @@ export function AssistantPage() {
   const modelSelector = (
     <ChatOptions
       variant="selector"
-      label={vm.model.summary}
+      label={vm.model.routeLabel}
       title={t.nextModel.title}
-      accessibleLabel={t.nextModel.trigger(vm.model.summary)}
+      accessibleLabel={t.nextModel.trigger(vm.model.routeLabel)}
       closeLabel={t.voice.close}
       disabled={vm.busy || voice.dictating}
     >
@@ -76,7 +76,8 @@ export function AssistantPage() {
           options={vm.model.options}
           onChange={(value) => vm.model.select(value)}
         />
-        {vm.model.selected === 'auto' && <Text variant="muted">{t.nextModel.autoHint}</Text>}
+        <Text variant="strong">{vm.model.summary}</Text>
+        {vm.model.detail && <Text variant="muted">{vm.model.detail}</Text>}
         {vm.model.selected === 'gemini-nano-local' && nanoNotice}
       </Stack>
     </ChatOptions>
@@ -134,6 +135,7 @@ export function AssistantPage() {
             {vm.canSend && !vm.loading && vm.entries.length === 0 && vm.suggestions.length > 0 && (
               <QuickReplies
                 label={t.suggestionsLabel}
+                description={t.nextModel.suggestionHint}
                 items={vm.suggestions}
                 onSelect={vm.suggestion}
                 disabled={vm.busy || voice.dictating}
@@ -214,11 +216,11 @@ export function AssistantPage() {
                         onToggle={() => voice.toggleAuto()}
                       />
                     )}
-                    {!vm.busy && voice.microphoneSupported && (
+                    {voice.microphoneSupported && (
                       <ChatMicrophone
                         label={t.voice.holdHint}
                         active={voice.dictating}
-                        disabled={vm.loading}
+                        disabled={vm.loading || vm.busy}
                         onStart={() => voice.startDictation()}
                         onRelease={vm.sendDictation}
                         onCancel={voice.cancelDictation}

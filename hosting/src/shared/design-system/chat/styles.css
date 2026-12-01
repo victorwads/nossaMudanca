@@ -261,7 +261,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-1);
-  padding-block-start: var(--ds-space-1);
   background: var(--ds-color-bg);
 }
 .ds-chat__toolbar {
@@ -291,15 +290,20 @@
 }
 .ds-chat__toolbar-actions > .ds-button[data-variant='selector'] {
   flex: 0 1 auto;
+  color: var(--ds-color-primary-strong);
+  font-weight: 600;
   white-space: normal;
-  text-align: end;
+  text-align: start;
+}
+.ds-chat__toolbar-actions > .ds-button svg {
+  flex: none;
 }
 .ds-chat__form {
   display: flex;
   align-items: flex-end;
-  gap: var(--ds-space-1);
 }
 .ds-chat__form .ds-button {
+  flex: none;
   min-height: 44px;
   min-width: 44px;
 }
@@ -308,7 +312,8 @@
   min-height: 44px;
 }
 .ds-chat__input {
-  padding-block: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  margin-inline-end: var(--ds-space-1);
   flex: 1;
   min-width: 0;
   min-height: 44px;
@@ -322,10 +327,16 @@
   opacity: 1;
 }
 .ds-chat__chips {
+  padding-block-start: var(--ds-space-2);
+}
+.ds-chat__chips-hint {
+  font-size: 0.75rem;
+  color: var(--ds-color-muted);
+}
+.ds-chat__chips-row {
   display: flex;
-  column-gap: var(--ds-space-3);
   flex-wrap: wrap;
-  padding-block-end: var(--ds-space-2);
+  gap: 0 var(--ds-space-3);
 }
 .ds-chat__chip {
   min-height: 44px;
@@ -337,6 +348,8 @@
   font: inherit;
   font-size: 0.8125rem;
   text-align: start;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
   cursor: pointer;
 }
 .ds-chat__chip:hover:not(:disabled) {
