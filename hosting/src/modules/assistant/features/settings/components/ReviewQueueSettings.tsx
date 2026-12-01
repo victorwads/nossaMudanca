@@ -5,7 +5,6 @@ import { FailureDetails, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
 import { Text, Title } from '@design/typography';
 import type { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
-import { CloudConsentSheet } from './CloudConsentSheet';
 
 export function ReviewQueueSettings({
   vm,
@@ -13,7 +12,6 @@ export function ReviewQueueSettings({
   vm: ReturnType<typeof useAiSettingsPanelViewModel>;
 }) {
   const { review, t } = vm;
-  const [confirm, setConfirm] = useState(false);
   const [cleared, setCleared] = useState(false);
   const clearErrors = (retry: boolean) => {
     setCleared(true);
@@ -117,35 +115,7 @@ export function ReviewQueueSettings({
             <Text variant="small">{t.review.modelHint}</Text>
           </Stack>
         </Card>
-        <Card>
-          <Stack gap={2}>
-            <Title level={2}>{t.review.cloudTitle}</Title>
-            <SwitchField
-              label={t.review.cloudLabel}
-              description={review.cloudDescription}
-              checked={review.cloudAllowed}
-              disabled={review.cloudDisabled}
-              onChange={(value) => {
-                if (value) setConfirm(true);
-                else review.setCloud(false);
-              }}
-            />
-          </Stack>
-        </Card>
       </Stack>
-      <CloudConsentSheet
-        open={confirm && !review.cloudDisabled && !review.cloudAllowed}
-        onClose={() => setConfirm(false)}
-        title={review.confirmTitle}
-        description={review.confirmDescription}
-        scope={t.nano.photosConfirmScope}
-        cancelLabel={t.nano.photosCancel}
-        allowLabel={t.review.confirmAllow}
-        onAllow={() => {
-          setConfirm(false);
-          review.setCloud(true);
-        }}
-      />
     </PanelGrid>
   );
 }

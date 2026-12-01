@@ -22,7 +22,6 @@ export interface AiSettings {
   audioCloudFallback: boolean;
   itemReviewEnabled: boolean;
   itemReviewProvider: ItemReviewProvider;
-  itemReviewCloud: boolean;
   /** Off by default: the automatic review only takes boxes this user contributed to. */
   itemReviewAllBoxes: boolean;
 }
@@ -36,7 +35,6 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   audioCloudFallback: false,
   itemReviewEnabled: true,
   itemReviewProvider: 'chat',
-  itemReviewCloud: true,
   itemReviewAllBoxes: false,
 };
 
@@ -60,7 +58,6 @@ export function parseAiSettings(value: unknown): AiSettings {
       raw.itemReviewProvider === 'gemini-nano-local' || raw.itemReviewProvider === 'openai'
         ? raw.itemReviewProvider
         : 'chat',
-    itemReviewCloud: raw.itemReviewCloud !== false,
     itemReviewAllBoxes: raw.itemReviewAllBoxes === true,
     textProvider:
       raw.textProvider === 'google' || raw.textProvider === 'google-vertex'

@@ -31,13 +31,6 @@ const pt: AiSettingsTranslation = {
     invalidResponse: 'O modelo não retornou uma lista de alterações válida.',
     cloudError: 'O Google AI não conseguiu revisar a caixa.',
     nanoError: 'O Gemini Nano não conseguiu revisar a caixa.',
-    cloudLabel: 'Permitir envio de texto para revisão',
-    cloudDescription:
-      'Ligado por padrão. Autoriza enviar apenas texto ao provedor escolhido, sem anexar fotos ou áudios.',
-    cloudLocalOnly: 'O provedor Gemini Nano não envia dados à nuvem.',
-    confirmTitle: 'Enviar texto a um provedor na nuvem?',
-    confirmDescription:
-      'O provedor escolhido pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Se seguir o chat no modo Automático, o texto pode ir à OpenAI (com a chave da sua conta) ou ao Google AI. O uso da OpenAI é cobrado no seu projeto. Nenhum arquivo de foto ou áudio é enviado.',
     progress: (done, total) => `${done} de ${total} caixas revisadas`,
     failed: (count) => (count === 1 ? '1 caixa com falha' : `${count} caixas com falha`),
     exhausted: (count) =>
@@ -49,23 +42,13 @@ const pt: AiSettingsTranslation = {
       'Uma caixa só entra na fila quando todas as descrições de fotos, leituras de texto e transcrições estiverem prontas.',
     modelTitle: 'Modelo da revisão',
     modelHint:
-      'Escolha o Gemini Nano para revisar só no aparelho. Se seguir o chat, o uso da nuvem ainda exige permissão.',
+      'A revisão usa o mesmo provedor do Assistente. Escolha o Gemini Nano para revisar só no aparelho.',
     providerLabel: 'Provedor',
     followChat: (provider) => `Seguir chat (${provider})`,
     localUnavailable:
       'O Gemini Nano não está pronto neste aparelho. Consulte a aba Geral. A revisão não usará a nuvem.',
     contextError:
       'A caixa excede o contexto do Gemini Nano mesmo em partes. Nenhuma alteração foi aplicada.',
-    confirmAllow: 'Autorizar texto',
-    cloudTitle: 'Permissão de envio',
-    openAiConfirmTitle: 'Enviar texto à OpenAI?',
-    openAiConfirmDescription:
-      'A OpenAI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado. É preciso ter a chave da OpenAI salva na sua conta, e o uso é cobrado no seu projeto OpenAI.',
-    googleConfirmTitle: 'Enviar texto ao Google AI?',
-    googleConfirmDescription:
-      'O Google AI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado.',
-    blockedCloud: (provider) =>
-      `A revisão está parada: ligue “Permitir envio de texto para revisão” para usar ${provider}.`,
     allBoxesLabel: 'Revisar caixas de todos os membros',
     allBoxesDescription:
       'Desligado: revisa só as caixas em que você mexeu, para dois membros não revisarem a mesma caixa.',

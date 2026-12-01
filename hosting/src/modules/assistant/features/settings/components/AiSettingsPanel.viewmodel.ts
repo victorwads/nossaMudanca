@@ -281,24 +281,6 @@ export function useAiSettingsPanelViewModel() {
       setEnabled: (value: boolean) => ai.update({ itemReviewEnabled: value }),
       allBoxes: settings.itemReviewAllBoxes,
       setAllBoxes: (value: boolean) => ai.update({ itemReviewAllBoxes: value }),
-      cloudAllowed: settings.itemReviewCloud && !reviewLocalOnly,
-      confirmTitle:
-        review.selected === 'openai'
-          ? t.review.openAiConfirmTitle
-          : review.selected === 'google-ai-studio'
-            ? t.review.googleConfirmTitle
-            : t.review.confirmTitle,
-      confirmDescription:
-        review.selected === 'openai'
-          ? t.review.openAiConfirmDescription
-          : review.selected === 'google-ai-studio'
-            ? t.review.googleConfirmDescription
-            : t.review.confirmDescription,
-      cloudDisabled: !settings.enabled || reviewLocalOnly,
-      cloudDescription: reviewLocalOnly ? t.review.cloudLocalOnly : t.review.cloudDescription,
-      setCloud: (value: boolean) => {
-        if (!reviewLocalOnly) ai.update({ itemReviewCloud: value });
-      },
       showMediaLinks:
         review.enabled &&
         !review.paused &&
@@ -317,9 +299,7 @@ export function useAiSettingsPanelViewModel() {
                 ? t.review.localUnavailable
                 : review.selected === 'openai' && !review.hasOpenAiKey
                   ? t.reviewOpenAiMissing
-                  : review.blocked === 'cloudPermission'
-                    ? t.review.blockedCloud(providerLabels[review.selected])
-                    : t.review.modelBlocked
+                  : t.review.modelBlocked
               : review.state.phase === 'scanError'
                 ? t.review.scanError
                 : review.state.running.length

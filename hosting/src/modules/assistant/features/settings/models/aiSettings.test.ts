@@ -11,7 +11,6 @@ describe('preferências de IA', () => {
       audioCloudFallback: false,
       itemReviewEnabled: true,
       itemReviewProvider: 'chat',
-      itemReviewCloud: true,
       itemReviewAllBoxes: false,
     });
     expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('auto');

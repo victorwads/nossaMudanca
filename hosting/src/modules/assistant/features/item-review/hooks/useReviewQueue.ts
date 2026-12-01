@@ -67,10 +67,9 @@ export function useReviewQueue(locale: string) {
         selected,
         nanoReady,
         nanoTools: nanoToolCallingEnabled(),
-        allowCloud: settings.itemReviewCloud,
         hasOpenAiKey,
       }),
-    [selected, nanoReady, settings.itemReviewCloud, hasOpenAiKey],
+    [selected, nanoReady, hasOpenAiKey],
   );
   const scopeKey = JSON.stringify([uid, moveId]);
   const store = useMemo(() => createReviewFailureStore(scopeKey), [scopeKey]);

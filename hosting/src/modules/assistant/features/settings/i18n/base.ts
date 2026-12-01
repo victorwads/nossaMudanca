@@ -28,11 +28,6 @@ export default interface AiSettingsTranslation extends Translation {
     invalidResponse: string;
     cloudError: string;
     nanoError: string;
-    cloudLabel: string;
-    cloudDescription: string;
-    cloudLocalOnly: string;
-    confirmTitle: string;
-    confirmDescription: string;
     activationHint: string;
     modelTitle: string;
     modelHint: string;
@@ -40,13 +35,6 @@ export default interface AiSettingsTranslation extends Translation {
     followChat: (provider: string) => string;
     localUnavailable: string;
     contextError: string;
-    confirmAllow: string;
-    cloudTitle: string;
-    openAiConfirmTitle: string;
-    openAiConfirmDescription: string;
-    googleConfirmTitle: string;
-    googleConfirmDescription: string;
-    blockedCloud: (provider: string) => string;
     allBoxesLabel: string;
     allBoxesDescription: string;
     autoTitle: string;
