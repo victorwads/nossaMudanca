@@ -277,8 +277,7 @@ export function useAssistantViewModel() {
               result:
                 event.status === 'rejected' ? t.tool.rejected : formatToolResult(event.response),
               durationMs: event.durationMs,
-              ...(event.media ? { media: event.media } : {}),
-              ...(event.entities ? { entities: event.entities } : {}),
+              ...(event.presentation ? { presentation: event.presentation } : {}),
             });
             break;
         }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { collectChatMedia } from '../models/chatMedia';
+import { presentationOf } from '../models/chatPresentation';
+import type { ChatEntry } from '../models/chatEntry';
 import { formatToolResult } from '../models/chatEntry';
 import { createChatTools, toToolResponse } from './chatTools';
 import { toGeminiContents } from './firebaseAiChatProvider';
@@ -9,72 +10,95 @@ const photo = `${box}/items/i1/photos/p1`;
 const audio = `${box}/audios/a1`;
 
 describe('toToolResponse', () => {
-  it('separa previews e pixels do JSON serializável', () => {
-    const pixels = { mimeType: 'image/jpeg', data: 'AAAA' };
-    const output = toToolResponse(
-      {
-        content: [
-          { type: 'image', ...pixels },
-          { type: 'text', text: JSON.stringify({ path: photo, url: 'token' }) },
-        ],
-      },
-      'm1',
-    );
-    expect(output).toEqual({
-      response: { result: { path: photo } },
-      media: [{ kind: 'photo', path: photo }],
-      image: pixels,
+  it('passes the model’s pixels separately and never attaches cards to a data tool', () => {
+    const image = { mimeType: 'image/jpeg', data: 'AAAA' };
+    const result = toToolResponse({
+      content: [
+        { type: 'image', ...image },
+        { type: 'text', text: JSON.stringify({ path: photo, url: 'token' }) },
+      ],
     });
-    const audioOutput = toToolResponse(
-      {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ path: audio, transcript: 'aqui', base64: 'payload' }),
-          },
-        ],
-      },
-      'm1',
-    );
-    expect(audioOutput.response).toEqual({ result: { path: audio, transcript: 'aqui' } });
-    expect(audioOutput.media?.[0]).toEqual({ kind: 'audio', path: audio });
-    expect(
-      toToolResponse({ isError: true, content: [{ type: 'text', text: 'not_found' }] }, 'm1'),
-    ).toEqual({ response: { error: 'not_found' } });
+    expect(result).toEqual({ response: { result: { path: photo } }, image });
+    const audioResult = toToolResponse({
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({ path: audio, transcript: 'aqui', base64: 'payload' }),
+        },
+      ],
+    });
+    expect(audioResult).toEqual({ response: { result: { path: audio, transcript: 'aqui' } } });
   });
 
-  it('reconhece mídia da busca e fotos aninhadas da caixa, sem duplicar ou misturar mudanças', () => {
-    expect(
-      collectChatMedia(
-        {
-          code: 'CX-001',
-          name: 'Cozinha',
-          hits: [{ path: audio, snippet: 'Louça' }, { path: 'moves/m2/boxes/CX-001/audios/a1' }],
-          items: [{ id: 'i1', name: 'Prato', photos: [{ path: photo }, { path: photo }] }],
-        },
-        'm1',
-      ),
-    ).toEqual([
-      { kind: 'audio', path: audio, boxName: 'Cozinha', excerpt: 'Louça' },
-      { kind: 'photo', path: photo, boxName: 'Cozinha', itemName: 'Prato' },
+  it('uses only ui_show for mixed selections and keeps order and captions', async () => {
+    const readMediaReference = vi.fn().mockResolvedValue(undefined);
+    const readBoxReference = vi.fn().mockResolvedValue('Cozinha');
+    const port = { readMediaReference, readBoxReference } as unknown as Parameters<
+      typeof createChatTools
+    >[0];
+    const tools = createChatTools(port, { uid: 'u' }, 'm1');
+    expect(tools.some(({ declaration }) => declaration.name.startsWith('assistant_show_'))).toBe(
+      false,
+    );
+    const show = tools.find(({ declaration }) => declaration.name === 'ui_show')!;
+    expect(show.needsConfirmation).toBe(false);
+    const result = await show.execute({
+      items: [
+        { type: 'audio', id: audio, caption: 'Escute' },
+        { type: 'box', id: 'CX-001', caption: 'Cafeteira aqui' },
+        { type: 'photo', id: photo },
+        { type: 'photo', id: photo.replace('/m1/', '/m2/') },
+      ],
+    });
+    expect(result.presentation).toEqual([
+      { kind: 'media', ref: { kind: 'audio', path: audio, caption: 'Escute' } },
+      {
+        kind: 'entity',
+        ref: { entity: { type: 'box', id: 'CX-001' }, name: 'Cozinha', caption: 'Cafeteira aqui' },
+      },
+      { kind: 'media', ref: { kind: 'photo', path: photo } },
+    ]);
+    expect(result.response).toMatchObject({
+      result: { unavailable: [{ type: 'photo', id: photo.replace('/m1/', '/m2/') }] },
+    });
+    expect(readMediaReference.mock.calls).toEqual([
+      [{ uid: 'u' }, audio],
+      [{ uid: 'u' }, photo],
     ]);
   });
 
-  it('valida caminho, permissões do resolver e destaques da mudança aberta', async () => {
-    const resolveMedia = vi.fn().mockResolvedValue({ url: 'token', text: 'Aqui' });
-    const port = { resolveMedia } as unknown as Parameters<typeof createChatTools>[0];
+  it('rejects URL, invalid owner and type-shaped IDs before reading storage', async () => {
+    const readMediaReference = vi.fn();
+    const port = { readMediaReference } as unknown as Parameters<typeof createChatTools>[0];
     const show = createChatTools(port, { uid: 'u' }, 'm1').find(
-      (tool) => tool.declaration.name === 'assistant_show_audio',
+      ({ declaration }) => declaration.name === 'ui_show',
     )!;
-    expect((await show.execute({ path: photo })).response).toHaveProperty('error');
-    expect((await show.execute({ path: audio.replace('/m1/', '/m2/') })).response).toHaveProperty(
-      'error',
-    );
-    expect(resolveMedia).not.toHaveBeenCalled();
-    expect(await show.execute({ path: audio, caption: 'Escute' })).toEqual({
-      response: { result: { shown: true, path: audio } },
-      media: [{ kind: 'audio', path: audio, caption: 'Escute' }],
-    });
+    for (const ref of [
+      { type: 'photo', id: 'https://example.com' },
+      { type: 'photo', id: audio },
+      { type: 'item', id: '123' },
+      { type: 'box', id: '123' },
+    ]) {
+      expect((await show.execute({ items: [ref] })).response).toHaveProperty('error');
+    }
+    expect(readMediaReference).not.toHaveBeenCalled();
+  });
+
+  it('keeps old explicit presentations and suppresses legacy automatic search output', () => {
+    const entry: Extract<ChatEntry, { kind: 'tool' }> = {
+      id: 'entry',
+      kind: 'tool',
+      callId: 'call',
+      name: 'boxes_search',
+      args: {},
+      status: 'done',
+      result: '{}',
+      media: [{ kind: 'photo', path: photo }],
+    };
+    expect(presentationOf(entry)).toEqual([]);
+    expect(presentationOf({ ...entry, name: 'assistant_show_image' })).toEqual([
+      { kind: 'media', ref: { kind: 'photo', path: photo } },
+    ]);
   });
 
   it('formata JSON completo e limita somente payloads extremos', () => {

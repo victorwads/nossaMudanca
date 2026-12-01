@@ -23,8 +23,8 @@ import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNo
 import { toolPaths } from '../../tools/paths';
 import { useAssistantViewModel } from './Assistant.viewmodel';
 import { ConversationHistory } from './ConversationHistory';
-import { ChatToolMedia } from './ChatToolMedia';
-import { ChatToolEntities } from './ChatToolEntities';
+import { presentationOf } from '../models/chatPresentation';
+import { ChatToolPresentation } from './ChatToolPresentation';
 
 /** Aba Assistente (Beta): chat com a IA usando as ferramentas do app. */
 export function AssistantPage() {
@@ -229,26 +229,16 @@ export function AssistantPage() {
         >
           {vm.entries.map((entry) => {
             if (entry.kind === 'tool') {
-              if (entry.entities?.length)
-                return <ChatToolEntities key={entry.id} entities={entry.entities} />;
-              const featured =
-                entry.name === 'assistant_show_image' || entry.name === 'assistant_show_audio';
-              if (featured && entry.media?.length)
+              const items = presentationOf(entry);
+              if (items.length) {
                 return (
-                  <ChatToolMedia
+                  <ChatToolPresentation
                     key={entry.id}
-                    media={entry.media}
-                    featured
+                    items={items}
                     resolveMedia={vm.resolveMedia}
                   />
                 );
-              const media = entry.media?.length ? (
-                <ChatToolMedia
-                  media={entry.media}
-                  featured={false}
-                  resolveMedia={vm.resolveMedia}
-                />
-              ) : null;
+              }
               return (
                 <ToolActivityRow
                   key={entry.id}
@@ -259,7 +249,6 @@ export function AssistantPage() {
                   args={vm.formatArgs(entry.args)}
                   resultLabel={t.tool.result}
                   result={entry.result}
-                  preview={media}
                   actions={
                     entry.status === 'awaiting' ? (
                       <>

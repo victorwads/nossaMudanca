@@ -89,6 +89,8 @@ const pt: ChatTranslation = {
       box: 'Caixa',
       item: 'Item',
       truck: 'Transporte',
+      move: 'Mudança',
+      transport: 'Transporte',
       apartment: 'Novo lar',
       room: 'Cômodo',
       furniture: 'Móvel',

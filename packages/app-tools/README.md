@@ -66,11 +66,14 @@ documento na transação, e `boxes_update_box` lê a cadeia de mães doc a doc. 
 
 ## Ferramentas de apresentação do Assistente
 
-`src/assistantUi.ts` declara as ferramentas `assistant_show_*`, com Zod, ícone e rótulos pt/en.
-São exclusivas do chat: devolvem referências que a timeline pode apresentar e não têm efeito
-fora dela. Não são registradas no MCP do servidor nem no `document.modelContext` global, que
-não dispõe de uma conversa à qual anexar os cartões. As ferramentas de dados continuam com
-paridade estrita entre MCP e WebMCP; os testes verificam que o catálogo de apresentação é disjunto.
+`src/assistantUi.ts` declara `ui_show`, ferramenta exclusiva do chat com Zod, ícone e rótulos
+pt/en. Ela recebe `items: [{type, id, boxCode?, caption?}]`; `id` é o caminho do documento
+para foto/áudio, o código para caixa, `truck` para transporte ou o ID da entidade. Para
+texturas do catálogo, use `material`. `boxCode` só é usado para localizar um `item`.
+O modelo seleciona o que aparece na conversa. Resultados brutos ficam atrás do chevron, e
+as antigas `assistant_show_*` são reconhecidas apenas na visualização do histórico.
+`ui_show` não é registrada no MCP nem no `document.modelContext` global, que não têm uma
+timeline de chat. A paridade de ferramentas de dados continua estrita entre MCP e WebMCP.
 
 ## Guarda de paridade
 

@@ -845,6 +845,25 @@ export function createWebAppTools({
 
   return denyAsNotFound({
     ...port,
+    /** Presentation reads exact references, not a box scan or a Storage download. */
+    async readBoxReference(ctx: ToolContext, moveId: string, code: string, itemId?: string) {
+      await requireMember(ctx, moveId);
+      const ref = boxRef(moveId, code);
+      const box = await readLocalDocument(ref);
+      if (!alive(box)) throw missingBoxError(code, box?.data());
+      if (!itemId) return toBox(box.data()).name;
+      const item = await readLocalDocument(doc(ref, 'items', itemId));
+      if (!alive(item)) throw toolErrors.itemNotFound();
+      return toItem(item.id, item.data()).name;
+    },
+    async readMediaReference(ctx: ToolContext, path: string) {
+      if (parsePhotoPath(path)) await requirePhoto(ctx, path);
+      else await requireAudio(ctx, path);
+    },
+    async readMoveReference(ctx: ToolContext, moveId: string) {
+      const move = await requireMember(ctx, moveId);
+      return toMove(move.id, move.data()).name;
+    },
     /** Chat previews reauthorize from the Firestore path, never from a saved URL/Storage path. */
     async resolveMedia(ctx: ToolContext, path: string) {
       if (parsePhotoPath(path)) {

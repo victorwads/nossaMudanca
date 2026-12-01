@@ -1,16 +1,30 @@
 import type { AppToolsPort, AssistantEntity, ToolContext } from '@nossa-mudanca/app-tools';
 import type { ChatEntityRef } from '../models/chatEntity';
 
+export interface ChatReferencePort extends Pick<
+  AppToolsPort,
+  'getApartmentPlan' | 'getMaterial' | 'listModels'
+> {
+  readBoxReference(
+    ctx: ToolContext,
+    moveId: string,
+    code: string,
+    itemId?: string,
+  ): Promise<string>;
+  readMoveReference(ctx: ToolContext, moveId: string): Promise<string>;
+  readMediaReference(ctx: ToolContext, path: string): Promise<void>;
+}
+
 /** Resolve real names and verify membership/visibility before producing a clickable card. */
 export async function resolveChatEntities(
-  port: AppToolsPort,
+  port: ChatReferencePort,
   ctx: ToolContext,
   moveId: string,
   entities: readonly AssistantEntity[],
 ): Promise<ChatEntityRef[]> {
   let plan: ReturnType<AppToolsPort['getApartmentPlan']> | undefined;
   let models: ReturnType<AppToolsPort['listModels']> | undefined;
-  const boxes = new Map<string, ReturnType<AppToolsPort['getBox']>>();
+  let move: Promise<string> | undefined;
   const unique = new Map(
     entities.map((entity) => [`${entity.type}:${entity.boxCode ?? ''}:${entity.id}`, entity]),
   );
@@ -19,13 +33,13 @@ export async function resolveChatEntities(
     switch (type) {
       case 'box':
       case 'item': {
-        const code = boxCode ?? id;
-        const request = boxes.get(code) ?? port.getBox(ctx, { moveId, boxCode: code });
-        boxes.set(code, request);
-        const box = await request;
-        if (type === 'box') return { entity, name: box.name };
-        const item = box.items.find((entry) => entry.id === id);
-        return item ? { entity, name: item.name } : null;
+        const name = await port.readBoxReference(
+          ctx,
+          moveId,
+          boxCode ?? id,
+          boxCode ? id : undefined,
+        );
+        return { entity, name };
       }
       case 'room':
       case 'furniture':
@@ -54,8 +68,14 @@ export async function resolveChatEntities(
         const model = [...result.standard, ...result.models].find((entry) => entry.id === id);
         return model ? { entity, name: model.name } : null;
       }
+      case 'move':
+        if (id !== moveId) return null;
+        move ??= port.readMoveReference(ctx, moveId);
+        return { entity, name: await move };
       case 'truck':
-        await port.getTruckPlan(ctx, { moveId });
+      case 'transport':
+        move ??= port.readMoveReference(ctx, moveId);
+        await move;
         return { entity };
     }
   }

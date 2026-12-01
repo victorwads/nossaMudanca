@@ -5,4 +5,5 @@ export interface ChatEntityRef {
   entity: AssistantEntity;
   name?: string;
   nameEn?: string;
+  caption?: string;
 }

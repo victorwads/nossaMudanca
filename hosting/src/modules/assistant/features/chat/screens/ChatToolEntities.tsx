@@ -8,6 +8,8 @@ const icons: Record<AssistantEntity['type'], string> = {
   box: 'box',
   item: 'package',
   truck: 'truck',
+  transport: 'truck',
+  move: 'house',
   apartment: 'house',
   room: 'layout-grid',
   furniture: 'armchair',
@@ -17,7 +19,7 @@ const icons: Record<AssistantEntity['type'], string> = {
 
 export function ChatToolEntities({ entities }: { entities: readonly ChatEntityRef[] }) {
   const { scoped: t, current } = useTranslation((i18n) => i18n.assistant.chat.entities);
-  const items = entities.flatMap(({ entity, name, nameEn }): ChatEntityLink[] => {
+  const items = entities.flatMap(({ entity, name, nameEn, caption }): ChatEntityLink[] => {
     const to = chatEntityPath(entity);
     if (!to) return [];
     const typeLabel = t.type[entity.type];
@@ -26,7 +28,15 @@ export function ChatToolEntities({ entities }: { entities: readonly ChatEntityRe
       entity.type === 'box'
         ? [entity.id, localizedName].filter(Boolean).join(' · ')
         : (localizedName ?? typeLabel);
-    return [{ to, label, icon: icons[entity.type], ...(label !== typeLabel ? { typeLabel } : {}) }];
+    return [
+      {
+        to,
+        label,
+        icon: icons[entity.type],
+        ...(label !== typeLabel ? { typeLabel } : {}),
+        ...(caption ? { caption } : {}),
+      },
+    ];
   });
   return items.length ? <ChatEntityCards items={items} label={t.label} /> : null;
 }

@@ -84,6 +84,8 @@ export default interface ChatTranslation extends Translation {
       box: string;
       item: string;
       truck: string;
+      move: string;
+      transport: string;
       apartment: string;
       room: string;
       furniture: string;

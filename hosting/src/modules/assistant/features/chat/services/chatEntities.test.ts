@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getRegisteredMaterial, listMaterials, type AppToolsPort } from '@nossa-mudanca/app-tools';
+import { getRegisteredMaterial, listMaterials } from '@nossa-mudanca/app-tools';
 import { chatEntityPath } from '../models/chatEntityPath';
-import { resolveChatEntities } from './chatEntityResolver';
+import { resolveChatEntities, type ChatReferencePort } from './chatEntityResolver';
 
 describe('chat entity navigation', () => {
   it.each([
     [{ type: 'box', id: 'CX-001' }, '/boxes/CX-001'],
     [{ type: 'item', id: 'i1', boxCode: 'CX-001' }, '/boxes/CX-001/items/i1'],
     [{ type: 'truck', id: 'truck' }, '/transport'],
+    [{ type: 'transport', id: 'truck' }, '/transport'],
+    [{ type: 'move', id: 'move1' }, '/move'],
     [{ type: 'apartment', id: 'apartment' }, '/home'],
     [{ type: 'room', id: 'r1' }, '/home/floor-plan?room=r1'],
     [{ type: 'furniture', id: 'f1' }, '/home/furniture/f1'],
@@ -23,7 +25,7 @@ describe('chat entity navigation', () => {
   it('resolve as ligas de metal para o visualizador, ignorando referências desconhecidas', async () => {
     const ctx = { uid: 'u' };
     const { materials } = await listMaterials(ctx, { category: 'metal' });
-    const port = { getMaterial: getRegisteredMaterial } as AppToolsPort;
+    const port = { getMaterial: getRegisteredMaterial } as ChatReferencePort;
     const refs = await resolveChatEntities(port, ctx, 'm1', [
       ...materials.map(({ id }) => ({ type: 'material' as const, id })),
       { type: 'material', id: 'missing' },
@@ -35,21 +37,37 @@ describe('chat entity navigation', () => {
     );
   });
 
-  it('verifica o dono do item sem reler a caixa para cada cartão', async () => {
-    const getBox = vi
-      .fn()
-      .mockResolvedValue({ name: 'Cozinha', items: [{ id: 'i1', name: 'Prato' }] });
+  it('valida cada referência na mudança aberta e consulta apenas as entidades pedidas', async () => {
+    const readBoxReference = vi.fn().mockResolvedValue('Cozinha');
+    readBoxReference
+      .mockResolvedValueOnce('Cozinha')
+      .mockResolvedValueOnce('Prato')
+      .mockRejectedValueOnce(new Error('missing'));
+    const readMoveReference = vi.fn().mockResolvedValue('Mudança de teste');
     const refs = await resolveChatEntities(
-      { getBox } as unknown as AppToolsPort,
+      { readBoxReference, readMoveReference } as unknown as ChatReferencePort,
       { uid: 'u' },
       'm1',
       [
         { type: 'box', id: 'CX-001' },
         { type: 'item', id: 'i1', boxCode: 'CX-001' },
         { type: 'item', id: 'not-here', boxCode: 'CX-001' },
+        { type: 'move', id: 'outside' },
+        { type: 'move', id: 'm1' },
+        { type: 'transport', id: 'truck' },
       ],
     );
-    expect(getBox).toHaveBeenCalledTimes(1);
-    expect(refs.map(({ name }) => name)).toEqual(['Cozinha', 'Prato']);
+    expect(readBoxReference.mock.calls).toEqual([
+      [{ uid: 'u' }, 'm1', 'CX-001', undefined],
+      [{ uid: 'u' }, 'm1', 'CX-001', 'i1'],
+      [{ uid: 'u' }, 'm1', 'CX-001', 'not-here'],
+    ]);
+    expect(readMoveReference).toHaveBeenCalledExactlyOnceWith({ uid: 'u' }, 'm1');
+    expect(refs.map(({ name }) => name)).toEqual([
+      'Cozinha',
+      'Prato',
+      'Mudança de teste',
+      undefined,
+    ]);
   });
 });

@@ -222,6 +222,7 @@ export interface ChatEntityLink {
   to: string;
   label: string;
   typeLabel?: string;
+  caption?: string;
   icon: string;
 }
 
@@ -234,13 +235,14 @@ export function ChatEntityCards({
 }) {
   return (
     <ul className="ds-chat__entity-list" aria-label={label}>
-      {items.map(({ to, label: title, typeLabel, icon }) => (
+      {items.map(({ to, label: title, typeLabel, caption, icon }) => (
         <li key={to}>
           <Link className="ds-chat__entity" to={to}>
             <Icon name={icon} />
             <span className="ds-chat__entity-label">
               <strong>{title}</strong>
               {typeLabel && <span>{typeLabel}</span>}
+              {caption && <span>{caption}</span>}
             </span>
             <Icon name="chevron-right" size={16} />
           </Link>

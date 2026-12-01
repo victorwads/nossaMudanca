@@ -87,6 +87,8 @@ const en: ChatTranslation = {
       box: 'Box',
       item: 'Item',
       truck: 'Transport',
+      move: 'Move',
+      transport: 'Transport',
       apartment: 'New home',
       room: 'Room',
       furniture: 'Furniture',

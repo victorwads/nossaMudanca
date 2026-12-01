@@ -24,8 +24,9 @@ describe("tool documentation", () => {
 
 describe("guarda de paridade", () => {
   it("reserva ferramentas de apresentação para o chat, fora dos dois registros de dados", () => {
+    expect(Object.keys(assistantUiTools)).toEqual(["ui_show"]);
     for (const [name, tool] of Object.entries(assistantUiTools)) {
-      expect(name).toMatch(/^assistant_show_/);
+
       expect(appToolNames).not.toContain(name);
       expect(tool.icon).not.toBe("");
       expect(tool.progressLabel.pt.trim()).not.toBe("");
