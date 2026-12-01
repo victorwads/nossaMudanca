@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import type { ChatEntry } from '../models/chatEntry';
+import type { ChatPresentationItem } from '../models/chatPresentation';
+import { chatTimeline } from './chatTimeline';
+
+const box = (id: string): ChatPresentationItem => ({
+  kind: 'entity',
+  ref: { entity: { type: 'box', id } },
+});
+const tool = (
+  id: string,
+  name: string,
+  extra: Partial<Extract<ChatEntry, { kind: 'tool' }>> = {},
+): ChatEntry => ({
+  id,
+  kind: 'tool',
+  callId: id,
+  name,
+  result: null,
+  args: {},
+  status: 'done',
+  ...extra,
+});
+const ask: ChatEntry = { kind: 'user', id: 'q', text: 'Where are the samples?' };
+const reply: ChatEntry = { kind: 'assistant', id: 'a', text: 'In box CX-001.' };
+
+describe('chatTimeline', () => {
+  it('leaves data tools in place and groups only selected items after the reply, in selection order', () => {
+    const first = box('CX-001');
+    const second = box('CX-002');
+    const search = tool('search', 'boxes_search', {
+      entities: [{ entity: { type: 'box', id: 'CX-099' } }],
+    });
+    const show = tool('s1', 'ui_show', { presentation: [first] });
+    const showMore = tool('s2', 'ui_show', { presentation: [second] });
+    expect(chatTimeline([ask, show, search, showMore, reply])).toEqual([
+      ask,
+      search,
+      reply,
+      { id: 's1', kind: 'references', items: [first, second] },
+    ]);
+  });
+  it('groups legacy explicit media and entities with the reply', () => {
+    const photo = { kind: 'photo', path: 'moves/m/boxes/CX-001/photos/p' } as const;
+    const audio = { kind: 'audio', path: 'moves/m/boxes/CX-001/audios/a' } as const;
+    const entity = { entity: { type: 'box' as const, id: 'CX-001' } };
+    const entries = [
+      ask,
+      tool('photo', 'assistant_show_image', { media: [photo] }),
+      tool('audio', 'assistant_show_audio', { media: [audio] }),
+      tool('entity', 'assistant_show_entities', { entities: [entity] }),
+      reply,
+    ];
+    expect(chatTimeline(entries)).toEqual([
+      ask,
+      reply,
+      {
+        id: 'photo',
+        kind: 'references',
+        items: [
+          { kind: 'media', ref: photo },
+          { kind: 'media', ref: audio },
+          { kind: 'entity', ref: entity },
+        ],
+      },
+    ]);
+  });
+  it('keeps references without a reply and never moves them to a later turn', () => {
+    const item = box('CX-001');
+    const selection = tool('s', 'ui_show', { presentation: [item] });
+    const pending = tool('p', 'ui_show', { status: 'running' });
+    const error: ChatEntry = { id: 'e', kind: 'error', text: 'Stopped.' };
+    const refs = { id: 's', kind: 'references', items: [item] };
+    expect(chatTimeline([ask, selection, pending])).toEqual([ask, pending, refs]);
+    expect(chatTimeline([ask, selection, error, ask, reply])).toEqual([
+      ask,
+      refs,
+      error,
+      ask,
+      reply,
+    ]);
+  });
+});

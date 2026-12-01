@@ -7,6 +7,7 @@ const en: ChatTranslation = {
   disclaimer: 'AI can make mistakes: double-check what matters.',
   responseSource: (provider, model) => `${provider} · ${model}`,
   conversationLabel: 'Conversation with the assistant',
+  references: 'References',
   you: 'You',
   assistant: 'Assistant',
   typing: 'The assistant is typing',
@@ -105,6 +106,7 @@ const en: ChatTranslation = {
     loading: 'Loading media…',
     unavailable: 'Media unavailable',
     noTranscript: 'No transcript available.',
+    transcript: 'Transcript',
   },
   tool: {
     args: 'Arguments',

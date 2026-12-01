@@ -13,6 +13,7 @@ import {
   ChatMediaCard,
   ChatMediaList,
   ChatEntityCards,
+  ChatReferences,
   ChatErrorActions,
   ChatLayout,
   ChatMessageList,
@@ -119,6 +120,15 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
           onSubmit={() => setValue('')}
           sendLabel="Send"
         />
+      );
+    case 'ChatReferences':
+      return (
+        <ChatReferences label="References" count={1}>
+          <ChatEntityCards
+            label="Move shortcuts"
+            items={[{ to: '/boxes/CX-001', label: 'CX-001 · Kitchen', icon: 'box' }]}
+          />
+        </ChatReferences>
       );
     case 'ChatEntityCards':
       return (

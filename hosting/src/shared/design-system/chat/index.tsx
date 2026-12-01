@@ -36,9 +36,25 @@ export interface ChatMessageListProps {
 export function ChatMessageList({ label, scrollKey, children }: ChatMessageListProps) {
   const logRef = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  const anchor = useRef<number | null>(null);
   useEffect(() => {
     const log = logRef.current;
-    if (log && follow.current) log.scrollTop = log.scrollHeight;
+    if (!log || !follow.current) return;
+    const last = log.lastElementChild;
+    const reply = last?.classList.contains('ds-chat__references')
+      ? last.previousElementSibling
+      : null;
+    const end = log.scrollHeight - log.clientHeight;
+    // If the last reply has a tall reference block, keep its start in view, not the last card.
+    if (reply?.matches('.ds-chat__row--assistant')) {
+      const top =
+        reply.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
+      anchor.current = Math.max(0, Math.min(end, top - 2));
+      log.scrollTop = anchor.current;
+    } else {
+      anchor.current = null;
+      log.scrollTop = end;
+    }
   }, [scrollKey]);
   return (
     <div
@@ -49,7 +65,10 @@ export function ChatMessageList({ label, scrollKey, children }: ChatMessageListP
       aria-live="polite"
       aria-label={label}
       onScroll={({ currentTarget: log }) => {
-        follow.current = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+        const nearEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+        const atAnchor = anchor.current !== null && Math.abs(log.scrollTop - anchor.current) < 2;
+        follow.current = nearEnd || atAnchor;
+        if (!atAnchor) anchor.current = null;
       }}
     >
       {children}
@@ -218,6 +237,27 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
   );
 }
 
+export function ChatReferences({
+  label,
+  count,
+  children,
+}: {
+  label: string;
+  count: number;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="ds-chat__references" role="group" aria-labelledby={id}>
+      <div className="ds-chat__references-label">
+        <span id={id}>{label}</span>
+        <span className="ds-chat__references-count">{count}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export interface ChatEntityLink {
   to: string;
   label: string;
@@ -235,14 +275,16 @@ export function ChatEntityCards({
 }) {
   return (
     <ul className="ds-chat__entity-list" aria-label={label}>
-      {items.map(({ to, label: title, typeLabel, caption, icon }) => (
-        <li key={to}>
+      {items.map(({ to, label: title, typeLabel, caption, icon }, i) => (
+        <li key={`${to}:${i}`}>
           <Link className="ds-chat__entity" to={to}>
             <Icon name={icon} />
             <span className="ds-chat__entity-label">
               <strong>{title}</strong>
               {typeLabel && <span>{typeLabel}</span>}
-              {caption && <span>{caption}</span>}
+              {caption && caption !== title && caption !== typeLabel && (
+                <span className="ds-chat__entity-caption">{caption}</span>
+              )}
             </span>
             <Icon name="chevron-right" size={16} />
           </Link>
@@ -252,8 +294,18 @@ export function ChatEntityCards({
   );
 }
 
-export function ChatMediaList({ children }: { children: ReactNode }) {
-  return <div className="ds-chat__media-list">{children}</div>;
+export function ChatMediaList({
+  children,
+  layout,
+}: {
+  children: ReactNode;
+  layout?: 'photo' | 'audio';
+}) {
+  return (
+    <div className="ds-chat__media-list" data-layout={layout}>
+      {children}
+    </div>
+  );
 }
 
 export interface ChatMediaCardProps {
@@ -265,6 +317,7 @@ export interface ChatMediaCardProps {
   text?: string | undefined;
   caption?: string | undefined;
   notice?: string | undefined;
+  transcriptLabel?: string;
   featured?: boolean;
   links?: readonly { to: string; label: string }[] | undefined;
 }
@@ -278,20 +331,22 @@ export function ChatMediaCard({
   text,
   caption,
   notice,
+  transcriptLabel,
   featured = false,
   links,
 }: ChatMediaCardProps) {
-  const [failed, setFailed] = useState(false);
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+  const heading = caption ?? (kind === 'photo' && featured ? text : null);
   return (
     <figure
       className={`ds-chat__media ds-chat__media--${kind}${featured ? ' ds-chat__media--featured' : ''}`}
     >
-      {kind === 'photo' && src && !failed ? (
+      {kind === 'photo' && src && src !== failedSource ? (
         <img
           src={src}
-          alt={text ?? caption ?? label}
+          alt={text && text !== heading ? text : heading ? '' : label}
           loading="lazy"
-          onError={() => setFailed(true)}
+          onError={() => setFailedSource(src)}
         />
       ) : kind === 'audio' && src ? (
         <AudioPlayer src={src} label={`${label} · ${origin}`} />
@@ -302,18 +357,33 @@ export function ChatMediaCard({
         </span>
       )}
       <figcaption>
-        {caption && <strong>{caption}</strong>}
-        {text && (kind === 'audio' || featured) && text !== caption && <p>{text}</p>}
+        {heading && <strong>{heading}</strong>}
+        {kind === 'audio' &&
+          text &&
+          text !== caption &&
+          (transcriptLabel ? (
+            <details className="ds-chat__transcript">
+              <summary>
+                <Icon name="chevron-right" size={14} />
+                {transcriptLabel}
+              </summary>
+              <p>{text}</p>
+            </details>
+          ) : (
+            <p>{text}</p>
+          ))}
         {featured ? (
           <>
-            <span>{origin}</span>
-            <div className="ds-chat__media-links">
-              {links?.map(({ to, label: linkLabel }) => (
-                <ButtonLink key={to} to={to} size="small" variant="secondary">
-                  {linkLabel}
-                </ButtonLink>
-              ))}
-            </div>
+            {!links?.length && <span>{origin}</span>}
+            {!!links?.length && (
+              <div className="ds-chat__media-links">
+                {links.map(({ to, label: linkLabel }) => (
+                  <ButtonLink key={to} to={to} size="small" variant="subtle">
+                    {linkLabel} <Icon name="chevron-right" size={14} />
+                  </ButtonLink>
+                ))}
+              </div>
+            )}
           </>
         ) : (
           <ButtonLink to={sourcePath} size="small" variant="subtle">

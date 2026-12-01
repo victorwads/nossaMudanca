@@ -7,6 +7,7 @@ const pt: ChatTranslation = {
   disclaimer: 'A IA pode errar: confira o que importa.',
   responseSource: (provider, model) => `${provider} · ${model}`,
   conversationLabel: 'Conversa com o assistente',
+  references: 'Referências',
   you: 'Você',
   assistant: 'Assistente',
   typing: 'O assistente está escrevendo',
@@ -107,6 +108,7 @@ const pt: ChatTranslation = {
     loading: 'Carregando mídia…',
     unavailable: 'Mídia indisponível',
     noTranscript: 'Sem transcrição disponível.',
+    transcript: 'Transcrição',
   },
   tool: {
     args: 'Argumentos',

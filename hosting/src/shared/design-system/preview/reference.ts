@@ -105,7 +105,8 @@ export const reference = {
     ChatVoiceFeedback: 'status; partial; active',
     ChatOptions: 'label; title; closeLabel; children',
     ChatVoiceOptions: 'preferred voice; options; value; onChange',
-    ChatMediaList: 'children: media cards from tool results',
+    ChatReferences: 'label; count; children: ordered groups of selected references',
+    ChatMediaList: 'layout: photo | audio; children: selected media cards',
     ChatMediaCard: 'kind: photo | audio; src; caption; origin; sourcePath; featured',
     ChatEntityCards: 'label; items: { to, label, typeLabel, icon }[]',
     QuickReplies: 'items; label; onSelect',
@@ -128,7 +129,7 @@ export const reference = {
   },
   viewer3d: {
     Viewer3D:
-      'boxes; quality: fast | realistic | raytracing; visibility; controls; unavailableLabel',
+      'boxes; quality: fast | realistic | raytracing | raytracingFull; interiorLights; visibility; controls; unavailableLabel',
   },
 } as const;
 export type Group = keyof typeof reference;

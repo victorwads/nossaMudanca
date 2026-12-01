@@ -13,6 +13,7 @@ export default interface ChatTranslation extends Translation {
   disclaimer: string;
   responseSource: (provider: string, model: string) => string;
   conversationLabel: string;
+  references: string;
   you: string;
   assistant: string;
   typing: string;
@@ -102,6 +103,7 @@ export default interface ChatTranslation extends Translation {
     loading: string;
     unavailable: string;
     noTranscript: string;
+    transcript: string;
   };
   tool: {
     args: string;

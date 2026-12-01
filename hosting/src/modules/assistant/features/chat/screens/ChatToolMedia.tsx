@@ -9,17 +9,19 @@ type ResolveMedia = (path: string) => Promise<ResolvedChatMedia | null>;
 export function ChatToolMedia({
   media,
   featured,
+  layout,
   resolveMedia,
 }: {
   media: readonly ChatMediaRef[];
   featured: boolean;
+  layout: 'photo' | 'audio';
   resolveMedia: ResolveMedia;
 }) {
   return (
-    <ChatMediaList>
-      {media.map((ref) => (
+    <ChatMediaList layout={layout}>
+      {media.map((ref, i) => (
         <ChatMediaPreview
-          key={ref.path}
+          key={`${ref.path}:${i}`}
           media={ref}
           featured={featured}
           resolveMedia={resolveMedia}
@@ -81,10 +83,11 @@ function ChatMediaPreview({
         (current?.value && media.kind === 'audio' ? t.noTranscript : undefined)
       }
       notice={current ? t.unavailable : t.loading}
+      transcriptLabel={t.transcript}
       featured={featured}
       links={[
-        { to: boxPath, label: t.openBox },
-        ...(itemPath ? [{ to: itemPath, label: t.openItem }] : []),
+        { to: boxPath, label: box },
+        ...(itemPath && item ? [{ to: itemPath, label: item }] : []),
       ]}
     />
   );

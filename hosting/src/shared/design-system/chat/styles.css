@@ -465,3 +465,106 @@
   font-size: 0.8125rem;
   color: var(--ds-color-muted);
 }
+
+.ds-chat__references {
+  display: grid;
+  gap: var(--ds-space-2);
+  align-self: start;
+  width: min(100%, 35rem);
+  min-width: 0;
+  margin-block: var(--ds-space-1) var(--ds-space-2);
+}
+
+.ds-chat__references-label {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding-inline: var(--ds-space-1);
+  color: var(--ds-color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ds-chat__references-count {
+  border-radius: 999px;
+  padding-inline: var(--ds-space-2);
+  background: var(--ds-color-neutral-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-chat__references .ds-chat__entity-list {
+  width: 100%;
+}
+.ds-chat__media-list[data-layout='photo'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+.ds-chat__media-list[data-layout='audio'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ds-chat__media-list[data-layout] .ds-chat__media {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+.ds-chat__media-list[data-layout='photo'] .ds-chat__media > :is(img, .ds-chat__media-placeholder) {
+  aspect-ratio: 4 / 3;
+  max-height: 13rem;
+  object-fit: contain;
+  border-radius: var(--ds-radius-md) var(--ds-radius-md) 0 0;
+}
+.ds-chat__media-list[data-layout] figcaption {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: var(--ds-space-2) var(--ds-space-3);
+}
+.ds-chat__media-list[data-layout] figcaption > strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ds-chat__media-list[data-layout] .ds-chat__media-links .ds-button {
+  padding-inline: var(--ds-space-1);
+  text-align: start;
+  justify-content: flex-start;
+  max-width: 100%;
+  color: var(--ds-color-primary-strong);
+}
+.ds-chat__media-links svg {
+  flex-shrink: 0;
+}
+.ds-chat__entity-caption {
+  margin-block-start: var(--ds-space-1);
+  white-space: pre-wrap;
+}
+.ds-chat__transcript > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  min-height: 44px;
+  border-radius: var(--ds-radius-sm);
+  cursor: pointer;
+  color: var(--ds-color-muted);
+  font-size: 0.875rem;
+  list-style: none;
+}
+.ds-chat__transcript > summary::-webkit-details-marker {
+  display: none;
+}
+.ds-chat__transcript[open] > summary svg {
+  transform: rotate(90deg);
+}
+.ds-chat__transcript > summary:focus-visible,
+.ds-chat__media-links .ds-button:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 1px;
+}
+.ds-chat__transcript p {
+  padding-inline-start: var(--ds-space-2);
+  border-inline-start: 2px solid var(--ds-color-border);
+  font-size: 0.875rem;
+  max-height: none;
+  overflow: visible;
+}

@@ -23,7 +23,7 @@ import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNo
 import { toolPaths } from '../../tools/paths';
 import { useAssistantViewModel } from './Assistant.viewmodel';
 import { ConversationHistory } from './ConversationHistory';
-import { presentationOf } from '../models/chatPresentation';
+import { chatTimeline } from './chatTimeline';
 import { ChatToolPresentation } from './ChatToolPresentation';
 
 /** Aba Assistente (Beta): chat com a IA usando as ferramentas do app. */
@@ -227,18 +227,18 @@ export function AssistantPage() {
           label={t.conversationLabel}
           scrollKey={vm.scrollKey}
         >
-          {vm.entries.map((entry) => {
+          {chatTimeline(vm.entries).map((entry) => {
+            if (entry.kind === 'references') {
+              return (
+                <ChatToolPresentation
+                  key={entry.id}
+                  label={t.references}
+                  items={entry.items}
+                  resolveMedia={vm.resolveMedia}
+                />
+              );
+            }
             if (entry.kind === 'tool') {
-              const items = presentationOf(entry);
-              if (items.length) {
-                return (
-                  <ChatToolPresentation
-                    key={entry.id}
-                    items={items}
-                    resolveMedia={vm.resolveMedia}
-                  />
-                );
-              }
               return (
                 <ToolActivityRow
                   key={entry.id}
