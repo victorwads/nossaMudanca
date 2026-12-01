@@ -4,7 +4,7 @@ import { LOCAL_MOVE_ID, useMoves } from '@/modules/moves';
 import type { Firestore } from 'firebase/firestore';
 import type { FirebaseApp } from 'firebase/app';
 import { getFirebase } from '@/shared/config/firebase';
-import { NANO_MODEL, NANO_PROVIDER } from '../../nano/services/nanoModel';
+import { NANO_MODEL, NANO_PROVIDER, type NanoUsage } from '../../nano/services/nanoModel';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createMediaFailureStore, MediaProcessingError } from '../services/mediaFailures';
 import { mediaQueueProgress, runMediaQueue, type MediaQueueProgress } from '../services/mediaQueue';
@@ -40,6 +40,7 @@ interface MediaProcessor<Item extends Candidate, Result extends { model: string 
     language: string,
     allowCloud: boolean,
     signal: AbortSignal,
+    onNanoUsage: (usage: NanoUsage) => void,
   ) => Promise<Result>;
   timeoutMs?: number;
 }
@@ -110,27 +111,24 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
             throw new MediaProcessingError('download', error);
           }
           abort.throwIfAborted();
-          const result = await processor.process(
+          return processor.process(
             firebase.app,
             file.slice(0, file.size, item.contentType),
             language,
             allowCloud,
             abort,
+            (tokens) =>
+              usage.record(
+                {
+                  ...tokens,
+                  provider: NANO_PROVIDER,
+                  model: NANO_MODEL,
+                  kind: processor.scope === 'photo' ? 'generate' : 'transcription',
+                  requests: 1,
+                },
+                new Date(),
+              ),
           );
-          abort.throwIfAborted();
-          if (result.model === NANO_MODEL) {
-            usage.record(
-              {
-                provider: NANO_PROVIDER,
-                model: NANO_MODEL,
-                kind: processor.scope === 'photo' ? 'generate' : 'transcription',
-                requests: 1,
-                inputTokens: 0,
-              },
-              new Date(),
-            );
-          }
-          return result;
         },
       })
         .then((retryAt) => {

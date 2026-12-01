@@ -112,7 +112,9 @@ export function useAiSettingsPanelViewModel() {
               usageLabels[entry.provider] ?? entry.provider,
               entry.model,
               number.format(entry.requests),
-              number.format(usageTokens(entry)),
+              entry.estimatedRequests > 0
+                ? t.usageEstimatedTokens(number.format(usageTokens(entry)))
+                : number.format(usageTokens(entry)),
             ),
           )
       : [];

@@ -117,6 +117,7 @@ export default interface AiSettingsTranslation extends Translation {
   usageTitle: (month: string) => string;
   usageLoading: string;
   usageEmpty: string;
+  usageEstimatedTokens: (tokens: string) => string;
   usageLine: (provider: string, model: string, requests: string, tokens: string) => string;
   usageError: string;
 }

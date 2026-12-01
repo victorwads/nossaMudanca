@@ -173,6 +173,7 @@ const pt: AiSettingsTranslation = {
   usageTitle: (month) => `Consumo de ${month}`,
   usageLoading: 'Carregando…',
   usageEmpty: 'Nenhum uso de IA neste mês.',
+  usageEstimatedTokens: (tokens) => `${tokens} (estimativa)`,
   usageLine: (provider, model, requests, tokens) =>
     `${provider} · ${model}: ${requests} requisições · ${tokens} tokens`,
   usageError: 'Não foi possível carregar o consumo.',

@@ -1,19 +1,13 @@
-import { deleteApp, initializeApp } from 'firebase/app';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   downloadNano,
-  generateWithNano,
+  promptNanoText,
   nanoNoticeKind,
   nanoStatus,
   promptNanoMedia,
 } from './nanoModel';
 
-const app = initializeApp(
-  { projectId: 'demo-nano', apiKey: 'demo', appId: '1:123:web:abc' },
-  'local-inference-test',
-);
 afterEach(() => vi.unstubAllGlobals());
-afterAll(() => deleteApp(app));
 
 describe('Gemini Nano availability and a mocked Chrome Prompt API', () => {
   it('offers Chrome AI settings only when a modality is unavailable on desktop Chrome', () => {
@@ -46,7 +40,7 @@ describe('Gemini Nano availability and a mocked Chrome Prompt API', () => {
     expect(await nanoStatus('text')).toEqual({ state: 'available' });
     expect(await nanoStatus('image')).toEqual({ state: 'unavailable', reason: 'model' });
   });
-  it('exposes explicit download progress and fails closed without the browser SDK adapter', async () => {
+  it('downloads on explicit request and never sends text to the network', async () => {
     vi.stubGlobal('isSecureContext', true);
     const fetch = vi.fn(() => {
       throw new Error('Cloud forbidden');
@@ -68,18 +62,16 @@ describe('Gemini Nano availability and a mocked Chrome Prompt API', () => {
         },
       ),
     });
-    await expect(
-      generateWithNano(app, 'text', [{ type: 'text', text: 'hi' }], {}, undefined),
-    ).rejects.toThrow('not ready');
+    await expect(promptNanoText('hi', undefined, {}, vi.fn())).rejects.toThrow('downloadable');
     const progress = vi.fn();
     await downloadNano('text', progress);
     expect(progress).toHaveBeenCalledWith(0.42);
     expect(destroy).toHaveBeenCalledOnce();
     availability.mockResolvedValue('available');
-    await expect(
-      generateWithNano(app, 'text', [{ type: 'text', text: 'hi' }], {}, undefined),
-    ).rejects.toThrow('Chrome adapter not installed');
-    expect(prompt).not.toHaveBeenCalled();
+    const usage = vi.fn();
+    await expect(promptNanoText('hi', undefined, {}, usage)).resolves.toBe('{"answer":"OK"}');
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(usage).toHaveBeenCalledWith({ inputTokens: 1, outputTokens: 4, estimated: true });
     expect(fetch).not.toHaveBeenCalled();
   });
 });
@@ -115,6 +107,29 @@ it('uses the same image and language configuration for availability and session 
     { signal },
   );
   expect(destroy).toHaveBeenCalledOnce();
+});
+
+it('uses measured input and session context delta when Chrome supplies both', async () => {
+  vi.stubGlobal('isSecureContext', true);
+  let inputUsage = 7;
+  const usage = vi.fn();
+  vi.stubGlobal('LanguageModel', {
+    availability: () => Promise.resolve('available'),
+    create: () =>
+      Promise.resolve({
+        destroy: vi.fn(),
+        get inputUsage() {
+          return inputUsage;
+        },
+        measureInputUsage: () => Promise.resolve(13),
+        prompt: () => {
+          inputUsage += 20;
+          return Promise.resolve('answer');
+        },
+      }),
+  });
+  await promptNanoText('question', undefined, {}, usage);
+  expect(usage).toHaveBeenCalledWith({ inputTokens: 13, outputTokens: 7, estimated: false });
 });
 
 it('reports an oversized prompt without generation and destroys the session', async () => {

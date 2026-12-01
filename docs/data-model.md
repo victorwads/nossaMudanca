@@ -240,11 +240,11 @@ users/{uid}
 
 users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só FieldValue.increment
   period, provider, model, kind: 'embedding'|'generate'|'transcription',
-  requests, inputTokens, outputTokens?, embeddingTokens (kind embedding), updatedAt
+  requests, inputTokens, outputTokens?, estimatedRequests?, embeddingTokens (kind embedding), updatedAt
   # embedding local: provider 'local', model 'embeddinggemma-300m'; requests = trechos/consultas embedados,
   # tokens = contagem real do tokenizer. O aparelho soma em memória e grava a cada ~20 s.
   # geração local (chat e OCR): provider gemini-nano-local, model gemini-nano, kind generate.
-  # Conta requisições; a Prompt API via SDK não entrega contagem de tokens (0).
+  # Conta as gerações locais concluídas, incluindo OCR e cada trecho de áudio, mesmo em resultados mistos. Usa `measureInputUsage`/`inputUsage` (ou os nomes legados de contexto) quando disponíveis; marca `estimatedRequests` nas chamadas com estimativa de entrada ou saída. Na falta de medição, usa heurísticas para texto (~4 caracteres/token), imagem (256 tokens) e áudio (25 tokens/s).
 
 moves/{moveId}/embeddings/{entity}__{id}__{chunk}       # índice vetorial compartilhado da mudança
   entity: 'box'|'item'|'photo'|'audio'|'furniture', path (doc de origem), boxCode (vazio para móvel), itemId? (item e foto de item),

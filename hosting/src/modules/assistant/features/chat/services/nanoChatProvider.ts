@@ -1,5 +1,9 @@
-import type { FirebaseApp } from 'firebase/app';
-import { generateWithNano, NANO_MODEL, NANO_PROVIDER } from '../../nano/services/nanoModel';
+import {
+  promptNanoText,
+  NANO_MODEL,
+  NANO_PROVIDER,
+  type NanoUsage,
+} from '../../nano/services/nanoModel';
 import { ChatProviderError, type ChatProvider } from '../models/chatProvider';
 
 const RESPONSE = {
@@ -9,7 +13,7 @@ const RESPONSE = {
   additionalProperties: false,
 };
 
-export function createNanoChatProvider(app: FirebaseApp): ChatProvider {
+export function createNanoChatProvider(): ChatProvider {
   return {
     id: NANO_PROVIDER,
     model: NANO_MODEL,
@@ -32,7 +36,11 @@ export function createNanoChatProvider(app: FirebaseApp): ChatProvider {
       ].join('\n');
       let answer: string;
       try {
-        const raw = await generateWithNano(app, 'text', [{ type: 'text', text }], RESPONSE, signal);
+        let usage: NanoUsage | undefined;
+        const raw = await promptNanoText(text, signal, RESPONSE, (value) => {
+          usage = value;
+        });
+        if (usage) yield { type: 'usage', usage };
         const reply = JSON.parse(raw) as { needsTools?: unknown; answer?: unknown } | null;
         if (reply?.needsTools === true) {
           throw new ChatProviderError(
@@ -53,7 +61,6 @@ export function createNanoChatProvider(app: FirebaseApp): ChatProvider {
         if (error instanceof ChatProviderError) throw error;
         throw new ChatProviderError('unavailable', 'On-device Gemini Nano could not respond');
       }
-      yield { type: 'usage', usage: { inputTokens: 0, outputTokens: 0 } };
       yield { type: 'message', message: { role: 'assistant', text: answer, toolCalls: [] } };
     },
   };

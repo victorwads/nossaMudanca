@@ -47,6 +47,7 @@ export interface ChatToolDeclaration {
 export interface ChatUsage {
   inputTokens: number;
   outputTokens: number;
+  estimated?: boolean;
 }
 
 export type ChatStreamEvent =

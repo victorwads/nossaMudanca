@@ -5,7 +5,12 @@ import {
   generateMediaInCloud,
 } from '../../media-queue/services/cloudMediaModel';
 import { MediaProcessingError, runMediaStep } from '../../media-queue/services/mediaFailures';
-import { NanoUnavailableError, NANO_MODEL, promptNanoMedia } from '../../nano/services/nanoModel';
+import {
+  NanoUnavailableError,
+  NANO_MODEL,
+  promptNanoMedia,
+  type NanoUsage,
+} from '../../nano/services/nanoModel';
 import { bytesToBase64 } from '../../webmcp/models/base64';
 import type { AudioTranscription } from './localAudioRepository';
 import { audioChunks, decodeAudio, wavBytes } from './prepareAudio';
@@ -39,6 +44,7 @@ export async function transcribeAudio(
   _language: string,
   allowCloud: boolean,
   signal: AbortSignal,
+  onNanoUsage?: (usage: NanoUsage) => void,
 ): Promise<AudioTranscription> {
   let audio: AudioBuffer;
   try {
@@ -55,7 +61,13 @@ export async function transcribeAudio(
     signal.throwIfAborted();
     try {
       const raw = await runMediaStep(signal, 35_000, (abort) =>
-        promptNanoMedia({ type: 'audio', value: chunk }, INSTRUCTIONS, abort, RESPONSE),
+        promptNanoMedia(
+          { type: 'audio', value: chunk },
+          INSTRUCTIONS,
+          abort,
+          RESPONSE,
+          onNanoUsage,
+        ),
       );
       segments.push(parseTranscript(raw));
       localUsed = true;

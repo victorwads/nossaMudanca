@@ -175,6 +175,7 @@ const en: AiSettingsTranslation = {
   usageTitle: (month) => `Usage in ${month}`,
   usageLoading: 'Loading…',
   usageEmpty: 'No AI usage this month.',
+  usageEstimatedTokens: (tokens) => `${tokens} (estimated)`,
   usageLine: (provider, model, requests, tokens) =>
     `${provider} · ${model}: ${requests} requests · ${tokens} tokens`,
   usageError: 'Could not load the usage.',

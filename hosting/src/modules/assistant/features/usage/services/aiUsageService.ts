@@ -24,6 +24,7 @@ export interface UsageIncrement {
   /** Tokens de entrada (em embeddings, também somados em embeddingTokens). */
   inputTokens: number;
   outputTokens?: number;
+  estimated?: boolean;
 }
 
 /**
@@ -46,6 +47,7 @@ export function createAiUsageService(db: Firestore, uid: string) {
           model: entry.model,
           kind: entry.kind,
           requests: increment(entry.requests),
+          ...(entry.estimated ? { estimatedRequests: increment(entry.requests) } : {}),
           inputTokens: tokens,
           ...(output > 0 ? { outputTokens: increment(output) } : {}),
           ...(entry.kind === 'embedding' ? { embeddingTokens: tokens } : {}),

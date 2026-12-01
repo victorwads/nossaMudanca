@@ -10,6 +10,7 @@ export interface AiUsage {
   inputTokens: number;
   outputTokens: number;
   embeddingTokens: number;
+  estimatedRequests: number;
 }
 
 /** Mês no fuso do aparelho, ex.: "2026-12". */
@@ -37,6 +38,7 @@ export function parseAiUsage(data: Record<string, unknown>): AiUsage {
     inputTokens: count(data.inputTokens),
     outputTokens: count(data.outputTokens),
     embeddingTokens: count(data.embeddingTokens),
+    estimatedRequests: count(data.estimatedRequests),
   };
 }
 

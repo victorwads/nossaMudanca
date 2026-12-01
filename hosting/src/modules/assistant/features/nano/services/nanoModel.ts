@@ -1,12 +1,4 @@
-import {
-  getAI,
-  getGenerativeModel,
-  InferenceMode,
-  InferenceSource,
-  type LanguageModelCreateOptions,
-  type Part,
-} from 'firebase/ai';
-import type { FirebaseApp } from 'firebase/app';
+import type { LanguageModelCreateOptions } from 'firebase/ai';
 
 export const NANO_PROVIDER = 'gemini-nano-local';
 export const NANO_MODEL = 'gemini-nano';
@@ -16,23 +8,29 @@ export type NanoStatus =
   | { state: Exclude<Availability, 'unavailable'> }
   | { state: 'unavailable'; reason: 'desktop' | 'secure' | 'browser' | 'model' };
 
-interface MediaPrompt {
+type MediaInput = { type: 'image'; value: Blob } | { type: 'audio'; value: AudioBuffer };
+interface NanoPrompt {
   role: 'user';
-  content: [
-    { type: 'text'; value: string },
-    { type: 'image'; value: Blob } | { type: 'audio'; value: AudioBuffer },
-  ];
+  content: [{ type: 'text'; value: string }, MediaInput?];
+}
+export interface NanoUsage {
+  inputTokens: number;
+  outputTokens: number;
+  estimated: boolean;
 }
 interface NativeSession {
   destroy(): void;
   prompt(
-    messages: MediaPrompt[],
-    options: { signal: AbortSignal; responseConstraint?: object },
+    messages: NanoPrompt[],
+    options: { signal?: AbortSignal; responseConstraint?: object },
   ): Promise<string>;
   measureContextUsage?(
-    messages: MediaPrompt[],
-    options: { signal: AbortSignal; responseConstraint?: object },
+    messages: NanoPrompt[],
+    options: { signal?: AbortSignal; responseConstraint?: object },
   ): Promise<number>;
+  measureInputUsage?: NativeSession['measureContextUsage'];
+  inputUsage?: number;
+  inputQuota?: number;
   contextWindow?: number;
   contextUsage?: number;
 }
@@ -103,76 +101,96 @@ export async function downloadNano(mode: NanoMode, progress: (fraction: number) 
   session.destroy();
 }
 
-/** Never allow the SDK to send local prompts, especially image bytes, to a cloud model. */
-export async function generateWithNano(
-  app: FirebaseApp,
-  mode: NanoMode,
-  parts: Part[],
-  responseConstraint: object,
-  signal: AbortSignal | undefined,
-): Promise<string> {
-  signal?.throwIfAborted();
-  if ((await nanoStatus(mode)).state !== 'available') throw new Error('Gemini Nano is not ready');
-  signal?.throwIfAborted();
-  const promptOptions = { responseConstraint, ...(signal ? { signal } : {}) };
-  const model = getGenerativeModel(getAI(app), {
-    mode: InferenceMode.ONLY_ON_DEVICE,
-    onDeviceParams: {
-      createOptions: { ...optionsFor(mode), ...(signal ? { signal } : {}) },
-      promptOptions,
-    },
-  });
-  // The Node SDK has no Chrome adapter and can ignore ONLY_ON_DEVICE. Fail closed.
-  if (!(model as unknown as { chromeAdapter?: unknown }).chromeAdapter) {
-    throw new Error('Firebase AI Logic Chrome adapter not installed');
-  }
-  const result = await model.generateContent({ contents: [{ role: 'user', parts }] });
-  signal?.throwIfAborted();
-  if (result.response.inferenceSource !== InferenceSource.ON_DEVICE)
-    throw new Error('Expected local inference');
-  return result.response.text();
-}
-
 export class NanoUnavailableError extends Error {
   override name = 'NanoUnavailableError';
 }
 
-/** Use the native media types, without SDK base64 conversion or any network fallback. */
-export async function promptNanoMedia(
-  media: MediaPrompt['content'][1],
+const estimateText = (text: string) => Math.ceil(text.length / 4);
+
+async function promptNano(
   instructions: string,
-  signal: AbortSignal,
+  media: MediaInput | undefined,
+  signal: AbortSignal | undefined,
   responseConstraint?: object,
-): Promise<string> {
-  signal.throwIfAborted();
+  onUsage?: (usage: NanoUsage) => void,
+) {
+  signal?.throwIfAborted();
   const api = promptApi();
   if (!api || !globalThis.isSecureContext)
     throw new NanoUnavailableError('Chrome Prompt API is not available in this context');
-  const options = optionsFor(media.type);
-  // Preserve browser exceptions from both availability and create for diagnostics.
+  const mode = media?.type ?? 'text';
+  const options = optionsFor(mode);
   const availability = await api.availability(options);
-  signal.throwIfAborted();
+  signal?.throwIfAborted();
   if (availability !== 'available')
-    throw new NanoUnavailableError(`LanguageModel.availability(${media.type}): ${availability}`);
-  const session = await api.create({ ...options, signal });
+    throw new NanoUnavailableError(`LanguageModel.availability(${mode}): ${availability}`);
+  const session = await api.create({ ...options, ...(signal ? { signal } : {}) });
   try {
-    signal.throwIfAborted();
-    const messages: MediaPrompt[] = [
-      { role: 'user', content: [{ type: 'text', value: instructions }, media] },
-    ];
-    const promptOptions = { signal, ...(responseConstraint ? { responseConstraint } : {}) };
-    if (session.measureContextUsage && session.contextWindow !== undefined) {
-      const used = await session.measureContextUsage(messages, promptOptions);
-      const remaining = session.contextWindow - (session.contextUsage ?? 0);
-      if (used >= remaining) {
-        throw new DOMException(
-          `Prompt uses ${used} tokens; ${remaining} remain in the Nano session`,
-          'QuotaExceededError',
-        );
+    signal?.throwIfAborted();
+    const text = { type: 'text', value: instructions } as const;
+    const messages: NanoPrompt[] = [{ role: 'user', content: media ? [text, media] : [text] }];
+    const promptOptions = {
+      ...(signal ? { signal } : {}),
+      ...(responseConstraint ? { responseConstraint } : {}),
+    };
+    const measure =
+      session.measureInputUsage?.bind(session) ?? session.measureContextUsage?.bind(session);
+    const context = () => session.inputUsage ?? session.contextUsage;
+    const before = context();
+    let measured: number | undefined;
+    if (measure) {
+      try {
+        const used = await measure(messages, promptOptions);
+        if (Number.isFinite(used) && used > 0) measured = used;
+      } catch {
+        signal?.throwIfAborted();
+        // Optional telemetry must not block generation on older implementations.
       }
     }
-    return await session.prompt(messages, promptOptions);
+    const quota = session.inputQuota ?? session.contextWindow;
+    if (measured !== undefined && quota !== undefined && measured >= quota - (before ?? 0)) {
+      throw new DOMException('Prompt exceeds the remaining Nano context', 'QuotaExceededError');
+    }
+    const output = await session.prompt(messages, promptOptions);
+    if (onUsage) {
+      const after = context();
+      const outputDelta =
+        before !== undefined && after !== undefined && measured !== undefined
+          ? after - before - measured
+          : NaN;
+      const outputMeasured =
+        Number.isFinite(outputDelta) && (outputDelta > 0 || (outputDelta === 0 && !output));
+      const mediaEstimate =
+        media?.type === 'image' ? 256 : media ? Math.ceil(media.value.duration * 25) : 0;
+      onUsage({
+        inputTokens: measured ?? estimateText(instructions) + mediaEstimate,
+        outputTokens: outputMeasured ? outputDelta : estimateText(output),
+        estimated: measured === undefined || !outputMeasured,
+      });
+    }
+    signal?.throwIfAborted();
+    return output;
   } finally {
     session.destroy();
   }
+}
+
+/** Native prompts never fall back to the network. */
+export function promptNanoText(
+  text: string,
+  signal: AbortSignal | undefined,
+  responseConstraint: object,
+  onUsage: (usage: NanoUsage) => void,
+) {
+  return promptNano(text, undefined, signal, responseConstraint, onUsage);
+}
+
+export function promptNanoMedia(
+  media: MediaInput,
+  instructions: string,
+  signal: AbortSignal,
+  responseConstraint?: object,
+  onUsage?: (usage: NanoUsage) => void,
+) {
+  return promptNano(instructions, media, signal, responseConstraint, onUsage);
 }

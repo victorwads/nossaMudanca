@@ -8,10 +8,10 @@ import { createNanoChatProvider } from './nanoChatProvider';
 export function createChatProviders(app: FirebaseApp, selected: AiTextProvider): ChatProvider[] {
   switch (selected) {
     case 'gemini-nano-local':
-      return [createNanoChatProvider(app)];
+      return [createNanoChatProvider()];
     case 'auto':
       return [
-        createNanoChatProvider(app),
+        createNanoChatProvider(),
         createFirebaseAiChatProvider(app, 'google-vertex'),
         createFirebaseAiChatProvider(app, 'google-ai-studio'),
       ];

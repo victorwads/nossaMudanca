@@ -246,6 +246,7 @@ export function useAssistantViewModel() {
                 requests: 1,
                 inputTokens: event.usage.inputTokens,
                 outputTokens: event.usage.outputTokens,
+                ...(event.usage.estimated ? { estimated: true } : {}),
               },
               new Date(),
             );
