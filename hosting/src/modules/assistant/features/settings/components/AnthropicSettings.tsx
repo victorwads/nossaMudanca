@@ -6,13 +6,17 @@ import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
 import { Badge, Banner } from '@design/feedback';
 import { useAnthropicAccount } from '../../anthropic/context/AnthropicAccountContext';
-import { anthropicModelOf } from '../../anthropic/services/anthropicConfig';
-import { anthropicModelOptions } from '../../anthropic/services/anthropicModels';
+import {
+  DEFAULT_ANTHROPIC_MODEL,
+  anthropicModelOf,
+} from '../../anthropic/services/anthropicConfig';
+import { anthropicModelOptions, latestHaiku } from '../../anthropic/services/anthropicModels';
 import type AiSettingsTranslation from '../i18n/base';
 
 interface KeyFormProps {
   copy: AiSettingsTranslation['anthropic'];
   automatic: boolean;
+  defaultTag: string;
 }
 
 export function AnthropicSettings(props: KeyFormProps) {
@@ -20,7 +24,7 @@ export function AnthropicSettings(props: KeyFormProps) {
   return uid ? <AccountKeyForm key={uid} {...props} /> : null;
 }
 
-function AccountKeyForm({ copy, automatic }: KeyFormProps) {
+function AccountKeyForm({ copy, automatic, defaultTag }: KeyFormProps) {
   const account = useAnthropicAccount();
   const { config, snapshot } = account;
   const [draft, setDraft] = useState('');
@@ -29,6 +33,8 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
   const [busy, setBusy] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const modelId = anthropicModelOf(config);
+  const defaultModel =
+    (account.modelIds && latestHaiku(account.modelIds)) ?? DEFAULT_ANTHROPIC_MODEL;
   const waiting = busy || Boolean(snapshot?.pending);
   const locked = waiting || !snapshot || account.readError;
   async function perform(action: () => Promise<boolean>, after?: () => void) {
@@ -78,6 +84,24 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
           </Text>
         </Row>
         <Text variant="small">{copy.accountHint}</Text>
+        {config.apiKey && (
+          <Stack gap={1}>
+            <SelectField
+              label={copy.modelLabel}
+              value={modelId}
+              options={anthropicModelOptions(account.modelIds, modelId).map((id) => ({
+                value: id,
+                label: id === defaultModel ? `${id} · ${defaultTag}` : id,
+              }))}
+              disabled={locked || !snapshot.exists}
+              onChange={(model) => {
+                if (!locked && model && model !== modelId)
+                  void perform(() => account.setModel(model));
+              }}
+            />
+            <Text variant="small">{copy.modelHint}</Text>
+          </Stack>
+        )}
         <Form onSubmit={saveKey}>
           <TextField
             type="password"
@@ -98,24 +122,6 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
             )}
           </Row>
         </Form>
-        {config.apiKey && (
-          <Stack gap={2}>
-            <SelectField
-              label={copy.modelLabel}
-              value={modelId}
-              options={anthropicModelOptions(account.modelIds, modelId).map((id) => ({
-                value: id,
-                label: id,
-              }))}
-              disabled={locked || !snapshot.exists}
-              onChange={(model) => {
-                if (!locked && model && model !== modelId)
-                  void perform(() => account.setModel(model));
-              }}
-            />
-            <Text variant="small">{copy.modelHint}</Text>
-          </Stack>
-        )}
         <Collapsible title={copy.riskTitle}>
           <Text variant="small">{copy.risk}</Text>
           <Text variant="small">{copy.billing}</Text>

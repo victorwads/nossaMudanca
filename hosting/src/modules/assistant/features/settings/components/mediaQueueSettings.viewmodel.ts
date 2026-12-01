@@ -9,6 +9,7 @@ interface QueueCopy {
   paused: string;
   waiting: string;
   checking: string;
+  noProvider: string;
   scanning: string;
   processing: string;
   scanError: string;
@@ -43,9 +44,11 @@ export function mediaQueueSettings(
           : progress.phase === 'scanError'
             ? copy.scanError
             : !ready
-              ? nano
-                ? copy.waiting
-                : copy.checking
+              ? plan.order.length === 0 && nano
+                ? copy.noProvider
+                : nano
+                  ? copy.waiting
+                  : copy.checking
               : progress.phase === 'done'
                 ? progress.failed
                   ? null

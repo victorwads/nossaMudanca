@@ -15,6 +15,7 @@ import { anthropicModelOf } from '../../anthropic/services/anthropicConfig';
 import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
 import { openAiModelOf } from '../../openai/services/openAiDeviceStorage';
 import type { MediaEngine } from '../../media-queue/services/mediaEngines';
+import { OPENAI_TRANSCRIBE_MODEL } from '../../media-queue/services/openAiMedia';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { downloadNano, type NanoMode } from '../../nano/services/nanoModel';
 import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
@@ -107,8 +108,20 @@ export function useAiSettingsPanelViewModel() {
     anthropic: `${t.providerAnthropic} · ${anthropicModelOf(anthropic)}`,
     'google-ai-studio': t.providerAiStudio,
   };
-  const routeLine = (order: readonly MediaEngine[]) =>
-    order.length ? t.mediaRoute(order.map((engine) => engineLabels[engine]).join(' → ')) : null;
+  /** Recordings are transcribed by a dedicated OpenAI model, so the route names that one. */
+  const routeLine = (order: readonly MediaEngine[], audio = false) =>
+    order.length
+      ? t.mediaRoute(
+          order
+            .map((engine) =>
+              audio && engine === 'openai'
+                ? `${t.providerOpenAi} · ${OPENAI_TRANSCRIBE_MODEL}`
+                : engineLabels[engine],
+            )
+            .join(' → '),
+          order.length,
+        )
+      : null;
   const providerOptions: SelectOption[] = AI_TEXT_PROVIDERS.map((value) => ({
     value,
     label: providerLabels[value],
@@ -227,6 +240,7 @@ export function useAiSettingsPanelViewModel() {
     paused: t.statusPaused,
     checking: t.nano.checking,
     scanning: t.statusScanning,
+    noProvider: t.mediaNoProvider,
     pause: t.pause,
     resume: t.resume,
   };
@@ -371,7 +385,7 @@ export function useAiSettingsPanelViewModel() {
     },
     audio: {
       ...mediaQueueSettings(audioQueue, settings.enabled, audioPlan, nanoAudio, number, audioCopy),
-      route: routeLine(audioPlan.order),
+      route: routeLine(audioPlan.order, true),
       cloud: {
         allowed: allowAudioCloud,
         disabled: !settings.enabled || localOnly,

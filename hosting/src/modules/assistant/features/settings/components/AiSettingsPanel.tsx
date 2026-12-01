@@ -79,15 +79,27 @@ function GeneralSettings({ vm }: { vm: Panel }) {
               options={vm.providerOptions}
               onChange={vm.setProvider}
             />
-            <Text variant="small">{vm.t.providerHint}</Text>
+            <Text variant="small">
+              {vm.provider === 'auto' ? vm.t.providerHintAuto : vm.t.providerHintSingle}
+            </Text>
           </Stack>
         </Stack>
       </Card>
       {(vm.showOpenAi || vm.showAnthropic || vm.showNano) && (
         <Stack gap={3}>
-          {vm.showOpenAi && <OpenAiSettings copy={vm.t.byok} automatic={vm.provider === 'auto'} />}
+          {vm.showOpenAi && (
+            <OpenAiSettings
+              copy={vm.t.byok}
+              automatic={vm.provider === 'auto'}
+              defaultTag={vm.t.modelDefaultTag}
+            />
+          )}
           {vm.showAnthropic && (
-            <AnthropicSettings copy={vm.t.anthropic} automatic={vm.provider === 'auto'} />
+            <AnthropicSettings
+              copy={vm.t.anthropic}
+              automatic={vm.provider === 'auto'}
+              defaultTag={vm.t.modelDefaultTag}
+            />
           )}
           {vm.showNano && <NanoSettings vm={vm} mode="text" />}
         </Stack>

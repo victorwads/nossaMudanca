@@ -6,14 +6,15 @@ import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
 import { Badge, Banner } from '@design/feedback';
 import { useOpenAiAccount } from '../../openai/context/OpenAiAccountContext';
-import { openAiModelOf } from '../../openai/services/openAiDeviceStorage';
-import { openAiModelOptions } from '../../openai/services/openAiModels';
+import { DEFAULT_OPENAI_MODEL, openAiModelOf } from '../../openai/services/openAiDeviceStorage';
+import { latestLuna, openAiModelOptions } from '../../openai/services/openAiModels';
 import { OPENAI_TRANSCRIBE_MODEL } from '../../media-queue/services/openAiMedia';
 import type AiSettingsTranslation from '../i18n/base';
 
 interface KeyFormProps {
   copy: AiSettingsTranslation['byok'];
   automatic: boolean;
+  defaultTag: string;
 }
 
 export function OpenAiSettings(props: KeyFormProps) {
@@ -21,7 +22,7 @@ export function OpenAiSettings(props: KeyFormProps) {
   return uid ? <AccountKeyForm key={uid} {...props} /> : null;
 }
 
-function AccountKeyForm({ copy, automatic }: KeyFormProps) {
+function AccountKeyForm({ copy, automatic, defaultTag }: KeyFormProps) {
   const account = useOpenAiAccount();
   const { config, snapshot } = account;
   const [draft, setDraft] = useState('');
@@ -30,6 +31,7 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<'migrate' | 'remove' | null>(null);
   const modelId = openAiModelOf(config);
+  const defaultModel = (account.modelIds && latestLuna(account.modelIds)) ?? DEFAULT_OPENAI_MODEL;
   const waiting = busy || Boolean(snapshot?.pending);
   const locked = waiting || !snapshot || account.readError;
   async function perform(action: () => Promise<boolean>, after?: () => void) {
@@ -95,6 +97,46 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
             {copy.legacyHint}
           </Banner>
         )}
+        {config.apiKey && !account.legacyActive && (
+          <>
+            <Stack gap={1}>
+              <SelectField
+                label={copy.modelLabel}
+                value={modelId}
+                options={openAiModelOptions(account.modelIds, modelId).map((id) => ({
+                  value: id,
+                  label: id === defaultModel ? `${id} · ${defaultTag}` : id,
+                }))}
+                disabled={locked || !snapshot.exists}
+                onChange={(model) => {
+                  if (!locked && model && model !== modelId)
+                    void perform(() => account.setModel(model));
+                }}
+              />
+              <Text variant="small">
+                {copy.modelHint} {copy.modelAudioHint(OPENAI_TRANSCRIBE_MODEL)}
+              </Text>
+            </Stack>
+            <Stack gap={1}>
+              <SelectField
+                label={copy.tier}
+                value={config.tier}
+                options={[
+                  { value: 'flex', label: copy.flex },
+                  { value: 'default', label: copy.standard },
+                ]}
+                disabled={locked || !snapshot.exists}
+                onChange={(tier) => {
+                  if (!locked && (tier === 'flex' || tier === 'default'))
+                    void perform(() => account.setTier(tier));
+                }}
+              />
+              <Text variant="small">
+                {config.tier === 'flex' ? copy.flexHint : copy.defaultHint}
+              </Text>
+            </Stack>
+          </>
+        )}
         <Form onSubmit={saveKey}>
           <TextField
             type="password"
@@ -123,45 +165,6 @@ function AccountKeyForm({ copy, automatic }: KeyFormProps) {
             )}
           </Row>
         </Form>
-        {config.apiKey && (
-          <Stack gap={2}>
-            {!account.legacyActive && (
-              <>
-                <SelectField
-                  label={copy.modelLabel}
-                  value={modelId}
-                  options={openAiModelOptions(account.modelIds, modelId).map((id) => ({
-                    value: id,
-                    label: id,
-                  }))}
-                  disabled={locked || !snapshot.exists}
-                  onChange={(model) => {
-                    if (!locked && model && model !== modelId)
-                      void perform(() => account.setModel(model));
-                  }}
-                />
-                <Text variant="small">{copy.modelHint}</Text>
-                <Text variant="small">{copy.modelAudioHint(OPENAI_TRANSCRIBE_MODEL)}</Text>
-                <SelectField
-                  label={copy.tier}
-                  value={config.tier}
-                  options={[
-                    { value: 'flex', label: copy.flex },
-                    { value: 'default', label: copy.standard },
-                  ]}
-                  disabled={locked || !snapshot.exists}
-                  onChange={(tier) => {
-                    if (!locked && (tier === 'flex' || tier === 'default'))
-                      void perform(() => account.setTier(tier));
-                  }}
-                />
-                <Text variant="small">
-                  {config.tier === 'flex' ? copy.flexHint : copy.defaultHint}
-                </Text>
-              </>
-            )}
-          </Stack>
-        )}
         <Collapsible title={copy.riskTitle}>
           <Text variant="small">{copy.risk}</Text>
           <Text variant="small">{copy.billing}</Text>

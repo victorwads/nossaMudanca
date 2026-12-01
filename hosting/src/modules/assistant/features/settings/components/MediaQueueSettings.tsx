@@ -76,6 +76,7 @@ export function MediaQueueSettings({
           </Stack>
           <Stack gap={2}>
             {showStatus && <Text live>{queue.statusLine}</Text>}
+            {queue.route && <Text variant="small">{queue.route}</Text>}
             {clearedFor === queue.scopeKey && !failures && (
               <Text variant="small" live>
                 {t.cleared}
@@ -124,7 +125,6 @@ export function MediaQueueSettings({
             )}
           </Stack>
           {localNote && <Text variant="small">{localNote}</Text>}
-          {queue.route && <Text variant="small">{queue.route}</Text>}
         </Stack>
       </Card>
       <Stack gap={3}>

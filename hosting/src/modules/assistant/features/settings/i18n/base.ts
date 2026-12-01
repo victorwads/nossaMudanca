@@ -75,7 +75,12 @@ export default interface AiSettingsTranslation extends Translation {
   deviceWebGpu: string;
   deviceWasm: string;
   providerLabel: string;
-  providerHint: string;
+  /** Explains what the selected Assistant provider does, shown under the picker. */
+  providerHintAuto: string;
+  providerHintSingle: string;
+  /** Marks the model the app picks when the account makes no choice. */
+  modelDefaultTag: string;
+  mediaNoProvider: string;
   providerAuto: string;
   providerOpenAi: string;
   byok: Record<
@@ -115,7 +120,7 @@ export default interface AiSettingsTranslation extends Translation {
     string
   > & { modelAudioHint: (model: string) => string };
   /** Order in which the photo and audio queues try their providers; e.g. "Gemini Nano → OpenAI". */
-  mediaRoute: (steps: string) => string;
+  mediaRoute: (steps: string, count: number) => string;
   reviewOpenAiMissing: string;
   reviewAnthropicMissing: string;
   /** Card for the Anthropic key and model (General). */
