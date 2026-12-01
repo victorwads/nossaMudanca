@@ -18,30 +18,37 @@ const en: AiSettingsTranslation = {
   indexNeedsDownload: 'Indexing starts after the model is downloaded.',
   review: {
     title: 'Item review queue',
-    hint: 'Only boxes with completed descriptions, OCR and transcripts are reviewed. The queue can add or correct items, but never deletes items or changes media.',
+    hint: 'AI can add and correct items in a box. It does not delete items or change photos or recordings.',
     enabled: 'Review items automatically',
     off: 'Automatic item review is off.',
     noMove: 'Open a shared move to review items.',
     modelBlocked:
-      'No allowed model is ready. Prepare Gemini Nano or select a cloud provider and allow text sharing.',
+      'No eligible model is available. Check Gemini Nano and the provider under General.',
     processing: 'Reviewing items…',
-    done: 'No boxes are ready for review. Boxes with pending media are not listed.',
-    scanError: 'Could not check the local replica. Try again.',
+    done: 'No boxes ready right now. Boxes with pending media wait for the Images and Audio queues.',
+    scanError: 'Could not check boxes. Check your connection and try again.',
     failureDetails: 'View failed boxes',
     invalidResponse: 'The model did not return valid item changes.',
     cloudError: 'The cloud provider could not review the box.',
     nanoError: 'Gemini Nano could not review the box.',
-    cloudLabel: 'Allow cloud item reviews',
+    cloudLabel: 'Allow sending text for reviews',
     cloudDescription:
-      'Sends item records and previously extracted media text to the chat provider. Does not send photos or recordings.',
+      'Off by default and separate from automatic reviews. The chat provider may receive text only, never photo or audio files.',
     cloudLocalOnly: 'Gemini Nano does not send data to the cloud.',
     confirmTitle: 'Allow sharing text for reviews?',
     confirmDescription:
-      'The chat cloud provider may receive item records, photo descriptions, OCR and transcripts of boxes being reviewed. No media files are sent.',
+      'The chat cloud provider may receive item data, photo descriptions and text read from photos, and transcripts for boxes under review. Photos and audio files are not sent.',
     progress: (done, total) => `${done} of ${total} boxes reviewed`,
-    failed: (count) => `${count} box(es) could not be reviewed`,
-    exhausted: (count) => `${count} box(es) reached the automatic retry limit.`,
+    failed: (count) => (count === 1 ? '1 box failed' : `${count} boxes failed`),
+    exhausted: (count) =>
+      count === 1 ? '1 box reached the retry limit.' : `${count} boxes reached the retry limit.`,
     failureItem: (code) => `Box ${code}`,
+    activationHint:
+      'A box joins the queue only when all photo descriptions, text read from photos, and audio transcripts are ready.',
+    modelTitle: 'Assistant provider',
+    modelHint:
+      'Reviews follow the chat preference, but use the cloud only with the permission below.',
+    confirmAllow: 'Allow text',
   },
   nanoReady: {
     text: 'Ready for chat.',

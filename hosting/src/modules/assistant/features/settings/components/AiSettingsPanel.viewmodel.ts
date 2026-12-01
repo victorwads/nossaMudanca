@@ -230,6 +230,14 @@ export function useAiSettingsPanelViewModel() {
       setCloud: (value: boolean) => {
         if (!localOnly) ai.update({ itemReviewCloud: value });
       },
+      modelBlocked: review.enabled && review.queue.hasMove && !review.queue.paused && !review.ready,
+      showMediaLinks:
+        review.enabled &&
+        !review.queue.paused &&
+        review.ready &&
+        review.queue.progress.phase === 'done' &&
+        review.queue.progress.total === 0 &&
+        review.queue.progress.failed === 0,
       status: !settings.itemReviewEnabled
         ? t.review.off
         : !review.queue.hasMove

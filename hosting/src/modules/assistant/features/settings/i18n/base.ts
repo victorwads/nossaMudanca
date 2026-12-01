@@ -32,6 +32,10 @@ export default interface AiSettingsTranslation extends Translation {
     cloudLocalOnly: string;
     confirmTitle: string;
     confirmDescription: string;
+    activationHint: string;
+    modelTitle: string;
+    modelHint: string;
+    confirmAllow: string;
   };
   indexNeedsDownload: string;
   nanoReady: Record<'text' | 'image' | 'audio', string>;

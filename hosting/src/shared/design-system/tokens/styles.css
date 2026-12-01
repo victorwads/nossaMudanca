@@ -1306,9 +1306,10 @@ select.ds-input {
   border-radius: var(--ds-radius-md);
   background: var(--ds-color-surface);
   padding: var(--ds-space-1);
+  flex-wrap: wrap;
 }
 .ds-tabs--segmented .ds-tabs__tab {
-  flex: 1 1 0;
+  flex: 1 1 max-content;
   min-height: 44px;
   min-width: 44px;
   padding-inline: var(--ds-space-1);

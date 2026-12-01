@@ -110,6 +110,11 @@
     flex: 1 1 0;
     gap: var(--ds-space-1);
   }
+  .ds-topbar > .ds-progress-rings:has(> :nth-child(4)) .ds-progress-ring {
+    flex-direction: column;
+    padding-block: var(--ds-space-1);
+    text-align: center;
+  }
   .ds-topbar > .ds-progress-rings .ds-progress-ring:first-child .ds-progress-ring__tooltip {
     inset-inline: 0 auto;
   }

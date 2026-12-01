@@ -33,6 +33,6 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
   if (audioQueue.canControl)
     add('audio', 'audio-lines', audioQueue.progress.processed, audioQueue.progress.total);
   if (review.queue.canControl)
-    add('reviews', 'check', review.queue.progress.processed, review.queue.progress.total);
+    add('reviews', 'clipboard-check', review.queue.progress.processed, review.queue.progress.total);
   return items;
 }
