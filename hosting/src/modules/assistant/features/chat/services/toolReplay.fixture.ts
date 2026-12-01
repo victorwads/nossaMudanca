@@ -5,6 +5,8 @@ import {
 } from '@nossa-mudanca/app-tools';
 import { vi } from 'vitest';
 import { createChatTools } from './chatTools';
+import type { ChatMessage } from '../models/chatProvider';
+import { ENABLE_DOMAINS } from '../models/chatToolCatalog';
 
 const itemName = 'Prato';
 const audioTranscript = 'Separei os pratos.';
@@ -34,6 +36,19 @@ export const reviewFixture = pendingReviewResult({ moveId: 'active-move' }, [
 export const reviewToolName = 'boxes_list_pending_review';
 export const reviewQuestion = { role: 'user', text: reviewRequest } as const;
 export const followUp = { role: 'user', text: followUpRequest } as const;
+
+export const priorDomainActivation: ChatMessage[] = [
+  reviewQuestion,
+  {
+    role: 'assistant',
+    text: '',
+    toolCalls: [{ id: 'domain', name: ENABLE_DOMAINS, args: { domains: ['boxes'] } }],
+  },
+  {
+    role: 'tool',
+    results: [{ id: 'domain', name: ENABLE_DOMAINS, response: { enabledDomains: ['boxes'] } }],
+  },
+];
 
 export function fixtureTools() {
   const listPendingReview = vi

@@ -70,7 +70,7 @@ it('bounds model requests for a search with 12 earlier turns and 50 hits', () =>
     toolResults: jsonBytes(toGeminiContents([result])[0]),
     toolCount: declarations.length,
   };
-  expect(sizes.toolCount).toBe(4);
+  expect(declarations.map(({ name }) => name)).toEqual(['tools_enable_domains', 'ui_show']);
   expect(sizes.tools).toBeLessThan(5_000);
   expect(toGeminiContents(messages.slice(0, -1))).toHaveLength(24);
   expect(sizes.toolResults).toBeGreaterThan(8_000);

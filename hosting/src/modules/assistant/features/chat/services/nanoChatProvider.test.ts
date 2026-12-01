@@ -3,6 +3,7 @@ import { createNanoChatProvider } from './nanoChatProvider';
 import { runChatTurn } from '../models/chatTurn';
 import { fragmentRecord, restoreRecords } from './conversationRecords';
 import {
+  priorDomainActivation,
   fixtureTools,
   followUp,
   reviewFixture,
@@ -139,7 +140,7 @@ it('replays the current review to Nano and advises refetching when an older turn
       onEvent: vi.fn(),
       optimizeContext: true,
     });
-  const transcript = await run([reviewQuestion]);
+  const transcript = await run([...priorDomainActivation, reviewQuestion]);
   const restored = restoreRecords(
     transcript.flatMap((message, i) => fragmentRecord('turn', 'message', i, message)),
   );

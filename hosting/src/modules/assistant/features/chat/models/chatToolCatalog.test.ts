@@ -1,30 +1,37 @@
 import { expect, it, vi } from 'vitest';
 import { nanoChatHistory } from './nanoChatHistory';
-import { createChatToolCatalog, ENABLE_DOMAINS, DESCRIBE_TOOLS } from './chatToolCatalog';
+import { createChatToolCatalog, ENABLE_DOMAINS } from './chatToolCatalog';
 import type { ChatMessage, ChatProvider, ChatRequest, ChatToolCall } from './chatProvider';
-import { runChatTurn, type ChatTool } from './chatTurn';
+import { runChatTurn, type ChatTool, type ChatTurnEvent } from './chatTurn';
 
 function fixture(name: string): ChatTool {
   return {
-    declaration: { name, description: 'Purpose of this tool.', parameters: { type: 'object' } },
+    declaration: {
+      name,
+      description: 'Purpose of this tool.',
+      parameters: { type: 'object', properties: { boxCode: { type: 'string' } } },
+    },
     needsConfirmation: true,
     execute: vi.fn().mockResolvedValue({ response: { ok: true } }),
   };
 }
-function call(name: string, args: Record<string, unknown>): ChatToolCall {
-  return { id: name, name, args };
+function call(name: string, args: Record<string, unknown>, id = name): ChatToolCall {
+  return { id, name, args };
 }
 
-it('adds schemas in activation order and reconstructs them on reopen', async () => {
-  const tools = [fixture('home_get_plan'), fixture('truck_get_plan')];
+it('recovers from invalid discovery and declares every tool of each domain on the next request', async () => {
+  const home = fixture('home_get_plan');
+  const review = fixture('boxes_list_pending_review');
+  const update = fixture('boxes_update_item');
+  const tools = [review, update, home, fixture('truck_get_plan')];
   const calls = [
-    call(ENABLE_DOMAINS, { domains: ['home', 'truck'] }),
-    call(DESCRIBE_TOOLS, { names: ['truck_get_plan', 'home_get_plan'] }),
-    call('truck_get_plan', {}),
+    call(ENABLE_DOMAINS, { domains: [] }, 'bad'),
+    call(ENABLE_DOMAINS, { domains: ['home', 'boxes'] }, 'good'),
+    call(review.declaration.name, {}),
   ];
   const requests: ChatRequest[] = [];
   const provider: ChatProvider = {
-    id: 'google-ai-studio',
+    id: 'openai',
     model: 'test',
     async *send(request) {
       await Promise.resolve();
@@ -36,53 +43,63 @@ it('adds schemas in activation order and reconstructs them on reopen', async () 
       };
     },
   };
+  const onEvent = vi.fn<(event: ChatTurnEvent) => void>();
   const history = await runChatTurn({
     providers: [provider],
     system: 'stable',
-    messages: [{ role: 'user', text: 'Confira o endereço.' }],
+    messages: [{ role: 'user', text: 'revise as caixas' }],
     tools,
     optimizeContext: true,
     confirm: vi.fn().mockResolvedValue(true),
-    onEvent: vi.fn(),
+    onEvent,
+    maxRounds: 1,
   });
-  const names = (request?: ChatRequest) => request?.tools.map(({ name }) => name);
-  expect(names(requests[0])).toEqual([ENABLE_DOMAINS, DESCRIBE_TOOLS]);
-  expect(names(requests[1])).toEqual(names(requests[0]));
-  expect(names(requests[2])).toEqual([
-    ENABLE_DOMAINS,
-    DESCRIBE_TOOLS,
-    'truck_get_plan',
-    'home_get_plan',
-  ]);
-  expect(requests[2]?.messages.slice(0, requests[1]?.messages.length)).toEqual(
-    requests[1]?.messages,
-  );
+  expect(requests[0]?.tools.map(({ name }) => name)).toEqual([ENABLE_DOMAINS]);
+  expect(requests[1]?.tools).toEqual(requests[0]?.tools);
+  expect(requests[2]?.tools).toEqual([home.declaration, review.declaration, update.declaration]);
+  expect(requests[2]?.messages.at(-1)).toMatchObject({
+    role: 'tool',
+    results: [
+      {
+        id: 'good',
+        response: {
+          enabledDomains: ['home', 'boxes'],
+          catalog: [home, review, update].map(({ declaration: { name, description } }) => ({
+            name,
+            description,
+          })),
+        },
+      },
+    ],
+  });
   expect(
-    createChatToolCatalog(tools, history)
-      .declarations()
-      .map(({ name }) => name),
-  ).toEqual(names(requests[2]));
-  expect(tools[1]?.execute).toHaveBeenCalledOnce();
+    onEvent.mock.calls.some(
+      ([event]) => event.type === 'tool-end' && event.call.id === 'bad' && event.status === 'error',
+    ),
+  ).toBe(true);
+  expect(createChatToolCatalog(tools, history).declarations()).toEqual([
+    requests[0]?.tools[0],
+    ...(requests[2]?.tools ?? []),
+  ]);
+  expect(review.execute).toHaveBeenCalledOnce();
 });
 
-it('does not activate an undeclared or unauthorized write from restored history', () => {
+it('restores the domain, never a tool outside its available permissions or a legacy schema action', () => {
   const read = fixture('boxes_get_box');
   const history: ChatMessage[] = [
     {
       role: 'tool',
       results: [
         { id: 'd', name: ENABLE_DOMAINS, response: { enabledDomains: ['boxes'] } },
-        {
-          id: 's',
-          name: DESCRIBE_TOOLS,
-          response: { enabledTools: ['boxes_get_box', 'boxes_remove_item'] },
-        },
+        { id: 's', name: 'tools_describe', response: { enabledTools: ['boxes_remove_item'] } },
       ],
     },
   ];
   const catalog = createChatToolCatalog([read], history);
-  expect(catalog.get('boxes_get_box')).toBe(read);
-  expect(catalog.get('boxes_remove_item')).toBeUndefined();
+  expect(catalog.declarations().map(({ name }) => name)).toEqual([
+    ENABLE_DOMAINS,
+    read.declaration.name,
+  ]);
 });
 
 it('leaves the current turn and function-call pairs intact when bounding history', () => {

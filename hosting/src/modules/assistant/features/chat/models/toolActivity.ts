@@ -1,6 +1,9 @@
 import { appToolMetadata, assistantUiTools, type ToolSummary } from '@nossa-mudanca/app-tools';
 import type { AppLanguage } from '@/shared/i18n';
-import { DESCRIBE_TOOLS, ENABLE_DOMAINS } from './chatToolCatalog';
+import { ENABLE_DOMAINS } from './chatToolCatalog';
+
+// Keep the label for saved transcripts; this action is no longer offered to models.
+const LEGACY_DESCRIBE = 'tools_describe';
 import type ChatTranslation from '../i18n/base';
 import { PRESENTATION_TOOL } from './chatPresentation';
 
@@ -40,7 +43,7 @@ export function toolActivity(
   fallback: string,
   discovery?: { copy: ChatTranslation['tool']; args: Record<string, unknown> },
 ) {
-  if (discovery && (name === ENABLE_DOMAINS || name === DESCRIBE_TOOLS)) {
+  if (discovery && (name === ENABLE_DOMAINS || name === LEGACY_DESCRIBE)) {
     const values = name === ENABLE_DOMAINS ? discovery.args.domains : discovery.args.names;
     const names = (Array.isArray(values) ? (values as unknown[]) : [])
       .flatMap((value) => {

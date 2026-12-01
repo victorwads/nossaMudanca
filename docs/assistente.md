@@ -16,7 +16,7 @@ Em Revisões, o Nano pode propor o plano com tool nativa ou usar saída JSON est
 
 ## Contexto e consumo
 
-O Assistente mantém a instrução de sistema estável e monta a lista de ferramentas por conversa. A chamada `tools_enable_domains` lista nomes e descrições curtas; `tools_describe` habilita os esquemas necessários. Ordens de ativação são reconstruídas do transcript privado. Buscas reconhecíveis de caixa já incluem `boxes_search` e apresentação, sem rodada extra. A fila automática revisa evidência de uma caixa e não carrega o catálogo do chat.
+O Assistente mantém a instrução de sistema estável e monta a lista de ferramentas por conversa. `tools_enable_domains` abre os domínios solicitados: devolve os nomes e uma linha de descrição de cada ferramenta, e todas entram no próximo pedido do mesmo turno, com os esquemas completos. Ao reabrir a conversa, os domínios ativados são restaurados do histórico. A fila automática revisa a evidência de uma caixa e não usa o catálogo do chat.
 
 Em perguntas de localização, o Assistente só consulta `boxes_search` (até duas formulações), sem abrir caixas ou listar áudios. Mostra os candidatos e as mídias encontradas dentro da resposta. O fluxo geral executa até seis rodadas de ferramentas; ao atingir o teto ou interromper uma rodada, tenta concluir com as evidências já obtidas e sem novas ferramentas.
 

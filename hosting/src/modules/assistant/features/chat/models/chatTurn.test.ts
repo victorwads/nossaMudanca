@@ -545,7 +545,12 @@ describe('chat termination', () => {
     };
     const final =
       'Não achei exatamente, mas tem ferramentas na CR-001 e caixas de ferramentas na CX-007.';
+    const discovery = toolReply('tools_enable_domains', 'enable-boxes');
+    const domainCall = discovery.message.toolCalls[0];
+    if (!domainCall) throw new Error('Expected domain tool call');
+    domainCall.args = { domains: ['boxes'] };
     const provider = scriptedProvider([
+      [discovery],
       [toolReply('boxes_search')],
       [toolReply('boxes_get_box')],
       [{ type: 'message', message: { role: 'assistant', text: final, toolCalls: [] } }],

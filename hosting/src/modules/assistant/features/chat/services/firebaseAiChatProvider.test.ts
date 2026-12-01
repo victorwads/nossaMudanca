@@ -4,6 +4,7 @@ import { afterAll, afterEach, expect, it, vi } from 'vitest';
 import { runChatTurn } from '../models/chatTurn';
 import { fragmentRecord, restoreRecords } from './conversationRecords';
 import {
+  priorDomainActivation,
   fixtureTools,
   followUp,
   reviewFixture,
@@ -142,7 +143,7 @@ it('sends the complete review payload on round two and after restoring the prior
       onEvent: vi.fn(),
       optimizeContext: true,
     });
-  const transcript = await run([reviewQuestion]);
+  const transcript = await run([...priorDomainActivation, reviewQuestion]);
   const restored = restoreRecords(
     transcript.flatMap((message, i) => fragmentRecord('turn', 'message', i, message)),
   );
@@ -152,7 +153,7 @@ it('sends the complete review payload on round two and after restoring the prior
     const body = fetch.mock.calls[index]?.[1]?.body;
     if (typeof body !== 'string') throw new Error('Missing request body');
     const payload = JSON.parse(body) as { contents: unknown[] };
-    expect(payload.contents.slice(1, 3)).toMatchObject([
+    expect(payload.contents.slice(4, 6)).toMatchObject([
       { role: 'model', parts: [reviewCall] },
       {
         role: 'user',

@@ -16,7 +16,7 @@ const lookupTools = new Map([
   ['ui_show', 1],
 ]);
 export function locationToolAllowed(name: string, used: number) {
-  if (name === 'tools_enable_domains' || name === 'tools_describe') return used < 2;
+  if (name === 'tools_enable_domains') return true;
   return used < (lookupTools.get(name) ?? 0);
 }
 

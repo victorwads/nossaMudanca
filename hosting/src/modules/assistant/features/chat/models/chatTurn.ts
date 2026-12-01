@@ -13,7 +13,7 @@ import {
   type ChatToolResult,
   type ChatUsage,
 } from './chatProvider';
-import { createChatToolCatalog } from './chatToolCatalog';
+import { createChatToolCatalog, ENABLE_DOMAINS } from './chatToolCatalog';
 import { chatDeadline } from './chatDeadline';
 import {
   isLocationQuestion,
@@ -81,6 +81,8 @@ export interface ChatTurnOptions {
 const REJECTED = { error: modelMessages.rejected };
 const MAX_TOOL_ROUNDS = 6;
 const MAX_TOOL_CALLS = 12;
+const MAX_DOMAIN_ROUNDS = 6;
+const DOMAIN_HANDOFF = 'Use the newly available tools before enabling another domain.';
 const MAX_REVIEW_CALLS_PER_BOX = 48;
 const MAX_REVIEW_PAGES = 20;
 const REVIEW_LIST = 'boxes_list_pending_review';
@@ -126,6 +128,9 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
   let reviewCursor: string | undefined;
   let reviewPages = 0;
   let ordinaryRounds = 0;
+  let domainRounds = 0;
+  let justEnabledDomain = false;
+  const isDiscovery = (name: string) => catalog !== null && name === ENABLE_DOMAINS;
 
   function reviewScope(call: ChatToolCall): string | null {
     const { moveId, boxCode, cursor } = call.args;
@@ -274,11 +279,17 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
 
   for (let round = 0; maxRounds > 0; round++) {
     const available = catalog?.declarations() ?? allDeclarations;
-    const declarations = locating
-      ? available.filter(({ name }) => locationToolAllowed(name, attempts.get(name) ?? 0))
-      : available;
+    // Do not offer another activation before the model can use the newly loaded tools.
+    const declarations = available.filter(
+      ({ name }) =>
+        !(justEnabledDomain && name === ENABLE_DOMAINS) &&
+        (!locating || locationToolAllowed(name, attempts.get(name) ?? 0)),
+    );
     let reply: AssistantMessage | undefined;
-    let needsToolCall = round === 0 && (options.forceTools === true || locating);
+    let needsToolCall =
+      (round === 0 && (options.forceTools === true || locating)) ||
+      (justEnabledDomain && declarations.length > 0);
+    justEnabledDomain = false;
     const failures: ChatProviderFailure[] = [];
     while (!reply) {
       signal?.throwIfAborted();
@@ -320,7 +331,10 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
 
     const results: ChatToolResult[] = [];
     let interrupted = false;
-    const ordinaryRound = reply.toolCalls.some((call) => reviewScope(call) === null);
+    const ordinaryRound = reply.toolCalls.some(
+      (call) => !isDiscovery(call.name) && reviewScope(call) === null,
+    );
+    if (reply.toolCalls.some((call) => isDiscovery(call.name))) domainRounds++;
     if (ordinaryRound) ordinaryRounds++;
     for (const requestedCall of reply.toolCalls) {
       const call =
@@ -334,6 +348,23 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
             }
           : requestedCall;
       signal?.throwIfAborted();
+      const discoveryResult =
+        isDiscovery(call.name) && !declarations.some(({ name }) => name === ENABLE_DOMAINS)
+          ? { error: DOMAIN_HANDOFF }
+          : catalog?.discover(call);
+      if (discoveryResult) {
+        justEnabledDomain ||= !('error' in discoveryResult);
+        onEvent({ type: 'tool-start', call, awaiting: false });
+        onEvent({
+          type: 'tool-end',
+          call,
+          status: 'error' in discoveryResult ? 'error' : 'done',
+          response: discoveryResult,
+          durationMs: 0,
+        });
+        results.push({ id: call.id, name: call.name, response: discoveryResult });
+        continue;
+      }
       const count = attempts.get(call.name) ?? 0;
       const scope = reviewScope(call);
       const reachedLimit =
@@ -353,21 +384,10 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       if (scope && scope !== REVIEW_LIST) reviewBoxes.set(scope, (reviewBoxes.get(scope) ?? 0) + 1);
       else if (!scope) totalCalls++;
       attempts.set(call.name, count + 1);
-      const discoveryResult = catalog?.discover(call);
-      if (discoveryResult) {
-        onEvent({ type: 'tool-start', call, awaiting: false });
-        onEvent({
-          type: 'tool-end',
-          call,
-          status: 'error' in discoveryResult ? 'error' : 'done',
-          response: discoveryResult,
-          durationMs: 0,
-        });
-        results.push({ id: call.id, name: call.name, response: discoveryResult });
-        interrupted = 'error' in discoveryResult;
-        continue;
-      }
-      const tool = catalog ? catalog.get(call.name) : byName.get(call.name);
+      const tool =
+        catalog && !declarations.some(({ name }) => name === call.name)
+          ? undefined
+          : byName.get(call.name);
       const awaiting = Boolean(tool?.needsConfirmation && !options.isAutoConfirmed?.());
       onEvent({ type: 'tool-start', call, awaiting });
       const startedAt = performance.now();
@@ -429,6 +449,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     options.onToolTranscript?.([...messages]);
     if (
       interrupted ||
+      domainRounds >= MAX_DOMAIN_ROUNDS ||
       ((ordinaryRounds >= maxRounds || totalCalls >= MAX_TOOL_CALLS) && !reviewBoxes.size) ||
       (locating && visibleCandidates && (attempts.get('boxes_search') ?? 0) > 0)
     )

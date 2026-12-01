@@ -3,6 +3,7 @@ import { createOpenAiChatProvider, openAiCacheKey, openAiInput } from './openAiC
 import { runChatTurn } from '../models/chatTurn';
 import { fragmentRecord, restoreRecords } from './conversationRecords';
 import {
+  priorDomainActivation,
   fixtureTools,
   followUp,
   reviewFixture,
@@ -186,7 +187,7 @@ it('sends the exact Responses function pair on round two and after restoring a l
       onEvent: vi.fn(),
       optimizeContext: true,
     });
-  const transcript = await run([reviewQuestion]);
+  const transcript = await run([...priorDomainActivation, reviewQuestion]);
   const restored = restoreRecords(
     transcript.flatMap((message, i) => fragmentRecord('turn', 'message', i, message)),
   );
@@ -208,6 +209,6 @@ it('sends the exact Responses function pair on round two and after restoring a l
     const body = fetch.mock.calls[index]?.[1]?.body;
     if (typeof body !== 'string') throw new Error('Missing request body');
     const payload = JSON.parse(body) as { input: unknown[] };
-    expect(payload.input.slice(2, 5)).toEqual(expected);
+    expect(payload.input.slice(5, 8)).toEqual(expected);
   }
 });
