@@ -1,10 +1,13 @@
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router';
 import { Button, ButtonLink } from '@design/buttons';
 import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
-import { Banner, Loading, ProgressBar } from '@design/feedback';
+import { Badge, Banner, Loading, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
 import { TabBar } from '@design/navigation';
-import { Text, Title } from '@design/typography';
+import { Icon, Text, Title } from '@design/typography';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
+import { NanoToolsSetup } from '../../nano/components/NanoToolsSetup';
 import { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
 import { ReviewQueueSettings } from './ReviewQueueSettings';
 import { MediaQueueSettings } from './MediaQueueSettings';
@@ -32,7 +35,6 @@ export function AiSettingsPanel() {
       )}
       {vm.section === 'general' && <GeneralSettings vm={vm} />}
       {vm.section === 'search' && <SearchSettings vm={vm} />}
-      {vm.section !== 'general' && <NanoStatusLink vm={vm} />}
       {vm.section === 'reviews' && <ReviewQueueSettings vm={vm} />}
       {media && (
         <MediaQueueSettings
@@ -44,6 +46,7 @@ export function AiSettingsPanel() {
           localNote={vm.section === 'images' ? vm.t.nano.photosPreparation : undefined}
         />
       )}
+      {vm.section !== 'general' && <NanoStatusLink vm={vm} />}
     </Stack>
   );
 }
@@ -162,41 +165,47 @@ function SearchSettings({ vm }: { vm: Panel }) {
 
 function NanoStatusLink({ vm }: { vm: Panel }) {
   return (
-    <Row gap={2}>
-      <Text variant="small" live>
-        {vm.t.nanoSummary(vm.nano.short)}
-      </Text>
-      <ButtonLink to={vm.nano.generalLink} variant="ghost" size="small">
-        {vm.t.openGeneral}
+    <Row>
+      <ButtonLink to={vm.nano.generalLink} variant="ghost">
+        {vm.t.nanoSetupLink} <Icon name="chevron-right" size={16} />
       </ButtonLink>
     </Row>
   );
 }
 
 function NanoSettings({ vm }: { vm: Panel }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (hash !== '#gemini-nano') return;
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView({ block: 'start' });
+  }, [hash, key]);
+  const unavailable = [...new Set(vm.nano.rows.flatMap((row) => (row.detail ? [row.detail] : [])))];
   return (
     <Card>
       <Stack gap={3}>
-        <Title level={2}>{vm.t.providerNano}</Title>
+        <Stack gap={1}>
+          <Title level={2} id="gemini-nano" focusRef={title}>
+            {vm.t.providerNano}
+          </Title>
+          <Text variant="small">{vm.t.nanoSetupHint}</Text>
+        </Stack>
         {vm.nano.rows.map((row) => (
-          <Stack gap={1} key={row.id}>
-            <Row gap={2} justify="between">
-              <Text>
-                {row.label}: {row.short}
+          <Row key={row.id} gap={2} justify="between">
+            <Stack gap={1}>
+              <Text variant="strong">{row.label}</Text>
+              <Text variant="small" live>
+                <Badge tone={row.state === 'available' ? 'primary' : 'neutral'}>{row.short}</Badge>
               </Text>
-              {row.canDownload && (
-                <Button variant="secondary" size="small" onClick={row.download}>
-                  {vm.t.nanoDownloadFor(row.label)}
-                </Button>
-              )}
-            </Row>
-            {row.detail && <Text variant="small">{row.detail}</Text>}
-          </Stack>
+            </Stack>
+            {row.canDownload && (
+              <Button variant="secondary" onClick={row.download}>
+                {vm.t.nanoDownloadFor(row.label)}
+              </Button>
+            )}
+          </Row>
         ))}
-        {vm.nano.notice === 'chrome-ai-settings' && (
-          <NanoAvailabilityNotice kind={vm.nano.notice} embedded />
-        )}
-        {vm.nano.error && <Banner tone="warning">{vm.t.nano.downloadError}</Banner>}
         {vm.nano.progress !== null && (
           <ProgressBar
             label={vm.t.providerNano}
@@ -205,6 +214,16 @@ function NanoSettings({ vm }: { vm: Panel }) {
             {...(vm.nano.progressLine ? { valueText: vm.nano.progressLine } : {})}
           />
         )}
+        {vm.nano.error && <Banner tone="warning">{vm.t.nano.downloadError}</Banner>}
+        {unavailable.map((detail) => (
+          <Text key={detail} variant="small">
+            {detail}
+          </Text>
+        ))}
+        {vm.nano.notice === 'chrome-ai-settings' && (
+          <NanoAvailabilityNotice kind={vm.nano.notice} embedded />
+        )}
+        {vm.nano.toolsMissing && <NanoToolsSetup />}
       </Stack>
     </Card>
   );

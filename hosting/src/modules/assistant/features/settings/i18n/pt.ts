@@ -67,7 +67,9 @@ const pt: AiSettingsTranslation = {
       downloading: 'Baixando…',
       unavailable: 'Indisponível',
     })[state],
-  nanoSummary: (status) => `Gemini Nano: ${status}`,
+  nanoSetupLink: 'Configurar Gemini Nano',
+  nanoSetupHint:
+    'Confira a disponibilidade neste navegador e baixe o modelo para os recursos que pretende usar.',
   nanoDownloadFor: (mode) => `Baixar para ${mode}`,
   enabledLabel: 'Serviços de IA',
   enabledDescription:
@@ -90,7 +92,7 @@ const pt: AiSettingsTranslation = {
   deviceWasm: 'WASM',
   providerLabel: 'Provedor do Assistente',
   providerHint:
-    'No modo Automático, o Assistente tenta o Gemini Nano para respostas sem ferramentas e pode recorrer ao Google na nuvem. Para manter o chat no aparelho, escolha Gemini Nano. As permissões de envio ficam em Imagens e Áudios.',
+    'O modo Automático pode usar o Nano ou um modelo do Google na nuvem. Para manter o chat no aparelho, escolha Gemini Nano. Os envios das filas têm permissões separadas.',
   providerAuto: 'Automático',
   providerOpenAi: 'OpenAI (servidor, em breve)',
   providerAnthropic: 'Anthropic (servidor, em breve)',

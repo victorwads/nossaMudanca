@@ -46,7 +46,8 @@ export default interface AiSettingsTranslation extends Translation {
   nanoShort: (
     state: 'checking' | 'available' | 'downloadable' | 'downloading' | 'unavailable',
   ) => string;
-  nanoSummary: (status: string) => string;
+  nanoSetupLink: string;
+  nanoSetupHint: string;
   nanoDownloadFor: (modality: string) => string;
   enabledLabel: string;
   enabledDescription: string;

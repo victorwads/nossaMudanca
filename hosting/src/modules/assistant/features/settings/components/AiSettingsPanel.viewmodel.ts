@@ -12,6 +12,7 @@ import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { downloadNano, nanoNoticeKind, type NanoMode } from '../../nano/services/nanoModel';
+import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
 import { useMediaQueues } from '../../background-queues/context/mediaQueuesContext';
 import { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
 import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
@@ -143,7 +144,6 @@ export function useAiSettingsPanelViewModel() {
   const embeddingsOn = settings.enabled && settings.onDeviceEmbeddings;
 
   const modalities = { text: nanoText, image: nanoImage, audio: nanoAudio };
-  const mode = section === 'images' ? 'image' : section === 'audio' ? 'audio' : 'text';
   const downloading = typeof download?.progress === 'number';
   const percent =
     typeof download?.progress === 'number' ? Math.round(download.progress * 100) : null;
@@ -220,8 +220,8 @@ export function useAiSettingsPanelViewModel() {
     tabs,
     nano: {
       rows: nanoRows,
-      short: settings.enabled ? t.nanoShort(modalities[mode]?.state ?? 'checking') : t.servicesOff,
-      generalLink: settingsPaths.ai + aiSettingsSectionQuery('general', query),
+      toolsMissing: nanoText?.state === 'available' && !nanoToolCallingEnabled(),
+      generalLink: settingsPaths.ai + aiSettingsSectionQuery('general', query) + '#gemini-nano',
       notice: nanoNoticeKind(nanoText, nanoImage) ?? nanoNoticeKind(nanoAudio, null),
       progress: percent,
       progressLine: percent !== null ? t.nano.downloadPercent(number.format(percent)) : null,

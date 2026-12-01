@@ -9,15 +9,18 @@ export function Title({
   level = 2,
   children,
   focusRef,
+  id,
 }: {
   level?: 1 | 2 | 3;
   children: ReactNode;
   focusRef?: Ref<HTMLHeadingElement>;
+  id?: string;
 }) {
   const Heading = level === 1 ? 'h1' : level === 2 ? 'h2' : 'h3';
   return (
     <Heading
       className={`ds-title ds-title--${level}`}
+      id={id}
       ref={focusRef}
       tabIndex={focusRef ? -1 : undefined}
     >

@@ -154,7 +154,7 @@ const en: ChatTranslation = {
   errors: {
     nanoUnavailable: 'Gemini Nano is not ready on this device. Check its status in Settings > AI.',
     nanoNeedsTools:
-      'This request needs local tools. Open chrome://flags/#prompt-api-tool-use, enable Prompt API Tool Use, and restart Chrome. If the flag is missing, this Chrome version does not offer it. No cloud model was used.',
+      'Gemini Nano needs local tools to answer this request.\n\nPaste chrome://flags/#prompt-api-tool-use into the address bar in Chrome on a computer. Set Prompt API Tool Use to Enabled and restart Chrome. Reopen the app and try again.\n\nIf the option is missing, this Chrome version doesn’t support it. This attempt did not receive a cloud model response.',
     nanoContext:
       'This request exceeds the Gemini Nano context. Try a shorter request or start a new conversation.',
     appCheck: 'The app failed the App Check verification. Reload the page and try again.',

@@ -231,6 +231,9 @@ body {
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
+.ds-title[id] {
+  scroll-margin-block-start: calc(128px + env(safe-area-inset-top));
+}
 .ds-title--1 {
   font-size: 1.6rem;
 }

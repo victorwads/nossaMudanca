@@ -65,7 +65,9 @@ const en: AiSettingsTranslation = {
       downloading: 'Downloading…',
       unavailable: 'Unavailable',
     })[state],
-  nanoSummary: (status) => `Gemini Nano: ${status}`,
+  nanoSetupLink: 'Set up Gemini Nano',
+  nanoSetupHint:
+    'Check availability in this browser and download the model for the features you want to use.',
   nanoDownloadFor: (mode) => `Download for ${mode}`,
   enabledLabel: 'AI services',
   enabledDescription:
@@ -88,7 +90,7 @@ const en: AiSettingsTranslation = {
   deviceWasm: 'WASM',
   providerLabel: 'Assistant provider',
   providerHint:
-    'In Automatic mode, the Assistant tries Gemini Nano for replies without tools and can fall back to Google cloud services. Choose Gemini Nano to keep chat on your device. Manage upload permissions in Images and Audio.',
+    'Automatic can use Nano or a Google cloud model. To keep chat on your device, choose Gemini Nano. Queue uploads have separate permissions.',
   providerAuto: 'Automatic',
   providerOpenAi: 'OpenAI (server, coming soon)',
   providerAnthropic: 'Anthropic (server, coming soon)',

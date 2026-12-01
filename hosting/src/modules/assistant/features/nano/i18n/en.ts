@@ -1,6 +1,10 @@
 import type NanoTranslation from './base';
 
 const en: NanoTranslation = {
+  toolsTitle: 'Local Assistant tools unavailable',
+  toolsSteps:
+    'In Chrome on a computer, paste the address below, select Enabled for Prompt API Tool Use, then restart Chrome. If the option is missing, this Chrome version doesn’t support it.',
+  copyTools: 'Copy flag address',
   desktopHint: 'Use Chrome on a computer to process images and use Gemini Nano on this device.',
   enableHint: (address) => `Enable it at ${address} (Chrome AI Services).`,
   pasteHint: 'Copy the address and paste it into the Chrome address bar.',
