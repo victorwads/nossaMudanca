@@ -64,8 +64,10 @@ describe('assistant tool reference', () => {
         {
           name: 'moveId',
           type: 'string',
-          required: true,
-          description: 'Move ID returned by move_list.',
+          required: false,
+          description: expect.stringContaining(
+            'Optional. Move ID from move_list.',
+          ) as unknown as string,
         },
         {
           name: 'dimensions',

@@ -193,7 +193,7 @@ it('sends the exact Responses function pair on round two and after restoring a l
   );
   await run([...restored.messages, followUp]);
   expect(listPendingReview).toHaveBeenCalledExactlyOnceWith(
-    { uid: 'fixture' },
+    { uid: 'fixture', currentMoveId: 'active-move' },
     { moveId: 'active-move' },
   );
   const expected = [

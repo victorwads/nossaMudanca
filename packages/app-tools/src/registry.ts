@@ -10,6 +10,7 @@ import {
   type ToolName,
 } from "./tools.js";
 import type { MediaContent } from "./types.js";
+import { optionalMoveId } from "./modules/shared.js";
 
 export type ToolContent =
   | { type: "text"; text: string }
@@ -30,6 +31,45 @@ export interface CallOptions {
 
 const text = (value: string): ToolContent => ({ type: "text", text: value });
 
+/** Values models use for "the move I am in"; they resolve like an omitted moveId. */
+const MOVE_ALIASES = new Set(["", "active", "current", "default", "latest", "this", "atual", "ativa"]);
+
+const timestamp = (value: unknown) => {
+  if (typeof value === "string") return Date.parse(value) || 0;
+  if (value && typeof value === "object" && "toMillis" in value && typeof value.toMillis === "function")
+    return Number(value.toMillis()) || 0;
+  return 0;
+};
+
+/**
+ * moveId is optional for every tool: omitted, blank or an alias means the move open in the app
+ * (ctx.currentMoveId) or, without one (MCP), the user's most recently updated move.
+ */
+export async function resolveMoveArg(
+  tool: AnyAppTool,
+  port: AppToolsPort,
+  ctx: ToolContext,
+  args: unknown,
+): Promise<unknown> {
+  const shape = (tool.input as { shape?: Record<string, unknown> }).shape;
+  if (!shape || !("moveId" in shape)) return args;
+  const input = args && typeof args === "object" ? { ...(args as Record<string, unknown>) } : {};
+  const value = input.moveId;
+  if (value !== undefined && !(typeof value === "string" && MOVE_ALIASES.has(value.trim().toLowerCase())))
+    return input;
+  if (ctx.currentMoveId) return { ...input, moveId: ctx.currentMoveId };
+  const { moves } = await port.listMoves(ctx);
+  const recent = [...moves].sort((a, b) => {
+    const ra = a as unknown as Record<string, unknown>;
+    const rb = b as unknown as Record<string, unknown>;
+    return (
+      timestamp(rb.updatedAt ?? rb.createdAt) - timestamp(ra.updatedAt ?? ra.createdAt)
+    );
+  })[0];
+  if (!recent) throw new AppToolError("not_found", "Nenhuma mudança encontrada para este usuário.");
+  return { ...input, moveId: recent.id };
+}
+
 /** Valida a entrada, chama a porta e converte o resultado no formato MCP/WebMCP. */
 export async function callAppTool(
   tool: AnyAppTool,
@@ -38,7 +78,15 @@ export async function callAppTool(
   args: unknown,
   options: CallOptions = {},
 ): Promise<ToolCallResult> {
-  const parsed = tool.input.safeParse(args ?? {});
+  let resolved: unknown;
+  try {
+    resolved = await resolveMoveArg(tool, port, ctx, args ?? {});
+  } catch (error) {
+    if (error instanceof AppToolError)
+      return { isError: true, content: [text(`${error.code}: ${error.message}`)] };
+    throw error;
+  }
+  const parsed = tool.input.safeParse(resolved);
   if (!parsed.success) {
     return {
       isError: true,
@@ -105,7 +153,7 @@ export function registerAppTools(
       {
         title: groupedTitle(tool),
         description: tool.description,
-        inputSchema: tool.input.shape,
+        inputSchema: advertisedShape(tool),
         annotations: tool.annotations,
         _meta: { "nossamudanca.web.app/module": tool.module },
       },
@@ -127,11 +175,24 @@ export interface JsonSchemaTool {
   execute(args: unknown): Promise<ToolCallResult>;
 }
 
+/** The MCP-facing shape: moveId is optional because callAppTool resolves it. */
+function advertisedShape(tool: AnyAppTool): z.ZodRawShape {
+  const shape = tool.input.shape as z.ZodRawShape;
+  return "moveId" in shape ? { ...shape, moveId: optionalMoveId } : shape;
+}
+
 export function toolInputJsonSchema(tool: AnyAppTool): Record<string, unknown> {
-  return z.toJSONSchema(tool.input, {
+  const schema = z.toJSONSchema(tool.input, {
     io: "input",
     unrepresentable: "any",
   }) as Record<string, unknown>;
+  // moveId is resolved by callAppTool (current or most recent move), so models may omit it.
+  if (Array.isArray(schema.required)) {
+    const required = schema.required.filter((key) => key !== "moveId");
+    if (required.length) schema.required = required;
+    else delete schema.required;
+  }
+  return schema;
 }
 
 function groupedTitle({ moduleTitle, title }: AnyAppTool): string {

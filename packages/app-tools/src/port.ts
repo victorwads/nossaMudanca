@@ -32,6 +32,8 @@ export interface ToolContext {
   /** Nome/foto para memberProfiles ao criar mudança. */
   name?: string;
   photoURL?: string;
+  /** Move open in the app; tools default to it when moveId is omitted or an alias such as "active". */
+  currentMoveId?: string;
 }
 
 export interface Removed {

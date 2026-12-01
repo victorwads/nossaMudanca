@@ -11,9 +11,22 @@ export type { CurrentMoveContext, ModelContextLike, ModelContextTool } from './m
 
 type JsonObject = Record<string, unknown>;
 
+const MOVE_ALIASES = new Set([
+  '',
+  'active',
+  'current',
+  'default',
+  'latest',
+  'this',
+  'atual',
+  'ativa',
+]);
+
+/** Omitted, blank or alias ("active", "current"…) moveId means the move open in the app. */
 export function defaultMoveId(args: JsonObject, moveId: string): JsonObject {
   const value = args.moveId;
-  return value === undefined || (typeof value === 'string' && !value.trim())
+  return value === undefined ||
+    (typeof value === 'string' && MOVE_ALIASES.has(value.trim().toLowerCase()))
     ? { ...args, moveId }
     : args;
 }

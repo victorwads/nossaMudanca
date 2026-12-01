@@ -71,7 +71,7 @@ export function createChatTools(
       readOnly: tool.annotations.readOnlyHint === true,
       execute: async (args) => {
         const input = takesMove ? defaultMoveId(args, moveId) : args;
-        const result = await callAppTool(tool, port, ctx, input, {
+        const result = await callAppTool(tool, port, { ...ctx, currentMoveId: moveId }, input, {
           preserveEmptyFields: tool.name === 'boxes_list_pending_review',
           ...(onUnexpectedError ? { onUnexpectedError } : {}),
         });

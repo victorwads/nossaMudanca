@@ -163,6 +163,28 @@ describe('adaptadores', () => {
     const tools = createJsonSchemaTools(fakePort(), { uid: 'alice' });
     for (const t of tools) expect(t.inputSchema.type).toBe('object');
     const upload = tools.find((t) => t.name === 'boxes_upload_photo')!;
-    expect(upload.inputSchema.required).toEqual(expect.arrayContaining(['moveId', 'boxCode', 'base64', 'contentType']));
+    expect(upload.inputSchema.required).toEqual(expect.arrayContaining(['boxCode', 'base64', 'contentType']));
+    // moveId is optional: callAppTool resolves the current or most recent move.
+    expect(upload.inputSchema.required).not.toContain('moveId');
+  });
+
+  it('resolve moveId omitido ou "active" para a mudança atual ou a mais recente', async () => {
+    const getMove = vi.fn((_ctx: unknown, input: { moveId: string }) => Promise.resolve({ id: input.moveId }));
+    const listMoves = vi.fn(() =>
+      Promise.resolve({
+        moves: [
+          { id: 'old', updatedAt: '2026-01-01T00:00:00Z' },
+          { id: 'recent', updatedAt: '2026-11-30T00:00:00Z' },
+        ],
+      }),
+    );
+    const port = fakePort({ getMove, listMoves });
+    const get = tool('move_get');
+    await callAppTool(get, port, { uid: 'alice', currentMoveId: 'open' }, { moveId: 'active' });
+    expect(getMove).toHaveBeenLastCalledWith(expect.anything(), { moveId: 'open' });
+    await callAppTool(get, port, { uid: 'alice' }, {});
+    expect(getMove).toHaveBeenLastCalledWith(expect.anything(), { moveId: 'recent' });
+    await callAppTool(get, port, { uid: 'alice' }, { moveId: 'explicit' });
+    expect(getMove).toHaveBeenLastCalledWith(expect.anything(), { moveId: 'explicit' });
   });
 });

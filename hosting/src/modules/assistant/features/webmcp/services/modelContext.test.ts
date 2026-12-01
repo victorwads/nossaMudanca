@@ -81,7 +81,7 @@ describe('registerWebMcpTools', () => {
     );
   });
 
-  it('sem mudança atual mantém moveId obrigatório e valida a entrada', async () => {
+  it('sem mudança atual, moveId é opcional e cai na mudança mais recente', async () => {
     const modelContext = fakeContext();
     await registerWebMcpTools(
       modelContext,
@@ -91,11 +91,10 @@ describe('registerWebMcpTools', () => {
       new AbortController().signal,
     );
     const tool = modelContext.tools.get('boxes_list_boxes');
-    expect(tool?.inputSchema.required).toContain('moveId');
-    expect((await tool?.execute({}))?.isError).toBe(true);
-    const blank = await tool?.execute({ moveId: '' });
-    expect(blank).toMatchObject({ isError: true });
-    expect(JSON.stringify(blank?.content)).toContain('Informe moveId');
+    expect(tool?.inputSchema.required ?? []).not.toContain('moveId');
+    const invalid = await tool?.execute({ moveId: 'not a valid id!' });
+    expect(invalid).toMatchObject({ isError: true });
+    expect(JSON.stringify(invalid?.content)).toContain('Informe moveId');
   });
 
   it('abortar desregistra tudo (e chama unregisterTool legado)', async () => {
