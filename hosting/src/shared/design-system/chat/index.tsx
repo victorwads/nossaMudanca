@@ -111,7 +111,7 @@ export function ChatBubble({
         <span className="ds-visually-hidden">{author}: </span>
         {children}
       </div>
-      {(action || source) && (
+      {(action != null || !!source) && (
         <div className="ds-chat__meta">
           {action}
           {source && <span className="ds-chat__source">{source}</span>}
