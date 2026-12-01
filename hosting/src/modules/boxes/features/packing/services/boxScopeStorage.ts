@@ -6,7 +6,7 @@ export const LEGACY_BOX_SCOPE_KEY = 'nossaMudanca.boxes.scope';
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-/** Lembra os filtros "Só minhas" e "Só abertas" da lista neste aparelho. */
+/** Lembra os filtros "Só minhas", "Só abertas" e "Só vazias" da lista neste aparelho. */
 export function createBoxScopeStorage(storage: KeyValueStorage | null) {
   return {
     get: (): BoxFilters => {
@@ -14,7 +14,11 @@ export function createBoxScopeStorage(storage: KeyValueStorage | null) {
         const raw = storage?.getItem(BOX_FILTERS_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<BoxFilters> | null;
-          return { mineOnly: parsed?.mineOnly === true, openOnly: parsed?.openOnly === true };
+          return {
+            mineOnly: parsed?.mineOnly === true,
+            openOnly: parsed?.openOnly === true,
+            emptyOnly: parsed?.emptyOnly === true,
+          };
         }
         if (storage?.getItem(LEGACY_BOX_SCOPE_KEY) === 'mine') {
           return { ...NO_BOX_FILTERS, mineOnly: true };

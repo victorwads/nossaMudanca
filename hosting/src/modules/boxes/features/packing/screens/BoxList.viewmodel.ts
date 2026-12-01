@@ -151,16 +151,24 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
           setFilter('openOnly', checked);
         },
       },
+      {
+        id: 'empty',
+        label: t.filterEmpty,
+        pressed: filters.emptyOnly,
+        onToggle: (checked: boolean) => {
+          setFilter('emptyOnly', checked);
+        },
+      },
     ],
-    hasActiveFilters: filters.mineOnly || filters.openOnly,
+    hasActiveFilters: filters.mineOnly || filters.openOnly || filters.emptyOnly,
     clearFilters: () => {
       setStored(NO_BOX_FILTERS);
       boxScopeStorage.set(NO_BOX_FILTERS);
     },
     noResultsText:
-      !query.trim() && filters.mineOnly && !filters.openOnly
+      !query.trim() && filters.mineOnly && !filters.openOnly && !filters.emptyOnly
         ? t.noMine
-        : !query.trim() && (filters.mineOnly || filters.openOnly)
+        : !query.trim() && (filters.mineOnly || filters.openOnly || filters.emptyOnly)
           ? t.noFiltered
           : t.noResults,
     query,

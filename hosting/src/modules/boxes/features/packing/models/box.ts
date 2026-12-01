@@ -181,16 +181,19 @@ export interface BoxFilters {
   mineOnly: boolean;
   /** "Só abertas": esconde as caixas fechadas. */
   openOnly: boolean;
+  /** "Só vazias": caixas sem nenhum item cadastrado. */
+  emptyOnly: boolean;
 }
 
-export const NO_BOX_FILTERS: BoxFilters = { mineOnly: false, openOnly: false };
+export const NO_BOX_FILTERS: BoxFilters = { mineOnly: false, openOnly: false, emptyOnly: false };
 
 export function matchesBoxFilters(
-  box: Pick<Box, 'contributors' | 'closed'>,
+  box: Pick<Box, 'contributors' | 'closed' | 'items'>,
   filters: BoxFilters,
   uid: string | null,
 ) {
   if (filters.openOnly && box.closed) return false;
+  if (filters.emptyOnly && box.items.length > 0) return false;
   return !filters.mineOnly || (!!uid && box.contributors.includes(uid));
 }
 

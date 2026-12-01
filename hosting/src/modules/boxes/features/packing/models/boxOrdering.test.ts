@@ -42,13 +42,39 @@ describe('ordem e filtro da lista de caixas', () => {
     const other = box(3, 't', { contributors: ['a'] });
     const otherClosed = box(4, 't', { contributors: ['a'], closed: { at: 't', by: 'a' } });
     const all = [mine, mineClosed, other, otherClosed];
-    const pick = (filters: { mineOnly: boolean; openOnly: boolean }, uid: string | null = 'me') =>
-      all.filter((b) => matchesBoxFilters(b, filters, uid)).map((b) => b.sequence);
+    const pick = (
+      filters: { mineOnly: boolean; openOnly: boolean; emptyOnly?: boolean },
+      uid: string | null = 'me',
+    ) =>
+      all
+        .filter((b) => matchesBoxFilters(b, { emptyOnly: false, ...filters }, uid))
+        .map((b) => b.sequence);
     expect(pick({ mineOnly: false, openOnly: false })).toEqual([1, 2, 3, 4]);
     expect(pick({ mineOnly: true, openOnly: false })).toEqual([1, 2]);
     expect(pick({ mineOnly: false, openOnly: true })).toEqual([1, 3]);
     expect(pick({ mineOnly: true, openOnly: true })).toEqual([1]);
     expect(pick({ mineOnly: true, openOnly: false }, null)).toEqual([]);
+  });
+
+  it('"Só vazias" mostra só caixas sem itens e combina com os outros filtros', () => {
+    const empty = box(1, 't', { contributors: ['me'] });
+    const filled = box(2, 't', {
+      contributors: ['me'],
+      items: [{ id: 'i', name: 'Panela', quantity: 1 }] as never,
+    });
+    const emptyClosed = box(3, 't', { contributors: ['a'], closed: { at: 't', by: 'a' } });
+    const pick = (filters: Partial<{ mineOnly: boolean; openOnly: boolean; emptyOnly: boolean }>) =>
+      [empty, filled, emptyClosed]
+        .filter((b) =>
+          matchesBoxFilters(
+            b,
+            { mineOnly: false, openOnly: false, emptyOnly: false, ...filters },
+            'me',
+          ),
+        )
+        .map((b) => b.sequence);
+    expect(pick({ emptyOnly: true })).toEqual([1, 3]);
+    expect(pick({ emptyOnly: true, openOnly: true })).toEqual([1]);
   });
 
   it('withContributor inclui o uid uma vez só', () => {
@@ -65,9 +91,9 @@ describe('ordem e filtro da lista de caixas', () => {
       getItem: (key) => data.get(key) ?? null,
       setItem: (key, value) => data.set(key, value),
     });
-    expect(storage.get()).toEqual({ mineOnly: false, openOnly: false });
-    storage.set({ mineOnly: true, openOnly: true });
-    expect(storage.get()).toEqual({ mineOnly: true, openOnly: true });
+    expect(storage.get()).toEqual({ mineOnly: false, openOnly: false, emptyOnly: false });
+    storage.set({ mineOnly: true, openOnly: true, emptyOnly: true });
+    expect(storage.get()).toEqual({ mineOnly: true, openOnly: true, emptyOnly: true });
   });
 
   it('migra a escolha antiga "Minhas caixas"', () => {
@@ -75,6 +101,6 @@ describe('ordem e filtro da lista de caixas', () => {
       getItem: (key) => (key === 'nossaMudanca.boxes.scope' ? 'mine' : null),
       setItem: () => undefined,
     });
-    expect(storage.get()).toEqual({ mineOnly: true, openOnly: false });
+    expect(storage.get()).toEqual({ mineOnly: true, openOnly: false, emptyOnly: false });
   });
 });

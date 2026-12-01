@@ -48,6 +48,7 @@ const pt: PackingTranslation = {
     filtersLabel: 'Filtrar',
     filterMine: 'Só minhas',
     filterOpen: 'Só abertas',
+    filterEmpty: 'Só vazias',
     noFiltered: 'Nenhuma caixa com esses filtros.',
     clearFilters: 'Limpar filtros',
     noMine: 'Você ainda não mexeu em nenhuma caixa.',
