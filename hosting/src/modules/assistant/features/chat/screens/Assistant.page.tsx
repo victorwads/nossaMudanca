@@ -2,6 +2,7 @@ import { Button, ButtonLink } from '@design/buttons';
 import {
   ChatAutoRead,
   ChatBubble,
+  ChatClosedNotice,
   ChatComposer,
   ChatComposerToolbar,
   ChatUsageRing,
@@ -234,7 +235,7 @@ export function AssistantPage() {
                 </Row>
               </Banner>
             )}
-            {vm.canSend || vm.busy ? (
+            {vm.canSend || vm.busy || vm.closed ? (
               <ChatComposer
                 label={t.composerLabel}
                 placeholder={t.placeholder}
@@ -242,7 +243,7 @@ export function AssistantPage() {
                 onChange={vm.setDraft}
                 onSubmit={vm.send}
                 sendLabel={t.send}
-                disabled={vm.busy || vm.loading || !vm.canSend || voice.dictating}
+                disabled={vm.busy || vm.loading || !vm.canSend || vm.closed || voice.dictating}
                 stop={vm.busy ? { label: t.stop, onClick: vm.stop } : undefined}
                 secondaryAction={
                   <>
@@ -257,7 +258,7 @@ export function AssistantPage() {
                       <ChatMicrophone
                         label={t.voice.holdHint}
                         active={voice.dictating}
-                        disabled={vm.loading || vm.busy}
+                        disabled={vm.loading || vm.busy || vm.closed}
                         onStart={() => voice.startDictation()}
                         onRelease={vm.sendDictation}
                         onCancel={voice.cancelDictation}
@@ -382,6 +383,7 @@ export function AssistantPage() {
           {vm.typing && (
             <TypingIndicator label={vm.model.flex ? t.nextModel.flexWaiting : t.typing} />
           )}
+          {vm.closed && <ChatClosedNotice>{t.closed}</ChatClosedNotice>}
         </ChatMessageList>
       </ChatLayout>
     </Screen>

@@ -80,6 +80,7 @@ const pt: ChatTranslation = {
   send: 'Enviar',
   stop: 'Parar',
   newConversation: 'Nova conversa',
+  closed: 'Conversa antiga, não pode ser continuada',
   history: {
     label: 'Conversas',
     search: 'Buscar pelo título',

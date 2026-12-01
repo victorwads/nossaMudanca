@@ -83,6 +83,8 @@ export default interface ChatTranslation extends Translation {
   send: string;
   stop: string;
   newConversation: string;
+  /** Short strip under the last message of a conversation closed by inactivity. */
+  closed: string;
   history: {
     label: string;
     search: string;

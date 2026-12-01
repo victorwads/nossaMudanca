@@ -79,6 +79,7 @@ const en: ChatTranslation = {
   send: 'Send',
   stop: 'Stop',
   newConversation: 'New conversation',
+  closed: "Old conversation, it can't be continued",
   history: {
     label: 'Conversations',
     search: 'Search by title',

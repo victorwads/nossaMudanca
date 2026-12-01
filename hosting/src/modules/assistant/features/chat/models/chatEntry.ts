@@ -17,7 +17,7 @@ export type ChatEntry =
       readOnly?: boolean;
       tokenUsage?: ConversationTokens;
     }
-  | { id: string; kind: 'assistant'; text: string; source?: ChatSource }
+  | { id: string; kind: 'assistant'; text: string; source?: ChatSource; at?: string }
   | {
       id: string;
       kind: 'tool';

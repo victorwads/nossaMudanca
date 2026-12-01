@@ -23,6 +23,7 @@ import type { ChatTool } from '../models/chatTurn';
 import { availableChatModels, chatModelName, chatProviderOrder } from '../models/chatRouting';
 import { historicalToolSummary, toolActivity } from '../models/toolActivity';
 import { useConversationHistory } from './conversationHistory.viewmodel';
+import { useConversationClosed } from './useConversationClosed';
 import { createChatProviders } from '../services/chatProviders';
 import { GEMINI_CHAT_MODEL } from '../services/firebaseAiChatProvider';
 import { createChatTools } from '../services/chatTools';
@@ -90,6 +91,8 @@ export function useAssistantViewModel() {
           ? historyVm.conversation
           : (activeRun?.conversation ?? historyVm.conversation);
   const busy = activeRun?.busy ?? false;
+  const expired = useConversationClosed(conversation?.entries ?? [], busy);
+  const closed = expired && availability === 'ready';
   const streaming = activeRun?.streaming ?? false;
   const approved = useSyncExternalStore(runs.subscribe, () => runs.approved(key));
   const voice = useChatVoice(language.locale, key, t.voice);
@@ -161,6 +164,7 @@ export function useAssistantViewModel() {
         !firebase ||
         !uid ||
         availability !== 'ready' ||
+        closed ||
         conversationTokenBudget(conversation.entries).reached
       )
         return;
@@ -197,6 +201,7 @@ export function useAssistantViewModel() {
       firebase,
       uid,
       availability,
+      closed,
       runs,
       tools,
       routeId,
@@ -331,7 +336,8 @@ export function useAssistantViewModel() {
       },
     },
     locale: language.locale,
-    canSend: availability === 'ready' && conversation !== null && !tokenBudget.reached,
+    closed,
+    canSend: availability === 'ready' && conversation !== null && !tokenBudget.reached && !closed,
     tokenBudget: {
       ...tokenBudget,
       visible: conversation !== null,
@@ -354,6 +360,7 @@ export function useAssistantViewModel() {
       !busy &&
       !voice.dictating &&
       !tokenBudget.reached &&
+      !closed &&
       availability === 'ready' &&
       Boolean(failedQuestion(entries, id, tools)),
     retryQuestion: (id: string) => {

@@ -135,6 +135,11 @@ export function ChatErrorActions({ items }: { items: readonly { label: string; u
   );
 }
 
+/** Faixa discreta sob a última mensagem de uma conversa encerrada. */
+export function ChatClosedNotice({ children }: { children: ReactNode }) {
+  return <p className="ds-chat__closed">{children}</p>;
+}
+
 /** Três pontos animados enquanto o assistente responde. */
 export function TypingIndicator({ label }: { label: string }) {
   return (

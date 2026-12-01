@@ -121,6 +121,16 @@
   flex-wrap: wrap;
   gap: var(--ds-space-1) var(--ds-space-3);
 }
+.ds-chat__closed {
+  align-self: center;
+  margin: 0;
+  padding: var(--ds-space-1) var(--ds-space-3);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-neutral-soft);
+  color: var(--ds-color-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
 .ds-chat__typing {
   display: inline-flex;
   gap: var(--ds-space-1);

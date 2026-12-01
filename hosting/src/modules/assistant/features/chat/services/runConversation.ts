@@ -150,6 +150,14 @@ export function runConversation(
             { id: textEntryId, kind: 'assistant', text, ...(source ? { source } : {}) },
           ];
         }
+        // The reply just finished: this starts the conversation's idle countdown.
+        if (textEntryId) {
+          const id = textEntryId;
+          const at = new Date().toISOString();
+          entries = entries.map((entry) =>
+            entry.id === id && entry.kind === 'assistant' ? { ...entry, at } : entry,
+          );
+        }
         // A live, completed reply—not stream chunks, tool outputs, or restored history.
         if (textEntryId && !signal.aborted) onReply(textEntryId, text);
         textEntryId = null;

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '../buttons';
 import {
   ChatAutoRead,
+  ChatClosedNotice,
   ChatMicrophone,
   ChatReadAloud,
   ChatVoiceFeedback,
@@ -345,6 +346,8 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
           />
         </>
       );
+    case 'ChatClosedNotice':
+      return <ChatClosedNotice>Old conversation, it can't be continued</ChatClosedNotice>;
     case 'TypingIndicator':
       return <TypingIndicator label="Assistant is typing" />;
   }
