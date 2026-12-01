@@ -6,7 +6,7 @@ export const reference = {
   },
   forms: {
     CycleChips:
-      'label; items: id, label, ariaLabel, active, onCycle (each click advances the state)',
+      'label; items: id, label, ariaLabel, active, step, steps, onCycle (each click advances off → A → B → off)',
     CheckboxField: 'label; checked; onChange; description',
     DimensionsInput: 'fields: [width, height, depth]',
     FileButton: 'accept; multiple; onSelect; disabled',

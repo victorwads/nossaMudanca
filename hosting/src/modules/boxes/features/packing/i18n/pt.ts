@@ -147,6 +147,8 @@ const pt: PackingTranslation = {
     closeAction: 'Fechar caixa',
     reopenAction: 'Reabrir caixa',
     closedShort: 'Fechada',
+    labeledOn: 'Caixa etiquetada',
+    labeledShort: 'Etiquetada',
     clearLabelAction: 'Desmarcar etiqueta',
     markLabelAction: 'Marcar como etiquetada',
     closedOff: 'Caixa aberta',

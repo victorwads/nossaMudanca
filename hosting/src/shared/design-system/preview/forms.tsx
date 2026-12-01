@@ -52,6 +52,8 @@ export function FormsPreview({ name }: { name: ComponentName<'forms'> }) {
               label: cycle === 0 ? 'Status' : cycle === 1 ? 'Open' : 'Closed',
               ariaLabel: 'Status filter',
               active: cycle !== 0,
+              step: cycle,
+              steps: 2,
               onCycle: () => setCycle((value) => (value + 1) % 3),
             },
           ]}

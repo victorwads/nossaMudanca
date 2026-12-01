@@ -389,10 +389,18 @@ export interface CycleChip {
   ariaLabel: string;
   /** Ativo em qualquer estado diferente de desligado. */
   active: boolean;
+  /** Posição no ciclo: 0 = desligado, 1 = primeiro estado, 2 = segundo… */
+  step: number;
+  /** Quantos estados ligados existem (o ciclo tem steps + 1 posições). */
+  steps: number;
   onCycle: () => void;
 }
 
-/** Filtros de vários estados: cada clique avança o estado; o chip fica em destaque quando ativo. */
+/**
+ * Filtros de vários estados: cada clique avança desligado → A → B → desligado. Desligado mostra o nome
+ * do filtro, tracejado e apagado; ligado mostra ✓ e o estado em destaque. Os pontos à direita indicam a
+ * posição no ciclo sem depender de cor ou idioma.
+ */
 export function CycleChips({ label, items }: { label: string; items: readonly CycleChip[] }) {
   return (
     <div className="ds-chips" role="group" aria-label={label}>
@@ -401,13 +409,25 @@ export function CycleChips({ label, items }: { label: string; items: readonly Cy
           key={item.id}
           type="button"
           aria-label={item.ariaLabel}
-          className={item.active ? 'ds-chip ds-chip--on' : 'ds-chip'}
+          className={item.active ? 'ds-chip ds-chip--cycle ds-chip--on' : 'ds-chip ds-chip--cycle'}
           onClick={item.onCycle}
         >
-          <span className="ds-chip__check" aria-hidden="true">
-            ✓
-          </span>
+          {item.active && (
+            <span className="ds-chip__check" aria-hidden="true">
+              ✓
+            </span>
+          )}
           {item.label}
+          <span className="ds-chip__steps" aria-hidden="true">
+            {Array.from({ length: item.steps }, (_, index) => (
+              <span
+                key={index}
+                className={
+                  index + 1 === item.step ? 'ds-chip__dot ds-chip__dot--on' : 'ds-chip__dot'
+                }
+              />
+            ))}
+          </span>
         </button>
       ))}
     </div>

@@ -145,6 +145,8 @@ const en: PackingTranslation = {
     closeAction: 'Close box',
     reopenAction: 'Reopen box',
     closedShort: 'Closed',
+    labeledOn: 'Box labeled',
+    labeledShort: 'Labeled',
     clearLabelAction: 'Clear label status',
     markLabelAction: 'Mark as labeled',
     closedOff: 'Box open',

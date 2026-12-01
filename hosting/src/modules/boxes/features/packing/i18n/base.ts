@@ -139,6 +139,8 @@ export default interface PackingTranslation extends Translation {
     closeAction: string;
     reopenAction: string;
     closedShort: string;
+    labeledOn: string;
+    labeledShort: string;
     clearLabelAction: string;
     markLabelAction: string;
     closedOff: string;

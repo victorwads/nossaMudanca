@@ -23,7 +23,10 @@ export function BoxInfoPage() {
           </>
         }
       >
-        <Row gap={2}>
+        <Row gap={2} justify="end">
+          {vm.labeled && (
+            <StatusNote tone="labeled" label={vm.t.labeledOn} text={vm.t.labeledShort} />
+          )}
           <Button variant="subtle" size="small" onClick={vm.toggleLabel}>
             {vm.labeled ? vm.t.clearLabelAction : vm.t.markLabelAction}
           </Button>

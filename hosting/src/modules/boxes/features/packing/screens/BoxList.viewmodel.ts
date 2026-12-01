@@ -140,6 +140,8 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
         label: stateLabel ?? group.title,
         ariaLabel: t.filterAria(group.title, stateLabel ?? t.filterOff),
         active: state !== null,
+        step: state ? (BOX_FILTER_CYCLES[key] as readonly string[]).indexOf(state) + 1 : 0,
+        steps: BOX_FILTER_CYCLES[key].length,
         onCycle: () => {
           cycleFilter(key);
         },
