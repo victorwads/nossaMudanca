@@ -69,12 +69,12 @@ export function TextField(props: TextFieldProps) {
   return (
     <div className={compact ? 'ds-field ds-field--compact' : 'ds-field'}>
       {labelAction ? (
-        <Row gap={1}>
+        <div className="ds-field__label-actions">
           <label className="ds-field__label" htmlFor={id}>
             {label}
           </label>
           {labelAction}
-        </Row>
+        </div>
       ) : (
         <label className="ds-field__label" htmlFor={id}>
           {label}

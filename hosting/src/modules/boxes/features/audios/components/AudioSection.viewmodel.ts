@@ -218,7 +218,7 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
   }
 
   async function clearTranscript(audio: BoxAudio) {
-    if (!repository || !window.confirm(t.confirmClearTranscript)) return;
+    if (!repository) return;
     try {
       await repository.clearTranscript(boxCode, audio.id);
       setLoad((current) =>

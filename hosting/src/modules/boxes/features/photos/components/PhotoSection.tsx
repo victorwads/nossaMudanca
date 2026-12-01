@@ -4,7 +4,8 @@ import { Banner, Loading } from '@design/feedback';
 import { TextField } from '@design/forms';
 import { FileButton, MediaField, MediaOrigin, PhotoCardList, PhotoView } from '@design/media';
 import { Sheet } from '@design/overlays';
-import { Icon, Text } from '@design/typography';
+import { Text } from '@design/typography';
+import { RemoveMediaTextAction } from '../../packing/components/RemoveMediaTextAction';
 import { usePhotoSectionViewModel, type PhotoSectionOptions } from './PhotoSection.viewmodel';
 
 /** Galeria de fotos de uma caixa ou de um item, com envio e descrição. */
@@ -53,18 +54,15 @@ export function PhotoSection(props: PhotoSectionOptions) {
           label={vm.t.listLabel}
           photos={vm.cards.map((photo) => ({
             ...photo,
-            fields: photo.fields.map(({ clear, clearLabel, ...field }) => ({
+            fields: photo.fields.map(({ clear, clearLabel, clearDescription, ...field }) => ({
               ...field,
               labelAction: clear && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  accessibleLabel={clearLabel}
-                  tooltip={clearLabel}
-                  onClick={clear}
-                >
-                  <Icon name="x" />
-                </Button>
+                <RemoveMediaTextAction
+                  label={clearLabel}
+                  cancel={vm.t.cancel}
+                  description={clearDescription}
+                  onRemove={clear}
+                />
               ),
             })),
           }))}
@@ -83,15 +81,12 @@ export function PhotoSection(props: PhotoSectionOptions) {
               label={vm.t.description}
               labelAction={
                 vm.open.clearDescription && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    accessibleLabel={vm.t.clearDescription}
-                    tooltip={vm.t.clearDescription}
-                    onClick={vm.open.clearDescription}
-                  >
-                    <Icon name="x" />
-                  </Button>
+                  <RemoveMediaTextAction
+                    label={vm.t.clearDescription}
+                    cancel={vm.t.cancel}
+                    description={vm.t.confirmClearDescription}
+                    onRemove={vm.open.clearDescription}
+                  />
                 )
               }
               placeholder={vm.t.descriptionPlaceholder}
@@ -107,15 +102,12 @@ export function PhotoSection(props: PhotoSectionOptions) {
               source={vm.open.extractedSource}
               labelAction={
                 vm.open.clearExtractedText && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    accessibleLabel={vm.t.clearExtractedText}
-                    tooltip={vm.t.clearExtractedText}
-                    onClick={vm.open.clearExtractedText}
-                  >
-                    <Icon name="x" />
-                  </Button>
+                  <RemoveMediaTextAction
+                    label={vm.t.clearExtractedText}
+                    cancel={vm.t.cancel}
+                    description={vm.t.confirmClearExtractedText}
+                    onRemove={vm.open.clearExtractedText}
+                  />
                 )
               }
             />

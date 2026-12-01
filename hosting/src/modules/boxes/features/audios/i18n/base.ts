@@ -39,6 +39,7 @@ export default interface AudiosTranslation extends Translation {
   unknownAuthor: string;
   you: string;
   remove: string;
+  cancel: string;
   confirmRemove: string;
   clearTranscript: string;
   confirmClearTranscript: string;

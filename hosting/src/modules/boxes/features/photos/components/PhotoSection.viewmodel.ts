@@ -152,9 +152,6 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
 
   async function clearText(id: string, field: PhotoTextField) {
     if (!repository) return;
-    const prompt =
-      field === 'description' ? t.confirmClearDescription : t.confirmClearExtractedText;
-    if (!window.confirm(prompt)) return;
     try {
       await repository.clearText(target, id, field);
       setLoad((current) =>
@@ -231,6 +228,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
           source: mediaSourceLabel(photo.describedSource, photo.describedBy, sourceLabels),
           clear: photo.description !== null ? () => void clearText(photo.id, 'description') : null,
           clearLabel: t.clearDescription,
+          clearDescription: t.confirmClearDescription,
         },
         {
           id: 'extractedText',
@@ -242,6 +240,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
           clear:
             photo.extractedText !== null ? () => void clearText(photo.id, 'extractedText') : null,
           clearLabel: t.clearExtractedText,
+          clearDescription: t.confirmClearExtractedText,
         },
       ],
     })),

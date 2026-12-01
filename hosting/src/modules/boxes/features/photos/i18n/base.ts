@@ -33,6 +33,7 @@ export default interface PhotosTranslation extends Translation {
   saved: string;
   saveError: string;
   remove: string;
+  cancel: string;
   confirmRemove: string;
   clearDescription: string;
   clearExtractedText: string;

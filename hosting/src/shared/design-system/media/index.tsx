@@ -139,7 +139,7 @@ export function MediaField({
     <span className="ds-media-field">
       <span className="ds-media-field__label">
         {label}
-        {!pending && labelAction}
+        {!pending && labelAction && <span className="ds-media-field__action">{labelAction}</span>}
         {pending && (
           <span className="ds-media-field__badge ds-media-field__badge--pending">
             {pendingLabel}

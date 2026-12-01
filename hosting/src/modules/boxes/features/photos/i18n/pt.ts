@@ -34,13 +34,14 @@ const pt: PhotosTranslation = {
   saved: 'Descrição salva.',
   saveError: 'Não foi possível salvar.',
   remove: 'Excluir foto',
+  cancel: 'Cancelar',
   confirmRemove: 'Excluir esta foto?',
   clearDescription: 'Remover descrição',
   clearExtractedText: 'Remover texto extraído',
   confirmClearDescription:
-    'Remover a descrição desta foto? A foto será preservada e voltará para a fila de imagens.',
+    'A descrição atual será apagada e a foto volta para a fila de imagens. O arquivo da foto e o texto extraído não mudam.',
   confirmClearExtractedText:
-    'Remover o texto extraído desta foto? A foto será preservada e voltará para a fila de imagens.',
+    'O texto extraído será apagado e a foto volta para a fila de imagens. O arquivo da foto e a descrição não mudam.',
   textCleared: 'Texto removido. A foto voltou para a fila de imagens.',
   close: 'Fechar',
   localUnavailable: 'Fotos exigem login (indisponível no modo local).',

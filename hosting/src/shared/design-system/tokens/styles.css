@@ -1155,6 +1155,24 @@ select.ds-input {
   background: var(--ds-color-warning-soft);
   color: var(--ds-color-warning-text);
 }
+.ds-field__label-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+}
+.ds-media-field__action {
+  margin-inline-start: auto;
+}
+:is(.ds-media-field__action, .ds-field__label-actions) > .ds-button--icon {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ds-color-muted);
+}
+:is(.ds-media-field__action, .ds-field__label-actions) > .ds-button--icon:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: -2px;
+}
 .ds-media-field__value {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

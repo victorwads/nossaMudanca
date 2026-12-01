@@ -42,10 +42,11 @@ const en: AudiosTranslation = {
   unknownAuthor: 'move member',
   you: 'you',
   remove: 'Remove',
+  cancel: 'Cancel',
   confirmRemove: 'Remove this audio?',
   clearTranscript: 'Remove transcript',
   confirmClearTranscript:
-    'Remove the transcript? The recording will be kept and returned to the audio queue.',
+    'The current transcript will be removed and the audio will return to the transcription queue. The recording won’t be deleted.',
   transcriptCleared: 'Transcript removed. The recording was returned to the audio queue.',
   clearTranscriptError: 'Could not remove the transcript.',
   removeError: 'Could not remove the audio.',
