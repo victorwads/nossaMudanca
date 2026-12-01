@@ -1,15 +1,29 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { ElapsedTime } from '../feedback/ElapsedTime';
 import { FRAGILE_GLASS_PATHS } from './fragileGlass';
 
 export { Icon } from './Icon';
 export { FRAGILE_GLASS_PATHS } from './fragileGlass';
 
-export function Title({ level = 2, children }: { level?: 1 | 2 | 3; children: ReactNode }) {
-  const className = `ds-title ds-title--${level}`;
-  if (level === 1) return <h1 className={className}>{children}</h1>;
-  if (level === 2) return <h2 className={className}>{children}</h2>;
-  return <h3 className={className}>{children}</h3>;
+export function Title({
+  level = 2,
+  children,
+  focusRef,
+}: {
+  level?: 1 | 2 | 3;
+  children: ReactNode;
+  focusRef?: Ref<HTMLHeadingElement>;
+}) {
+  const Heading = level === 1 ? 'h1' : level === 2 ? 'h2' : 'h3';
+  return (
+    <Heading
+      className={`ds-title ds-title--${level}`}
+      ref={focusRef}
+      tabIndex={focusRef ? -1 : undefined}
+    >
+      {children}
+    </Heading>
+  );
 }
 
 export type TextVariant = 'body' | 'muted' | 'small' | 'strong';

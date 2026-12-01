@@ -74,6 +74,10 @@ export default interface AiSettingsTranslation extends Translation {
     clearAndRetry: string;
     clearTitle: string;
     clearDescription: string;
+    clearOnly: string;
+    clearTiming: string;
+    clearKeepsPaused: string;
+    cleared: string;
   };
   audio: {
     title: string;

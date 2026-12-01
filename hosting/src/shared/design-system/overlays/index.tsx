@@ -1,4 +1,11 @@
-import { useLayoutEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useId,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import './sheet.css';
 
 export interface SheetProps {
@@ -10,6 +17,8 @@ export interface SheetProps {
   placement?: 'drawer';
   toolbar?: ReactNode;
   footer?: ReactNode;
+  description?: string;
+  focusOnClose?: RefObject<HTMLElement | null> | undefined;
   children: ReactNode;
 }
 
@@ -24,8 +33,11 @@ export function Sheet({
   placement,
   toolbar,
   footer,
+  description,
+  focusOnClose,
 }: SheetProps) {
   const titleId = useId();
+  const descriptionId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -36,8 +48,11 @@ export function Sheet({
       // React's autoFocus runs before a closed dialog becomes focusable.
       dialog.querySelector<HTMLElement>('[data-sheet-autofocus="true"]')?.focus();
     }
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (!open && dialog.open) {
+      dialog.close();
+      focusOnClose?.current?.focus();
+    }
+  }, [open, focusOnClose]);
 
   function handleBackdrop(event: MouseEvent<HTMLDialogElement>) {
     if (busy || event.target !== event.currentTarget) return;
@@ -57,6 +72,7 @@ export function Sheet({
       className="ds-sheet"
       data-placement={placement}
       aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onClick={handleBackdrop}
       onCancel={(event) => {
         event.preventDefault();
@@ -78,6 +94,11 @@ export function Sheet({
             ×
           </button>
         </div>
+        {open && description && (
+          <p id={descriptionId} className="ds-text">
+            {description}
+          </p>
+        )}
         {open &&
           (placement === 'drawer' ? (
             <>
@@ -86,7 +107,10 @@ export function Sheet({
               {footer && <div className="ds-sheet__footer">{footer}</div>}
             </>
           ) : (
-            children
+            <>
+              {children}
+              {footer && <div className="ds-sheet__footer">{footer}</div>}
+            </>
           ))}
       </div>
     </dialog>

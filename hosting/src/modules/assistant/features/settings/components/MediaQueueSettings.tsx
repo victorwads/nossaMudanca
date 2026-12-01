@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@design/buttons';
 import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
 import { Banner, ProgressBar } from '@design/feedback';
@@ -18,6 +18,10 @@ interface MediaQueueCopy {
   clearAndRetry: string;
   clearTitle: string;
   clearDescription: string;
+  clearOnly: string;
+  clearTiming: string;
+  clearKeepsPaused: string;
+  cleared: string;
   cloudLabel: string;
   confirmTitle: string;
   cancel: string;
@@ -52,8 +56,11 @@ export function MediaQueueSettings({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { cloud, failures } = queue;
   const [clearFor, setClearFor] = useState<string | null>(null);
+  const [clearedFor, setClearedFor] = useState<string | null>(null);
+  const queueTitle = useRef<HTMLHeadingElement>(null);
   function clearErrors(retryImmediately: boolean) {
     setClearFor(null);
+    setClearedFor(queue.scopeKey);
     queue.clearErrors(retryImmediately);
   }
   return (
@@ -61,11 +68,18 @@ export function MediaQueueSettings({
       <Card>
         <Stack gap={3}>
           <Stack gap={1}>
-            <Title level={2}>{t.title}</Title>
+            <Title level={2} focusRef={queueTitle}>
+              {t.title}
+            </Title>
             <Text variant="small">{t.hint}</Text>
           </Stack>
           <Stack gap={2}>
             {showStatus && <Text live>{queue.statusLine}</Text>}
+            {clearedFor === queue.scopeKey && !failures && (
+              <Text variant="small" live>
+                {t.cleared}
+              </Text>
+            )}
             {queue.max > 0 && (
               <ProgressBar
                 label={t.title}
@@ -97,23 +111,34 @@ export function MediaQueueSettings({
                     </List>
                   </Collapsible>
                 )}
-                <Row>
-                  <Button variant="secondary" onClick={() => setClearFor(queue.scopeKey)}>
-                    {queue.canClearAndRetry && failures.exhausted ? t.clearAndRetry : t.clearErrors}
-                  </Button>
-                </Row>
               </>
             )}
-            {queue.canControl && (
+            {(queue.canControl || failures) && (
               <Row>
                 {queue.canRetry && (
                   <Button variant="secondary" onClick={queue.retryNow}>
                     {t.retryNow}
                   </Button>
                 )}
-                <Button variant="ghost" onClick={queue.toggle}>
-                  {queue.toggleLabel}
-                </Button>
+                {queue.canControl && (
+                  <Button
+                    variant={queue.canClearAndRetry ? 'ghost' : 'secondary'}
+                    onClick={queue.toggle}
+                  >
+                    {queue.toggleLabel}
+                  </Button>
+                )}
+                {failures && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setClearedFor(null);
+                      setClearFor(queue.scopeKey);
+                    }}
+                  >
+                    {t.clearErrors}
+                  </Button>
+                )}
               </Row>
             )}
           </Stack>
@@ -165,22 +190,29 @@ export function MediaQueueSettings({
         onClose={() => setClearFor(null)}
         title={t.clearTitle}
         closeLabel={t.cancel}
+        description={t.clearDescription}
+        focusOnClose={clearedFor === queue.scopeKey ? queueTitle : undefined}
+        footer={
+          <Row justify="end">
+            <Button variant="ghost" autoFocus onClick={() => setClearFor(null)}>
+              {t.cancel}
+            </Button>
+            <Button
+              variant={queue.canClearAndRetry ? 'secondary' : 'primary'}
+              onClick={() => clearErrors(false)}
+            >
+              {queue.canClearAndRetry ? t.clearOnly : t.clearErrors}
+            </Button>
+            {queue.canClearAndRetry && (
+              <Button onClick={() => clearErrors(true)}>{t.clearAndRetry}</Button>
+            )}
+          </Row>
+        }
       >
-        <Text>{t.clearDescription}</Text>
-        <Row justify="end">
-          <Button variant="ghost" autoFocus onClick={() => setClearFor(null)}>
-            {t.cancel}
-          </Button>
-          <Button
-            variant={queue.canClearAndRetry ? 'secondary' : 'primary'}
-            onClick={() => clearErrors(false)}
-          >
-            {t.clearErrors}
-          </Button>
-          {queue.canClearAndRetry && (
-            <Button onClick={() => clearErrors(true)}>{t.clearAndRetry}</Button>
-          )}
-        </Row>
+        {queue.canClearAndRetry && <Text variant="small">{t.clearTiming}</Text>}
+        {!queue.canClearAndRetry && queue.canControl && (
+          <Text variant="small">{t.clearKeepsPaused}</Text>
+        )}
       </Sheet>
     </PanelGrid>
   );

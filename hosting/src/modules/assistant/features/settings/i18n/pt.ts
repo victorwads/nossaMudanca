@@ -110,10 +110,15 @@ const pt: AiSettingsTranslation = {
   },
   mediaErrors: {
     clearErrors: 'Limpar erros',
-    clearAndRetry: 'Limpar erros e tentar de novo',
+    clearAndRetry: 'Limpar e recomeçar',
     clearTitle: 'Limpar erros desta fila?',
     clearDescription:
-      'Isso apaga os motivos e zera as tentativas neste aparelho. Os arquivos e os resultados já salvos não mudam. Sem tentar agora, os pendentes aguardam a próxima rodada da fila.',
+      'Os registros de erro serão apagados e as tentativas zeradas neste aparelho. Nenhum arquivo ou resultado salvo será apagado.',
+    clearOnly: 'Só limpar',
+    clearTiming:
+      'Só limpar não inicia outra tentativa agora. A fila seguirá no próximo ciclo automático.',
+    clearKeepsPaused: 'A fila continuará pausada até você selecionar Retomar.',
+    cleared: 'Erros limpos neste aparelho.',
   },
   audio: {
     title: 'Fila de transcrição',

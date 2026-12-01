@@ -110,10 +110,15 @@ const en: AiSettingsTranslation = {
   },
   mediaErrors: {
     clearErrors: 'Clear errors',
-    clearAndRetry: 'Clear errors and retry',
-    clearTitle: 'Clear this queue’s errors?',
+    clearAndRetry: 'Clear and retry',
+    clearTitle: 'Clear queue errors?',
     clearDescription:
-      'This clears the error details and resets retry counts on this device. It does not change files or saved results. If you don’t retry now, pending files wait for the next queue run.',
+      'This clears error records and resets retry counts on this device. No files or saved results will be deleted.',
+    clearOnly: 'Clear only',
+    clearTiming:
+      'Clear only does not retry immediately. The queue continues at its next automatic run.',
+    clearKeepsPaused: 'The queue stays paused until you select Resume.',
+    cleared: 'Errors cleared on this device.',
   },
   audio: {
     title: 'Transcription queue',

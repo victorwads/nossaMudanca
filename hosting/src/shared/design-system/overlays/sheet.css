@@ -7,6 +7,10 @@
   gap: var(--ds-space-3);
   padding-bottom: max(var(--ds-space-4), env(safe-area-inset-bottom));
 }
+.ds-sheet :is(.ds-button--primary, .ds-button--secondary, .ds-button--ghost):focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 2px;
+}
 .ds-sheet .ds-button--icon {
   min-width: 44px;
   min-height: 44px;
