@@ -56,8 +56,24 @@ service cloud.firestore {
       allow create, update: if isOwner() && stamped();
 
       match /{collection}/{document=**} {
-        allow read: if collection != 'models' && collection != 'assistantMoves' && isOwner();
-        allow create, update: if collection != 'models' && collection != 'assistantMoves' && isOwner() && stamped();
+        allow read: if collection != 'models' && collection != 'assistantMoves' && collection != 'private' && isOwner();
+        allow create, update: if collection != 'models' && collection != 'assistantMoves' && collection != 'private' && isOwner() && stamped();
+      }
+
+      // Credentials are not part of the profile, move, or generic user collection grants.
+      match /private/openai {
+        function validCredential(data) {
+          return data.keys().hasAll(['tier', 'deleted', 'updatedAt', 'syncedAt'])
+            && data.keys().hasOnly(['apiKey', 'tier', 'deleted', 'updatedAt', 'syncedAt'])
+            && data.tier in ['flex', 'default']
+            && data.updatedAt == request.time
+            && data.deleted is bool
+            && (data.deleted ? !('apiKey' in data)
+                : data.apiKey is string && data.apiKey.size() > 0 && data.apiKey.size() <= 2048);
+        }
+        // A document-ID-filtered query shares the app's replica.
+        allow read: if isOwner();
+        allow create, update: if isOwner() && stamped() && validCredential(request.resource.data);
       }
 
       match /assistantMoves/{moveId}/conversations/{conversationId} {

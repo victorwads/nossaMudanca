@@ -393,11 +393,19 @@ describe.skipIf(!emulator)('conversation repository and Firestore rules (emulato
     });
     await setDoc(doc(db, 'users', owner), { ai: { enabled: true }, ...syncStamp() });
     await setDoc(doc(db, 'users', owner, 'aiUsage', 'fixture'), { requests: 1, ...syncStamp() });
+    await setDoc(doc(db, 'users', owner, 'private', 'openai'), {
+      apiKey: 'sk-test-fixture',
+      tier: 'flex',
+      deleted: false,
+      updatedAt: serverTimestamp(),
+      ...syncStamp(),
+    });
     const recordId = (await getDocs(collection(db, path, id, 'records'))).docs[0]!.id;
     for (const identity of [member, undefined, outsider]) {
       const deniedPaths = [
         `users/${owner}`,
         `users/${owner}/aiUsage/fixture`,
+        `users/${owner}/private/openai`,
         path,
         `${path}/${id}`,
         `${path}/${id}/records/${recordId}`,
@@ -412,6 +420,7 @@ describe.skipIf(!emulator)('conversation repository and Firestore rules (emulato
       ).rejects.toMatchObject(denied);
     }
     expect((await ruleRequest(`${path}/${id}/records/${recordId}`, owner)).status).toBe(200);
+    expect((await ruleRequest(`users/${owner}/private/openai`, owner)).status).toBe(200);
     const deniedDb = using(outsider);
     const deniedRepo = createConversationRepository(deniedDb, outsider, move);
     await expect(deniedRepo.create(id)).rejects.toMatchObject(denied);

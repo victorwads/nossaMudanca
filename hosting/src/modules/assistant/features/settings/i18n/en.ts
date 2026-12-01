@@ -95,9 +95,9 @@ const en: AiSettingsTranslation = {
   reviewOpenAiMissing: 'Add your OpenAI key under General to use it for reviews.',
   byok: {
     title: 'OpenAI (your key)',
-    risk: 'The key does not sync. Anyone with access to this browser profile, or a malicious extension or script, could copy it. Use a restricted project key and avoid shared devices.',
-    saved: 'Key saved in this browser',
-    missing: 'No key in this browser',
+    risk: 'Someone with access to your account or browser profile, or malicious scripts and extensions, could copy the key. Use a restricted project key.',
+    saved: 'Key saved to your account',
+    missing: 'No key on your account',
     key: 'OpenAI API key',
     save: 'Save key',
     remove: 'Remove key',
@@ -107,17 +107,26 @@ const en: AiSettingsTranslation = {
     flexHint:
       'Flex costs less, but responses can take longer and capacity may be temporarily unavailable.',
     defaultHint: 'Standard uses OpenAI’s regular rate and avoids the extra wait of Flex.',
-    storageError: 'Could not update the local settings.',
+    storageError: 'Could not complete the key update. Check your connection and try again.',
     model: (model) => `Fixed model: ${model}`,
-    riskTitle: 'Storing a key in your browser has risks',
+    riskTitle: 'Risks of saving an API key',
     billing:
       'When OpenAI is used, this browser sends request data and tool results directly to OpenAI. API usage is billed to your OpenAI project.',
-    missingHint:
-      'Without a key, Automatic skips OpenAI. The key stays in this browser; usage is billed to your project.',
-    requiredHint:
-      'Paste your key to use the Assistant. It stays in this browser; usage is billed to your project.',
+    missingHint: 'Without a key, Automatic skips OpenAI. Usage is billed to your project.',
+    requiredHint: 'Paste your key to use OpenAI in the Assistant.',
     savedHint: 'The saved key is not shown or validated here. Enter a new key only to replace it.',
     replace: 'New OpenAI API key',
+    accountHint: 'The key is saved to your account and syncs to devices where you sign in.',
+    loading: 'Loading account key…',
+    syncing: 'Syncing key…',
+    readError: 'Could not load the account key.',
+    legacy: 'Legacy key in this browser',
+    migrate: 'Sync legacy key',
+    migrateDescription:
+      'Copy the existing browser key to your account? After saving, the app removes the old browser copy.',
+    removeDescription:
+      'Remove the key from your account and synced devices? This does not revoke the key at OpenAI.',
+    cancel: 'Cancel',
   },
   providerAnthropic: 'Anthropic (server, coming soon)',
   providerAiStudio: 'Google AI',

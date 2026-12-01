@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { OpenAiAccountProvider } from '../../openai/context/OpenAiAccountProvider';
 import { useSession } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
 import { DEFAULT_AI_SETTINGS, type AiSettings } from '../models/aiSettings';
@@ -44,5 +45,9 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
     }),
     [service, uid, settings, update],
   );
-  return <AiSettingsContext.Provider value={value}>{children}</AiSettingsContext.Provider>;
+  return (
+    <AiSettingsContext.Provider value={value}>
+      <OpenAiAccountProvider uid={uid}>{children}</OpenAiAccountProvider>
+    </AiSettingsContext.Provider>
+  );
 }

@@ -87,7 +87,16 @@ export default interface AiSettingsTranslation extends Translation {
     | 'standard'
     | 'flexHint'
     | 'defaultHint'
-    | 'storageError',
+    | 'storageError'
+    | 'accountHint'
+    | 'loading'
+    | 'syncing'
+    | 'readError'
+    | 'legacy'
+    | 'migrate'
+    | 'migrateDescription'
+    | 'removeDescription'
+    | 'cancel',
     string
   > & { model: (model: string) => string };
   reviewOpenAiMissing: string;

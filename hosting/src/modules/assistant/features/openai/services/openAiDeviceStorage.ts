@@ -27,11 +27,23 @@ export function parseOpenAiStorage(raw: string | null): OpenAiDeviceConfig {
   }
 }
 
+/** Kept for compatibility with previously stored browser preferences and test fixtures. */
 export function saveOpenAiStorage(uid: string | null, config: OpenAiDeviceConfig): boolean {
   if (!uid) return false;
   try {
     if (!config.apiKey && config.tier === 'flex') window.localStorage.removeItem(keyFor(uid));
     else window.localStorage.setItem(keyFor(uid), JSON.stringify(config));
+    window.dispatchEvent(new Event(event));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearLegacyOpenAiStorage(uid: string | null): boolean {
+  if (!uid) return false;
+  try {
+    window.localStorage.removeItem(keyFor(uid));
     window.dispatchEvent(new Event(event));
     return true;
   } catch {

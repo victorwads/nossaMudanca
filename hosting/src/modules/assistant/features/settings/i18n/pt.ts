@@ -97,9 +97,9 @@ const pt: AiSettingsTranslation = {
   reviewOpenAiMissing: 'Adicione sua chave da OpenAI em Geral para usá-la nas revisões.',
   byok: {
     title: 'OpenAI (sua chave)',
-    risk: 'A chave não é sincronizada. Quem tiver acesso ao perfil do navegador, ou uma extensão ou script malicioso, pode copiá-la. Use uma chave de projeto com permissões restritas e evite aparelhos compartilhados.',
-    saved: 'Chave salva neste navegador',
-    missing: 'Sem chave neste navegador',
+    risk: 'Pessoas com acesso à sua conta, ao perfil do navegador ou a scripts e extensões maliciosas podem copiar a chave. Use uma chave de projeto restrita.',
+    saved: 'Chave salva na conta',
+    missing: 'Sem chave na conta',
     key: 'Chave de API da OpenAI',
     save: 'Salvar chave',
     remove: 'Remover chave',
@@ -108,17 +108,27 @@ const pt: AiSettingsTranslation = {
     standard: 'Padrão · menor espera',
     flexHint: 'Flex tem tarifa menor, mas pode demorar mais ou ficar temporariamente indisponível.',
     defaultHint: 'Padrão usa a tarifa normal da OpenAI e evita a espera adicional do Flex.',
-    storageError: 'Não foi possível atualizar a configuração local.',
+    storageError:
+      'Não foi possível concluir a alteração da chave. Verifique a conexão e tente novamente.',
     model: (model) => `Modelo fixo: ${model}`,
-    riskTitle: 'Guardar a chave no navegador tem riscos',
+    riskTitle: 'Riscos de guardar uma chave de API',
     billing:
       'Quando a OpenAI for usada, este navegador envia diretamente os dados do pedido e os resultados das ferramentas. O uso da API é cobrado no seu projeto OpenAI.',
-    missingHint:
-      'Sem chave, o Automático pula a OpenAI. A chave fica no navegador; o uso é cobrado no seu projeto.',
-    requiredHint:
-      'Cole sua chave para usar o Assistente. Ela fica no navegador; o uso é cobrado no seu projeto.',
+    missingHint: 'Sem chave, o Automático pula a OpenAI. O uso é cobrado no seu projeto.',
+    requiredHint: 'Cole sua chave para usar o Assistente com OpenAI.',
     savedHint: 'A chave salva não é exibida nem validada aqui. Preencha apenas para substituí-la.',
     replace: 'Nova chave de API da OpenAI',
+    accountHint: 'A chave fica na sua conta e sincroniza nos aparelhos em que você entrar.',
+    loading: 'Carregando chave da conta…',
+    syncing: 'Sincronizando chave…',
+    readError: 'Não foi possível ler a chave da conta.',
+    legacy: 'Chave antiga neste navegador',
+    migrate: 'Sincronizar chave antiga',
+    migrateDescription:
+      'Copiar para a sua conta a chave que já existe neste navegador? Após salvar, o app remove a cópia antiga do navegador.',
+    removeDescription:
+      'Remover da conta e dos aparelhos sincronizados? Isso não revoga a chave na OpenAI.',
+    cancel: 'Cancelar',
   },
   providerAnthropic: 'Anthropic (servidor, em breve)',
   providerAiStudio: 'Google AI',

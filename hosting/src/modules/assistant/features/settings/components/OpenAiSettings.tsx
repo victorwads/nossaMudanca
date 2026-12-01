@@ -2,63 +2,89 @@ import { useState } from 'react';
 import { Button } from '@design/buttons';
 import { Card, Collapsible, Row, Stack } from '@design/containers';
 import { Form, SelectField, TextField } from '@design/forms';
+import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
 import { Badge, Banner } from '@design/feedback';
-import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
-import { OPENAI_MODEL, saveOpenAiStorage } from '../../openai/services/openAiDeviceStorage';
-import { useAiSettings } from '../context/aiSettingsContext';
+import { useOpenAiAccount } from '../../openai/context/OpenAiAccountContext';
+import { OPENAI_MODEL } from '../../openai/services/openAiDeviceStorage';
 import type AiSettingsTranslation from '../i18n/base';
 
-export function OpenAiSettings({
-  copy,
-  automatic,
-}: {
+interface KeyFormProps {
   copy: AiSettingsTranslation['byok'];
   automatic: boolean;
-}) {
-  const { uid } = useAiSettings();
-  return uid ? <DeviceKeyForm key={uid} uid={uid} copy={copy} automatic={automatic} /> : null;
 }
 
-function DeviceKeyForm({
-  uid,
-  copy,
-  automatic,
-}: {
-  uid: string;
-  copy: AiSettingsTranslation['byok'];
-  automatic: boolean;
-}) {
-  const config = useOpenAiDevice(uid);
+export function OpenAiSettings(props: KeyFormProps) {
+  const { uid } = useOpenAiAccount();
+  return uid ? <AccountKeyForm key={uid} {...props} /> : null;
+}
+
+function AccountKeyForm({ copy, automatic }: KeyFormProps) {
+  const account = useOpenAiAccount();
+  const { config, snapshot } = account;
   const [draft, setDraft] = useState('');
   const [error, setError] = useState(false);
   const [focusToken, setFocusToken] = useState(0);
-  function saveKey() {
-    const apiKey = draft.trim();
-    if (!apiKey) return;
-    const ok = saveOpenAiStorage(uid, { ...config, apiKey });
-    setError(!ok);
-    if (ok) setDraft('');
-  }
-  function removeKey() {
-    const ok = saveOpenAiStorage(uid, { ...config, apiKey: '' });
-    setError(!ok);
-    if (ok) {
-      setDraft('');
-      setFocusToken((value) => value + 1);
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<'migrate' | 'remove' | null>(null);
+  const waiting = busy || Boolean(snapshot?.pending);
+  const locked = waiting || !snapshot || account.readError;
+  async function perform(action: () => Promise<boolean>, after?: () => void) {
+    setBusy(true);
+    setError(false);
+    try {
+      if (await action()) after?.();
+      else setError(true);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
     }
   }
+  function saveKey() {
+    const apiKey = draft.trim();
+    if (locked || !apiKey || apiKey.length > 2048) return;
+    void perform(
+      () => account.save({ ...config, apiKey }),
+      () => setDraft(''),
+    );
+  }
+  function confirmAction() {
+    if (locked || !confirm) return;
+    setConfirm(null);
+    void perform(confirm === 'migrate' ? account.migrate : account.remove, () => {
+      setDraft('');
+      setFocusToken((value) => value + 1);
+    });
+  }
+  const status = waiting
+    ? copy.syncing
+    : account.readError
+      ? copy.readError
+      : !snapshot
+        ? copy.loading
+        : account.legacyActive
+          ? copy.legacy
+          : config.apiKey
+            ? copy.saved
+            : copy.missing;
   return (
     <Card>
       <Stack gap={3}>
         <Row justify="between">
           <Title level={2}>{copy.title}</Title>
           <Text variant="small" live>
-            <Badge tone={config.apiKey ? 'primary' : 'neutral'}>
-              {config.apiKey ? copy.saved : copy.missing}
-            </Badge>
+            <Badge tone={config.apiKey ? 'primary' : 'neutral'}>{status}</Badge>
           </Text>
         </Row>
+        <Text variant="small">{copy.accountHint}</Text>
+        {account.migrationAvailable && (
+          <Row>
+            <Button variant="secondary" disabled={locked} onClick={() => setConfirm('migrate')}>
+              {copy.migrate}
+            </Button>
+          </Row>
+        )}
         <Form onSubmit={saveKey}>
           <TextField
             type="password"
@@ -69,11 +95,11 @@ function DeviceKeyForm({
             hint={config.apiKey ? copy.savedHint : automatic ? copy.missingHint : copy.requiredHint}
           />
           <Row>
-            <Button type="submit" disabled={!draft.trim()}>
+            <Button type="submit" disabled={locked || !draft.trim() || draft.trim().length > 2048}>
               {copy.save}
             </Button>
             {config.apiKey && (
-              <Button variant="danger" onClick={removeKey}>
+              <Button variant="danger" disabled={locked} onClick={() => setConfirm('remove')}>
                 {copy.remove}
               </Button>
             )}
@@ -89,9 +115,10 @@ function DeviceKeyForm({
                 { value: 'flex', label: copy.flex },
                 { value: 'default', label: copy.standard },
               ]}
+              disabled={locked || !snapshot.exists}
               onChange={(tier) => {
-                if (tier === 'flex' || tier === 'default')
-                  setError(!saveOpenAiStorage(uid, { ...config, tier }));
+                if (!locked && (tier === 'flex' || tier === 'default'))
+                  void perform(() => account.setTier(tier));
               }}
             />
             <Text variant="small">{config.tier === 'flex' ? copy.flexHint : copy.defaultHint}</Text>
@@ -102,6 +129,31 @@ function DeviceKeyForm({
           <Text variant="small">{copy.billing}</Text>
         </Collapsible>
         {error && <Banner tone="error">{copy.storageError}</Banner>}
+        {confirm && (
+          <Sheet
+            open={true}
+            onClose={() => setConfirm(null)}
+            title={confirm === 'migrate' ? copy.migrate : copy.remove}
+            description={confirm === 'migrate' ? copy.migrateDescription : copy.removeDescription}
+            closeLabel={copy.cancel}
+            footer={
+              <Row justify="end">
+                <Button variant="secondary" autoFocus onClick={() => setConfirm(null)}>
+                  {copy.cancel}
+                </Button>
+                <Button
+                  variant={confirm === 'remove' ? 'danger' : 'primary'}
+                  disabled={locked}
+                  onClick={confirmAction}
+                >
+                  {confirm === 'migrate' ? copy.migrate : copy.remove}
+                </Button>
+              </Row>
+            }
+          >
+            {null}
+          </Sheet>
+        )}
       </Stack>
     </Card>
   );
