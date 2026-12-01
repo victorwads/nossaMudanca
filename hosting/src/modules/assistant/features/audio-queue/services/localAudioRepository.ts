@@ -1,4 +1,5 @@
 import { contentChanged, type MediaSource } from '@nossa-mudanca/app-tools';
+import { mediaDownloadFields, type MediaDownloadFields } from '@/shared/media/firebaseMedia';
 import { NANO_MODEL } from '../../nano/services/nanoModel';
 import {
   collection,
@@ -8,7 +9,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
-interface AudioCandidate {
+interface AudioCandidate extends MediaDownloadFields {
   path: string;
   boxPath: string;
   storagePath: string;
@@ -19,7 +20,7 @@ export interface AudioTranscription {
   model: string;
   localModel?: string;
 }
-interface AudioFields {
+interface AudioFields extends MediaDownloadFields {
   deletedAt?: string;
   transcribedBy?: 'user' | 'ai';
   transcript?: string | null;
@@ -62,7 +63,13 @@ export function createLocalAudioRepository(db: Firestore, moveId: string) {
           const fields = audio.data() as AudioFields;
           const { deletedAt, storagePath, contentType } = fields;
           if (!deletedAt && !hasTranscript(fields) && storagePath && contentType) {
-            pending.push({ path: audio.ref.path, boxPath: box.ref.path, storagePath, contentType });
+            pending.push({
+              path: audio.ref.path,
+              boxPath: box.ref.path,
+              storagePath,
+              contentType,
+              ...mediaDownloadFields(audio.data()),
+            });
           }
         }
       }
@@ -77,7 +84,11 @@ export function createLocalAudioRepository(db: Firestore, moveId: string) {
         signal.throwIfAborted();
         if (!parent.exists() || parent.data().deletedAt) return;
         const data = saved.data() as AudioFields | undefined;
-        if (data?.storagePath !== candidate.storagePath) return;
+        if (
+          data?.storagePath !== candidate.storagePath ||
+          (candidate.storageGeneration && data.storageGeneration !== candidate.storageGeneration)
+        )
+          return;
         const now = new Date().toISOString();
         const patch = audioTranscriptionPatch(data, result, now);
         if (!patch) return;

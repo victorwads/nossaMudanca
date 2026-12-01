@@ -18,7 +18,7 @@ export interface WebMcpSession {
 export function startWebMcp(session: WebMcpSession): Promise<string[]> {
   const port = createWebAppTools({
     db: session.firebase.db,
-    files: createStorageMediaFiles(session.firebase.storage),
+    files: createStorageMediaFiles(session.firebase.storage, session.firebase.db),
   });
   return registerWebMcpTools(
     session.modelContext,

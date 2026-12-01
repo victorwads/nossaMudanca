@@ -22,8 +22,8 @@ export interface Photo {
   extractedSource?: MediaSource | null;
   uploadedBy: string;
   createdAt: string;
-  /** URL de download (preenchida ao listar). */
-  url: string | null;
+  /** Bytes locais / download autorizado, apenas quando a vista precisar. */
+  loadBlob: () => Promise<Blob>;
 }
 
 /** Segmentos do caminho (Firestore e Storage) até a coleção `photos` do alvo. */

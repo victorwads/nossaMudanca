@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { mediaSourceLabel } from '../../packing/models/mediaSourceLabel';
 import { useCurrentMove, useMoves } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
+import { useMediaUrls } from '@/shared/media/useMediaUrls';
 import {
   useUploadActions,
   useUploadEntries,
@@ -11,6 +12,8 @@ import { usePhotoRepository } from '../context/photoRepositoryContext';
 import { normalizeDescription, type Photo, type PhotoTarget } from '../models/photo';
 
 type Load = { status: 'loading' } | { status: 'ready'; photos: Photo[] } | { status: 'error' };
+
+const NO_MEDIA: Photo[] = [];
 
 export interface PhotoSectionOptions {
   target: PhotoTarget;
@@ -79,7 +82,8 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
     [queue, repository, moveId, boxCode, itemId],
   );
 
-  const photos = load.status === 'ready' ? load.photos : [];
+  const photos = load.status === 'ready' ? load.photos : NO_MEDIA;
+  const mediaUrls = useMediaUrls(photos, repository);
   const update = (next: Photo[]) => {
     setLoad({ status: 'ready', photos: next });
     onCountChange?.(next.length);
@@ -183,7 +187,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
     discardLabel: uploads.t.discard,
     cards: newestFirst.map((photo, index) => ({
       id: photo.id,
-      url: photo.url,
+      url: mediaUrls?.[photo.id] ?? null,
       alt: photo.description ?? t.photoAlt(newestFirst.length - index),
       openLabel: t.openPhoto(newestFirst.length - index),
       onOpen: () => {
@@ -209,7 +213,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
       ],
     })),
     open: open && {
-      url: open.url,
+      url: mediaUrls?.[open.id] ?? null,
       alt: open.description ?? t.pendingDescription,
       description,
       descriptionSource: mediaSourceLabel(open.describedSource, open.describedBy, sourceLabels),

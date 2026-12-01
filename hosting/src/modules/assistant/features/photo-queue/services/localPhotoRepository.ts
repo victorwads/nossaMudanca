@@ -1,4 +1,5 @@
 import { contentChanged, type MediaSource } from '@nossa-mudanca/app-tools';
+import { mediaDownloadFields, type MediaDownloadFields } from '@/shared/media/firebaseMedia';
 import { NANO_MODEL } from '../../nano/services/nanoModel';
 import {
   collection,
@@ -8,7 +9,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
-export interface PhotoCandidate {
+export interface PhotoCandidate extends MediaDownloadFields {
   path: string;
   boxPath: string;
   ownerPath: string;
@@ -22,7 +23,7 @@ export interface PhotoAnalysis {
   model: string;
 }
 
-interface PhotoFields {
+interface PhotoFields extends MediaDownloadFields {
   deletedAt?: string;
   storagePath?: string;
   contentType?: string;
@@ -76,6 +77,7 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
               ownerPath,
               storagePath: fields.storagePath,
               contentType: fields.contentType,
+              ...mediaDownloadFields(photo.data()),
             });
           }
         }
@@ -114,7 +116,11 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
         )
           return;
         const data = saved.data() as PhotoFields | undefined;
-        if (data?.storagePath !== candidate.storagePath) return;
+        if (
+          data?.storagePath !== candidate.storagePath ||
+          (candidate.storageGeneration && data.storageGeneration !== candidate.storageGeneration)
+        )
+          return;
         const now = new Date().toISOString();
         const patch = photoAnalysisPatch(data, result, now);
         if (!patch) return;

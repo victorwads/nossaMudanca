@@ -41,16 +41,20 @@ function ChatMediaPreview({
   const { scoped: t } = useTranslation((i18n) => i18n.assistant.chat.media);
   const [loaded, setLoaded] = useState<{
     resolver: ResolveMedia;
-    value: ResolvedChatMedia | null;
+    value: { url: string; text: string | null } | null;
   }>();
   const path = media.path;
   useEffect(() => {
     let canceled = false;
+    let url: string | undefined;
     void resolveMedia(path).then((value) => {
-      if (!canceled) setLoaded({ resolver: resolveMedia, value });
+      if (canceled) return;
+      url = value ? URL.createObjectURL(value.blob) : undefined;
+      setLoaded({ resolver: resolveMedia, value: value && url ? { url, text: value.text } : null });
     });
     return () => {
       canceled = true;
+      if (url) URL.revokeObjectURL(url);
     };
   }, [resolveMedia, path]);
   const origin = mediaOrigin(media);

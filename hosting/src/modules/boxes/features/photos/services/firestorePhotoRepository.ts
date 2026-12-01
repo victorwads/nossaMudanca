@@ -8,14 +8,19 @@ import {
   type Firestore,
   type WriteBatch,
 } from 'firebase/firestore';
-import { deleteObject, getDownloadURL, ref, type FirebaseStorage } from 'firebase/storage';
+import type { FirebaseStorage } from 'firebase/storage';
+import {
+  createFirebaseMedia,
+  mediaDownloadFields,
+  type MediaDownloadFields,
+} from '@/shared/media/firebaseMedia';
 import { photoCollectionPath, type Photo, type PhotoTarget } from '../models/photo';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
 import { contributionFields } from '../../packing/services/contributionFields';
 import type { PhotoRepository } from './photoRepository';
 
 /** Documento de foto (ver docs/data-model.md). */
-interface PhotoDocument {
+interface PhotoDocument extends MediaDownloadFields {
   storagePath: string;
   contentType: string;
   /** Tamanho do arquivo; fotos antigas não têm. */
@@ -44,6 +49,7 @@ export function createFirestorePhotoRepository(
   userId: string,
   now: () => string = () => new Date().toISOString(),
 ): PhotoRepository {
+  const media = createFirebaseMedia(storage, db);
   const photos = (target: PhotoTarget) => {
     const [first = '', ...rest] = photoCollectionPath(moveId, target);
     return collection(db, first, ...rest);
@@ -66,7 +72,7 @@ export function createFirestorePhotoRepository(
     }
   };
 
-  const toPhoto = (id: string, data: PhotoDocument, url: string | null): Photo => ({
+  const toPhoto = (id: string, data: PhotoDocument, loadBlob: () => Promise<Blob>): Photo => ({
     id,
     storagePath: data.storagePath,
     contentType: data.contentType,
@@ -80,21 +86,26 @@ export function createFirestorePhotoRepository(
     extractedSource: readMediaSource(data.extractedSource) ?? null,
     uploadedBy: data.uploadedBy,
     createdAt: data.createdAt,
-    url,
+    loadBlob,
   });
 
   return {
     list: async (target) => {
       const snapshot = await getDocs(photos(target));
-      const list = await Promise.all(
-        snapshot.docs
-          .filter((item) => !(item.data() as PhotoDocument).deletedAt)
-          .map(async (item) => {
-            const data = item.data() as PhotoDocument;
-            const url = await getDownloadURL(ref(storage, data.storagePath)).catch(() => null);
-            return toPhoto(item.id, data, url);
-          }),
-      );
+      const list = snapshot.docs.flatMap((item) => {
+        const data = item.data() as PhotoDocument;
+        if (data.deletedAt) {
+          void media.forget(data.storagePath);
+          return [];
+        }
+        const asset = {
+          path: item.ref.path,
+          storagePath: data.storagePath,
+          contentType: data.contentType,
+          ...mediaDownloadFields(item.data()),
+        };
+        return [toPhoto(item.id, data, () => media.blob(userId, asset))];
+      });
       return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
     describe: async (target, photoId, description) => {
@@ -115,11 +126,15 @@ export function createFirestorePhotoRepository(
       await batch.commit();
     },
     remove: async (target, photo) => {
-      await deleteObject(ref(storage, photo.storagePath)).catch(() => undefined);
       const batch = writeBatch(db);
-      batch.delete(doc(photos(target), photo.id));
+      batch.update(doc(photos(target), photo.id), {
+        deleted: true,
+        deletedAt: now(),
+        deletedBy: userId,
+      });
       updateCounters(batch, target, -1);
       await batch.commit();
+      await media.forget(photo.storagePath);
     },
   };
 }

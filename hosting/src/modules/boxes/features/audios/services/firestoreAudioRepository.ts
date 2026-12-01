@@ -7,14 +7,19 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, type FirebaseStorage } from 'firebase/storage';
+import type { FirebaseStorage } from 'firebase/storage';
+import {
+  createFirebaseMedia,
+  mediaDownloadFields,
+  type MediaDownloadFields,
+} from '@/shared/media/firebaseMedia';
 import { audioCollectionPath, type BoxAudio } from '../models/audio';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
 import { contributionFields } from '../../packing/services/contributionFields';
 import type { AudioRepository } from './audioRepository';
 
 /** Documento de áudio (ver docs/data-model.md, "Áudios da caixa"). */
-interface AudioDocument {
+interface AudioDocument extends MediaDownloadFields {
   storagePath: string;
   contentType: string;
   durationMs: number;
@@ -36,13 +41,14 @@ export function createFirestoreAudioRepository(
   userId: string,
   now: () => string = () => new Date().toISOString(),
 ): AudioRepository {
+  const media = createFirebaseMedia(storage, db);
   const audios = (boxCode: string) => {
     const [first = '', ...rest] = audioCollectionPath(moveId, boxCode);
     return collection(db, first, ...rest);
   };
   const box = (boxCode: string) => doc(db, 'moves', moveId, 'boxes', boxCode);
 
-  const toAudio = (id: string, data: AudioDocument, url: string | null): BoxAudio => ({
+  const toAudio = (id: string, data: AudioDocument, loadBlob: () => Promise<Blob>): BoxAudio => ({
     id,
     storagePath: data.storagePath,
     contentType: data.contentType,
@@ -53,32 +59,42 @@ export function createFirestoreAudioRepository(
     transcribedSource: readMediaSource(data.transcribedSource) ?? null,
     uploadedBy: data.uploadedBy,
     createdAt: data.createdAt,
-    url,
+    loadBlob,
   });
 
   return {
     list: async (boxCode) => {
       const snapshot = await getDocs(audios(boxCode));
-      const list = await Promise.all(
-        snapshot.docs
-          .map((item) => ({ id: item.id, data: item.data() as AudioDocument }))
-          .filter(({ data }) => !data.deletedAt)
-          .map(async ({ id, data }) => {
-            const url = await getDownloadURL(ref(storage, data.storagePath)).catch(() => null);
-            return toAudio(id, data, url);
-          }),
-      );
+      const list = snapshot.docs.flatMap((item) => {
+        const data = item.data() as AudioDocument;
+        if (data.deletedAt) {
+          void media.forget(data.storagePath);
+          return [];
+        }
+        const asset = {
+          path: item.ref.path,
+          storagePath: data.storagePath,
+          contentType: data.contentType,
+          ...mediaDownloadFields(item.data()),
+        };
+        return [toAudio(item.id, data, () => media.blob(userId, asset))];
+      });
       return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
     remove: async (boxCode, audio) => {
       const batch = writeBatch(db);
-      batch.update(doc(audios(boxCode), audio.id), { deletedAt: now(), deletedBy: userId });
+      batch.update(doc(audios(boxCode), audio.id), {
+        deleted: true,
+        deletedAt: now(),
+        deletedBy: userId,
+      });
       batch.update(box(boxCode), {
         audioCount: increment(-1),
         ...contributionFields(userId, now()),
         ...aiReviewPendingFields(),
       });
       await batch.commit();
+      await media.forget(audio.storagePath);
     },
   };
 }

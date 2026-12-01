@@ -102,7 +102,7 @@ export function createChatTools(
       const [ref] = collectChatMedia({ path }, moveId);
       if (!ref) return { response: { error: modelMessages.invalidPresentation } };
       const source = await port.resolveMedia(ctx, path).catch(() => null);
-      if (!source?.url) return { response: { error: modelMessages.mediaUnavailable } };
+      if (!source?.blob) return { response: { error: modelMessages.mediaUnavailable } };
       return {
         response: { result: { shown: true, path } },
         media: [{ ...ref, ...(caption ? { caption } : {}) }],

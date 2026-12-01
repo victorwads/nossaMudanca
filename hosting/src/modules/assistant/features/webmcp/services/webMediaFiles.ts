@@ -1,33 +1,35 @@
+import { deleteObject, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
+import type { Firestore } from 'firebase/firestore';
 import {
-  deleteObject,
-  getBytes,
-  getDownloadURL,
-  ref,
-  uploadBytes,
-  type FirebaseStorage,
-} from 'firebase/storage';
+  createFirebaseMedia,
+  MEDIA_UPLOAD_CACHE_CONTROL,
+  type MediaDownloadFields,
+} from '@/shared/media/firebaseMedia';
 
-/** Arquivos de mídia (fotos e áudios) no Storage, com as rules do usuário logado. */
-export interface WebMediaFiles {
-  upload(path: string, data: Uint8Array, contentType: string): Promise<void>;
-  read(path: string): Promise<Uint8Array>;
-  remove(path: string): Promise<void>;
-  url(path: string): Promise<string>;
-}
-
-/** Cada upload tem caminho novo: o arquivo nunca muda e pode ficar em cache para sempre. */
-const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
-
-export function createStorageMediaFiles(storage: FirebaseStorage): WebMediaFiles {
+/** Web tool adapter. External WebMCP consumers still receive a conventional download URL. */
+export function createStorageMediaFiles(
+  storage: FirebaseStorage,
+  db: Firestore,
+  options?: Parameters<typeof createFirebaseMedia>[2],
+) {
+  const media = createFirebaseMedia(storage, db, options);
   return {
-    upload: async (path, data, contentType) => {
-      await uploadBytes(ref(storage, path), data, {
+    ...media,
+    async upload(
+      path: string,
+      data: Uint8Array,
+      contentType: string,
+    ): Promise<MediaDownloadFields> {
+      const blob = new Blob([new Uint8Array(data)], { type: contentType });
+      const { metadata } = await uploadBytes(ref(storage, path), blob, {
         contentType,
-        cacheControl: IMMUTABLE_CACHE_CONTROL,
+        cacheControl: MEDIA_UPLOAD_CACHE_CONTROL,
       });
+      await media.seed(path, metadata.generation, blob);
+      return media.uploaded(path, metadata.generation).catch(() => ({}));
     },
-    read: async (path) => new Uint8Array(await getBytes(ref(storage, path))),
-    remove: (path) => deleteObject(ref(storage, path)),
-    url: (path) => getDownloadURL(ref(storage, path)),
+    remove: (path: string) => deleteObject(ref(storage, path)).finally(() => media.forget(path)),
   };
 }
+
+export type WebMediaFiles = ReturnType<typeof createStorageMediaFiles>;

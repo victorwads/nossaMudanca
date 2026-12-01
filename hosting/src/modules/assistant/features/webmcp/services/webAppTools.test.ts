@@ -61,7 +61,10 @@ function client(uid: string): Client {
   const storage = getStorage(app);
   const st = split(storageHost);
   connectStorageEmulator(storage, st.host, st.port, { mockUserToken: { user_id: uid } });
-  const files = createStorageMediaFiles(storage);
+  const files = createStorageMediaFiles(storage, db, {
+    origin: `http://${storageHost}`,
+    currentUid: () => uid,
+  });
   return { app, db, files, port: createWebAppTools({ db, files }) };
 }
 
@@ -230,7 +233,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       describedSource: { via: 'mcp', model: 'mcp' },
     });
     const preview = await a.port.resolveMedia(alice, photo.path);
-    expect(preview.url).toContain('alt=media');
+    expect(preview.blob.size).toBeGreaterThan(0);
     expect(preview.text).toBe('Panelas');
     await rejectsWith(b.port.resolveMedia(bob, photo.path), 'not_found');
     const text = await a.port.setPhotoExtractedText(alice, { path: photo.path, text: '' });
@@ -292,7 +295,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       transcribedSource: { via: 'mcp', model: 'mcp' },
     });
     const preview = await a.port.resolveMedia(alice, path);
-    expect(preview.url).toContain('alt=media');
+    expect(preview.blob.size).toBeGreaterThan(0);
     expect(preview.text).toBe('Copos e pratos');
     await rejectsWith(b.port.resolveMedia(bob, path), 'not_found');
     await a.port.removeAudio(alice, { path });

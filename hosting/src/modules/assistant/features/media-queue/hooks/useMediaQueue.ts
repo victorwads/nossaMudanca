@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getBlob, ref } from 'firebase/storage';
+import { createFirebaseMedia, type MediaAsset } from '@/shared/media/firebaseMedia';
 import { LOCAL_MOVE_ID, useMoves } from '@/modules/moves';
 import type { Firestore } from 'firebase/firestore';
 import type { FirebaseApp } from 'firebase/app';
@@ -10,7 +10,6 @@ import { createMediaFailureStore, MediaProcessingError } from '../services/media
 import { mediaQueueProgress, runMediaQueue, type MediaQueueProgress } from '../services/mediaQueue';
 
 const INTERVAL = 180_000;
-const LIMIT = 100 * 1024 * 1024;
 
 function isPaused(key: string) {
   try {
@@ -20,11 +19,7 @@ function isPaused(key: string) {
   }
 }
 
-interface Candidate {
-  path: string;
-  storagePath: string;
-  contentType: string;
-}
+type Candidate = MediaAsset;
 interface MediaProcessor<Item extends Candidate, Result extends { model: string }> {
   scope: 'photo' | 'audio';
   createRepository: (
@@ -82,6 +77,7 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
     const { signal } = controller;
     const repository = processor.createRepository(firebase.db, moveId);
     const usage = createAiUsageService(firebase.db, uid);
+    const media = createFirebaseMedia(firebase.storage, firebase.db);
     const reset = pendingReset.current?.key === key ? pendingReset.current : null;
     pendingReset.current = null;
     let timer: number;
@@ -106,7 +102,7 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
         analyze: async (item, abort) => {
           let file: Blob;
           try {
-            file = await getBlob(ref(firebase.storage, item.storagePath), LIMIT);
+            file = await media.blob(uid, item);
           } catch (error) {
             throw new MediaProcessingError('download', error);
           }

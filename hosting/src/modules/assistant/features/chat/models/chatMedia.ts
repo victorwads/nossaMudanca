@@ -11,7 +11,7 @@ export interface ChatMediaRef {
 }
 
 export interface ResolvedChatMedia {
-  url: string;
+  blob: Blob;
   text: string | null;
 }
 

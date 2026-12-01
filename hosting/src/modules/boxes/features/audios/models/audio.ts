@@ -13,8 +13,8 @@ export interface BoxAudio {
   transcribedSource?: MediaSource | null;
   uploadedBy: string;
   createdAt: string;
-  /** URL de download (preenchida ao listar). */
-  url: string | null;
+  /** Bytes locais / download autorizado, apenas quando a vista precisar. */
+  loadBlob: () => Promise<Blob>;
 }
 
 /** Resultado de uma gravação, antes do envio. */

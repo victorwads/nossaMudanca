@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { mediaSourceLabel } from '../../packing/models/mediaSourceLabel';
 import { useCurrentMove, useMoves } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
+import { useMediaUrls } from '@/shared/media/useMediaUrls';
 import {
   useUploadActions,
   useUploadEntries,
@@ -19,6 +20,8 @@ type Load = { status: 'loading' } | { status: 'ready'; audios: BoxAudio[] } | { 
 type Phase = 'idle' | 'starting' | 'recording';
 /** `retry`: mostra o botão "Tentar de novo" (abrir o microfone). */
 type Feedback = { tone: 'error' | 'info'; text: string; retry?: boolean } | null;
+
+const NO_MEDIA: BoxAudio[] = [];
 
 export interface AudioSectionOptions {
   boxCode: string;
@@ -87,7 +90,8 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     [queue, fetchAudios, moveId, boxCode],
   );
 
-  const audios = load.status === 'ready' ? load.audios : [];
+  const audios = load.status === 'ready' ? load.audios : NO_MEDIA;
+  const mediaUrls = useMediaUrls(audios, repository);
   const ready = load.status === 'ready';
   useEffect(() => {
     if (ready) countChanged.current?.(audios.length);
@@ -282,7 +286,7 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
         id: audio.id,
         title: t.clipTitle(date),
         meta: t.clipMeta(formatDuration(audio.durationMs), author(audio.uploadedBy)),
-        src: audio.url,
+        src: mediaUrls?.[audio.id] ?? null,
         playerLabel: t.player(date),
         transcript: audio.transcript,
         transcriptSource: mediaSourceLabel(

@@ -108,7 +108,7 @@ export function useAssistantViewModel() {
     };
     const port = createWebAppTools({
       db: firebase.db,
-      files: createStorageMediaFiles(firebase.storage),
+      files: createStorageMediaFiles(firebase.storage, firebase.db),
     });
     return { port, ctx, moveId };
   }, [firebase, uid, moveId, name, photoURL]);

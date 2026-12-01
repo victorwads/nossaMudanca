@@ -91,6 +91,7 @@ import { createWebBoxCodeStore } from '@/shared/config/webBoxCodeStore';
 import { searchActiveFurniture } from '../../embeddings/services/activeFurnitureSearch';
 import { embedActiveQuery } from '../../embeddings/services/activeQueryEmbedding';
 import { base64ToBytes, bytesToBase64 } from '../models/base64';
+import { mediaDownloadFields, type MediaAsset } from '@/shared/media/firebaseMedia';
 import type { WebMediaFiles } from './webMediaFiles';
 
 export interface WebAppToolsDeps {
@@ -226,7 +227,7 @@ export function createWebAppTools({
     const snapshot = await getDocs(collection(owner, 'photos'));
     return snapshot.docs
       .filter((item) => !isDeleted(item.data()))
-      .map(photoOf)
+      .map((item) => withDownload(photoOf(item), item))
       .sort(byCreation);
   }
 
@@ -234,13 +235,24 @@ export function createWebAppTools({
     const snapshot = await getDocs(collection(box, 'audios'));
     return snapshot.docs
       .filter((item) => !isDeleted(item.data()))
-      .map(audioOf)
+      .map((item) => withDownload(audioOf(item), item))
       .sort(byCreation);
   }
 
-  /** URL de visualização/download; arquivo ausente no Storage não derruba a listagem. */
-  async function withUrl<T extends { storagePath: string }>(media: T) {
-    const url = await files.url(media.storagePath).catch(() => '');
+  const downloads = new WeakMap<MediaAsset, ReturnType<typeof mediaDownloadFields>>();
+
+  /** DTOs keep download credentials private; only the public URL contract adds them explicitly. */
+  function withDownload<T extends MediaAsset>(media: T, snapshot: DocumentSnapshot): T {
+    downloads.set(media, mediaDownloadFields(snapshot.data()));
+    return media;
+  }
+
+  function asset(media: MediaAsset): MediaAsset {
+    return { ...media, ...downloads.get(media) };
+  }
+
+  async function withUrl<T extends MediaAsset>(ctx: ToolContext, media: T) {
+    const url = await files.url(ctx.uid, asset(media)).catch(() => '');
     return { ...media, url, urlExpiresAt: DOWNLOAD_URL_EXPIRES_AT };
   }
 
@@ -536,13 +548,15 @@ export function createWebAppTools({
       }
       const all = (await Promise.all(owners.map(photosOf))).flat();
       const photos = input.onlyWithoutDescription ? all.filter((photo) => !photo.description) : all;
-      return { photos: await Promise.all(photos.map(withUrl)) };
+      return { photos: await Promise.all(photos.map((photo) => withUrl(ctx, photo))) };
     },
 
     async getPhotoImage(ctx, input) {
       const { snapshot } = await requirePhoto(ctx, input.path);
       const photo = photoOf(snapshot);
-      const data = await files.read(photo.storagePath);
+      const data = new Uint8Array(
+        await (await files.blob(ctx.uid, asset(withDownload(photo, snapshot)))).arrayBuffer(),
+      );
       return { photo, base64: bytesToBase64(data), mimeType: photo.contentType };
     },
 
@@ -588,11 +602,14 @@ export function createWebAppTools({
         },
         input.contentType,
       );
-      await files.upload(storagePath, data, input.contentType);
+      const download = await files.upload(storagePath, data, input.contentType);
       const at = now();
       try {
         const batch = writeBatch(db);
-        batch.set(ref, newPhotoDocument(input, storagePath, data.length, ctx.uid, at));
+        batch.set(ref, {
+          ...newPhotoDocument(input, storagePath, data.length, ctx.uid, at),
+          ...download,
+        });
         batch.update(owner, { photoCount: increment(1), updatedAt: at, updatedBy: ctx.uid });
         batch.update(box, { ...boxFields(ctx, box, at), ...contentChanged(at) });
         await batch.commit();
@@ -604,13 +621,14 @@ export function createWebAppTools({
     },
 
     async removePhoto(ctx, input) {
-      const { ref, box, owner } = await requirePhoto(ctx, input.path);
+      const { ref, box, owner, snapshot } = await requirePhoto(ctx, input.path);
       const fields = removal(ctx);
       const batch = writeBatch(db);
       batch.update(ref, { deletedAt: fields.deletedAt, deletedBy: fields.deletedBy });
       batch.update(owner, { photoCount: increment(-1), ...touch(ctx) });
       batch.update(box, { ...boxFields(ctx, box), ...contentChanged(fields.deletedAt) });
       await batch.commit();
+      await files.forget(snapshot.data()?.storagePath ?? '');
       return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
     },
 
@@ -624,14 +642,16 @@ export function createWebAppTools({
       const audios = input.onlyWithoutTranscript
         ? all.filter((audio) => audio.transcript === null)
         : all;
-      return { audios: await Promise.all(audios.map(withUrl)) };
+      return { audios: await Promise.all(audios.map((audio) => withUrl(ctx, audio))) };
     },
 
     async getAudio(ctx, input) {
       const { snapshot } = await requireAudio(ctx, input.path);
-      const audio = await withUrl(audioOf(snapshot));
+      const source = withDownload(audioOf(snapshot), snapshot);
+      const audio = await withUrl(ctx, source);
       if (!input.includeContent) return audio;
-      return { ...audio, base64: bytesToBase64(await files.read(audio.storagePath)) };
+      const data = await files.blob(ctx.uid, asset(source));
+      return { ...audio, base64: bytesToBase64(new Uint8Array(await data.arrayBuffer())) };
     },
 
     async setAudioTranscript(ctx, input) {
@@ -647,7 +667,7 @@ export function createWebAppTools({
     },
 
     async removeAudio(ctx, input) {
-      const { ref, box } = await requireAudio(ctx, input.path);
+      const { ref, box, snapshot } = await requireAudio(ctx, input.path);
       const fields = removal(ctx);
       const batch = writeBatch(db);
       batch.update(ref, { deletedAt: fields.deletedAt, deletedBy: fields.deletedBy });
@@ -657,6 +677,7 @@ export function createWebAppTools({
         ...contentChanged(fields.deletedAt),
       });
       await batch.commit();
+      await files.forget(snapshot.data()?.storagePath ?? '');
       return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
     },
 
@@ -666,7 +687,7 @@ export function createWebAppTools({
       const found = collectPendingMedia(await scanMove(input.moveId), input.kinds);
       const pending = await Promise.all(
         found.map(async ({ entry, media }) => {
-          const { url, urlExpiresAt } = await withUrl(media);
+          const { url, urlExpiresAt } = await withUrl(ctx, media);
           return { ...entry, url, urlExpiresAt };
         }),
       );
@@ -790,12 +811,14 @@ export function createWebAppTools({
     async resolveMedia(ctx: ToolContext, path: string) {
       if (parsePhotoPath(path)) {
         const { snapshot } = await requirePhoto(ctx, path);
-        const { url, description } = await withUrl(photoOf(snapshot));
-        return { url, text: description };
+        const photo = photoOf(snapshot);
+        const blob = await files.blob(ctx.uid, asset(withDownload(photo, snapshot)));
+        return { blob, text: photo.description };
       }
       const { snapshot } = await requireAudio(ctx, path);
-      const { url, transcript } = await withUrl(audioOf(snapshot));
-      return { url, text: transcript };
+      const audio = audioOf(snapshot);
+      const blob = await files.blob(ctx.uid, asset(withDownload(audio, snapshot)));
+      return { blob, text: audio.transcript };
     },
   });
 }
