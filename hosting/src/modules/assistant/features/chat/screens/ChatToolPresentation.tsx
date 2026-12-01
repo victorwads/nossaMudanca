@@ -1,4 +1,5 @@
 import { ChatReferences } from '@design/chat';
+import { Stack } from '@design/containers';
 
 import type { ResolvedChatMedia } from '../models/chatMedia';
 import type { ChatPresentationItem } from '../models/chatPresentation';
@@ -23,18 +24,22 @@ export function ChatToolPresentation({
         <ChatToolEntities items={items} prefix={label} />
       </ChatReferences>
     );
-  // One strip of links, one gallery, then recordings. Preserve selection order within each.
+  // Keep the visual and spoken evidence together, ahead of navigation links.
   const entities = items.filter((item) => item.kind === 'entity');
   const media = items.flatMap((item) => (item.kind === 'media' ? [item.ref] : []));
   const photos = media.filter((ref) => ref.kind === 'photo');
   const audios = media.filter((ref) => ref.kind === 'audio');
   return (
     <ChatReferences label={label} count={items.length} inline>
-      {!!entities.length && <ChatToolEntities items={entities} inline />}
-      {!!photos.length && <ChatToolPhotos media={photos} resolveMedia={resolveMedia} />}
-      {!!audios.length && (
-        <ChatToolMedia media={audios} featured layout="audio" resolveMedia={resolveMedia} />
+      {(photos.length > 0 || audios.length > 0) && (
+        <Stack gap={1}>
+          {photos.length > 0 && <ChatToolPhotos media={photos} resolveMedia={resolveMedia} />}
+          {audios.length > 0 && (
+            <ChatToolMedia media={audios} featured layout="audio" resolveMedia={resolveMedia} />
+          )}
+        </Stack>
       )}
+      {entities.length > 0 && <ChatToolEntities items={entities} inline />}
     </ChatReferences>
   );
 }

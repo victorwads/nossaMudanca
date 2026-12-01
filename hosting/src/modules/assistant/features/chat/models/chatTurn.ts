@@ -16,7 +16,12 @@ import {
 import { boundedChatHistory, compactToolResponse } from './chatContext';
 import { createChatToolCatalog } from './chatToolCatalog';
 import { chatDeadline } from './chatDeadline';
-import { isLocationQuestion, locationCandidates, locationToolAllowed } from './chatLocation';
+import {
+  isLocationQuestion,
+  locationEvidenceForAnswer,
+  locationToolAllowed,
+  selectedLocationEvidence,
+} from './chatLocation';
 import { modelMessages } from './modelMessages';
 import type { ChatPresentationItem } from './chatPresentation';
 
@@ -148,14 +153,10 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     );
   }
 
-  async function finish(): Promise<ChatMessage[]> {
-    signal?.throwIfAborted();
-    onEvent({ type: 'assistant-retry' });
-    const provider = providers[providerIndex];
-    if (!provider) throw new ChatProvidersError([]);
+  async function showAnswerEvidence(answer: string) {
     if (locating && !visibleCandidates) {
       const show = byName.get('ui_show');
-      const items = locationCandidates(evidence);
+      const items = locationEvidenceForAnswer(evidence, answer);
       if (show && items.length) {
         const call = {
           id: `summary-${start}`,
@@ -182,6 +183,13 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         }
       }
     }
+  }
+
+  async function finish(): Promise<ChatMessage[]> {
+    signal?.throwIfAborted();
+    onEvent({ type: 'assistant-retry' });
+    const provider = providers[providerIndex];
+    if (!provider) throw new ChatProvidersError([]);
     const results = evidence.filter(({ name }) => !name.startsWith('tools_'));
     const facts = results.map(({ name, response }) => ({
       name,
@@ -189,13 +197,14 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     }));
     const question = last?.role === 'user' ? last.text : '';
     const presentationHint = locating
-      ? ' One short sentence with the most likely box codes and uncertainty; sources are rendered inline, so do not describe them.'
+      ? ' One short sentence about the requested item only. State a direct match plainly; distinguish similar alternatives from an exact match. Say you did not find it if there is no match, or that you could not check if the search failed. Do not describe media.'
       : '';
     const context = `${question}\n\n${FINAL_INSTRUCTION}${presentationHint}\n${JSON.stringify(facts)}`;
     try {
       const reply = await ask(provider, [], [{ role: 'user', text: context }], signal, false, true);
       if (!reply.text.trim() || reply.toolCalls.length)
         throw new Error('Provider did not produce a final text answer');
+      await showAnswerEvidence(reply.text);
       messages.push(reply);
       onEvent({ type: 'assistant-done', message: reply });
       return messages;
@@ -249,14 +258,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       }
     }
     if (!reply.toolCalls.length) {
-      if (
-        locating &&
-        !visibleCandidates &&
-        byName.has('ui_show') &&
-        locationCandidates(evidence).length
-      ) {
-        return finish();
-      }
+      await showAnswerEvidence(reply.text);
       messages.push(reply);
       onEvent({ type: 'assistant-done', message: reply });
       return messages;
@@ -271,7 +273,10 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         locating && requestedCall.name === 'ui_show'
           ? {
               ...requestedCall,
-              args: { items: locationCandidates(evidence.concat(results)), display: 'inline' },
+              args: {
+                items: selectedLocationEvidence(evidence.concat(results), requestedCall.args.items),
+                display: 'inline',
+              },
             }
           : requestedCall;
       signal?.throwIfAborted();

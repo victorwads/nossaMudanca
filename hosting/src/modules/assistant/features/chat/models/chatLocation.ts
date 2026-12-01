@@ -20,9 +20,17 @@ export function locationToolAllowed(name: string, used: number) {
   return used < (lookupTools.get(name) ?? 0);
 }
 
-export function locationCandidates(results: readonly ChatToolResult[]) {
-  const boxes = new Map<string, { type: 'box'; id: string; caption?: string }>();
-  const media = new Map<string, { type: 'photo' | 'audio'; id: string; caption?: string }>();
+interface EvidenceRef {
+  type: 'box' | 'photo' | 'audio';
+  id: string;
+}
+
+function locationEvidence(results: readonly ChatToolResult[]) {
+  const evidence = new Map<string, { ref: EvidenceRef; box: string }>();
+  const add = (type: EvidenceRef['type'], id: string, box: string) => {
+    const key = `${type}:${id}`;
+    if (!evidence.has(key)) evidence.set(key, { ref: { type, id }, box });
+  };
   for (const { name, response } of results) {
     if (name !== 'boxes_search' || !response.result || typeof response.result !== 'object')
       continue;
@@ -30,29 +38,45 @@ export function locationCandidates(results: readonly ChatToolResult[]) {
     if (!Array.isArray(hits)) continue;
     for (const hit of hits as unknown[]) {
       if (!hit || typeof hit !== 'object') continue;
-      const {
-        boxCode: code,
-        path,
-        snippet,
-      } = hit as { boxCode?: unknown; path?: unknown; snippet?: unknown };
-      if (
-        typeof code !== 'string' ||
-        !BOX_CODE_PATTERN.test(code) ||
-        (!boxes.has(code) && boxes.size >= 3)
-      )
-        continue;
-      const caption =
-        typeof snippet === 'string' && snippet.trim() ? snippet.trim().slice(0, 220) : undefined;
-      if (!boxes.has(code))
-        boxes.set(code, { type: 'box', id: code, ...(caption ? { caption } : {}) });
-      if (typeof path !== 'string' || media.size >= 3 || media.has(path)) continue;
-      const photo = parsePhotoPath(path);
-      const audio = parseAudioPath(path);
-      if (photo?.boxCode === code)
-        media.set(path, { type: 'photo', id: path, ...(caption ? { caption } : {}) });
-      else if (audio?.boxCode === code)
-        media.set(path, { type: 'audio', id: path, ...(caption ? { caption } : {}) });
+      const { boxCode: code, path } = hit as { boxCode?: unknown; path?: unknown };
+      if (typeof code !== 'string' || !BOX_CODE_PATTERN.test(code)) continue;
+      add('box', code, code);
+      if (typeof path !== 'string') continue;
+      if (parsePhotoPath(path)?.boxCode === code) add('photo', path, code);
+      else if (parseAudioPath(path)?.boxCode === code) add('audio', path, code);
     }
   }
-  return [...boxes.values(), ...media.values()];
+  return evidence;
+}
+
+function minimalEvidence(refs: readonly EvidenceRef[]) {
+  const photos = refs.filter(({ type }) => type === 'photo').slice(0, 2);
+  const audio = photos.length ? [] : refs.filter(({ type }) => type === 'audio').slice(0, 1);
+  return [...photos, ...audio, ...refs.filter(({ type }) => type === 'box').slice(0, 2)];
+}
+
+/** Keep the model's choices, but only attach real hits and never copy their descriptions. */
+export function selectedLocationEvidence(results: readonly ChatToolResult[], selection: unknown) {
+  if (!Array.isArray(selection)) return [];
+  const available = locationEvidence(results);
+  const choices = new Map<string, EvidenceRef>();
+  for (const item of selection as unknown[]) {
+    if (!item || typeof item !== 'object') continue;
+    const { type, id } = item as { type?: unknown; id?: unknown };
+    if (typeof type !== 'string' || typeof id !== 'string') continue;
+    const key = `${type}:${id}`;
+    const seen = available.get(key);
+    if (seen) choices.set(key, seen.ref);
+  }
+  return minimalEvidence([...choices.values()]);
+}
+
+/** If the model did not select evidence, attach only hits for boxes named in its answer. */
+export function locationEvidenceForAnswer(results: readonly ChatToolResult[], answer: string) {
+  const codes = new Set(answer.toUpperCase().match(/\b(?:CX|CR|CI)-\d+\b/g));
+  return minimalEvidence(
+    [...locationEvidence(results).values()]
+      .filter(({ box }) => codes.has(box))
+      .map(({ ref }) => ref),
+  );
 }

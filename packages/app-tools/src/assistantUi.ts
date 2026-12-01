@@ -27,7 +27,7 @@ const showItemSchema = z.object({
   type: z.enum([...types, "photo", "audio"]).describe("Type of the existing thing to show. Use material for textures in the material catalog."),
   id: z.string().min(1).max(600).describe("The real ID from a data tool; use box code for box, the full document path for photo/audio, the open move ID for move, or truck for transport."),
   boxCode: boxCode.optional().describe("Required for item only: the code of the box containing it."),
-  caption: z.string().trim().min(1).max(240).optional().describe("Optional short caption in the user’s language, based on verified data."),
+  caption: z.string().trim().min(1).max(240).optional().describe("Omit unless a short verified fact adds context not shown in the evidence. Do not describe the media."),
 }).strict().refine((entry) => {
   if (entry.type === "photo") return entry.boxCode === undefined && parsePhotoPath(entry.id) !== null;
   if (entry.type === "audio") return entry.boxCode === undefined && parseAudioPath(entry.id) !== null;
@@ -42,7 +42,7 @@ export const assistantUiTools = {
     example: { display: "references", items: [{ type: "box", id: "CX-026" }] },
     icon: "panels-top-left",
     progressLabel: { pt: "Mostrando na resposta", en: "Showing in the reply" },
-    description: "Present selected, directly relevant app references to the user in this chat. Data tools do not display cards or media automatically. Use exact IDs or media document paths from their results. Never pass URLs or blindly copy all search results. Captions are optional. This does not let you see a photo; use boxes_get_photo_image for inspection.",
+    description: "Show only the strongest evidence inline: 1–2 photos first, or one relevant recording, then box links. Omit captions by default. Use exact IDs from tools, not URLs.",
     input: z.object({
       items: z.array(showItemSchema).min(1).max(20),
       display: z.enum(["references", "inline"]).optional().describe("Use inline (default) for evidence that answers the question; it appears within the reply. Use references for secondary navigation links."),

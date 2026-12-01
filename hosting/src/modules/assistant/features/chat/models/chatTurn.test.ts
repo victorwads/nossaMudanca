@@ -476,7 +476,8 @@ describe('chat termination', () => {
         }),
       ),
     };
-    const final = 'Provavelmente na CR-001 ou na CX-007.';
+    const final =
+      'Não achei exatamente, mas tem ferramentas na CR-001 e caixas de ferramentas na CX-007.';
     const provider = scriptedProvider([
       [toolReply('boxes_search')],
       [toolReply('boxes_get_box')],
@@ -499,11 +500,10 @@ describe('chat termination', () => {
     expect(show.execute).toHaveBeenCalledWith({
       display: 'inline',
       items: [
-        { type: 'box', id: 'CR-001', caption: hits[0]?.snippet },
-        { type: 'box', id: 'CX-007', caption: hits[1]?.snippet },
-        { type: 'box', id: 'CX-005', caption: hits[2]?.snippet },
-        { type: 'photo', id: hits[0]?.path, caption: hits[0]?.snippet },
-        { type: 'photo', id: hits[1]?.path, caption: hits[1]?.snippet },
+        { type: 'photo', id: hits[0]?.path },
+        { type: 'photo', id: hits[1]?.path },
+        { type: 'box', id: 'CR-001' },
+        { type: 'box', id: 'CX-007' },
       ],
     });
     expect(provider.requests[0]?.tools.map(({ name }) => name)).toContain('ui_show');
