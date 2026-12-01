@@ -110,15 +110,13 @@ export function ChatBubble({
       >
         <span className="ds-visually-hidden">{author}: </span>
         {children}
-        {action ? (
-          <div className="ds-chat__meta">
-            {action}
-            {source && <span className="ds-chat__source">{source}</span>}
-          </div>
-        ) : source ? (
-          <div className="ds-chat__source">{source}</div>
-        ) : null}
       </div>
+      {(action || source) && (
+        <div className="ds-chat__meta">
+          {action}
+          {source && <span className="ds-chat__source">{source}</span>}
+        </div>
+      )}
     </div>
   );
 }
@@ -139,7 +137,7 @@ export function ChatErrorActions({ items }: { items: readonly { label: string; u
 export function TypingIndicator({ label }: { label: string }) {
   return (
     <div className="ds-chat__row ds-chat__row--assistant">
-      <div className="ds-chat__bubble ds-chat__bubble--assistant ds-chat__typing" role="status">
+      <div className="ds-chat__typing" role="status">
         <span className="ds-visually-hidden">{label}</span>
         <span className="ds-chat__dot" aria-hidden="true" />
         <span className="ds-chat__dot" aria-hidden="true" />
@@ -248,16 +246,22 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
 export function ChatReferences({
   label,
   count,
+  inline = false,
   children,
 }: {
   label: string;
+  inline?: boolean;
   count: number;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <div className="ds-chat__references" role="group" aria-labelledby={id}>
-      <div className="ds-chat__references-label">
+    <div
+      className={inline ? 'ds-chat__highlight' : 'ds-chat__references'}
+      role="group"
+      aria-labelledby={id}
+    >
+      <div className="ds-visually-hidden">
         <span id={id}>{label}</span>
         <span className="ds-chat__references-count">{count}</span>
       </div>
@@ -271,33 +275,35 @@ export interface ChatEntityLink {
   label: string;
   typeLabel?: string;
   caption?: string;
+  shortLabel?: string;
   icon: string;
 }
 
 export function ChatEntityCards({
   label,
   items,
+  inline = false,
 }: {
   label: string;
   items: readonly ChatEntityLink[];
+  inline?: boolean;
 }) {
   return (
-    <ul className="ds-chat__entity-list" aria-label={label}>
-      {items.map(({ to, label: title, typeLabel, caption, icon }, i) => (
-        <li key={`${to}:${i}`}>
-          <Link className="ds-chat__entity" to={to}>
-            <Icon name={icon} />
-            <span className="ds-chat__entity-label">
-              <strong>{title}</strong>
-              {typeLabel && <span>{typeLabel}</span>}
-              {caption && caption !== title && caption !== typeLabel && (
-                <span className="ds-chat__entity-caption">{caption}</span>
-              )}
-            </span>
-            <Icon name="chevron-right" size={16} />
-          </Link>
-        </li>
-      ))}
+    <ul className="ds-chat__entity-list" data-inline={inline} aria-label={label}>
+      {items.map(({ to, label: title, shortLabel, typeLabel, caption, icon }, i) => {
+        const description = [...new Set([typeLabel, title, caption].filter(Boolean))].join(' · ');
+        return (
+          <li key={`${to}:${i}`}>
+            <Link className="ds-chat__entity" to={to} title={description} aria-label={description}>
+              <Icon name={icon} size={14} />
+              <span className="ds-chat__entity-label">{shortLabel ?? title}</span>
+            </Link>
+            {inline && caption && caption !== title && (
+              <span className="ds-chat__entity-caption">{caption}</span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

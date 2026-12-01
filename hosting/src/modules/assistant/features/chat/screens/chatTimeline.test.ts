@@ -40,6 +40,18 @@ describe('chatTimeline', () => {
       { id: 's1', kind: 'references', items: [first, second] },
     ]);
   });
+  it('embeds a chosen highlight between paragraphs and keeps navigation separate', () => {
+    const items = [box('CX-026')];
+    const show = tool('show', 'ui_show', { args: { display: 'inline' }, presentation: items });
+    const ref = tool('link', 'ui_show', { presentation: items });
+    const text = { ...reply, text: 'Veja a caixa.\n\nAbra para conferir.' };
+    expect(chatTimeline([ask, ref, show, text])).toEqual([
+      ask,
+      { ...text, highlight: { before: 'Veja a caixa.', after: 'Abra para conferir.', items } },
+      { kind: 'references', id: 'link', items },
+    ]);
+    expect(chatTimeline([ask, show])).toEqual([ask, { id: 'show', kind: 'references', items }]);
+  });
   it('groups legacy explicit media and entities with the reply', () => {
     const photo = { kind: 'photo', path: 'moves/m/boxes/CX-001/photos/p' } as const;
     const audio = { kind: 'audio', path: 'moves/m/boxes/CX-001/audios/a' } as const;

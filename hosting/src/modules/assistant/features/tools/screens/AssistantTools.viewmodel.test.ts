@@ -5,7 +5,7 @@ import { matchingGroups } from './AssistantTools.viewmodel';
 describe('assistant reference navigation', () => {
   it('indexes each tool once under its official module', () => {
     const groups = matchingGroups('  ');
-    expect(groups.map(({ id }) => id)).toEqual(['move', 'boxes', 'home', 'truck']);
+    expect(groups.map(({ id }) => id)).toEqual(['move', 'boxes', 'home', 'truck', 'chat']);
     expect(groups.flatMap(({ tools }) => tools)).toEqual(toolReference);
     expect(groups.every(({ id, tools }) => tools.every(({ module }) => module === id))).toBe(true);
   });

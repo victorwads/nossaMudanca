@@ -1,4 +1,4 @@
-import { appToolMetadata } from '@nossa-mudanca/app-tools';
+import { appToolMetadata, assistantUiTools, assistantUiToolSchema } from '@nossa-mudanca/app-tools';
 import type { DocAttribute } from '@design/docs';
 
 function record(value: unknown): Record<string, unknown> {
@@ -41,7 +41,15 @@ export function toolAttributes(schema: Record<string, unknown>): DocAttribute[] 
 }
 
 // Read-only documentation: does not instantiate adapters, fetch data, or execute tools.
-export const toolReference = appToolMetadata.map((tool) => ({
+const chatTools = Object.entries(assistantUiTools).map(([name, tool]) => ({
+  name,
+  title: tool.title,
+  description: tool.description,
+  example: tool.example,
+  module: 'chat' as const,
+  inputSchema: assistantUiToolSchema(tool.input),
+}));
+export const toolReference = [...appToolMetadata, ...chatTools].map((tool) => ({
   ...tool,
   fields: toolAttributes(tool.inputSchema),
   example: JSON.stringify(tool.example, null, 2),

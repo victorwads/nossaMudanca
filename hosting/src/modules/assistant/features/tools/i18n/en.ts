@@ -3,7 +3,7 @@ import type ToolsTranslation from './base';
 const en: ToolsTranslation = {
   link: 'View tools',
   title: 'Tool reference',
-  subtitle: 'MCP / WebMCP',
+  subtitle: 'MCP, WebMCP and chat-only tools',
   search: 'Find a tool',
   placeholder: 'Name or title…',
   index: 'Modules',
@@ -14,6 +14,7 @@ const en: ToolsTranslation = {
   boxes: 'Boxes, items and media',
   home: 'Floor plan, furniture and materials',
   truck: 'Vehicle and cargo',
+  chat: 'Chat only · not available via MCP or WebMCP',
   back: 'Assistant',
   noInput: 'This tool takes no input fields.',
   example: 'Example input',

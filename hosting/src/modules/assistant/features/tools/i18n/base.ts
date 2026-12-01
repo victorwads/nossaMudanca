@@ -15,6 +15,7 @@ export default interface ToolsTranslation extends Translation {
   boxes: string;
   home: string;
   truck: string;
+  chat: string;
   noInput: string;
   example: string;
   copy: string;

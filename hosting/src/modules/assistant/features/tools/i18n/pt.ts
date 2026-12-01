@@ -3,7 +3,7 @@ import type ToolsTranslation from './base';
 const pt: ToolsTranslation = {
   link: 'Ver ferramentas',
   title: 'Referência de ferramentas',
-  subtitle: 'MCP / WebMCP',
+  subtitle: 'MCP, WebMCP e ferramentas exclusivas do chat',
   search: 'Buscar ferramenta',
   placeholder: 'Nome ou título…',
   index: 'Módulos',
@@ -14,6 +14,7 @@ const pt: ToolsTranslation = {
   boxes: 'Caixas, itens e mídias',
   home: 'Planta, móveis e materiais',
   truck: 'Veículo e carga',
+  chat: 'Exclusiva do chat · não disponível via MCP ou WebMCP',
   back: 'Assistente',
   noInput: 'Esta ferramenta não recebe campos de entrada.',
   example: 'Exemplo de entrada',

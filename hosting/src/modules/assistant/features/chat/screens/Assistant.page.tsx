@@ -340,7 +340,20 @@ export function AssistantPage() {
                     : undefined
                 }
               >
-                {entry.text}
+                {entry.kind === 'assistant' && entry.highlight ? (
+                  <>
+                    {entry.highlight.before}
+                    <ChatToolPresentation
+                      label={t.references}
+                      inline
+                      items={entry.highlight.items}
+                      resolveMedia={vm.resolveMedia}
+                    />
+                    {entry.highlight.after}
+                  </>
+                ) : (
+                  entry.text
+                )}
                 {entry.kind === 'error' && entry.actions?.length ? (
                   <ChatErrorActions items={entry.actions} />
                 ) : null}

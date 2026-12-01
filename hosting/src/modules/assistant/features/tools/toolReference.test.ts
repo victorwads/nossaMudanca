@@ -1,16 +1,28 @@
-import { appTools } from '@nossa-mudanca/app-tools';
+import { appTools, assistantUiTools } from '@nossa-mudanca/app-tools';
 import { describe, expect, it } from 'vitest';
 import { toolReference } from './toolReference';
 
 describe('assistant tool reference', () => {
   it('includes every registered tool and renders its sample as valid JSON input', () => {
-    expect(toolReference.map(({ name }) => name)).toEqual(appTools.map(({ name }) => name));
+    expect(toolReference.map(({ name }) => name)).toEqual([
+      ...appTools.map(({ name }) => name),
+      ...Object.keys(assistantUiTools),
+    ]);
     for (const [index, tool] of appTools.entries()) {
       const reference = toolReference[index]!;
       expect(reference).toMatchObject({ module: tool.module, moduleTitle: tool.moduleTitle });
       expect(reference.inputSchema.type).toBe('object');
       expect(tool.input.safeParse(JSON.parse(reference.example)).success).toBe(true);
     }
+  });
+
+  it('documents the chat-only presentation with an example accepted by its real schema', () => {
+    const tool = toolReference.find(({ name }) => name === 'ui_show')!;
+    expect(tool.module).toBe('chat');
+    expect(assistantUiTools.ui_show.input.safeParse(JSON.parse(tool.example)).success).toBe(true);
+    expect(tool.fields).toContainEqual(
+      expect.objectContaining({ name: 'display', required: false }),
+    );
   });
 
   it('reads descriptions, enum types, nullability and optionality from the input schemas', () => {
