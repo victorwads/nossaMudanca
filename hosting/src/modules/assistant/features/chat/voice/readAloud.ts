@@ -1,3 +1,4 @@
+import { defaultSpeechRate, normalizeSpeechRate } from './speechRate';
 import { speechChunks, speechText } from './speechText';
 
 const AUTO_PLAY_KEY = 'nossa-mudanca:assistant:auto-read';
@@ -74,6 +75,7 @@ export function createReadAloud(
 ) {
   let current: { id: string; utterance?: SpeechSynthesisUtterance } | null = null;
   let preferred = '';
+  let rate = defaultSpeechRate;
   let primed = false;
   let primer: SpeechSynthesisUtterance | null = null;
 
@@ -100,6 +102,9 @@ export function createReadAloud(
       onPlaying(null);
       onError();
     };
+    // The API does not expose per-voice rate bounds. Engines normally clamp internally.
+    // If an engine rejects a custom rate, finish this reply at its normal speed.
+    let useNormalRate = false;
     function next() {
       if (current !== playback) return;
       const chunk = chunks.shift();
@@ -113,8 +118,18 @@ export function createReadAloud(
         const utterance = makeUtterance(chunk);
         utterance.lang = voice?.lang ?? locale;
         utterance.voice = voice;
+        utterance.rate = useNormalRate ? 1 : rate;
         utterance.onend = next;
-        utterance.onerror = fail;
+        utterance.onerror = (event) => {
+          if (current !== playback || playback.utterance !== utterance) return;
+          if (event.error === 'invalid-argument' && utterance.rate !== 1 && !useNormalRate) {
+            useNormalRate = true;
+            chunks.unshift(chunk);
+            next();
+          } else {
+            fail();
+          }
+        };
         playback.utterance = utterance;
         engine?.speak(utterance);
       } catch {
@@ -151,6 +166,9 @@ export function createReadAloud(
   return {
     supported: engine !== null,
     prime,
+    setRate(value: number) {
+      rate = normalizeSpeechRate(value);
+    },
     setPreferred(uri: string) {
       preferred = uri;
     },

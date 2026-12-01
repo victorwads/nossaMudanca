@@ -14,6 +14,12 @@ import {
   writeAutoPlay,
   writePreferredVoice,
 } from './readAloud';
+import {
+  normalizeSpeechRate,
+  readSpeechRate,
+  speechRateRange,
+  writeSpeechRate,
+} from './speechRate';
 import { speechText } from './speechText';
 
 const storage = () => window.localStorage;
@@ -25,6 +31,7 @@ export function useChatVoice(locale: string, scope: string | null, t: ChatTransl
   const [playing, setPlaying] = useState<string | null>(null);
   const [playbackFailed, setPlaybackFailed] = useState(false);
   const [preferred, setPreferred] = useState(() => readPreferredVoice(storage));
+  const [rate, setRate] = useState(() => readSpeechRate(storage));
   const [reader] = useState(() => {
     const api = createReadAloud(
       typeof window !== 'undefined' &&
@@ -36,7 +43,8 @@ export function useChatVoice(locale: string, scope: string | null, t: ChatTransl
       setPlaying,
       () => setPlaybackFailed(true),
     );
-    api.setPreferred(readPreferredVoice(storage));
+    api.setPreferred(preferred);
+    api.setRate(rate);
     return api;
   });
   const [voices, setVoices] = useState(reader.getVoices);
@@ -100,6 +108,15 @@ export function useChatVoice(locale: string, scope: string | null, t: ChatTransl
     },
     auto,
     readerSupported: reader.supported,
+    rate,
+    rateText: t.rateValue(rate.toLocaleString(locale)),
+    rateRange: speechRateRange,
+    changeRate(value: number) {
+      const next = normalizeSpeechRate(value);
+      reader.setRate(next);
+      setRate(next);
+      writeSpeechRate(storage, next);
+    },
     ptVoices: ptVoices.map(({ voiceURI, name }) => ({ value: voiceURI, label: name })),
     preferredVoice: ptVoices.some(({ voiceURI }) => voiceURI === preferred) ? preferred : '',
     preferredMissing: preferred !== '' && !ptVoices.some(({ voiceURI }) => voiceURI === preferred),

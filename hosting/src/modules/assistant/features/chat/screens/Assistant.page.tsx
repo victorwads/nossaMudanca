@@ -16,7 +16,7 @@ import {
 } from '@design/chat';
 import { Row, Screen, Stack } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
-import { SelectField } from '@design/forms';
+import { RangeField, SelectField } from '@design/forms';
 import { Icon, Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
@@ -178,6 +178,23 @@ export function AssistantPage() {
                             {voice.preferredMissing ? t.voice.voiceUnavailable : t.voice.noPtVoices}
                           </Text>
                         ) : null}
+                        <RangeField
+                          label={t.voice.rate}
+                          {...voice.rateRange}
+                          value={voice.rate}
+                          valueText={voice.rateText}
+                          onChange={(value) => voice.changeRate(value)}
+                        />
+                        <Row>
+                          <Button
+                            variant="subtle"
+                            size="small"
+                            disabled={voice.rate === 1}
+                            onClick={() => voice.changeRate(1)}
+                          >
+                            {t.voice.normalRate}
+                          </Button>
+                        </Row>
                       </>
                     ) : (
                       <Text variant="muted">{t.voice.playbackUnsupported}</Text>

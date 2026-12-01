@@ -7,6 +7,7 @@ import {
   writeAutoPlay,
   writePreferredVoice,
 } from './readAloud';
+import { readSpeechRate, writeSpeechRate } from './speechRate';
 import { speechText } from './speechText';
 
 const voice = (name: string, lang: string, isDefault = false) => ({
@@ -60,6 +61,59 @@ describe('assistant speech synthesis', () => {
     expect(readPreferredVoice(storage)).toBe(system.voiceURI);
     expect(readPreferredVoice(blocked)).toBe('');
     expect(() => writeAutoPlay(blocked, true)).not.toThrow();
+  });
+
+  it('restores the rate, clamps stored bounds, and defaults to 1.3 for missing or invalid values', () => {
+    let saved: string | null = null;
+    const storage = () => ({
+      getItem: () => saved,
+      setItem: (_key: string, value: string) => {
+        saved = value;
+      },
+    });
+    expect(readSpeechRate(storage)).toBe(1.3);
+    writeSpeechRate(storage, 2.34);
+    expect(readSpeechRate(storage)).toBe(2.3);
+    writeSpeechRate(storage, 1);
+    expect(readSpeechRate(storage)).toBe(1);
+    for (const invalid of ['', 'oops', 'Infinity']) {
+      saved = invalid;
+      expect(readSpeechRate(storage)).toBe(1.3);
+    }
+    saved = '12';
+    expect(readSpeechRate(storage)).toBe(3);
+    saved = '-1';
+    expect(readSpeechRate(storage)).toBe(1);
+    const blocked = () => {
+      throw new Error('storage blocked');
+    };
+    expect(readSpeechRate(blocked)).toBe(1.3);
+    expect(() => writeSpeechRate(blocked, 2)).not.toThrow();
+  });
+
+  it('applies the same selected rate to manually read and newly arriving replies', () => {
+    const { reader, engine } = mockSpeech();
+    reader.play('default', 'Default speed.', 'en-US');
+    expect(engine.speak.mock.lastCall?.[0].rate).toBe(1.3);
+    reader.setRate(2.7);
+    reader.toggle('manual', 'Manual playback.', 'en-US');
+    expect(engine.speak.mock.lastCall?.[0].rate).toBe(2.7);
+    reader.play('next', 'A new reply.', 'en-US');
+    expect(engine.speak.mock.lastCall?.[0].rate).toBe(2.7);
+  });
+
+  it('retries an unsupported rate at normal speed only once without overwriting the preference', () => {
+    const { reader, engine, error } = mockSpeech();
+    reader.setRate(3);
+    reader.play('reply', 'Olá.', 'pt-BR');
+    const invalid = { error: 'invalid-argument' } as SpeechSynthesisErrorEvent;
+    engine.speak.mock.lastCall?.[0].onerror?.(invalid);
+    expect(engine.speak.mock.lastCall?.[0]).toMatchObject({ rate: 1, text: 'Olá.' });
+    engine.speak.mock.lastCall?.[0].onerror?.(invalid);
+    expect(engine.speak).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledOnce();
+    reader.play('another', 'Hello.', 'en-US');
+    expect(engine.speak.mock.lastCall?.[0].rate).toBe(3);
   });
 
   it('prioritizes the selected pt-BR voice or Natural, Google, then system', () => {
