@@ -111,6 +111,7 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
       create?: boolean;
       automaticTitle?: string | null;
       entryOffset?: number;
+      messageOffset?: number;
       importing?: boolean;
     } = {},
   ): Promise<void> {
@@ -118,7 +119,9 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
       ...entries.flatMap((entry, index) =>
         fragmentRecord(turn, 'entry', (options.entryOffset ?? 0) + index, entry),
       ),
-      ...messages.flatMap((message, index) => fragmentRecord(turn, 'message', index, message)),
+      ...messages.flatMap((message, index) =>
+        fragmentRecord(turn, 'message', (options.messageOffset ?? 0) + index, message),
+      ),
     ];
     const writes: Promise<void>[] = [];
     let batch = writeBatch(db);

@@ -70,36 +70,45 @@ export function runConversation(
       ...(readOnly ? { readOnly } : {}),
     },
   ];
-  const history = [...conversation.messages, { role: 'user' as const, text: question }];
-  let lastToolTranscript: readonly ChatMessage[] = conversation.messages;
+  const requestContext = chatRequestContext(new Date().toLocaleDateString(locale), readOnly);
+  const history: ChatMessage[] = [
+    ...conversation.messages,
+    { role: 'user', text: question, appContext: requestContext },
+  ];
+  let transcript: readonly ChatMessage[] = history;
   const turn = newTurnId();
   const offset = conversation.entries.length;
   let savedOffset = 0;
+  let savedMessages = 0;
   let textEntryId: string | null = null;
   const toolEntryIds = new Map<string, string>();
 
-  const commit = (messages = history) => {
+  const commit = () => {
     const next: Conversation = {
       ...conversation,
       entries,
-      messages,
+      messages: [...transcript],
       updatedAt: new Date().toISOString(),
     };
     update(next);
     return next;
   };
-  const checkpoint = (messages: Conversation['messages'] = [], create = false) => {
+  const checkpoint = (create = false) => {
     const delta = entries.slice(offset + savedOffset);
+    const messages = transcript.slice(conversation.messages.length + savedMessages);
+    if (!create && !delta.length && !messages.length) return;
     const automaticTitle =
       savedOffset === 0 && offset === 0 ? formatConversationTitle(question) : null;
     track(
       repository.writeRecords(conversation.key, turn, delta, messages, {
         entryOffset: savedOffset,
+        messageOffset: savedMessages,
         automaticTitle,
         create,
       }),
     );
     savedOffset += delta.length;
+    savedMessages += messages.length;
   };
   const patchTool = (call: ChatToolCall, patch: Partial<Extract<ChatEntry, { kind: 'tool' }>>) => {
     const id = toolEntryIds.get(call.id);
@@ -209,7 +218,7 @@ export function runConversation(
       }
     }
     commit();
-    if (event.type === 'assistant-done' || event.type === 'tool-end') checkpoint();
+    if (event.type === 'tool-end') checkpoint();
   };
   const confirm = (call: ChatToolCall, signal?: AbortSignal) =>
     new Promise<boolean>((resolve) => {
@@ -226,13 +235,11 @@ export function runConversation(
       }
     });
 
-  checkpoint([], create);
+  checkpoint(create);
   commit();
-  const requestContext = chatRequestContext(new Date().toLocaleDateString(locale), readOnly);
   return runChatTurn({
     providers,
     system: ASSISTANT_SYSTEM,
-    requestContext,
     optimizeContext: true,
     prepareImage: prepareChatImage,
     messages: history,
@@ -241,14 +248,18 @@ export function runConversation(
     isAutoConfirmed,
     onEvent,
     onToolTranscript: (messages) => {
-      lastToolTranscript = messages;
+      // Queue complete pairs before asking the model again. Don't wait for online ACK.
+      transcript = messages;
+      checkpoint();
+      commit();
     },
     signal,
     forceTools,
   })
     .then((messages) => {
-      commit(messages);
-      checkpoint(messages.slice(conversation.messages.length));
+      transcript = messages;
+      checkpoint();
+      commit();
       return true;
     })
     .catch((error: unknown) => {
@@ -267,9 +278,9 @@ export function runConversation(
           ...presentError(error, aborted),
         },
       ];
-      // A rodada pode falhar depois de uma leitura ou escrita já executada. Preserve os pares completos.
-      commit([...lastToolTranscript]);
-      checkpoint(lastToolTranscript.slice(conversation.messages.length));
+      // Keep the submitted question and any complete tool rounds, even without a final reply.
+      checkpoint();
+      commit();
       return false;
     });
 }

@@ -17,9 +17,20 @@ import {
   updateDoc,
   type Firestore,
 } from 'firebase/firestore';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { emptyConversation, type ChatEntry } from '../models/chatEntry';
-import type { ChatMessage } from '../models/chatProvider';
+import type {
+  ChatMessage,
+  ChatProvider,
+  ChatProviderId,
+  ChatRequest,
+} from '../models/chatProvider';
+import { ENABLE_DOMAINS } from '../models/chatToolCatalog';
+import type { ChatTool } from '../models/chatTurn';
+import { createAssistantRuns } from './assistantRuns';
+import { toGeminiContents } from './firebaseAiChatProvider';
+import { openAiInput } from './openAiChatProvider';
+import type { ConversationRunOptions } from './runConversation';
 import { createChatHistoryStore } from './chatHistoryStore';
 import { createConversationRepository, newTurnId } from './conversationRepository';
 import type { ConversationSummary } from './conversationRecords';
@@ -100,6 +111,242 @@ describe.skipIf(!emulator)('conversation repository and Firestore rules (emulato
       }, reject);
     });
   const denied = { code: 'permission-denied' };
+
+  it.each(['openai', 'google-ai-studio'] as const)(
+    'restores the %s tool request and activated domain in a fresh runner before and after the final reply',
+    async (providerId: ChatProviderId) => {
+      const repoForReload = () => createConversationRepository(using(owner), owner, move);
+      const runKey = repo.newId();
+      const name = 'boxes_list';
+      const args = { moveId: move };
+      const response = {
+        result: { boxes: [{ code: 'CX-042', description: '📦'.repeat(300_000) }] },
+      };
+      const execute = vi.fn().mockResolvedValue({ response });
+      const tools: ChatTool[] = [
+        {
+          declaration: { name, description: 'List boxes', parameters: { type: 'object' } },
+          needsConfirmation: false,
+          execute,
+        },
+      ];
+      const calls = [
+        { id: 'activation', name: ENABLE_DOMAINS, args: { domains: ['boxes'] } },
+        { id: 'inventory', name, args },
+      ];
+      let continueAnswer: () => void = () => undefined;
+      const pause = new Promise<void>((resolve) => {
+        continueAnswer = resolve;
+      });
+      let willAnswer: (request: ChatRequest) => void = () => undefined;
+      const answering = new Promise<ChatRequest>((resolve) => {
+        willAnswer = resolve;
+      });
+      let rounds = 0;
+      const answer = { role: 'assistant', text: 'A caixa é CX-042.', toolCalls: [] } as const;
+      const provider: ChatProvider = {
+        id: providerId,
+        model: 'mock-model',
+        async *send(request) {
+          const call = calls[rounds++];
+          if (!call) {
+            willAnswer(request);
+            await pause;
+            yield { type: 'message', message: { ...answer, toolCalls: [] } };
+            return;
+          }
+          const raw =
+            providerId === 'openai'
+              ? {
+                  output: [
+                    {
+                      type: 'reasoning',
+                      id: `r_${call.id}`,
+                      summary: [],
+                      encrypted_content: 'encrypted',
+                    },
+                    {
+                      type: 'function_call',
+                      id: `fc_${call.id}`,
+                      call_id: call.id,
+                      name: call.name,
+                      arguments: JSON.stringify(call.args),
+                      status: 'completed',
+                    },
+                  ],
+                }
+              : {
+                  role: 'model',
+                  parts: [
+                    {
+                      type: 'functionCall',
+                      functionCall: call,
+                      thoughtSignature: `sig-${call.id}`,
+                    },
+                  ],
+                };
+          yield {
+            type: 'message',
+            message: { role: 'assistant', text: '', toolCalls: [call], raw },
+          };
+        },
+      };
+      const options: ConversationRunOptions = {
+        conversation: {
+          uid: owner,
+          moveId: move,
+          key: runKey,
+          entries: [],
+          messages: [],
+          updatedAt: '',
+        },
+        question: 'Liste as caixas.',
+        forceTools: false,
+        readOnly: false,
+        providers: [provider],
+        tools,
+        create: true,
+        locale: 'pt-BR',
+        rejected: 'Recusado',
+        presentError: () => ({ text: 'Erro' }),
+        usage: { record: vi.fn(), subscribe: vi.fn() },
+        repository: repo,
+      };
+      const runs = createAssistantRuns();
+      expect(runs.start(runKey, options)).toBe(true);
+      async function following(conversation: ConversationRunOptions['conversation']) {
+        const requests: ChatRequest[] = [];
+        const follow = createAssistantRuns();
+        const reloadedRepo = repoForReload();
+        // Keep the simulated follow-up independent from the original run still writing its reply.
+        const start = { ...conversation, key: reloadedRepo.newId() };
+        expect(
+          follow.start(start.key, {
+            ...options,
+            conversation: start,
+            create: true,
+            question: 'Qual era o código mesmo?',
+            repository: reloadedRepo,
+            providers: [
+              {
+                ...provider,
+                // eslint-disable-next-line @typescript-eslint/require-await -- test stream
+                async *send(request) {
+                  requests.push(request);
+                  yield { type: 'message', message: { ...answer, toolCalls: [] } };
+                },
+              },
+            ],
+          }),
+        ).toBe(true);
+        await vi.waitFor(() => expect(follow.read(start.key)?.busy).toBe(false));
+        const request = requests[0];
+        if (!request) throw new Error('Follow-up request missing');
+        return request;
+      }
+      const encode = (request: ChatRequest) =>
+        providerId === 'openai' ? openAiInput(request) : toGeminiContents(request.messages);
+      try {
+        const pending = await answering;
+        expect(runs.isBusy(runKey)).toBe(true);
+        await vi.waitFor(
+          async () => {
+            const saved = await repoForReload().load(runKey);
+            if (!saved) throw new Error('Conversation missing');
+            expect(
+              saved.entries.some((entry) => entry.kind === 'tool' && entry.callId === 'inventory'),
+            ).toBe(true);
+            expect(saved.messages).toHaveLength(pending.messages.length);
+            expect(saved.messages).toEqual(pending.messages);
+          },
+          { timeout: 3000 },
+        );
+        const saved = await repoForReload().load(runKey);
+        if (!saved) throw new Error('Conversation missing');
+        const request = await following(saved);
+        expect(request.tools).toEqual(pending.tools);
+        expect(request.tools.map((tool) => tool.name)).toContain(name);
+        expect(encode(request).slice(0, -1)).toEqual(encode(pending));
+        if (providerId === 'openai') {
+          expect(openAiInput(request)).toContainEqual({
+            type: 'function_call_output',
+            call_id: 'inventory',
+            output: JSON.stringify(response),
+          });
+          expect(openAiInput(request)).toContainEqual(
+            expect.objectContaining({
+              type: 'function_call',
+              call_id: 'inventory',
+              arguments: JSON.stringify(args),
+            }),
+          );
+        } else {
+          expect(toGeminiContents(request.messages)).toContainEqual({
+            role: 'user',
+            parts: [
+              { type: 'functionResponse', functionResponse: { id: 'inventory', name, response } },
+            ],
+          });
+        }
+      } finally {
+        continueAnswer();
+        await vi.waitFor(() => expect(runs.isBusy(runKey)).toBe(false));
+      }
+      const live = runs.read(runKey)?.conversation;
+      if (!live) throw new Error('Final answer missing');
+      await vi.waitFor(async () =>
+        expect((await repoForReload().load(runKey))?.messages).toEqual(live.messages),
+      );
+      const completed = await repoForReload().load(runKey);
+      if (!completed) throw new Error('Conversation missing');
+      const liveRequest = await following(live);
+      const restoredRequest = await following(completed);
+      expect(restoredRequest.tools).toEqual(liveRequest.tools);
+      expect(encode(restoredRequest)).toEqual(encode(liveRequest));
+      expect(execute).toHaveBeenCalledExactlyOnceWith(args);
+    },
+    20000,
+  );
+
+  it('rebuilds the transcript of an old interrupted turn from finished JSON tool entries without running tools', async () => {
+    const id = repo.newId();
+    const entries: ChatEntry[] = [
+      { id: 'u1', kind: 'user', text: 'Liste as caixas.' },
+      {
+        id: 't1',
+        kind: 'tool',
+        callId: 'old',
+        name: 'boxes_list',
+        args: { moveId: move },
+        status: 'done',
+        result: JSON.stringify({ result: { boxes: [] } }, null, 2),
+      },
+      {
+        id: 't2',
+        kind: 'tool',
+        callId: 'cut',
+        name: 'boxes_list',
+        args: {},
+        status: 'running',
+        result: null,
+      },
+    ];
+    await repo.writeRecords(id, newTurnId(), entries, [], { create: true });
+    const loaded = await createConversationRepository(using(owner), owner, move).load(id);
+    expect(loaded?.messages).toEqual([
+      { role: 'user', text: 'Liste as caixas.' },
+      {
+        role: 'assistant',
+        text: '',
+        toolCalls: [{ id: 'old', name: 'boxes_list', args: { moveId: move } }],
+      },
+      {
+        role: 'tool',
+        results: [{ id: 'old', name: 'boxes_list', response: { result: { boxes: [] } } }],
+      },
+    ]);
+    expect(loaded?.entries[2]).toMatchObject({ callId: 'cut', status: 'rejected' });
+  });
 
   it('saves independently named conversations and reopens full sorted history on another device', async () => {
     const id = repo.newId();
