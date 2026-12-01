@@ -9,6 +9,7 @@ export function Floor3DPage() {
   const vm = useFloor3DViewModel();
   const scene = (
     <Viewer3D
+      storageKey="home"
       label={vm.t.scene3d.label}
       loadingLabel={vm.t.scene3d.loading}
       unavailableLabel={vm.t.scene3d.unavailable}

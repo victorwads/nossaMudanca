@@ -199,6 +199,8 @@ export interface Viewer3DProps extends Scene3DProps {
   onWallModeChange?: (mode: Viewer3DWallMode) => void;
   ceiling?: boolean;
   onCeilingChange?: (visible: boolean) => void;
+  /** Escopo para lembrar as escolhas (qualidade, dia/noite, domo, paredes, navegação…) após F5, na sessionStorage da aba. Sem ele, nada é salvo. */
+  storageKey?: string;
   /** false esconde a barra inteira; o objeto permite esconder controles individuais. */
   controls?:
     | false

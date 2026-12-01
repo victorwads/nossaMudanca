@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { NavigationBar } from './NavigationBar';
+import { inRange, isBoolean, isVisibility, oneOf, useSessionState } from './persist';
 import type { CanvasActions } from './SceneCanvas';
 import type { NavigationMode, CameraPreset } from './types';
 import { ViewerControls } from './ViewerControls';
@@ -76,14 +77,20 @@ export function Viewer3D({
   onCeilingChange,
   loadingLabel,
   unavailableLabel,
+  storageKey,
   ...props
 }: Viewer3DProps) {
   const { scoped: t } = useTranslation((translation) => translation.viewer3d);
   const viewer = useRef<HTMLDivElement>(null);
   const actions = useRef<CanvasActions>(null);
-  const [mode, setMode] = useState<NavigationMode>('orbit');
+  const [mode, setMode] = useSessionState<NavigationMode>(
+    storageKey,
+    'navigation',
+    'orbit',
+    oneOf('orbit', 'fly', 'walk'),
+  );
   const areas = [...(props.rooms ?? []), ...(props.containers ?? [])];
-  const [eyeHeight, setEyeHeight] = useState(1.75);
+  const [eyeHeight, setEyeHeight] = useSessionState(storageKey, 'eyeHeight', 1.75, inRange(0.5, 3));
   const [scale, setScale] = useState(storedScale);
   const [view, setView] = useState<{ preset: CameraPreset } | null>(null);
   const [pngFailed, setPngFailed] = useState(false);
@@ -102,14 +109,23 @@ export function Viewer3D({
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
-  const [quality, setQuality] = useState<Viewer3DQuality>(() =>
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(min-width: 768px) and (pointer: fine)').matches
-      ? 'realistic'
-      : 'fast',
+  const [quality, setQuality] = useSessionState<Viewer3DQuality>(
+    storageKey,
+    'quality',
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(min-width: 768px) and (pointer: fine)').matches
+        ? 'realistic'
+        : 'fast',
+    oneOf('fast', 'realistic', 'raytracing', 'raytracingFull'),
   );
-  const [lighting, setLighting] = useState<Viewer3DLighting>('day');
+  const [lighting, setLighting] = useSessionState<Viewer3DLighting>(
+    storageKey,
+    'lighting',
+    'day',
+    oneOf('day', 'night'),
+  );
   const currentLighting = controlledLighting ?? lighting;
   const [interiorLights, setInteriorLights] = useState(storedLights);
   const currentInteriorLights = controlledInteriorLights ?? interiorLights;
@@ -118,10 +134,25 @@ export function Viewer3D({
     props.rooms?.some(
       (room) => room.architecture !== undefined && room.architecture.ceilingHeight !== null,
     ) ?? false;
-  const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY);
-  const [environment, setEnvironment] = useState<Viewer3DEnvironment>('nature');
-  const [wallMode, setWallMode] = useState<Viewer3DWallMode>('half');
-  const [ceiling, setCeiling] = useState(false);
+  const [visibility, setVisibility] = useSessionState<Viewer3DVisibility>(
+    storageKey,
+    'visibility',
+    DEFAULT_VISIBILITY,
+    isVisibility,
+  );
+  const [environment, setEnvironment] = useSessionState<Viewer3DEnvironment>(
+    storageKey,
+    'environment',
+    'nature',
+    oneOf('nature', 'urban'),
+  );
+  const [wallMode, setWallMode] = useSessionState<Viewer3DWallMode>(
+    storageKey,
+    'wallMode',
+    'half',
+    oneOf('full', 'half', 'none'),
+  );
+  const [ceiling, setCeiling] = useSessionState(storageKey, 'ceiling', false, isBoolean);
   const [full, setFull] = useState<'none' | 'native' | 'overlay'>('none');
   const currentQuality = controlledQuality ?? quality;
   const currentVisibility = { ...visibility, ...controlledVisibility };

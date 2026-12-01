@@ -88,6 +88,7 @@ function Scene({ vm }: { vm: TruckVM }) {
     <>
       {vm.hasTruckItems && !result && <Text variant="muted">{t.result.notCalculated}</Text>}
       <Viewer3D
+        storageKey="truck"
         label={t.result.sceneLabel}
         loadingLabel={t.result.sceneLoading}
         unavailableLabel={t.result.sceneUnavailable}
