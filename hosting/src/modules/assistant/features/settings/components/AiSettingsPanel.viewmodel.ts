@@ -417,7 +417,13 @@ export function useAiSettingsPanelViewModel() {
     },
     usage: {
       title: t.usageTitle,
-      summary: t.usageSummary(monthLabel(period), number.format(usageTotals.totalTokens)),
+      summary:
+        freshUsage?.status === 'ready'
+          ? t.usageSummary(
+              monthLabel(period),
+              `${usageTotals.estimated ? '≈ ' : ''}${number.format(usageTotals.totalTokens)}`,
+            )
+          : undefined,
       loading: freshUsage === null,
       failed: freshUsage?.status === 'error',
       empty: freshUsage?.status === 'ready' && usageRows.length === 0,

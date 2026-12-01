@@ -267,15 +267,14 @@ const en: AiSettingsTranslation = {
     input: 'Input (uncached)',
     cached: 'Cached input',
     output: 'Output',
-    total: 'Total',
+    total: 'Total tokens',
   },
   usageTotal: 'Month total',
   usageEstimated: 'Estimated value',
   usageNotes: {
-    estimated: '≈ estimated value: on-device Gemini Nano does not report every token count.',
-    noOutput:
-      '— no data: older months did not record output, and local embeddings produce no output.',
-    columns: 'Total = input (cached and uncached) + output.',
+    estimated: '≈ Gemini Nano estimate, including in the monthly total.',
+    noOutput: '— not applicable or not recorded.',
+    columns: 'Total tokens = uncached input + cached input + output.',
   },
   usageError: 'Could not load the usage.',
 };

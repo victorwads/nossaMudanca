@@ -264,17 +264,16 @@ const pt: AiSettingsTranslation = {
     provider: 'Provedor · modelo',
     requests: 'Requisições',
     input: 'Entrada (sem cache)',
-    cached: 'Entrada em cache',
+    cached: 'Em cache',
     output: 'Saída',
-    total: 'Total',
+    total: 'Total de tokens',
   },
   usageTotal: 'Total do mês',
   usageEstimated: 'Valor estimado',
   usageNotes: {
-    estimated: '≈ valor estimado: o Gemini Nano, no aparelho, não informa todos os tokens.',
-    noOutput:
-      '— sem dado: meses antigos não registravam a saída, e embeddings locais não geram saída.',
-    columns: 'Total = entrada (com e sem cache) + saída.',
+    estimated: '≈ estimativa do Gemini Nano, inclusive no total do mês.',
+    noOutput: '— não se aplica ou não foi registrado.',
+    columns: 'Total de tokens = entrada sem cache + entrada em cache + saída.',
   },
   usageError: 'Não foi possível carregar o consumo.',
 };

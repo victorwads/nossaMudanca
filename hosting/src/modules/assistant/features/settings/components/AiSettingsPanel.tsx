@@ -111,7 +111,9 @@ function UsageTable({ vm }: { vm: Panel }) {
               />
             </Row>
             {usage.empty ? (
-              <Text variant="small">{t.usageEmpty}</Text>
+              <Text variant="small" live>
+                {t.usageEmpty}
+              </Text>
             ) : (
               <>
                 <DataTable {...usage.table} />

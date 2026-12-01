@@ -126,13 +126,16 @@ export function DataTable({
     columns.map((column, index) => {
       const cell = row.cells[index];
       return (
-        <td key={column.id} role="cell" data-label={column.label}>
+        <td key={column.id} role="cell">
+          <span className="ds-data-table__cell-label" aria-hidden="true">
+            {column.label}
+          </span>
           <span className="ds-data-table__value">
             {cell?.estimated && (
-              <abbr className="ds-data-table__estimate" title={estimatedLabel}>
+              <span className="ds-data-table__estimate">
                 <span aria-hidden="true">≈</span>
                 {estimatedLabel && <span className="ds-visually-hidden">{estimatedLabel}: </span>}
-              </abbr>
+              </span>
             )}
             {cell?.text}
           </span>
