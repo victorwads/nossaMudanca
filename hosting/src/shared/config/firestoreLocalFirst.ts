@@ -1,6 +1,7 @@
 import { type Auth } from 'firebase/auth';
 import {
   doc,
+  Timestamp,
   documentId,
   getDocFromCache,
   getDocFromServer,
@@ -33,6 +34,8 @@ export interface LocalSnapshot {
   empty: boolean;
   metadata: { fromCache: boolean; hasPendingWrites: boolean };
   docChanges: () => readonly DocumentChange[];
+  /** Null for a complete native target. Only delta needs a baseline allowlist. */
+  deltaAt?: number;
 }
 
 interface Target {
@@ -100,7 +103,6 @@ function targetFor(query: Query, path: string): Target {
   const isClosed = () => lifecycle.closed;
   let unlisten: (() => void) | undefined;
   let generation = 0;
-  let deliveredIds: Set<string> | undefined;
   target.stop = () => {
     lifecycle.closed = true;
     unlisten?.();
@@ -133,7 +135,6 @@ function targetFor(query: Query, path: string): Target {
             const changes = snapshot.docChanges();
             for (const observer of observers) observer(changes);
             if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
-              if (!delta) deliveredIds = new Set(snapshot.docs.map(({ id }) => id));
               if (useDelta) {
                 current = updateCursor(snapshot.docs, delta ? (current ?? delta) : undefined);
                 saveCursor(scope, current);
@@ -154,7 +155,7 @@ function targetFor(query: Query, path: string): Target {
             }
             const ids = delta
               ? new Set([...(current?.ids ?? delta.ids), ...snapshot.docs.map(({ id }) => id)])
-              : deliveredIds;
+              : undefined;
             const docs = local.docs.filter(
               (row) => !ids || ids.has(row.id) || row.metadata.hasPendingWrites,
             );
@@ -163,6 +164,7 @@ function targetFor(query: Query, path: string): Target {
               empty: docs.length === 0,
               metadata: snapshot.metadata,
               docChanges: () => changes,
+              ...(delta ? { deltaAt: delta.at } : {}),
             };
             for (const subscriber of target.subscribers) subscriber.next(target.snapshot);
             if (
@@ -301,7 +303,18 @@ export async function readLocalCollection(
   const local = await getDocsFromCache(query);
   if (sessionFor(query.firestore).uid !== uid) throw new Error('Firestore session changed');
   const ids = new Set(snapshot.docs.map((row) => row.id));
-  const docs = local.docs.filter((row) => ids.has(row.id) || row.metadata.hasPendingWrites);
+  const { deltaAt } = snapshot;
+  const docs =
+    deltaAt === undefined
+      ? local.docs
+      : local.docs.filter((row) => {
+          const at: unknown = row.data().syncedAt;
+          return (
+            ids.has(row.id) ||
+            row.metadata.hasPendingWrites ||
+            (at instanceof Timestamp && at.toMillis() >= deltaAt)
+          );
+        });
   return {
     docs,
     empty: docs.length === 0,
@@ -310,6 +323,7 @@ export async function readLocalCollection(
       hasPendingWrites: local.metadata.hasPendingWrites,
     },
     docChanges: snapshot.docChanges,
+    ...(deltaAt === undefined ? {} : { deltaAt }),
   };
 }
 

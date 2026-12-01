@@ -1,3 +1,4 @@
+import { syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { deleteApp, initializeApp } from 'firebase/app';
 import {
   connectFirestoreEmulator,
@@ -39,23 +40,25 @@ describe.skipIf(!host)('box media processing (emulator)', () => {
     let stop: (() => void) | undefined;
     try {
       const initial = writeBatch(db);
-      initial.set(move, { name: 'Media test', members: [uid], createdBy: uid });
+      initial.set(move, { name: 'Media test', members: [uid], createdBy: uid, ...syncStamp() });
       await initial.commit();
       const batch = writeBatch(db);
-      batch.set(box, { name: 'Test', aiReview: { status: 'pending' } });
-      batch.set(item, { photoCount: 1 });
+      batch.set(box, { name: 'Test', aiReview: { status: 'pending' }, ...syncStamp() });
+      batch.set(item, { photoCount: 1, ...syncStamp() });
       batch.set(photo, {
         description: 'Dish',
         describedSource: source,
         extractedText: '',
         extractedSource: source,
         storagePath: 'original.jpg',
+        ...syncStamp(),
       });
       batch.set(audio, {
         transcript: '',
         transcribedBy: 'ai',
         transcribedSource: source,
         storagePath: 'original.webm',
+        ...syncStamp(),
       });
       await batch.commit();
       stop = watchBoxMediaStatus(db, uid, boxCode, (next) => {
