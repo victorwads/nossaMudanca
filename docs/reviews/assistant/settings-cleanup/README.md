@@ -17,4 +17,4 @@ Antes, Geral misturava os controles da conta com os painéis de dois provedores,
 
 Chrome no Docker existente em `localhost:2300`, com conta e mudança sintéticas no emulador. Matriz de 80 combinações (quatro abas × pt/en × claro/escuro × 360, 390, 768, 1024 e 1440 px). Também verifiquei as quatro escolhas de provedor e a persistência após recarregar. O teste substituiu o worker por uma resposta de progresso para confirmar a preparação automática e o indicador do cabeçalho, sem transferir o modelo real. O chat não foi editado; continua usando o aviso existente de falta de chave.
 
-Na árvore compartilhada, lint, typecheck, build e paridade MCP/WebMCP concluíram. A execução da suíte chegou a alterações paralelas de chat/WebMCP; os checks finais podem ser reproduzidos a partir do commit desta tarefa.
+Após integrar o runner paralelo, lint, typecheck, build e paridade MCP/WebMCP passaram. Na suíte de hosting, 385 testes passaram e 20 foram ignorados.
