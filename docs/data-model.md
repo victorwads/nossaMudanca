@@ -19,7 +19,7 @@ moves/{moveId}/boxes/{boxCode}/items/{itemId}
 
 moves/{moveId}/boxes/{boxCode}/photos/{photoId}            # fotos soltas da caixa
 moves/{moveId}/boxes/{boxCode}/items/{itemId}/photos/{photoId}   # fotos do item
-  storagePath, contentType, sizeBytes?, width?, height?,   # sizeBytes ausente em fotos antigas
+  storagePath, storageGeneration?, downloadUrl?, contentType, sizeBytes?, width?, height?,   # sizeBytes ausente em fotos antigas
   description?: string | null,    # vazio = pendente de descrição (IA via MCP)
   describedBy?: 'user' | 'ai', describedAt?, describedSource?: MediaSource,
   uploadedBy, createdAt, deletedAt?, deletedBy?
@@ -114,13 +114,21 @@ O guia público em `/docs` contém um exemplo JSON validado para copiar e import
 
 ```text
 moves/{moveId}/boxes/{boxCode}/audios/{audioId}
-  storagePath, contentType, durationMs, sizeBytes,
+  storagePath, storageGeneration?, downloadUrl?, contentType, durationMs, sizeBytes,
   transcript?: string | null,     # ausente/null = pendente; vazio com autoria IA = sem fala inteligível
   transcribedBy?: 'user' | 'ai', transcribedAt?, transcribedSource?: MediaSource,
   uploadedBy, createdAt, deletedAt?, deletedBy?
 ```
 
 Storage: `moves/{moveId}/boxes/{boxCode}/audios/{audioId}.{webm|m4a|ogg}` (audio/*; objeto menor que 100 MiB).
+
+### Cache local de fotos e áudios
+
+- O app usa um provedor único no navegador. A chave do Cache Storage é bucket + `storagePath` + `storageGeneration` (geração do conteúdo no Storage; editar descrição, OCR ou transcrição não muda a chave). O próprio upload já coloca o original no cache. Uma troca de conteúdo deve publicar a geração nova com o documento; o app normalmente cria um novo caminho. Não sobrescreva o objeto fora desse fluxo sem atualizar o documento.
+- `downloadUrl` é a URL com token do Storage, lida pelo SDK sob as regras de acesso após o envio ou sob demanda para documentos legados. O backfill grava a URL e a geração somente se o documento vivo ainda corresponder à versão lida. Nenhuma regra foi afrouxada: o provedor recebe um documento autorizado da mudança e exige o UID da sessão atual. Tokens não vão no histórico do Assistente nem na chave do cache; URLs externas explícitas do WebMCP continuam no contrato. O token é uma credencial portadora: quem já o copiou ainda pode usá-lo até ele ser revogado no Storage. O cache offline não consegue saber de uma revogação antes da próxima sincronização.
+- Galeria, detalhe, fila de fotos/áudios e Assistente (prévia, player e visão) usam os mesmos bytes. Embeddings são textuais: indexam descrição/OCR/transcrição do Firestore, sem baixar binários. O service worker mantém o shell, sem interceptar Storage nem cachear metadados autorizados. Cópias legadas completas do Workbox são reaproveitadas quando o token e o caminho correspondem.
+- Sem expiração ou limite de itens no app. Web Locks serializa faltas do mesmo objeto entre abas onde o navegador suporta. Ao confirmar uma troca ou exclusão, as cópias inválidas são descartadas. `/settings/storage` mede fotos e áudios e permite limpar cópias locais sem alterar o Storage. Limpar dados do site, navegação privada, falta de espaço ou descarte pelo navegador podem fazer baixar de novo; o escopo é o perfil/origem deste navegador, não todos os navegadores do aparelho.
+
 ## Exclusão lógica (soft delete)
 
 Remoções feitas pelo MCP nunca apagam nada fisicamente (nem documentos, nem arquivos do Storage):
