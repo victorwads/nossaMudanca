@@ -43,6 +43,11 @@ const en: AudiosTranslation = {
   you: 'you',
   remove: 'Remove',
   confirmRemove: 'Remove this audio?',
+  clearTranscript: 'Remove transcript',
+  confirmClearTranscript:
+    'Remove the transcript? The recording will be kept and returned to the audio queue.',
+  transcriptCleared: 'Transcript removed. The recording was returned to the audio queue.',
+  clearTranscriptError: 'Could not remove the transcript.',
   removeError: 'Could not remove the audio.',
   localUnavailable: 'Audios require signing in (unavailable in local mode).',
 };

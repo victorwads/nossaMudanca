@@ -10,6 +10,7 @@ export interface PhotoCandidate extends MediaDownloadFields {
   ownerPath: string;
   storagePath: string;
   contentType: string;
+  reprocessId?: string;
 }
 
 export interface PhotoAnalysis {
@@ -24,6 +25,7 @@ interface PhotoFields extends MediaDownloadFields {
   contentType?: string;
   description?: string | null;
   extractedText?: string | null;
+  reprocessId?: string;
 }
 
 export function photoAnalysisPatch(photo: PhotoFields, result: PhotoAnalysis, now: string) {
@@ -69,6 +71,7 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
           if (fields.description == null || fields.extractedText == null) {
             pending.push({
               path: photo.ref.path,
+              ...(fields.reprocessId ? { reprocessId: fields.reprocessId } : {}),
               boxPath,
               ownerPath,
               storagePath: fields.storagePath,
@@ -116,6 +119,7 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
         const data = saved.data() as PhotoFields | undefined;
         if (
           data?.storagePath !== candidate.storagePath ||
+          data.reprocessId !== candidate.reprocessId ||
           (candidate.storageGeneration && data.storageGeneration !== candidate.storageGeneration)
         )
           return;

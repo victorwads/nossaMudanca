@@ -39,7 +39,6 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     device: t.sourceDevice,
     cloud: t.sourceCloud,
     mcp: t.sourceMcp,
-    ai: t.byAi,
   };
   const repository = useAudioRepository();
   const queue = useUploadQueue();
@@ -218,6 +217,28 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
     }
   }
 
+  async function clearTranscript(audio: BoxAudio) {
+    if (!repository || !window.confirm(t.confirmClearTranscript)) return;
+    try {
+      await repository.clearTranscript(boxCode, audio.id);
+      setLoad((current) =>
+        current.status === 'ready'
+          ? {
+              ...current,
+              audios: current.audios.map((item) =>
+                item.id === audio.id
+                  ? { ...item, transcript: null, transcribedBy: null, transcribedSource: null }
+                  : item,
+              ),
+            }
+          : current,
+      );
+      setFeedback({ tone: 'info', text: t.transcriptCleared });
+    } catch {
+      setFeedback({ tone: 'error', text: t.clearTranscriptError });
+    }
+  }
+
   async function remove(audio: BoxAudio) {
     if (!repository || !window.confirm(t.confirmRemove)) return;
     try {
@@ -294,6 +315,7 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
           audio.transcribedBy,
           sourceLabels,
         ),
+        clearTranscript: audio.transcript !== null ? () => void clearTranscript(audio) : null,
         remove: () => void remove(audio),
       };
     }),

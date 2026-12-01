@@ -5,7 +5,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const en: PackingTranslation = {
   marks: {
     closed: 'Box closed',
-    aiPending: 'AI review pending',
+    aiPending: 'Items to review',
+    mediaPending: 'Media to process',
+    mediaProcessed: 'Media processed',
     empty: 'Empty box — no items',
     emptyCaption: 'empty box',
     fragile: (note) => (note ? `Fragile box — ${note}` : 'Fragile box'),

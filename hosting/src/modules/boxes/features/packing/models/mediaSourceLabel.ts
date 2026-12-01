@@ -5,20 +5,19 @@ interface SourceLabels {
   device: string;
   cloud: string;
   mcp: string;
-  ai: string;
 }
 
 function withModel(label: string, model: string) {
   return `${label} · ${model}`;
 }
 
-/** Formats recorded provenance for display, without attributing legacy AI results to a provider. */
+/** Formats recorded provenance for display, using MCP as the legacy fallback. */
 export function mediaSourceLabel(
   source: MediaSource | null | undefined,
   by: 'ai' | 'user' | null,
   labels: SourceLabels,
 ): readonly string[] | null {
-  if (!source) return by === 'ai' ? [labels.ai] : by === 'user' ? [labels.manual] : null;
+  if (!source) return by === 'ai' ? [labels.mcp] : by === 'user' ? [labels.manual] : null;
   switch (source.via) {
     case 'manual':
       return [labels.manual];

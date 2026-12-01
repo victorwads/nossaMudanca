@@ -54,7 +54,10 @@ export function mediaQueueProgress(
 // Read through a helper so TypeScript does not narrow across asynchronous boundaries.
 const isAborted = (signal: AbortSignal) => signal.aborted;
 
-export async function runMediaQueue<Candidate extends { path: string }, Result>({
+export async function runMediaQueue<
+  Candidate extends { path: string; reprocessId?: string },
+  Result,
+>({
   list,
   analyze,
   save,
@@ -95,10 +98,11 @@ export async function runMediaQueue<Candidate extends { path: string }, Result>(
     return null;
   }
   total = items.length;
-  const paths = new Set(items.map((item) => item.path));
+  const candidates = new Map(items.map((item) => [item.path, item]));
   let pruned = false;
-  for (const path of failures.keys()) {
-    if (!paths.has(path)) pruned = failures.delete(path) || pruned;
+  for (const [path, failure] of failures) {
+    const item = candidates.get(path);
+    if (!item || item.reprocessId !== failure.reprocessId) pruned = failures.delete(path) || pruned;
   }
   if (pruned) persist(failures);
 
@@ -119,7 +123,10 @@ export async function runMediaQueue<Candidate extends { path: string }, Result>(
       if (isAborted(signal)) return null;
       const reason = error instanceof MediaProcessingError ? error.reason : stage;
       const attempts = retryNow && previous?.retryAt === null ? 1 : (previous?.attempts ?? 0) + 1;
-      failures.set(item.path, nextMediaFailure(reason, attempts, now(), failureDetail(error)));
+      failures.set(item.path, {
+        ...nextMediaFailure(reason, attempts, now(), failureDetail(error)),
+        ...(item.reprocessId ? { reprocessId: item.reprocessId } : {}),
+      });
       persist(failures);
     }
   }

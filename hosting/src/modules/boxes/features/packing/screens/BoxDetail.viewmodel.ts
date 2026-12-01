@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useSession } from '@/modules/shell';
+import { useCurrentMove, LOCAL_MOVE_ID } from '@/modules/moves';
+import { getFirebase } from '@/shared/config/firebase';
+import { watchBoxMediaStatus } from '../services/boxMediaStatusService';
+import type { BoxMediaStatus } from '../models/boxMediaStatus';
 import { useTranslation } from '@/shared/i18n';
 import { childBoxesOf, withContributor, type Box, type BoxPrefix } from '../models/box';
 import { boxMarks } from './boxMarks';
@@ -84,6 +88,18 @@ export function useBoxDetailViewModel() {
 
   const box = state.status === 'ready' ? state.box : null;
   const allBoxes = boxes?.code === code ? boxes.list : null;
+  const moveId = useCurrentMove().id;
+  const boxCode = box?.code;
+  const mediaKey = `${uid}:${moveId}:${boxCode}`;
+  const [media, setMedia] = useState<{ key: string; status: BoxMediaStatus } | null>(null);
+  useEffect(() => {
+    if (!uid || moveId === LOCAL_MOVE_ID || !boxCode) return;
+    const firebase = getFirebase();
+    if (!firebase) return;
+    return watchBoxMediaStatus(firebase.db, moveId, boxCode, (status) =>
+      setMedia({ key: mediaKey, status }),
+    );
+  }, [boxCode, mediaKey, moveId, uid]);
 
   // Link antigo (/boxes/CX-012/...) de caixa com código trocado: o repositório segue renamedTo
   // e a URL passa para o código novo, na mesma aba.
@@ -171,7 +187,7 @@ export function useBoxDetailViewModel() {
     session,
     /** Título "{código} - {nome}"; sem nome, só o código. */
     name: box?.name ?? '',
-    marks: box ? boxMarks(box, marksT) : [],
+    marks: box ? boxMarks(box, marksT, media?.key === mediaKey ? media.status : null) : [],
     /** "dentro de CX-00N", com link para a caixa mãe. */
     parent: box ? parentBadge(box, allBoxes, nestingT) : null,
     /** Caixas que estão dentro desta. */

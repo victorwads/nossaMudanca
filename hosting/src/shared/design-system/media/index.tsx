@@ -106,6 +106,7 @@ export interface MediaFieldProps {
   value: string | null;
   pendingLabel: string;
   emptyLabel?: string;
+  labelAction?: ReactNode;
   /** Origem e modelo de cada parte do texto, conforme registrado. */
   source?: string | readonly string[] | null | undefined;
 }
@@ -124,13 +125,21 @@ export function MediaOrigin({ source }: { source: MediaFieldProps['source'] }) {
 }
 
 /** Um texto de mídia (descrição, OCR, transcrição) com rótulo, origem e estado pendente. */
-export function MediaField({ label, value, pendingLabel, emptyLabel, source }: MediaFieldProps) {
+export function MediaField({
+  label,
+  value,
+  pendingLabel,
+  emptyLabel,
+  source,
+  labelAction,
+}: MediaFieldProps) {
   const pending = value === null;
   const empty = value === '';
   return (
     <span className="ds-media-field">
       <span className="ds-media-field__label">
         {label}
+        {!pending && labelAction}
         {pending && (
           <span className="ds-media-field__badge ds-media-field__badge--pending">
             {pendingLabel}

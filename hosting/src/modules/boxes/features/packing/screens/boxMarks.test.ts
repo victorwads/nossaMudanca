@@ -27,6 +27,19 @@ describe('marcas da caixa', () => {
     expect(boxMarks({ ...box, aiReviewStatus: 'validated', closed: null }, pt.marks)).toEqual([]);
   });
 
+  it('separa mídia processada da revisão dos itens', () => {
+    const box = { ...createBox(1, NOW), audioCount: 1, aiReviewStatus: 'pending' as const };
+    expect(boxMarks(box, pt.marks, 'processed').map((mark) => mark.label)).toEqual([
+      'Mídia processada',
+      'Itens a revisar',
+    ]);
+    expect(
+      boxMarks({ ...box, aiReviewStatus: 'validated' }, pt.marks, 'processed').map(
+        (mark) => mark.label,
+      ),
+    ).toEqual(['Mídia processada']);
+  });
+
   it('frágil: taça antes das outras marcas, com a observação no rótulo', () => {
     const box = {
       ...createBox(1, NOW),

@@ -9,6 +9,7 @@ import {
   useUploadQueue,
 } from '../../uploads/context/uploadQueueContext';
 import { usePhotoRepository } from '../context/photoRepositoryContext';
+import type { PhotoTextField } from '../../packing/services/mediaTextFields';
 import { normalizeDescription, type Photo, type PhotoTarget } from '../models/photo';
 
 type Load = { status: 'loading' } | { status: 'ready'; photos: Photo[] } | { status: 'error' };
@@ -28,7 +29,6 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
     device: t.sourceDevice,
     cloud: t.sourceCloud,
     mcp: t.sourceMcp,
-    ai: t.byAi,
   };
   const repository = usePhotoRepository();
   const queue = useUploadQueue();
@@ -150,6 +150,34 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
     }
   }
 
+  async function clearText(id: string, field: PhotoTextField) {
+    if (!repository) return;
+    const prompt =
+      field === 'description' ? t.confirmClearDescription : t.confirmClearExtractedText;
+    if (!window.confirm(prompt)) return;
+    try {
+      await repository.clearText(target, id, field);
+      setLoad((current) =>
+        current.status === 'ready'
+          ? {
+              ...current,
+              photos: current.photos.map((photo) => {
+                if (photo.id !== id) return photo;
+                return field === 'description'
+                  ? { ...photo, description: null, describedBy: null, describedSource: null }
+                  : { ...photo, extractedText: null, extractedBy: null, extractedSource: null };
+              }),
+            }
+          : current,
+      );
+      if (field === 'description') setDraft((current) => (current?.id === id ? null : current));
+      setError(null);
+      setFeedback(t.textCleared);
+    } catch {
+      setError(t.saveError);
+    }
+  }
+
   async function removeOpen() {
     if (!repository || !open || !window.confirm(t.confirmRemove)) return;
     try {
@@ -201,6 +229,8 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
           value: photo.description,
           pendingLabel: t.pending,
           source: mediaSourceLabel(photo.describedSource, photo.describedBy, sourceLabels),
+          clear: photo.description !== null ? () => void clearText(photo.id, 'description') : null,
+          clearLabel: t.clearDescription,
         },
         {
           id: 'extractedText',
@@ -209,6 +239,9 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
           pendingLabel: t.pending,
           emptyLabel: t.noText,
           source: mediaSourceLabel(photo.extractedSource, photo.extractedBy, sourceLabels),
+          clear:
+            photo.extractedText !== null ? () => void clearText(photo.id, 'extractedText') : null,
+          clearLabel: t.clearExtractedText,
         },
       ],
     })),
@@ -219,6 +252,10 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
       descriptionSource: mediaSourceLabel(open.describedSource, open.describedBy, sourceLabels),
       extractedSource: mediaSourceLabel(open.extractedSource, open.extractedBy, sourceLabels),
       pending: open.description === null,
+      clearDescription:
+        open.description !== null ? () => void clearText(open.id, 'description') : null,
+      clearExtractedText:
+        open.extractedText !== null ? () => void clearText(open.id, 'extractedText') : null,
       /** Somente leitura; a tela só mostra quando há texto ('' = verificado, sem texto). */
       extractedText: open.extractedText,
     },

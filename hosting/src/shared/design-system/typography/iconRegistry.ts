@@ -29,6 +29,7 @@ import {
   Tag,
   Truck,
   Wrench,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -64,4 +65,5 @@ export const iconRegistry: Readonly<Partial<Record<string, LucideIcon>>> = {
   tag: Tag,
   truck: Truck,
   wrench: Wrench,
+  x: X,
 };

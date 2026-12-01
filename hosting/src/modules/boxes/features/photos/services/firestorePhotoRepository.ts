@@ -16,6 +16,7 @@ import {
 } from '@/shared/media/firebaseMedia';
 import { photoCollectionPath, type Photo, type PhotoTarget } from '../models/photo';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
+import { clearMediaTextFields } from '../../packing/services/mediaTextFields';
 import { contributionFields } from '../../packing/services/contributionFields';
 import type { PhotoRepository } from './photoRepository';
 
@@ -137,6 +138,17 @@ export function createFirestorePhotoRepository(
             },
       );
       batch.update(box(target), { ...contributionFields(userId, at), ...syncStamp() });
+      await batch.commit();
+    },
+    clearText: async (target, photoId, field) => {
+      const at = now();
+      const batch = writeBatch(db);
+      batch.update(doc(photos(target), photoId), clearMediaTextFields(field, at));
+      batch.update(box(target), {
+        ...contributionFields(userId, at),
+        ...aiReviewPendingFields(),
+        ...syncStamp(),
+      });
       await batch.commit();
     },
     remove: async (target, photo) => {

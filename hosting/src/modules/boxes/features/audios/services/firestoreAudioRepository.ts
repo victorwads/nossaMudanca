@@ -9,6 +9,7 @@ import {
 } from '@/shared/media/firebaseMedia';
 import { audioCollectionPath, type BoxAudio } from '../models/audio';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
+import { clearMediaTextFields } from '../../packing/services/mediaTextFields';
 import { contributionFields } from '../../packing/services/contributionFields';
 import type { AudioRepository } from './audioRepository';
 
@@ -74,6 +75,17 @@ export function createFirestoreAudioRepository(
         return [toAudio(item.id, data, () => media.blob(userId, asset))];
       });
       return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    clearTranscript: async (boxCode, id) => {
+      const at = now();
+      const batch = writeBatch(db);
+      batch.update(doc(audios(boxCode), id), clearMediaTextFields('transcript', at));
+      batch.update(box(boxCode), {
+        ...contributionFields(userId, at),
+        ...aiReviewPendingFields(),
+        ...syncStamp(),
+      });
+      await batch.commit();
     },
     remove: async (boxCode, audio) => {
       const at = now();

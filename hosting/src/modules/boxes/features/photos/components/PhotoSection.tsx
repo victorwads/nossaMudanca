@@ -4,7 +4,7 @@ import { Banner, Loading } from '@design/feedback';
 import { TextField } from '@design/forms';
 import { FileButton, MediaField, MediaOrigin, PhotoCardList, PhotoView } from '@design/media';
 import { Sheet } from '@design/overlays';
-import { Text } from '@design/typography';
+import { Icon, Text } from '@design/typography';
 import { usePhotoSectionViewModel, type PhotoSectionOptions } from './PhotoSection.viewmodel';
 
 /** Galeria de fotos de uma caixa ou de um item, com envio e descrição. */
@@ -48,7 +48,28 @@ export function PhotoSection(props: PhotoSectionOptions) {
       {vm.status === 'loading' && <Loading label={vm.t.loading} />}
       {vm.status === 'error' && <Banner tone="error">{vm.t.loadError}</Banner>}
       {vm.status === 'ready' && vm.count === 0 && <Text variant="muted">{vm.t.empty}</Text>}
-      {vm.cards.length > 0 && <PhotoCardList photos={vm.cards} label={vm.t.listLabel} />}
+      {vm.cards.length > 0 && (
+        <PhotoCardList
+          label={vm.t.listLabel}
+          photos={vm.cards.map((photo) => ({
+            ...photo,
+            fields: photo.fields.map(({ clear, clearLabel, ...field }) => ({
+              ...field,
+              labelAction: clear && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  accessibleLabel={clearLabel}
+                  tooltip={clearLabel}
+                  onClick={clear}
+                >
+                  <Icon name="x" />
+                </Button>
+              ),
+            })),
+          }))}
+        />
+      )}
       <Sheet
         open={vm.open !== null}
         onClose={vm.close}
@@ -60,20 +81,44 @@ export function PhotoSection(props: PhotoSectionOptions) {
             <PhotoView url={vm.open.url} alt={vm.open.alt} />
             <TextField
               label={vm.t.description}
+              labelAction={
+                vm.open.clearDescription && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    accessibleLabel={vm.t.clearDescription}
+                    tooltip={vm.t.clearDescription}
+                    onClick={vm.open.clearDescription}
+                  >
+                    <Icon name="x" />
+                  </Button>
+                )
+              }
               placeholder={vm.t.descriptionPlaceholder}
               value={vm.open.description}
               onChange={vm.setDescription}
               hint={vm.open.descriptionSource && <MediaOrigin source={vm.open.descriptionSource} />}
             />
-            {vm.open.extractedText !== null && (
-              <MediaField
-                label={vm.t.extractedTextLabel}
-                value={vm.open.extractedText}
-                pendingLabel={vm.t.pending}
-                emptyLabel={vm.t.noText}
-                source={vm.open.extractedSource}
-              />
-            )}
+            <MediaField
+              label={vm.t.extractedTextLabel}
+              value={vm.open.extractedText}
+              pendingLabel={vm.t.pending}
+              emptyLabel={vm.t.noText}
+              source={vm.open.extractedSource}
+              labelAction={
+                vm.open.clearExtractedText && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    accessibleLabel={vm.t.clearExtractedText}
+                    tooltip={vm.t.clearExtractedText}
+                    onClick={vm.open.clearExtractedText}
+                  >
+                    <Icon name="x" />
+                  </Button>
+                )
+              }
+            />
             {vm.feedback && <Text variant="small">{vm.feedback}</Text>}
             <Row gap={2}>
               <Button onClick={vm.saveDescription}>{vm.t.saveDescription}</Button>

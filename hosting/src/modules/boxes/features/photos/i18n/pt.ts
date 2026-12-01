@@ -35,6 +35,13 @@ const pt: PhotosTranslation = {
   saveError: 'Não foi possível salvar.',
   remove: 'Excluir foto',
   confirmRemove: 'Excluir esta foto?',
+  clearDescription: 'Remover descrição',
+  clearExtractedText: 'Remover texto extraído',
+  confirmClearDescription:
+    'Remover a descrição desta foto? A foto será preservada e voltará para a fila de imagens.',
+  confirmClearExtractedText:
+    'Remover o texto extraído desta foto? A foto será preservada e voltará para a fila de imagens.',
+  textCleared: 'Texto removido. A foto voltou para a fila de imagens.',
   close: 'Fechar',
   localUnavailable: 'Fotos exigem login (indisponível no modo local).',
 };

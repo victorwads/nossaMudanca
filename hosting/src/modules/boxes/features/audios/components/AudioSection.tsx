@@ -2,7 +2,7 @@ import { AudioClip, AudioList, HoldToRecordButton } from '@design/audio';
 import { Button } from '@design/buttons';
 import { Row, Stack } from '@design/containers';
 import { Banner, Loading } from '@design/feedback';
-import { Text } from '@design/typography';
+import { Icon, Text } from '@design/typography';
 import { useAudioSectionViewModel, type AudioSectionOptions } from './AudioSection.viewmodel';
 
 /** Gravação de áudios da caixa e a lista com player, transcrição e remoção. */
@@ -76,6 +76,19 @@ export function AudioSection(props: AudioSectionOptions) {
               transcriptLabel={vm.t.transcriptLabel}
               transcriptSource={clip.transcriptSource}
               transcriptEmptyLabel={vm.t.noSpeech}
+              transcriptAction={
+                clip.clearTranscript && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    accessibleLabel={vm.t.clearTranscript}
+                    tooltip={vm.t.clearTranscript}
+                    onClick={clip.clearTranscript}
+                  >
+                    <Icon name="x" />
+                  </Button>
+                )
+              }
               actions={
                 <Button variant="danger" size="small" onClick={clip.remove}>
                   {vm.t.remove}

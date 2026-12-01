@@ -151,6 +151,7 @@ export interface AudioClipProps {
   /** Quem transcreveu (ex.: "IA", "você"). */
   transcriptSource?: string | readonly string[] | null;
   transcriptEmptyLabel?: string;
+  transcriptAction?: ReactNode;
   /** Ações (ex.: remover). */
   actions?: ReactNode;
   /** Estado de envio (áudio ainda na fila); esconde a transcrição. */
@@ -168,6 +169,7 @@ export function AudioClip({
   transcriptLabel,
   transcriptSource,
   transcriptEmptyLabel,
+  transcriptAction,
   actions,
   status,
 }: AudioClipProps) {
@@ -191,6 +193,7 @@ export function AudioClip({
           value={transcriptEmptyLabel === undefined && transcript === '' ? null : transcript}
           {...(transcriptEmptyLabel === undefined ? {} : { emptyLabel: transcriptEmptyLabel })}
           pendingLabel={pendingLabel}
+          labelAction={transcriptAction}
           source={transcriptSource ?? null}
         />
       )}

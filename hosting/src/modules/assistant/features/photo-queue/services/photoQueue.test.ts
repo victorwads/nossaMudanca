@@ -113,6 +113,16 @@ describe('photo queue', () => {
     expect(input.failures.size).toBe(0);
   });
 
+  it('requeues a previously exhausted photo after a field is cleared', async () => {
+    const input = setup();
+    input.failures.set('middle', { reason: 'download', attempts: 4, retryAt: null });
+    const item = { ...photo('middle'), reprocessId: 'new-pass' };
+    await runMediaQueue({ ...input, list: () => Promise.resolve([item]) });
+    expect(input.analyze).toHaveBeenCalledOnce();
+    expect(input.failures.size).toBe(0);
+    expect(input.save).toHaveBeenCalledOnce();
+  });
+
   it('times out a stuck photo and moves on', async () => {
     vi.useFakeTimers();
     try {

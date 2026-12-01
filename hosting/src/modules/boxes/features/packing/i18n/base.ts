@@ -4,6 +4,8 @@ export default interface PackingTranslation extends Translation {
   marks: {
     closed: string;
     aiPending: string;
+    mediaPending: string;
+    mediaProcessed: string;
     empty: string;
     emptyCaption: string;
     fragile: (note: string) => string;

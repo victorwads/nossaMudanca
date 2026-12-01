@@ -43,6 +43,7 @@ export interface MediaFailure {
   detail?: string;
   attempts: number;
   retryAt: number | null;
+  reprocessId?: string;
 }
 
 export function nextMediaFailure(
@@ -93,7 +94,8 @@ export function createMediaFailureStore(scope: 'photo' | 'audio', key: string) {
               Number.isInteger(value.attempts) &&
               value.attempts > 0 &&
               value.attempts <= MAX_MEDIA_ATTEMPTS &&
-              (value.retryAt === null || Number.isFinite(value.retryAt))
+              (value.retryAt === null || Number.isFinite(value.retryAt)) &&
+              (value.reprocessId === undefined || typeof value.reprocessId === 'string')
             );
           }),
         );

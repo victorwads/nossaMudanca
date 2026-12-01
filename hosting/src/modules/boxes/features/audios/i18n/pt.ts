@@ -44,6 +44,11 @@ const pt: AudiosTranslation = {
   you: 'você',
   remove: 'Remover',
   confirmRemove: 'Remover este áudio?',
+  clearTranscript: 'Remover transcrição',
+  confirmClearTranscript:
+    'Remover a transcrição? A gravação será preservada e voltará para a fila de áudios.',
+  transcriptCleared: 'Transcrição removida. A gravação voltou para a fila de áudios.',
+  clearTranscriptError: 'Não foi possível remover a transcrição.',
   removeError: 'Não foi possível remover o áudio.',
   localUnavailable: 'Áudios exigem login (indisponível no modo local).',
 };

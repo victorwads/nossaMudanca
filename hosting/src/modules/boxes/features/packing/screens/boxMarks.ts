@@ -1,5 +1,6 @@
 import type PackingTranslation from '../i18n/base';
 import { aiReviewOf, boxKind, type Box } from '../models/box';
+import type { BoxMediaStatus } from '../models/boxMediaStatus';
 
 export interface BoxMark {
   tone: 'fragile' | 'success' | 'pending' | 'empty' | 'car' | 'internal';
@@ -19,6 +20,7 @@ export function boxMarks(
     Pick<Box, 'closed' | 'aiReviewChangedAt' | 'fragile' | 'fragileNote'> &
     Partial<Pick<Box, 'code' | 'transport' | 'parentBoxCode'>>,
   t: PackingTranslation['marks'],
+  media: BoxMediaStatus = null,
 ): BoxMark[] {
   const kind = boxKind({
     code: box.code ?? '',
@@ -32,11 +34,18 @@ export function boxMarks(
     // Taça em tom de alerta: caixa frágil (docs/data-model.md, "Caixa frágil").
     ...(box.fragile ? [{ tone: 'fragile' as const, label: t.fragile(box.fragileNote) }] : []),
     ...(box.closed ? [{ tone: 'success' as const, label: t.closed }] : []),
+    ...(media === 'processed'
+      ? [{ tone: 'success' as const, label: t.mediaProcessed, caption: t.mediaProcessed }]
+      : []),
+    ...(media === 'processing'
+      ? [{ tone: 'pending' as const, label: t.mediaPending, caption: t.mediaPending }]
+      : []),
     ...(aiReviewOf(box) === 'pending'
       ? [
           {
             tone: 'pending' as const,
             label: t.aiPending,
+            caption: t.aiPending,
             // Sem contentChangedAt (caixas antigas): só o relógio.
             elapsedSince: box.aiReviewChangedAt,
           },

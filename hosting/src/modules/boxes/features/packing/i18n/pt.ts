@@ -5,7 +5,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const pt: PackingTranslation = {
   marks: {
     closed: 'Caixa fechada',
-    aiPending: 'Revisão da IA pendente',
+    aiPending: 'Itens a revisar',
+    mediaPending: 'Mídia a processar',
+    mediaProcessed: 'Mídia processada',
     empty: 'Caixa vazia — sem itens',
     emptyCaption: 'caixa vazia',
     fragile: (note) => (note ? `Caixa frágil — ${note}` : 'Caixa frágil'),

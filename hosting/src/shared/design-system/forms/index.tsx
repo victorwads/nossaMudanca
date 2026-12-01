@@ -36,6 +36,7 @@ export interface TextFieldProps {
   inputMode?: 'text' | 'numeric' | 'decimal' | 'search';
   error?: string | null;
   hint?: ReactNode;
+  labelAction?: ReactNode;
   autoFocus?: boolean;
   compact?: boolean;
   /** Quando muda, o campo recebe foco de novo (ex.: após adicionar um item). */
@@ -55,6 +56,7 @@ export function TextField(props: TextFieldProps) {
     inputMode,
     error,
     hint,
+    labelAction,
     autoFocus,
     compact,
     focusToken,
@@ -66,9 +68,18 @@ export function TextField(props: TextFieldProps) {
 
   return (
     <div className={compact ? 'ds-field ds-field--compact' : 'ds-field'}>
-      <label className="ds-field__label" htmlFor={id}>
-        {label}
-      </label>
+      {labelAction ? (
+        <Row gap={1}>
+          <label className="ds-field__label" htmlFor={id}>
+            {label}
+          </label>
+          {labelAction}
+        </Row>
+      ) : (
+        <label className="ds-field__label" htmlFor={id}>
+          {label}
+        </label>
+      )}
       <input
         id={id}
         ref={inputRef}

@@ -35,6 +35,13 @@ const en: PhotosTranslation = {
   saveError: 'Could not save.',
   remove: 'Delete photo',
   confirmRemove: 'Delete this photo?',
+  clearDescription: 'Remove description',
+  clearExtractedText: 'Remove extracted text',
+  confirmClearDescription:
+    'Remove this photo’s description? The photo will be kept and returned to the image queue.',
+  confirmClearExtractedText:
+    'Remove extracted text from this photo? The photo will be kept and returned to the image queue.',
+  textCleared: 'Text removed. The photo was returned to the image queue.',
   close: 'Close',
   localUnavailable: 'Photos require signing in (unavailable in local mode).',
 };

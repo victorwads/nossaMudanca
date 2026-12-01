@@ -9,6 +9,7 @@ interface AudioCandidate extends MediaDownloadFields {
   boxPath: string;
   storagePath: string;
   contentType: string;
+  reprocessId?: string;
 }
 export interface AudioTranscription {
   transcript: string;
@@ -21,6 +22,7 @@ interface AudioFields extends MediaDownloadFields {
   transcript?: string | null;
   storagePath?: string;
   contentType?: string;
+  reprocessId?: string;
 }
 
 const hasTranscript = (audio: AudioFields) =>
@@ -62,6 +64,7 @@ export function createLocalAudioRepository(db: Firestore, moveId: string) {
           if (!deletedAt && !hasTranscript(fields) && storagePath && contentType) {
             pending.push({
               path: audio.ref.path,
+              ...(fields.reprocessId ? { reprocessId: fields.reprocessId } : {}),
               boxPath: box.ref.path,
               storagePath,
               contentType,
@@ -83,6 +86,7 @@ export function createLocalAudioRepository(db: Firestore, moveId: string) {
         const data = saved.data() as AudioFields | undefined;
         if (
           data?.storagePath !== candidate.storagePath ||
+          data.reprocessId !== candidate.reprocessId ||
           (candidate.storageGeneration && data.storageGeneration !== candidate.storageGeneration)
         )
           return;

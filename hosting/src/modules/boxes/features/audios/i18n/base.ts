@@ -40,6 +40,10 @@ export default interface AudiosTranslation extends Translation {
   you: string;
   remove: string;
   confirmRemove: string;
+  clearTranscript: string;
+  confirmClearTranscript: string;
+  transcriptCleared: string;
+  clearTranscriptError: string;
   removeError: string;
   localUnavailable: string;
 }
