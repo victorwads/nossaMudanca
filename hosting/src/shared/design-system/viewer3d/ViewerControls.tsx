@@ -84,6 +84,54 @@ export function ViewerControls({
           </select>
         </label>
       )}
+      <div className="ds-scene3d__view-actions">
+        {controls?.quality !== false && (
+          <label className="ds-scene3d__select ds-scene3d__quality" title={t.quality}>
+            <ViewerIcon name="quality" />
+            <select
+              aria-label={t.quality}
+              value={quality}
+              onChange={(e) => onQuality(e.target.value as Viewer3DQuality)}
+            >
+              {(['fast', 'realistic', 'raytracing'] as const).map((v) => (
+                <option value={v} key={v}>
+                  {t.modes[v]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {architecture && controls?.lighting !== false && (
+          <div
+            className="ds-scene3d__control-group ds-scene3d__lighting"
+            role="group"
+            aria-label={t.lighting}
+          >
+            {(['day', 'night'] as const).map((value) => (
+              <IconControl
+                key={value}
+                icon={value}
+                label={t.lightingModes[value]}
+                caption={t.lightingModes[value]}
+                pressed={lighting === value}
+                onClick={() => {
+                  if (lighting !== value) onLighting(value);
+                }}
+              />
+            ))}
+          </div>
+        )}
+        {controls?.fullscreen !== false && (
+          <div className="ds-scene3d__expand">
+            <IconControl
+              icon={fullscreen ? 'exitFullscreen' : 'fullscreen'}
+              label={fullscreen ? t.exitFullscreen : t.more}
+              caption={fullscreen ? t.exitFullscreen : t.fullscreen}
+              onClick={onFullscreen}
+            />
+          </div>
+        )}
+      </div>
       {fullscreen && (
         <div className="ds-scene3d__extras">
           <label className="ds-scene3d__select" title={t.resolution}>
@@ -118,50 +166,6 @@ export function ViewerControls({
           <IconControl icon="png" label={t.png} onClick={onPng} />
         </div>
       )}
-      <div className="ds-scene3d__view-actions">
-        {controls?.quality !== false && (
-          <label className="ds-scene3d__select" title={t.quality}>
-            <ViewerIcon name="quality" />
-            <select
-              aria-label={t.quality}
-              value={quality}
-              onChange={(e) => onQuality(e.target.value as Viewer3DQuality)}
-            >
-              {(['fast', 'realistic', 'raytracing'] as const).map((v) => (
-                <option value={v} key={v}>
-                  {t.modes[v]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {architecture && controls?.lighting !== false && (
-          <label className="ds-scene3d__select" title={t.lighting}>
-            <ViewerIcon name={lighting} />
-            <select
-              aria-label={t.lighting}
-              value={lighting}
-              onChange={(e) => onLighting(e.target.value === 'night' ? 'night' : 'day')}
-            >
-              {(['day', 'night'] as const).map((value) => (
-                <option value={value} key={value}>
-                  {t.lightingModes[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {controls?.fullscreen !== false && (
-          <div className="ds-scene3d__expand">
-            <IconControl
-              icon={fullscreen ? 'exitFullscreen' : 'fullscreen'}
-              label={fullscreen ? t.exitFullscreen : t.more}
-              caption={fullscreen ? t.exitFullscreen : t.moreShort}
-              onClick={onFullscreen}
-            />
-          </div>
-        )}
-      </div>
     </div>
   );
 }

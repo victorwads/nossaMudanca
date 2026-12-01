@@ -19,7 +19,6 @@ export default interface Viewer3DTranslation extends Translation {
   png: string;
   pngError: string;
   more: string;
-  moreShort: string;
   joystick: string;
   up: string;
   down: string;

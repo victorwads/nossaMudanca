@@ -18,7 +18,6 @@ const pt: Viewer3DTranslation = {
   presets: { iso: 'Perspectiva', top: 'De cima', front: 'De frente', side: 'De lado' },
   png: 'Exportar PNG',
   pngError: 'Não foi possível salvar a imagem.',
-  moreShort: 'Mais opções',
   more: 'Tela cheia · mais opções',
   joystick: 'Joystick de movimento',
   up: 'Subir',
