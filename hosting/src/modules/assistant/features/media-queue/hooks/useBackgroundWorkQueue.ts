@@ -94,6 +94,8 @@ export function useBackgroundWorkQueue<Item extends { path: string; reprocessId?
     const reset = pendingReset.current?.key === key ? pendingReset.current : null;
     pendingReset.current = null;
     let timer: number | undefined;
+    // Progress across the passes of this run (each saved item wakes the queue again).
+    const session = { processed: 0 };
     let busy = false;
     let dirty = false;
     let manual = false;
@@ -138,6 +140,7 @@ export function useBackgroundWorkQueue<Item extends { path: string; reprocessId?
             failures: store.load(),
             persist: (failures) => store.save(failures),
             report: publish,
+            session,
           }),
         );
         if (!cancelled() && execute && retryAt !== null)

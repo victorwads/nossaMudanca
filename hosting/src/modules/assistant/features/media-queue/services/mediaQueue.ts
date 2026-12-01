@@ -69,6 +69,7 @@ export async function runMediaQueue<
   execute = true,
   now = Date.now,
   timeoutMs = 90_000,
+  session,
 }: {
   list: (signal: AbortSignal) => Promise<{ items: Candidate[]; complete: boolean }>;
   analyze: (item: Candidate, signal: AbortSignal) => Promise<Result>;
@@ -81,9 +82,15 @@ export async function runMediaQueue<
   execute?: boolean;
   now?: () => number;
   timeoutMs?: number;
+  /**
+   * Items finished earlier in this run of the queue. A write by the queue wakes it again, and a
+   * new pass must keep counting from there instead of restarting at "0 of N" mid-run.
+   */
+  session?: { processed: number };
 }) {
-  let total = failures.size;
-  let processed = 0;
+  const done = session ?? { processed: 0 };
+  let total = done.processed + failures.size;
+  let processed = done.processed;
   function progress(phase: MediaQueueProgress['phase']) {
     const snapshot = mediaQueueProgress(failures, phase, total, processed);
     if (!signal.aborted) report(snapshot);
@@ -101,7 +108,11 @@ export async function runMediaQueue<
     return null;
   }
   const candidates = new Map(items.map((item) => [item.path, item]));
+  // Nothing left: the next item starts a new run, counted from zero.
+  if (items.length === 0) done.processed = 0;
+  processed = done.processed;
   total =
+    done.processed +
     items.length +
     (complete ? 0 : [...failures.keys()].filter((path) => !candidates.has(path)).length);
   let pruned = false;
@@ -129,6 +140,7 @@ export async function runMediaQueue<
       await runMediaStep(signal, timeoutMs, (abort) => save(item, result, abort));
       signal.throwIfAborted();
       processed += 1;
+      done.processed = processed;
       if (failures.delete(item.path)) persist(failures);
     } catch (error) {
       if (isAborted(signal)) return null;
