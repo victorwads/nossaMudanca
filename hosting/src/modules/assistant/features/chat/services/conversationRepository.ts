@@ -1,15 +1,15 @@
 import {
+  readLocalCollection,
+  readLocalDocument,
+  watchLocalCollection,
+} from '@/shared/config/firestoreLocalFirst';
+import {
   collection,
   doc,
-  getDoc,
-  getDocs,
-  onSnapshot,
-  query,
   runTransaction,
   serverTimestamp,
   Timestamp,
   updateDoc,
-  where,
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
@@ -54,15 +54,15 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
     onList: (items: ConversationSummary[], cached: boolean, pending: boolean) => void,
     onError: (error: unknown) => void,
   ) {
-    return onSnapshot(
-      query(conversations, where('deletedAt', '==', null)),
-      { includeMetadataChanges: true },
+    return watchLocalCollection(
+      conversations,
+      conversations.path,
       (snapshot) => {
         onList(
           snapshot.docs
             .flatMap((item) => {
               const data = item.data({ serverTimestamps: 'estimate' }) as Metadata;
-              return data.importing
+              return data.importing || data.deletedAt
                 ? []
                 : [
                     {
@@ -80,15 +80,16 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
         );
       },
       onError,
+      uid,
     );
   }
 
   async function load(id: string): Promise<Conversation | null> {
     if (!isConversationId(id)) return null;
-    const metadata = await getDoc(ref(id));
-    const data = metadata.data({ serverTimestamps: 'estimate' }) as Metadata | undefined;
+    const metadata = await readLocalDocument(ref(id), uid);
+    const data = metadata?.data({ serverTimestamps: 'estimate' }) as Metadata | undefined;
     if (!data || data.deletedAt || data.importing) return null;
-    const items = await getDocs(records(id));
+    const items = await readLocalCollection(records(id), records(id).path, { owner: uid });
     return {
       key: id,
       uid,

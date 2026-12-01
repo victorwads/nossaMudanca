@@ -1,11 +1,5 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  getDocsFromServer,
-  runTransaction,
-  type Firestore,
-} from 'firebase/firestore';
+import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { collection, doc, runTransaction, type Firestore } from 'firebase/firestore';
 import {
   BOX_MODEL_ID,
   modelSlug,
@@ -18,7 +12,8 @@ export function createMoveModelsStore(db: Firestore) {
   const collectionFor = (moveId: string) => collection(db, moveModelsPath(moveId));
   return {
     async list(moveId: string, fromServer = false) {
-      const snapshot = await (fromServer ? getDocsFromServer : getDocs)(collectionFor(moveId));
+      const ref = collectionFor(moveId);
+      const snapshot = await readLocalCollection(ref, ref.path, { requireCurrent: fromServer });
       return {
         models: snapshot.docs
           .filter((entry) => entry.id !== BOX_MODEL_ID)
@@ -32,7 +27,7 @@ export function createMoveModelsStore(db: Firestore) {
       const ref = doc(collectionFor(moveId), slug);
       const written = await runTransaction(db, async (tx) => {
         if ((await tx.get(ref)).exists()) return false;
-        tx.set(ref, model);
+        tx.set(ref, { ...model, updatedAt: new Date().toISOString() });
         return true;
       });
       return written ? registeredModel(slug, model) : null;
@@ -43,7 +38,7 @@ export function createMoveModelsStore(db: Firestore) {
       await runTransaction(db, async (tx) => {
         if ((await tx.get(ref)).exists() !== (expected === 'existing'))
           throw new Error('Model changed since preview');
-        tx.set(ref, model);
+        tx.set(ref, { ...model, updatedAt: new Date().toISOString() });
       });
     },
     async replace(moveId: string, key: string, model: MoveModel) {
@@ -51,7 +46,7 @@ export function createMoveModelsStore(db: Firestore) {
       const ref = doc(collectionFor(moveId), key);
       const written = await runTransaction(db, async (tx) => {
         if (!(await tx.get(ref)).exists()) return false;
-        tx.set(ref, model);
+        tx.set(ref, { ...model, updatedAt: new Date().toISOString() });
         return true;
       });
       return written ? registeredModel(key, model) : null;

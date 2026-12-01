@@ -1,13 +1,8 @@
+import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
 import { contentChanged, type MediaSource } from '@nossa-mudanca/app-tools';
 import { mediaDownloadFields, type MediaDownloadFields } from '@/shared/media/firebaseMedia';
 import { NANO_MODEL } from '../../nano/services/nanoModel';
-import {
-  collection,
-  doc,
-  getDocsFromServer,
-  runTransaction,
-  type Firestore,
-} from 'firebase/firestore';
+import { collection, doc, runTransaction, type Firestore } from 'firebase/firestore';
 
 export interface PhotoCandidate extends MediaDownloadFields {
   path: string;
@@ -66,7 +61,8 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
       const readOwner = async (boxPath: string, ownerPath: string, count: unknown) => {
         if (count === 0) return;
         signal.throwIfAborted();
-        const photos = await getDocsFromServer(collection(db, ownerPath, 'photos'));
+        const ref = collection(db, ownerPath, 'photos');
+        const photos = await readLocalCollection(ref, ref.path, { signal });
         for (const photo of photos.docs) {
           const fields = photo.data() as PhotoFields;
           if (fields.deletedAt || !fields.storagePath || !fields.contentType) continue;
@@ -82,7 +78,8 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
           }
         }
       };
-      const boxes = await getDocsFromServer(collection(db, 'moves', moveId, 'boxes'));
+      const ref = collection(db, 'moves', moveId, 'boxes');
+      const boxes = await readLocalCollection(ref, ref.path, { signal });
       for (const box of boxes.docs) {
         signal.throwIfAborted();
         const data = box.data();
@@ -90,7 +87,8 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
         await readOwner(box.ref.path, box.ref.path, data.photoCount);
         if (data.itemCount === 0) continue;
         signal.throwIfAborted();
-        const items = await getDocsFromServer(collection(box.ref, 'items'));
+        const ref = collection(box.ref, 'items');
+        const items = await readLocalCollection(ref, ref.path, { signal });
         for (const item of items.docs) {
           const fields = item.data();
           if (!fields.deletedAt) await readOwner(box.ref.path, item.ref.path, fields.photoCount);
@@ -124,7 +122,7 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
         const now = new Date().toISOString();
         const patch = photoAnalysisPatch(data, result, now);
         if (!patch) return;
-        tx.update(photo, patch);
+        tx.update(photo, { ...patch, updatedAt: now });
         tx.update(box, contentChanged(now));
       });
     },

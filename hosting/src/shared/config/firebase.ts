@@ -10,6 +10,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
+import { bindLocalFirestoreAuth } from './firestoreLocalFirst';
 import { firebaseConfig, useFirebaseEmulators } from './env';
 
 export interface FirebaseServices {
@@ -44,6 +45,7 @@ export function getFirebase(): FirebaseServices | null {
       connectFirestoreEmulator(db, host, FIRESTORE_EMULATOR_PORT);
       connectStorageEmulator(storage, host, STORAGE_EMULATOR_PORT);
     }
+    bindLocalFirestoreAuth(db, auth);
     services = { app, auth, db, storage };
   }
   return services;

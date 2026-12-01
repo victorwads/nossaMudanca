@@ -1,13 +1,5 @@
-import {
-  collection,
-  doc,
-  increment,
-  onSnapshot,
-  query,
-  setDoc,
-  where,
-  type Firestore,
-} from 'firebase/firestore';
+import { watchLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { collection, doc, increment, setDoc, type Firestore } from 'firebase/firestore';
 import {
   parseAiUsage,
   usageDocumentId,
@@ -62,12 +54,18 @@ export function createAiUsageService(db: Firestore, uid: string) {
       onChange: (usage: AiUsage[]) => void,
       onError: () => void,
     ): (() => void) =>
-      onSnapshot(
-        query(usage, where('period', '==', period)),
+      watchLocalCollection(
+        usage,
+        usage.path,
         (snapshot) => {
-          onChange(snapshot.docs.map((item) => parseAiUsage(item.data())));
+          onChange(
+            snapshot.docs
+              .filter((item) => item.data().period === period)
+              .map((item) => parseAiUsage(item.data())),
+          );
         },
         onError,
+        uid,
       ),
   };
 }

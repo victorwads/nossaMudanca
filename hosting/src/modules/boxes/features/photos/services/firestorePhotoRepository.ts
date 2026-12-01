@@ -1,8 +1,8 @@
+import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
 import { readMediaSource } from '@nossa-mudanca/app-tools';
 import {
   collection,
   doc,
-  getDocs,
   increment,
   writeBatch,
   type Firestore,
@@ -62,8 +62,9 @@ export function createFirestorePhotoRepository(
   const box = (target: PhotoTarget) => doc(db, 'moves', moveId, 'boxes', target.boxCode);
   /** Contador da foto e, no documento da caixa, a revisão da IA volta a pendente. */
   const updateCounters = (batch: WriteBatch, target: PhotoTarget, delta: 1 | -1) => {
-    const count = { photoCount: increment(delta) };
-    const touched = { ...contributionFields(userId, now()), ...aiReviewPendingFields() };
+    const at = now();
+    const count = { photoCount: increment(delta), updatedAt: at };
+    const touched = { ...contributionFields(userId, at), ...aiReviewPendingFields() };
     if (target.itemId) {
       batch.update(owner(target), count);
       batch.update(box(target), touched);
@@ -91,7 +92,7 @@ export function createFirestorePhotoRepository(
 
   return {
     list: async (target) => {
-      const snapshot = await getDocs(photos(target));
+      const snapshot = await readLocalCollection(photos(target));
       const list = snapshot.docs.flatMap((item) => {
         const data = item.data() as PhotoDocument;
         if (data.deletedAt) {
@@ -117,19 +118,28 @@ export function createFirestorePhotoRepository(
           ? {
               description,
               describedBy: 'user',
+              updatedAt: at,
               describedAt: at,
               describedSource: { via: 'manual', at },
             }
-          : { description: null, describedBy: null, describedAt: null, describedSource: null },
+          : {
+              description: null,
+              describedBy: null,
+              describedAt: null,
+              describedSource: null,
+              updatedAt: at,
+            },
       );
       batch.update(box(target), contributionFields(userId, now()));
       await batch.commit();
     },
     remove: async (target, photo) => {
+      const at = now();
       const batch = writeBatch(db);
       batch.update(doc(photos(target), photo.id), {
         deleted: true,
-        deletedAt: now(),
+        deletedAt: at,
+        updatedAt: at,
         deletedBy: userId,
       });
       updateCounters(batch, target, -1);

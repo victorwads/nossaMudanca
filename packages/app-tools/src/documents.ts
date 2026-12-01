@@ -79,7 +79,7 @@ export function isMember(data: DocData | undefined, uid: string): boolean {
 }
 
 /** Exclusão lógica (docs/data-model.md): deletedAt presente = removido. */
-export const isDeleted = (data: DocData | undefined) => typeof data?.deletedAt === 'string';
+export const isDeleted = (data: DocData | undefined) => data?.deleted === true || typeof data?.deletedAt === 'string';
 
 function toLocation(value: unknown): MoveLocation | undefined {
   if (!value || typeof value !== 'object') return undefined;
@@ -342,7 +342,7 @@ export function effectiveReview(stored: AiReview | null, hasMedia: boolean): AiR
 }
 
 /** Campos gravados na caixa quando uma foto/áudio entra ou sai. */
-export const contentChanged = (now: string) => ({ 'aiReview.status': 'pending', 'aiReview.contentChangedAt': now });
+export const contentChanged = (now: string) => ({ 'aiReview.status': 'pending', 'aiReview.contentChangedAt': now, updatedAt: now });
 
 /** Nova revisão validada pela IA; recusa se chegou mídia depois da leitura dela. */
 export function validatedReview(stored: unknown, expectedContentChangedAt: string | undefined, now: string): AiReview {
@@ -443,6 +443,7 @@ export function newPhotoDocument(
     ...(input.description ? { describedBy: 'ai', describedAt: now, describedSource: mcpMediaSource(now) } : {}),
     uploadedBy: uid,
     createdAt: now,
+    updatedAt: now,
   };
 }
 
@@ -629,7 +630,7 @@ export interface RawPlan extends DocData {
 }
 
 export function toRawPlan(data: DocData | undefined): RawPlan | null {
-  if (!data) return null;
+  if (!data || isDeleted(data)) return null;
   return {
     ...data,
     rooms: Array.isArray(data.rooms) ? (data.rooms as DocData[]) : [],
@@ -677,7 +678,7 @@ export function defined<T extends object>(value: T): Partial<T> {
 }
 
 export function apartmentPlanView(exists: boolean, data: DocData | undefined): ApartmentPlanView {
-  if (!exists || !data) return { exists: false, name: '', rooms: [], furniture: [] };
+  if (!exists || !data || isDeleted(data)) return { exists: false, name: '', rooms: [], furniture: [] };
   const rooms = (Array.isArray(data.rooms) ? (data.rooms as DocData[]) : []).map(roomSummary);
   const names = new Map(rooms.map(({ id, name }) => [id, name]));
   const furniture = Array.isArray(data.furniture) ? (data.furniture as DocData[]) : [];
@@ -778,7 +779,7 @@ export const planEdits = {
   ): PlanEdit<{ removed: true; deletedAt: string; furnitureId: string }> {
     return (current) => {
       const { plan, furniture } = findFurniture(current, input.furnitureId);
-      const removed = { ...furniture, ...removal };
+      const removed = { ...furniture, deleted: true, ...removal };
       return {
         plan: { ...plan, furniture: plan.furniture.map((f) => (f === furniture ? removed : f)) },
         result: { removed: true as const, deletedAt: removal.deletedAt, furnitureId: input.furnitureId },

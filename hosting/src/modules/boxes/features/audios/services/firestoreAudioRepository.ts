@@ -1,12 +1,6 @@
+import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
 import { readMediaSource } from '@nossa-mudanca/app-tools';
-import {
-  collection,
-  doc,
-  getDocs,
-  increment,
-  writeBatch,
-  type Firestore,
-} from 'firebase/firestore';
+import { collection, doc, increment, writeBatch, type Firestore } from 'firebase/firestore';
 import type { FirebaseStorage } from 'firebase/storage';
 import {
   createFirebaseMedia,
@@ -64,7 +58,7 @@ export function createFirestoreAudioRepository(
 
   return {
     list: async (boxCode) => {
-      const snapshot = await getDocs(audios(boxCode));
+      const snapshot = await readLocalCollection(audios(boxCode));
       const list = snapshot.docs.flatMap((item) => {
         const data = item.data() as AudioDocument;
         if (data.deletedAt) {
@@ -82,15 +76,17 @@ export function createFirestoreAudioRepository(
       return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
     remove: async (boxCode, audio) => {
+      const at = now();
       const batch = writeBatch(db);
       batch.update(doc(audios(boxCode), audio.id), {
         deleted: true,
-        deletedAt: now(),
+        deletedAt: at,
+        updatedAt: at,
         deletedBy: userId,
       });
       batch.update(box(boxCode), {
         audioCount: increment(-1),
-        ...contributionFields(userId, now()),
+        ...contributionFields(userId, at),
         ...aiReviewPendingFields(),
       });
       await batch.commit();

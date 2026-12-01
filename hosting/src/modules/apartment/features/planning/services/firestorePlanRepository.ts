@@ -1,4 +1,5 @@
-import { deleteDoc, doc, getDoc, setDoc, type Firestore } from 'firebase/firestore';
+import { readLocalDocument } from '@/shared/config/firestoreLocalFirst';
+import { doc, runTransaction, setDoc, type Firestore } from 'firebase/firestore';
 import { toJsonPlan, type ApartmentPlan } from '../models/plan';
 import { checkStoredPlan, type PlanRepository } from './planRepository';
 
@@ -49,21 +50,31 @@ export function createFirestorePlanRepository(db: Firestore, moveId: string): Pl
   const ref = doc(db, 'moves', moveId, 'plans', 'apartment');
   return {
     get: async () => {
-      const snapshot = await getDoc(ref);
-      return snapshot.exists() ? checkStoredPlan(decode(snapshot.data())) : null;
+      const snapshot = await readLocalDocument(ref);
+      return snapshot && !snapshot.data()?.deletedAt
+        ? checkStoredPlan(decode(snapshot.data() ?? {}))
+        : null;
     },
-    save: async (plan) => {
-      // Preserva os móveis removidos logicamente (o app não os carrega, mas o histórico fica).
-      const stored = await getDoc(ref);
-      const removed = stored.exists()
-        ? ((stored.data() as Partial<PlanDocument>).furniture ?? []).filter(
-            (furniture) =>
-              isRemoved(furniture) && !plan.furniture.some((item) => item.id === furniture.id),
-          )
-        : [];
-      const document = encode(plan);
-      await setDoc(ref, { ...document, furniture: [...document.furniture, ...removed] });
+    save: (plan) =>
+      runTransaction(db, async (transaction) => {
+        // Preserva os móveis removidos logicamente (o app não os carrega, mas o histórico fica).
+        const stored = await transaction.get(ref);
+        const removed = stored.exists()
+          ? ((stored.data() as Partial<PlanDocument>).furniture ?? []).filter(
+              (furniture) =>
+                isRemoved(furniture) && !plan.furniture.some((item) => item.id === furniture.id),
+            )
+          : [];
+        const document = encode(plan);
+        transaction.set(ref, {
+          ...document,
+          updatedAt: new Date().toISOString(),
+          furniture: [...document.furniture, ...removed],
+        });
+      }),
+    remove: () => {
+      const at = new Date().toISOString();
+      return setDoc(ref, { deleted: true, deletedAt: at, updatedAt: at });
     },
-    remove: () => deleteDoc(ref),
   };
 }

@@ -1,3 +1,4 @@
+import { readLocalCollection, readLocalDocument } from '@/shared/config/firestoreLocalFirst';
 import { createMoveModelsStore } from '@/shared/catalog';
 import {
   apartmentPlanView,
@@ -73,7 +74,6 @@ import {
   deleteField,
   doc,
   getDoc,
-  getDocs,
   increment,
   query,
   runTransaction,
@@ -83,6 +83,7 @@ import {
   where,
   writeBatch,
   type DocumentReference,
+  type QueryDocumentSnapshot,
   type DocumentSnapshot,
   type Firestore,
   type Transaction,
@@ -104,7 +105,8 @@ export interface WebAppToolsDeps {
 /** URL de download do Storage não expira (vale até o token do arquivo ser revogado). */
 export const DOWNLOAD_URL_EXPIRES_AT = '9999-12-31T23:59:59.999Z';
 
-const alive = (snapshot: DocumentSnapshot) => snapshot.exists() && !isDeleted(snapshot.data());
+const alive = (snapshot: DocumentSnapshot | undefined): snapshot is QueryDocumentSnapshot =>
+  !!snapshot?.exists() && !isDeleted(snapshot.data());
 const photoOf = (snapshot: DocumentSnapshot): Photo =>
   toPhoto(snapshot.ref.path, snapshot.id, snapshot.data());
 const audioOf = (snapshot: DocumentSnapshot): Audio =>
@@ -158,13 +160,19 @@ export function createWebAppTools({
   };
   const removal = (ctx: ToolContext) => {
     const deletedAt = now();
-    return { deletedAt, deletedBy: ctx.uid, updatedAt: deletedAt, updatedBy: ctx.uid };
+    return {
+      deleted: true,
+      deletedAt,
+      deletedBy: ctx.uid,
+      updatedAt: deletedAt,
+      updatedBy: ctx.uid,
+    };
   };
 
   /** Mudança inexistente e sem acesso dão o mesmo erro (não revela IDs). */
   async function requireMember(ctx: ToolContext, moveId: string) {
-    const snapshot = await getDoc(moveRef(moveId));
-    if (!snapshot.exists() || !isMember(snapshot.data(), ctx.uid)) throw toolErrors.moveNotFound();
+    const snapshot = await readLocalDocument(moveRef(moveId), ctx.uid);
+    if (!snapshot || !isMember(snapshot.data(), ctx.uid)) throw toolErrors.moveNotFound();
     return snapshot;
   }
 
@@ -185,19 +193,19 @@ export function createWebAppTools({
         quantity: readNumber(raw.quantity, 1),
         photoCount: 0,
         createdAt: readString(data.createdAt, now()),
-        updatedAt: readString(data.updatedAt, now()),
+        updatedAt: now(),
         updatedBy: ctx.uid,
       });
     }
-    batch.update(ref, { items: deleteField(), itemCount: data.items.length });
+    batch.update(ref, { items: deleteField(), itemCount: data.items.length, ...touch(ctx) });
     await batch.commit();
   }
 
   async function requireBox(ctx: ToolContext, moveId: string, boxCode: string) {
     await requireMember(ctx, moveId);
     const ref = boxRef(moveId, boxCode);
-    const snapshot = await getDoc(ref);
-    if (!alive(snapshot)) throw missingBoxError(boxCode, snapshot.data());
+    const snapshot = await readLocalDocument(ref);
+    if (!alive(snapshot)) throw missingBoxError(boxCode, snapshot?.data());
     const seed = contributorSeed(snapshot.data());
     if (seed.length) contributorSeeds.set(ref.path, seed);
     await migrateLegacyItems(ctx, ref, snapshot.data() ?? {});
@@ -210,21 +218,25 @@ export function createWebAppTools({
   ) {
     const box = await requireBox(ctx, input.moveId, input.boxCode);
     const ref = doc(box, 'items', input.itemId);
-    const snapshot = await getDoc(ref);
+    const snapshot = await readLocalDocument(ref);
     if (!alive(snapshot)) throw toolErrors.itemNotFound();
     return { box, ref, snapshot };
   }
 
   async function liveBoxes(moveId: string) {
-    return (await getDocs(boxesOf(moveId))).docs.filter((item) => !isDeleted(item.data()));
+    return (await readLocalCollection(boxesOf(moveId))).docs.filter(
+      (item) => !isDeleted(item.data()),
+    );
   }
 
   async function itemsOf(box: DocumentReference) {
-    return (await getDocs(collection(box, 'items'))).docs.filter((item) => !isDeleted(item.data()));
+    return (await readLocalCollection(collection(box, 'items'))).docs.filter(
+      (item) => !isDeleted(item.data()),
+    );
   }
 
   async function photosOf(owner: DocumentReference): Promise<Photo[]> {
-    const snapshot = await getDocs(collection(owner, 'photos'));
+    const snapshot = await readLocalCollection(collection(owner, 'photos'));
     return snapshot.docs
       .filter((item) => !isDeleted(item.data()))
       .map((item) => withDownload(photoOf(item), item))
@@ -232,7 +244,7 @@ export function createWebAppTools({
   }
 
   async function audiosOf(box: DocumentReference): Promise<Audio[]> {
-    const snapshot = await getDocs(collection(box, 'audios'));
+    const snapshot = await readLocalCollection(collection(box, 'audios'));
     return snapshot.docs
       .filter((item) => !isDeleted(item.data()))
       .map((item) => withDownload(audioOf(item), item))
@@ -263,7 +275,7 @@ export function createWebAppTools({
       ? (await requireItem(ctx, { ...location, itemId: location.itemId })).box
       : await requireBox(ctx, location.moveId, location.boxCode);
     const ref = doc(db, path);
-    const snapshot = await getDoc(ref);
+    const snapshot = await readLocalDocument(ref);
     if (!alive(snapshot)) throw toolErrors.photoNotFound();
     const owner = ref.parent.parent ?? box;
     return { ref, snapshot, box, owner };
@@ -274,7 +286,7 @@ export function createWebAppTools({
     if (!location) throw toolErrors.invalidAudioPath();
     const box = await requireBox(ctx, location.moveId, location.boxCode);
     const ref = doc(db, path);
-    const snapshot = await getDoc(ref);
+    const snapshot = await readLocalDocument(ref);
     if (!alive(snapshot)) throw toolErrors.audioNotFound();
     return { ref, snapshot, box };
   }
@@ -369,19 +381,27 @@ export function createWebAppTools({
     // ---- Mudanças (nunca excluídas) ----
     async listMoves(ctx) {
       const moves = collection(db, 'moves');
-      const snapshot = await getDocs(query(moves, where('members', 'array-contains', ctx.uid)));
+      const snapshot = await readLocalCollection(
+        query(moves, where('members', 'array-contains', ctx.uid)),
+        moves.path,
+        { owner: ctx.uid },
+      );
       return { moves: snapshot.docs.map((item) => toMove(item.id, item.data())) };
     },
 
     async createMove(ctx, input) {
       const ref = doc(collection(db, 'moves'));
-      await setDoc(ref, { ...newMoveDocument(ctx, input), createdAt: serverTimestamp() });
+      await setDoc(ref, {
+        ...newMoveDocument(ctx, input),
+        ...touch(ctx),
+        createdAt: serverTimestamp(),
+      });
       return toMove(ref.id, (await getDoc(ref)).data());
     },
 
     async updateMove(ctx, input) {
       const snapshot = await requireMember(ctx, input.moveId);
-      await updateDoc(snapshot.ref, moveUpdatePatch(snapshot.data(), input, touch(ctx)));
+      await updateDoc(snapshot.ref, moveUpdatePatch(snapshot.data() ?? {}, input, touch(ctx)));
       return toMove(snapshot.id, (await getDoc(snapshot.ref)).data());
     },
 
@@ -394,12 +414,11 @@ export function createWebAppTools({
 
     async getBox(ctx, input) {
       const ref = await requireBox(ctx, input.moveId, input.boxCode);
-      const children = query(boxesOf(input.moveId), where('parentBoxCode', '==', input.boxCode));
       const [box, items, photos, childDocs] = await Promise.all([
-        getDoc(ref),
+        readLocalDocument(ref),
         itemsOf(ref),
         photosOf(ref),
-        getDocs(children),
+        readLocalCollection(boxesOf(input.moveId)),
       ]);
       const detailed = await Promise.all(
         items.map(async (item) => ({
@@ -408,11 +427,11 @@ export function createWebAppTools({
         })),
       );
       const childBoxes = childDocs.docs
-        .filter((item) => !isDeleted(item.data()))
+        .filter((item) => !isDeleted(item.data()) && item.data().parentBoxCode === input.boxCode)
         .map((item) => toBox(item.data()))
         .sort(bySequence)
         .map(({ code, name }) => ({ code, name }));
-      const base = toBox(box.data());
+      const base = toBox(box?.data());
       const media = [...photos, ...detailed.flatMap((item) => item.photos)];
       const contributors = scannedContributors(base, detailed, media);
       return { ...base, contributors, items: detailed.sort(byCreation), photos, childBoxes };
@@ -430,7 +449,10 @@ export function createWebAppTools({
           sequence += 1;
         const code = formatBoxCode(sequence, prefix);
         const { box, document } = newBox(sequence, code, input, now(), ctx.uid);
-        transaction.update(moveRef(input.moveId), boxSequencePatch(prefix, sequence));
+        transaction.update(moveRef(input.moveId), {
+          ...boxSequencePatch(prefix, sequence),
+          ...touch(ctx),
+        });
         transaction.set(boxRef(input.moveId, code), document);
         return box;
       });
@@ -567,6 +589,7 @@ export function createWebAppTools({
         description: input.description,
         describedBy: 'ai',
         describedAt: at,
+        updatedAt: at,
         describedSource: mcpMediaSource(at),
       });
       return photoOf(await getDoc(ref));
@@ -579,6 +602,7 @@ export function createWebAppTools({
         extractedText: input.text,
         extractedBy: 'ai',
         extractedAt: at,
+        updatedAt: at,
         extractedSource: mcpMediaSource(at),
       });
       return photoOf(await getDoc(ref));
@@ -624,7 +648,7 @@ export function createWebAppTools({
       const { ref, box, owner, snapshot } = await requirePhoto(ctx, input.path);
       const fields = removal(ctx);
       const batch = writeBatch(db);
-      batch.update(ref, { deletedAt: fields.deletedAt, deletedBy: fields.deletedBy });
+      batch.update(ref, fields);
       batch.update(owner, { photoCount: increment(-1), ...touch(ctx) });
       batch.update(box, { ...boxFields(ctx, box), ...contentChanged(fields.deletedAt) });
       await batch.commit();
@@ -661,6 +685,7 @@ export function createWebAppTools({
         transcript: input.transcript,
         transcribedBy: 'ai',
         transcribedAt: at,
+        updatedAt: at,
         transcribedSource: mcpMediaSource(at),
       });
       return audioOf(await getDoc(ref));
@@ -670,7 +695,7 @@ export function createWebAppTools({
       const { ref, box, snapshot } = await requireAudio(ctx, input.path);
       const fields = removal(ctx);
       const batch = writeBatch(db);
-      batch.update(ref, { deletedAt: fields.deletedAt, deletedBy: fields.deletedBy });
+      batch.update(ref, fields);
       batch.update(box, {
         audioCount: increment(-1),
         ...boxFields(ctx, box),
@@ -700,7 +725,9 @@ export function createWebAppTools({
         input,
         await scanMove(input.moveId),
         async () =>
-          (await getDocs(collection(move.ref, 'embeddings'))).docs.map((doc) => doc.data()),
+          (await readLocalCollection(collection(move.ref, 'embeddings'))).docs.map((doc) =>
+            doc.data(),
+          ),
         (query) => embedActiveQuery(input.moveId, query),
       );
     },
@@ -709,16 +736,10 @@ export function createWebAppTools({
       const snapshot = await requireMember(ctx, input.moveId);
       const [scan, apartment, truck] = await Promise.all([
         scanMove(input.moveId),
-        getDoc(apartmentRef(input.moveId)),
-        getDoc(truckRef(input.moveId)),
+        readLocalDocument(apartmentRef(input.moveId)),
+        readLocalDocument(truckRef(input.moveId)),
       ]);
-      return buildMoveSummary(
-        snapshot.id,
-        snapshot.data(),
-        scan,
-        apartment.exists(),
-        truck.exists(),
-      );
+      return buildMoveSummary(snapshot.id, snapshot.data(), scan, alive(apartment), alive(truck));
     },
 
     async listBoxesNeedingReview(ctx, input) {
@@ -738,7 +759,7 @@ export function createWebAppTools({
           input.expectedContentChangedAt,
           now(),
         );
-        transaction.update(ref, { aiReview });
+        transaction.update(ref, { aiReview, ...touch(ctx) });
         return { boxCode: input.boxCode, aiReview };
       });
     },
@@ -747,7 +768,7 @@ export function createWebAppTools({
     async getApartmentPlan(ctx, input) {
       await requireMember(ctx, input.moveId);
       const snapshot = await getDoc(apartmentRef(input.moveId));
-      return apartmentPlanView(snapshot.exists(), snapshot.data());
+      return apartmentPlanView(alive(snapshot), snapshot?.data());
     },
 
     async searchFurniture(ctx, input) {

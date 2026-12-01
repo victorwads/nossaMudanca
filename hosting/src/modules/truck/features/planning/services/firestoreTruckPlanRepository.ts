@@ -1,4 +1,5 @@
-import { collection, doc, getDoc, getDocs, setDoc, type Firestore } from 'firebase/firestore';
+import { readLocalCollection, readLocalDocument } from '@/shared/config/firestoreLocalFirst';
+import { collection, doc, setDoc, type Firestore } from 'firebase/firestore';
 import { furnitureSchema, type TruckBoxInput } from '@nossa-mudanca/planner-core';
 import { goesInTruck, goesInCar } from '@nossa-mudanca/app-tools';
 import {
@@ -105,12 +106,13 @@ export function createFirestoreTruckPlanRepository(
   return {
     loadSources: async () => {
       const [boxes, apartment] = await Promise.all([
-        getDocs(collection(move, 'boxes')),
-        getDoc(doc(move, 'plans', 'apartment')),
+        readLocalCollection(collection(move, 'boxes')),
+        readLocalDocument(doc(move, 'plans', 'apartment')),
       ]);
-      const plan = apartment.exists()
-        ? (apartment.data() as { furniture?: { deletedAt?: string }[] })
-        : null;
+      const plan =
+        apartment && !apartment.data()?.deletedAt
+          ? (apartment.data() as { furniture?: { deletedAt?: string }[] })
+          : null;
       const rows = boxes.docs.map((d) => ({ ...(d.data() as BoxDocument), code: d.id }));
       return {
         boxes: rows.filter(goesInTruck).map(toBoxInput).sort(bySequence),
@@ -126,8 +128,10 @@ export function createFirestoreTruckPlanRepository(
       };
     },
     loadPlan: async () => {
-      const snapshot = await getDoc(planRef);
-      return snapshot.exists() ? fromPlanDocument(snapshot.data() as TruckPlanDocument) : null;
+      const snapshot = await readLocalDocument(planRef);
+      return snapshot && !snapshot.data()?.deletedAt
+        ? fromPlanDocument(snapshot.data() as TruckPlanDocument)
+        : null;
     },
     savePlan: async (plan) => {
       await setDoc(planRef, toPlanDocument(plan, now(), userId));

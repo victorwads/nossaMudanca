@@ -1,15 +1,6 @@
+import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
 import { apartmentPlanView, furnitureSearchText, type DocData } from '@nossa-mudanca/app-tools';
-import {
-  collection,
-  doc,
-  getDocFromCache,
-  getDocFromServer,
-  getDocsFromCache,
-  getDocsFromServer,
-  type CollectionReference,
-  type Firestore,
-  type QuerySnapshot,
-} from 'firebase/firestore';
+import { collection, type CollectionReference, type Firestore } from 'firebase/firestore';
 import {
   audioText,
   boxText,
@@ -61,7 +52,7 @@ export function furnitureSources(path: string, data: DocData | undefined): Embed
 
 export interface SourceRead {
   sources: EmbeddingSource[];
-  /** Tudo veio do servidor: pode apagar vetores órfãos com segurança. */
+  /** A réplica foi sincronizada: pode tratar vetores órfãos com segurança. */
   complete: boolean;
 }
 
@@ -70,41 +61,27 @@ const empty = (count: number | undefined) => count === 0;
 
 /**
  * Lê móveis do plano e entidades vivas das caixas (itens, fotos, áudios), ignorando
- * o que tem deletedAt e o que está dentro de algo removido. `fresh` lê do servidor (e atualiza o
- * cache); senão só do cache local do Firestore (sem custo, funciona offline).
+ * o que tem deletedAt e o que está dentro de algo removido. A sincronização é compartilhada.
  */
 export async function readEmbeddingSources(
   db: Firestore,
   moveId: string,
-  fresh: boolean,
+  signal?: AbortSignal,
 ): Promise<SourceRead> {
-  let complete = fresh;
-  async function read(ref: CollectionReference): Promise<QuerySnapshot> {
-    if (fresh) {
-      try {
-        return await getDocsFromServer(ref);
-      } catch {
-        complete = false;
-      }
-    }
-    return getDocsFromCache(ref);
+  let complete = true;
+  async function read(ref: CollectionReference) {
+    const snapshot = await readLocalCollection(ref, ref.path, { signal });
+    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) complete = false;
+    return snapshot;
   }
 
   const sources: EmbeddingSource[] = [];
   async function readFurniture() {
-    const ref = doc(db, 'moves', moveId, 'plans', 'apartment');
-    if (fresh) {
-      try {
-        return furnitureSources(ref.path, (await getDocFromServer(ref)).data());
-      } catch {
-        complete = false;
-      }
-    }
-    try {
-      return furnitureSources(ref.path, (await getDocFromCache(ref)).data());
-    } catch {
-      return [];
-    } // Sem documento em cache, ou sem leitura; não remove órfãos.
+    const plans = await read(collection(db, 'moves', moveId, 'plans'));
+    const apartment = plans.docs.find((plan) => plan.id === 'apartment');
+    return apartment && !apartment.data().deletedAt
+      ? furnitureSources(apartment.ref.path, apartment.data())
+      : [];
   }
   const [boxes, furniture] = await Promise.all([
     read(collection(db, 'moves', moveId, 'boxes')),
@@ -130,7 +107,10 @@ export async function readEmbeddingSources(
         empty(box.photoCount) ? null : read(collection(boxDoc.ref, 'photos')),
         empty(box.audioCount) ? null : read(collection(boxDoc.ref, 'audios')),
       ]);
-      const pushPhotos = (snapshot: QuerySnapshot | null, itemId: string | null) => {
+      const pushPhotos = (
+        snapshot: Awaited<ReturnType<typeof readLocalCollection>> | null,
+        itemId: string | null,
+      ) => {
         for (const photoDoc of snapshot?.docs ?? []) {
           const photo = photoDoc.data() as PhotoFields;
           if (photo.deletedAt) continue;

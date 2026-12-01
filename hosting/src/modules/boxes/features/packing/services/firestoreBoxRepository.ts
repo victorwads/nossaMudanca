@@ -1,16 +1,17 @@
+import { readLocalCollection, readLocalDocument } from '@/shared/config/firestoreLocalFirst';
 import {
   collection,
   deleteField,
   doc,
   getDoc,
-  getDocs,
   runTransaction,
   Timestamp,
+  updateDoc,
   writeBatch,
   type DocumentReference,
   type Firestore,
 } from 'firebase/firestore';
-import { deleteObject, ref as storageRef, type FirebaseStorage } from 'firebase/storage';
+import type { FirebaseStorage } from 'firebase/storage';
 import {
   boxDestinationFields,
   boxDestinationPatch,
@@ -117,7 +118,7 @@ const toIso = (value: unknown, fallback: string): string => toIsoOrNull(value) ?
  */
 export function createFirestoreBoxRepository(
   db: Firestore,
-  storage: FirebaseStorage,
+  _storage: FirebaseStorage,
   moveId: string,
   userId: string,
   now: () => string = () => new Date().toISOString(),
@@ -137,17 +138,17 @@ export function createFirestoreBoxRepository(
         quantity: item.quantity,
         photoCount: 0,
         createdAt: data.createdAt,
-        updatedAt: data.updatedAt,
+        updatedAt: now(),
         updatedBy: userId,
       } satisfies ItemDocument);
     }
-    batch.update(ref, { items: deleteField(), itemCount: data.items.length });
+    batch.update(ref, { items: deleteField(), itemCount: data.items.length, updatedAt: now() });
     await batch.commit();
   }
 
   async function load(ref: DocumentReference, data: BoxDocument): Promise<Box> {
     await migrateLegacyItems(ref, data);
-    const snapshot = await getDocs(collection(ref, 'items'));
+    const snapshot = await readLocalCollection(collection(ref, 'items'));
     const items = snapshot.docs
       .map((item) => ({ id: item.id, data: item.data() as ItemDocument }))
       .filter((item) => !item.data.deletedAt)
@@ -191,21 +192,9 @@ export function createFirestoreBoxRepository(
     ...contributionFields(userId, box.updatedAt, box.contributors),
   });
 
-  /** Apaga os arquivos das fotos e áudios (falhas não impedem apagar os documentos). */
-  async function deleteFiles(photos: { data: () => unknown }[]): Promise<void> {
-    await Promise.all(
-      photos.map((photo) => {
-        const path = (photo.data() as { storagePath?: string }).storagePath;
-        return path
-          ? deleteObject(storageRef(storage, path)).catch(() => undefined)
-          : Promise.resolve();
-      }),
-    );
-  }
-
   return {
     list: async () => {
-      const snapshot = await getDocs(boxes);
+      const snapshot = await readLocalCollection(boxes);
       const loaded = await Promise.all(
         snapshot.docs
           .map((item) => ({ ref: item.ref, data: item.data() as BoxDocument }))
@@ -216,7 +205,7 @@ export function createFirestoreBoxRepository(
     },
     layoutHomeBoxes: async (changes) => {
       // O Web SDK não lê consultas em transações: resolve as referências primeiro.
-      const snapshot = await getDocs(boxes);
+      const snapshot = await readLocalCollection(boxes);
       if (snapshot.empty) return [];
       const time = now();
       return runTransaction(db, async (transaction) => {
@@ -259,8 +248,8 @@ export function createFirestoreBoxRepository(
       // Código trocado: segue renamedTo (links antigos /boxes/CX-012 abrem a caixa nova).
       let current = code;
       for (let hops = 0; hops < 5; hops += 1) {
-        const snapshot = await getDoc(boxRef(current));
-        if (!snapshot.exists()) return null;
+        const snapshot = await readLocalDocument(boxRef(current));
+        if (!snapshot) return null;
         const data = snapshot.data() as BoxDocument;
         if (!data.deletedAt) return load(snapshot.ref, data);
         if (!data.renamedTo) return null;
@@ -279,7 +268,10 @@ export function createFirestoreBoxRepository(
           ...createBox(sequence, now(), dimensions, prefix),
           contributors: [userId],
         };
-        transaction.update(move, boxSequencePatch(prefix, sequence));
+        transaction.update(move, {
+          ...boxSequencePatch(prefix, sequence),
+          updatedAt: box.updatedAt,
+        });
         transaction.set(boxRef(box.code), {
           code: box.code,
           sequence: box.sequence,
@@ -293,8 +285,9 @@ export function createFirestoreBoxRepository(
         return box;
       }),
     previewCode: async (prefix) => {
-      let sequence = boxSequencesOf((await getDoc(move)).data())[prefix] + 1;
-      while ((await getDoc(boxRef(formatBoxCode(sequence, prefix)))).exists()) sequence += 1;
+      let sequence = boxSequencesOf((await readLocalDocument(move, userId))?.data())[prefix] + 1;
+      const used = new Set((await readLocalCollection(boxes)).docs.map((item) => item.id));
+      while (used.has(formatBoxCode(sequence, prefix))) sequence += 1;
       return formatBoxCode(sequence, prefix);
     },
     changeCode: async (box, prefix) => {
@@ -338,42 +331,21 @@ export function createFirestoreBoxRepository(
     },
     removeItem: async (box, itemId) => {
       const item = doc(itemsOf(box.code), itemId);
-      const photos = await getDocs(collection(item, 'photos'));
-      await deleteFiles(photos.docs);
+      const at = now();
       const batch = writeBatch(db);
-      photos.docs.forEach((photo) => {
-        batch.delete(photo.ref);
-      });
-      batch.delete(item);
-      // Remover as fotos do item também muda o conteúdo que a IA revisou.
-      batch.update(boxRef(box.code), {
-        ...boxFields(box),
-        ...(photos.empty ? {} : aiReviewPendingFields()),
-      });
+      batch.update(item, { deleted: true, deletedAt: at, deletedBy: userId, updatedAt: at });
+      // Descendentes ficam guardados; o filtro do domínio ignora o item removido e suas fotos.
+      batch.update(boxRef(box.code), { ...boxFields(box), ...aiReviewPendingFields() });
       await batch.commit();
     },
     remove: async (code) => {
-      const ref = boxRef(code);
-      const [items, photos, audios] = await Promise.all([
-        getDocs(itemsOf(code)),
-        getDocs(collection(ref, 'photos')),
-        getDocs(collection(ref, 'audios')),
-      ]);
-      const itemPhotos = await Promise.all(
-        items.docs.map((item) => getDocs(collection(item.ref, 'photos'))),
-      );
-      const files = [
-        ...itemPhotos.flatMap((snapshot) => snapshot.docs),
-        ...photos.docs,
-        ...audios.docs,
-      ];
-      await deleteFiles(files);
-      const batch = writeBatch(db);
-      [...files, ...items.docs].forEach((entry) => {
-        batch.delete(entry.ref);
+      const at = now();
+      await updateDoc(boxRef(code), {
+        deleted: true,
+        deletedAt: at,
+        deletedBy: userId,
+        ...contributionFields(userId, at),
       });
-      batch.delete(ref);
-      await batch.commit();
     },
   };
 }

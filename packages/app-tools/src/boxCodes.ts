@@ -120,7 +120,7 @@ export function renameBoxInTruckPlan(data: DocData | undefined, from: string, to
 
 /** Documento da caixa com o novo código (campos do antigo + identidade nova). */
 function renamedBoxDocument(old: DocData, from: string, to: string, sequence: number, prefix: BoxPrefix, uid: string, now: string): DocData {
-  const { codeChange: _codeChange, deletedAt: _deletedAt, deletedBy: _deletedBy, renamedTo: _renamedTo, ...fields } = old;
+  const { codeChange: _codeChange, deleted: _deleted, deletedAt: _deletedAt, deletedBy: _deletedBy, renamedTo: _renamedTo, ...fields } = old;
   return {
     ...fields,
     code: to,
@@ -162,15 +162,16 @@ export async function changeBoxCode(store: BoxCodeStore, request: ChangeBoxCodeR
     while (await transaction.get(boxPath(moveId, formatBoxCode(sequence, prefix)))) sequence += 1;
     const code = formatBoxCode(sequence, prefix);
     const at = now();
-    transaction.update(movePath, boxSequencePatch(prefix, sequence));
+    transaction.update(movePath, { ...boxSequencePatch(prefix, sequence), updatedAt: at });
     transaction.set(boxPath(moveId, code), {
       ...renamedBoxDocument(old, from, code, sequence, prefix, uid, at),
       // Oculta (como removida) até a troca final: listas do app e do MCP não a mostram.
+      deleted: true,
       deletedAt: at,
       deletedBy: uid,
       codeMigration: { from, state: 'copying', startedAt: at, by: uid },
     });
-    transaction.update(oldPath, { codeChange: { to: code, startedAt: at, by: uid } });
+    transaction.update(oldPath, { codeChange: { to: code, startedAt: at, by: uid }, updatedAt: at });
     return code;
   });
   const newPath = boxPath(moveId, to);
@@ -180,7 +181,7 @@ export async function changeBoxCode(store: BoxCodeStore, request: ChangeBoxCodeR
     const before = await store.get(oldPath);
     if (stringField(before, 'renamedTo')) break;
     const [source, target] = await Promise.all([subtree(store, oldPath), subtree(store, newPath)]);
-    const writes: DocWrite[] = [...source].map(([path, data]) => ({ kind: 'set', path: `${newPath}/${path}`, data }));
+    const writes: DocWrite[] = [...source].map(([path, data]) => ({ kind: 'set', path: `${newPath}/${path}`, data: { ...data, updatedAt: now() } }));
     for (const path of target.keys()) if (!source.has(path)) writes.push({ kind: 'delete', path: `${newPath}/${path}` });
     await chunked(store, writes);
     const children = await store.where(boxesPath(moveId), 'parentBoxCode', from);
@@ -200,10 +201,10 @@ export async function changeBoxCode(store: BoxCodeStore, request: ChangeBoxCodeR
         ...renamedBoxDocument(old, from, to, toBox(created).sequence, prefix, uid, at),
         codeMigration: { ...migration, from, state: 'cleaning' },
       });
-      transaction.update(oldPath, { deletedAt: at, deletedBy: uid, renamedTo: to, codeChange: store.deleteField(), updatedAt: at, updatedBy: uid });
-      for (const child of liveChildren) transaction.update(boxPath(moveId, child.id), { parentBoxCode: to });
+      transaction.update(oldPath, { deleted: true, deletedAt: at, deletedBy: uid, renamedTo: to, codeChange: store.deleteField(), updatedAt: at, updatedBy: uid });
+      for (const child of liveChildren) transaction.update(boxPath(moveId, child.id), { parentBoxCode: to, updatedAt: at });
       const truckPatch = renameBoxInTruckPlan(truck, from, to);
-      if (truckPatch) transaction.update(truckPath(moveId), truckPatch);
+      if (truckPatch) transaction.update(truckPath(moveId), { ...truckPatch, updatedAt: at });
       return true;
     });
     if (swapped) break;
@@ -216,10 +217,10 @@ export async function changeBoxCode(store: BoxCodeStore, request: ChangeBoxCodeR
   if (migration && migration.state !== 'done') {
     const leftovers = [...(await subtree(store, oldPath)).keys()].map((path): DocWrite => ({ kind: 'delete', path: `${oldPath}/${path}` }));
     const children = (await store.where(boxesPath(moveId), 'parentBoxCode', from)).map(
-      ({ id }): DocWrite => ({ kind: 'update', path: boxPath(moveId, id), data: { parentBoxCode: to } }),
+      ({ id }): DocWrite => ({ kind: 'update', path: boxPath(moveId, id), data: { parentBoxCode: to, updatedAt: now() } }),
     );
     await chunked(store, [...leftovers, ...children]);
-    await store.commit([{ kind: 'update', path: newPath, data: { codeMigration: { ...migration, state: 'done', finishedAt: now() } } }]);
+    await store.commit([{ kind: 'update', path: newPath, data: { codeMigration: { ...migration, state: 'done', finishedAt: now() }, updatedAt: now() } }]);
   }
   const final = await store.get(newPath);
   if (!final || isDeleted(final)) throw toolErrors.boxNotFound(to);

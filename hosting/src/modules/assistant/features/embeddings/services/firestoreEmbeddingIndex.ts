@@ -1,11 +1,5 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  writeBatch,
-  type Firestore,
-} from 'firebase/firestore';
+import { watchLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { collection, setDoc, doc, writeBatch, type Firestore } from 'firebase/firestore';
 import type { EmbeddingEntity, EmbeddingEntry } from '../models/embeddingIndex';
 
 /** Documento moves/{moveId}/embeddings/{entity}__{id}__{chunk} (docs/data-model.md). */
@@ -21,13 +15,19 @@ interface EmbeddingDocument {
   dims: number;
   vector: number[];
   updatedAt: string;
+  deleted?: boolean;
 }
 
 const ENTITIES: readonly EmbeddingEntity[] = ['box', 'item', 'photo', 'audio', 'furniture'];
 
 function toEntry(key: string, data: EmbeddingDocument): EmbeddingEntry | null {
   const parts = key.split('__');
-  if (parts.length < 3 || !ENTITIES.includes(data.entity) || !Array.isArray(data.vector))
+  if (
+    data.deleted ||
+    parts.length < 3 ||
+    !ENTITIES.includes(data.entity) ||
+    !Array.isArray(data.vector)
+  )
     return null;
   const keyId = parts.slice(1, -1).join('__');
   let id = keyId;
@@ -84,8 +84,9 @@ export function createFirestoreEmbeddingIndex(db: Firestore, moveId: string) {
       onChange: (entries: ReadonlyMap<string, EmbeddingEntry>) => void,
       onError: () => void,
     ): (() => void) =>
-      onSnapshot(
+      watchLocalCollection(
         embeddings,
+        embeddings.path,
         (snapshot) => {
           const entries = new Map<string, EmbeddingEntry>();
           for (const item of snapshot.docs) {
@@ -110,7 +111,9 @@ export function createFirestoreEmbeddingIndex(db: Firestore, moveId: string) {
       return Promise.resolve();
     },
     remove: (keys: readonly string[]): Promise<void> => {
-      for (const key of keys) deleteDoc(doc(embeddings, key)).catch(ignore);
+      const updatedAt = new Date().toISOString();
+      for (const key of keys)
+        setDoc(doc(embeddings, key), { deleted: true, updatedAt }).catch(ignore);
       return Promise.resolve();
     },
   };

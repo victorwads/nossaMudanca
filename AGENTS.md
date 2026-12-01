@@ -1,6 +1,7 @@
 # Instruções para agentes
 
 - Arquitetura: siga a skill de arquitetura modular (Pages + ViewModels, HTML só no Design System, i18n pt/en, linters) e o contrato em `docs/data-model.md`.
+- Firestore: siga a [skill local-first](docs/skills/firestore-local-first.skill.md); telas, filtros e filas só consultam a réplica local, nunca fazem varreduras remotas recorrentes.
 - Rotas sempre em inglês; textos visíveis traduzidos.
 - Ferramentas MCP/WebMCP declaradas em `packages/app-tools`; `pnpm check:tools-parity` deve passar.
 - O Victor testa no Docker em `localhost:5173`: não suba outro Docker nem use essa porta para outra coisa.

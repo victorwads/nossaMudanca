@@ -1,10 +1,10 @@
+import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
 import {
   addDoc,
   arrayUnion,
   collection,
   doc,
   FieldPath,
-  getDocs,
   query,
   serverTimestamp,
   updateDoc,
@@ -39,7 +39,11 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
   const moves = collection(db, 'moves');
   return {
     listMine: async () => {
-      const snapshot = await getDocs(query(moves, where('members', 'array-contains', uid)));
+      const snapshot = await readLocalCollection(
+        query(moves, where('members', 'array-contains', uid)),
+        moves.path,
+        { owner: uid },
+      );
       return snapshot.docs.map((item) => {
         const data = item.data() as MoveDocument;
         return {
@@ -50,7 +54,7 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
           members: data.members ?? [],
           memberProfiles: data.memberProfiles ?? {},
           createdBy: data.createdBy ?? '',
-          createdAt: data.createdAt?.toDate().toISOString() ?? '',
+          createdAt: data.createdAt?.toDate?.().toISOString() ?? '',
         };
       });
     },
@@ -69,6 +73,7 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
         memberProfiles,
         createdBy: uid,
         createdAt: serverTimestamp(),
+        updatedAt: new Date().toISOString(),
       });
       return {
         id: ref.id,
@@ -90,9 +95,11 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
           arrayUnion(member),
           new FieldPath('memberProfiles', member),
           { name },
+          'updatedAt',
+          new Date().toISOString(),
         );
       } else {
-        await updateDoc(ref, { members: arrayUnion(member) });
+        await updateDoc(ref, { members: arrayUnion(member), updatedAt: new Date().toISOString() });
       }
     },
     updateDetails: async (moveId, details) => {
@@ -100,6 +107,7 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
         name: details.name,
         origin: details.origin,
         destination: details.destination,
+        updatedAt: new Date().toISOString(),
       });
     },
     saveProfile: async (moveId, member, profile) => {
@@ -107,6 +115,8 @@ export function createFirestoreMoveRepository(db: Firestore, uid: string): MoveR
         doc(moves, moveId),
         new FieldPath('memberProfiles', member),
         toProfileDocument(profile),
+        'updatedAt',
+        new Date().toISOString(),
       );
     },
   };

@@ -1,13 +1,8 @@
+import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
 import { contentChanged, type MediaSource } from '@nossa-mudanca/app-tools';
 import { mediaDownloadFields, type MediaDownloadFields } from '@/shared/media/firebaseMedia';
 import { NANO_MODEL } from '../../nano/services/nanoModel';
-import {
-  collection,
-  doc,
-  getDocsFromServer,
-  runTransaction,
-  type Firestore,
-} from 'firebase/firestore';
+import { collection, doc, runTransaction, type Firestore } from 'firebase/firestore';
 
 interface AudioCandidate extends MediaDownloadFields {
   path: string;
@@ -54,11 +49,13 @@ export function createLocalAudioRepository(db: Firestore, moveId: string) {
     async list(signal: AbortSignal) {
       signal.throwIfAborted();
       const pending: AudioCandidate[] = [];
-      const boxes = await getDocsFromServer(collection(db, 'moves', moveId, 'boxes'));
+      const ref = collection(db, 'moves', moveId, 'boxes');
+      const boxes = await readLocalCollection(ref, ref.path, { signal });
       for (const box of boxes.docs) {
         signal.throwIfAborted();
         if (box.data().deletedAt || box.data().audioCount === 0) continue;
-        const audios = await getDocsFromServer(collection(box.ref, 'audios'));
+        const ref = collection(box.ref, 'audios');
+        const audios = await readLocalCollection(ref, ref.path, { signal });
         for (const audio of audios.docs) {
           const fields = audio.data() as AudioFields;
           const { deletedAt, storagePath, contentType } = fields;
@@ -92,7 +89,7 @@ export function createLocalAudioRepository(db: Firestore, moveId: string) {
         const now = new Date().toISOString();
         const patch = audioTranscriptionPatch(data, result, now);
         if (!patch) return;
-        tx.update(audio, patch);
+        tx.update(audio, { ...patch, updatedAt: now });
         tx.update(box, contentChanged(now));
       });
     },

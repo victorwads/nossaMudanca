@@ -101,16 +101,22 @@ export function createFirebaseUploadPerformer(
         if (existing.exists()) return;
         const box = await tx.get(boxRef);
         const item = itemRef ? await tx.get(itemRef) : null;
-        if (!box.exists() || (item && !item.exists())) throw new UploadFailure('gone');
-        tx.set(mediaRef, data);
+        if (
+          !box.exists() ||
+          box.data().deletedAt ||
+          (item && (!item.exists() || item.data().deletedAt))
+        )
+          throw new UploadFailure('gone');
+        const at = now();
+        tx.set(mediaRef, { ...data, updatedAt: at });
         const counter = upload.kind === 'audio' ? 'audioCount' : 'photoCount';
         // Quem enviou entra nos contribuidores da caixa (mesma transação do documento).
         const touched = {
-          ...contributionFields(upload.uploadedBy, now()),
+          ...contributionFields(upload.uploadedBy, at),
           ...aiReviewPendingFields(),
         };
         if (itemRef) {
-          tx.update(itemRef, { photoCount: increment(1) });
+          tx.update(itemRef, { photoCount: increment(1), updatedAt: at });
           tx.update(boxRef, touched);
         } else {
           tx.update(boxRef, { [counter]: increment(1), ...touched });

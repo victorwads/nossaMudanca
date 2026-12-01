@@ -24,8 +24,6 @@ import { EmbeddingsContext, IDLE_STATUS, type EmbeddingsContextValue } from './e
 
 /** Nova passada da fila (só cache local, sem custo de leitura). */
 const RUN_EVERY_MS = 3 * 60 * 1000;
-/** Releitura do servidor (pega descrições/transcrições feitas pela IA em outro lugar). */
-const FRESH_EVERY_MS = 60 * 60 * 1000;
 /** O consumo é somado em memória e gravado de tempos em tempos (menos escritas). */
 const USAGE_FLUSH_MS = 20 * 1000;
 
@@ -65,6 +63,7 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
     const store = createFirestoreEmbeddingIndex(firebase.db, moveId);
     const usage = createAiUsageService(firebase.db, uid);
     let disposed = false;
+    const controller = new AbortController();
     const client = createEmbeddingClient((next) => {
       if (!disposed) setModel(next);
     });
@@ -99,7 +98,7 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
 
     const queue = createIndexQueue(
       {
-        readSources: (fresh) => readEmbeddingSources(firebase.db, moveId, fresh),
+        readSources: () => readEmbeddingSources(firebase.db, moveId, controller.signal),
         index: () => indexRef.current,
         embedDocuments: (texts) => client.embedDocuments(texts),
         save: store.save,
@@ -117,14 +116,11 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
     );
     queueRef.current = queue;
 
-    let lastFresh = 0;
     const schedule = () => {
       if (document.visibilityState === 'hidden') return;
       void whenIdle(5000).then(() => {
-        const fresh = Date.now() - lastFresh > FRESH_EVERY_MS;
         if (disposed || pausedRef.current || document.visibilityState === 'hidden') return;
-        if (fresh) lastFresh = Date.now();
-        return queue.run({ fresh });
+        return queue.run();
       });
     };
 
@@ -146,6 +142,7 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
 
     return () => {
       disposed = true;
+      controller.abort();
       queue.stop();
       unsubscribe();
       unregisterQueryEmbedder();
