@@ -384,17 +384,7 @@ export function AssistantPage() {
           {vm.typing && (
             <TypingIndicator label={vm.model.flex ? t.nextModel.flexWaiting : t.typing} />
           )}
-          {vm.closed && (
-            <ChatClosedNotice
-              action={
-                <Button size="small" onClick={vm.newConversation}>
-                  {t.newConversation}
-                </Button>
-              }
-            >
-              {t.closed}
-            </ChatClosedNotice>
-          )}
+          {vm.closed && <ChatClosedNotice>{t.closed}</ChatClosedNotice>}
         </ChatMessageList>
       </ChatLayout>
     </Screen>
