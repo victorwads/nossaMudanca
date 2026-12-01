@@ -5,6 +5,14 @@ import { Link } from 'react-router';
 import { AudioPlayer } from '../audio';
 import './styles.css';
 
+export {
+  ChatAutoRead,
+  ChatMicrophone,
+  ChatReadAloud,
+  ChatVoiceFeedback,
+  ChatVoiceOptions,
+} from './voice';
+
 /** Coluna do chat: mensagens rolam e o compositor fica preso no rodapé. */
 export function ChatLayout({ children, composer }: { children: ReactNode; composer: ReactNode }) {
   return (
@@ -46,9 +54,17 @@ export interface ChatBubbleProps {
   children: ReactNode;
   tone?: 'normal' | 'error';
   source?: string | undefined;
+  action?: ReactNode;
 }
 
-export function ChatBubble({ role, author, children, tone = 'normal', source }: ChatBubbleProps) {
+export function ChatBubble({
+  role,
+  author,
+  children,
+  tone = 'normal',
+  source,
+  action,
+}: ChatBubbleProps) {
   return (
     <div className={`ds-chat__row ds-chat__row--${role}`}>
       <div
@@ -62,7 +78,14 @@ export function ChatBubble({ role, author, children, tone = 'normal', source }: 
       >
         <span className="ds-visually-hidden">{author}: </span>
         {children}
-        {source && <div className="ds-chat__source">{source}</div>}
+        {action ? (
+          <div className="ds-chat__meta">
+            {action}
+            {source && <span className="ds-chat__source">{source}</span>}
+          </div>
+        ) : source ? (
+          <div className="ds-chat__source">{source}</div>
+        ) : null}
       </div>
     </div>
   );

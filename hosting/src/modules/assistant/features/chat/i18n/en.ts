@@ -25,6 +25,11 @@ const en: ChatTranslation = {
     auto: 'Read replies automatically',
     playbackFailed: 'Could not read the reply. Try the read aloud button on the message.',
     playbackUnsupported: 'Read aloud is not available in this browser.',
+    preferredVoice: 'Brazilian Portuguese voice',
+    close: 'Close',
+    defaultVoice: 'Automatic',
+    voiceUnavailable: 'Your preferred voice is unavailable. Using an available voice instead.',
+    noPtVoices: 'No Brazilian Portuguese voices were found on this device.',
   },
   composerLabel: 'Message to the assistant',
   placeholder: 'Ask something about the move…',
@@ -58,17 +63,9 @@ const en: ChatTranslation = {
   emptyDescription: 'Find your items or organize your boxes. You confirm any changes.',
   suggestionsLabel: 'Suggestions',
   suggestions: [
-    {
-      id: 'hdmi',
-      label: 'Where is the HDMI cable?',
-      prompt: 'Which boxes have an HDMI cable?',
-    },
+    { id: 'hdmi', label: 'Where is the HDMI cable?', prompt: 'Which boxes have an HDMI cable?' },
     { id: 'summary', label: 'Move summary', prompt: 'Summarize the move.' },
-    {
-      id: 'fragile',
-      label: 'Fragile boxes',
-      prompt: 'Which boxes are fragile?',
-    },
+    { id: 'fragile', label: 'Fragile boxes', prompt: 'Which boxes are fragile?' },
     {
       id: 'pending',
       label: 'What is left to process?',

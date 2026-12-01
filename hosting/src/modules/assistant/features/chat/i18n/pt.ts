@@ -25,6 +25,11 @@ const pt: ChatTranslation = {
     auto: 'Ler respostas automaticamente',
     playbackFailed: 'Não foi possível ler a resposta. Tente o botão de leitura na mensagem.',
     playbackUnsupported: 'A leitura em voz alta não está disponível neste navegador.',
+    preferredVoice: 'Voz em português do Brasil',
+    close: 'Fechar',
+    defaultVoice: 'Automática',
+    voiceUnavailable: 'A voz escolhida não está disponível. Usando outra voz disponível.',
+    noPtVoices: 'Nenhuma voz em português do Brasil foi encontrada neste dispositivo.',
   },
   composerLabel: 'Mensagem para o assistente',
   placeholder: 'Pergunte algo sobre a mudança…',
@@ -59,21 +64,9 @@ const pt: ChatTranslation = {
   emptyDescription: 'Encontre seus itens ou organize as caixas. Você confirma qualquer alteração.',
   suggestionsLabel: 'Sugestões',
   suggestions: [
-    {
-      id: 'hdmi',
-      label: 'Onde está o cabo HDMI?',
-      prompt: 'Quais caixas têm cabo HDMI?',
-    },
-    {
-      id: 'summary',
-      label: 'Resumo da mudança',
-      prompt: 'Faça um resumo da mudança.',
-    },
-    {
-      id: 'fragile',
-      label: 'Caixas frágeis',
-      prompt: 'Quais caixas são frágeis?',
-    },
+    { id: 'hdmi', label: 'Onde está o cabo HDMI?', prompt: 'Quais caixas têm cabo HDMI?' },
+    { id: 'summary', label: 'Resumo da mudança', prompt: 'Faça um resumo da mudança.' },
+    { id: 'fragile', label: 'Caixas frágeis', prompt: 'Quais caixas são frágeis?' },
     {
       id: 'pending',
       label: 'O que falta processar?',

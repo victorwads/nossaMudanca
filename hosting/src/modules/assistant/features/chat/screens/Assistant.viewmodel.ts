@@ -21,6 +21,7 @@ import { newTurnId } from '../services/conversationRepository';
 import { useConversationHistory } from './conversationHistory.viewmodel';
 import { createChatProviders } from '../services/chatProviders';
 import { createChatTools } from '../services/chatTools';
+import { useChatVoice } from '../voice/useChatVoice';
 import { presentChatError } from './chatErrorPresentation';
 
 export type AssistantAvailability = 'local' | 'disabled' | 'server-soon' | 'ready';
@@ -74,6 +75,8 @@ export function useAssistantViewModel() {
   const historyVm = useConversationHistory(firebase?.db, uid, moveId);
   const { key, routeId, conversation, repository, track, openSaved, update, create } = historyVm;
 
+  const voice = useChatVoice(language.locale, key, t.voice);
+  const { sendStarted, speakNewReply, stopReading } = voice;
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState(false);
@@ -120,10 +123,7 @@ export function useAssistantViewModel() {
     async (path: string) => {
       if (!appToolSession) return null;
       const { port, ctx, moveId } = appToolSession;
-      const ref: ChatMediaRef = {
-        kind: path.includes('/audios/') ? 'audio' : 'photo',
-        path,
-      };
+      const ref: ChatMediaRef = { kind: path.includes('/audios/') ? 'audio' : 'photo', path };
       if (mediaOrigin(ref)?.moveId !== moveId) return null;
       return port.resolveMedia(ctx, path).catch(() => null);
     },
@@ -146,6 +146,7 @@ export function useAssistantViewModel() {
       )
         return;
       if (availability !== 'ready') return;
+      sendStarted();
       const abort = new AbortController();
       controller.current = abort;
       setDraft('');
@@ -204,12 +205,7 @@ export function useAssistantViewModel() {
               textEntryId = newEntryId();
               entries = [
                 ...entries,
-                {
-                  id: textEntryId,
-                  kind: 'assistant',
-                  text: event.delta,
-                  source: event.source,
-                },
+                { id: textEntryId, kind: 'assistant', text: event.delta, source: event.source },
               ];
             } else {
               const id = textEntryId;
@@ -229,16 +225,14 @@ export function useAssistantViewModel() {
           case 'assistant-done': {
             const { text, source } = event.message;
             if (text && !textEntryId) {
+              textEntryId = newEntryId();
               entries = [
                 ...entries,
-                {
-                  id: newEntryId(),
-                  kind: 'assistant',
-                  text,
-                  ...(source ? { source } : {}),
-                },
+                { id: textEntryId, kind: 'assistant', text, ...(source ? { source } : {}) },
               ];
             }
+            // A live, completed reply—not stream chunks, tool outputs, or restored history.
+            if (textEntryId && !abort.signal.aborted) speakNewReply(textEntryId, text);
             textEntryId = null;
             setStreaming(false);
             break;
@@ -372,13 +366,16 @@ export function useAssistantViewModel() {
       name,
       language.locale,
       t,
+      sendStarted,
+      speakNewReply,
     ],
   );
 
   const stop = useCallback(() => {
     controller.current?.abort();
+    stopReading();
     for (const resolve of confirmations.current.values()) resolve(false);
-  }, []);
+  }, [stopReading]);
 
   const newConversation = useCallback(() => {
     if (!repository || controller.current) return;
@@ -429,6 +426,8 @@ export function useAssistantViewModel() {
     scrollKey: `${key}:${entries.length}:${lastEntry && 'text' in lastEntry ? lastEntry.text.length : 0}`,
     draft,
     setDraft,
+    voice,
+    sendDictation: () => voice.releaseDictation(send),
     busy,
     typing:
       busy &&

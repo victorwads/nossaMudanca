@@ -2,6 +2,11 @@ import type { ComponentName } from './reference';
 import { useState } from 'react';
 import { Button } from '../buttons';
 import {
+  ChatAutoRead,
+  ChatMicrophone,
+  ChatReadAloud,
+  ChatVoiceFeedback,
+  ChatVoiceOptions,
   ChatBubble,
   ChatComposer,
   ChatMediaCard,
@@ -18,7 +23,69 @@ import {
 export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
   const [value, setValue] = useState('');
 
+  const [active, setActive] = useState(false);
   switch (name) {
+    case 'ChatAutoRead':
+      return (
+        <ChatAutoRead
+          label="Read replies automatically"
+          enabled={active}
+          onToggle={() => setActive(!active)}
+        />
+      );
+    case 'ChatReadAloud':
+      return (
+        <ChatReadAloud
+          readLabel="Read aloud"
+          stopLabel="Stop reading"
+          playing={active}
+          onToggle={() => setActive(!active)}
+        />
+      );
+    case 'ChatVoiceOptions':
+      return (
+        <ChatVoiceOptions
+          label="Brazilian Portuguese voice"
+          closeLabel="Close"
+          value={value}
+          onChange={setValue}
+          options={[
+            { value: '', label: 'Automatic' },
+            { value: 'system', label: 'System voice' },
+          ]}
+        />
+      );
+    case 'ChatVoiceFeedback':
+      return (
+        <ChatVoiceFeedback
+          active
+          status="Recording… Release to send or drag away to cancel."
+          partial="Where are the plates?"
+        />
+      );
+    case 'ChatMicrophone':
+      return (
+        <>
+          <ChatMicrophone
+            label="Hold to speak"
+            active={active}
+            onStart={() => {
+              setActive(true);
+              setValue('Listening…');
+            }}
+            onRelease={() => {
+              setActive(false);
+              setValue('Released');
+            }}
+            onCancel={() => {
+              setActive(false);
+              setValue('Canceled');
+            }}
+            onHint={() => setValue('Hold to speak')}
+          />
+          <ChatVoiceFeedback active={active} status={value} partial="" />
+        </>
+      );
     case 'ChatBubble':
       return (
         <>

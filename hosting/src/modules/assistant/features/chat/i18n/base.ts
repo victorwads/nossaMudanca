@@ -31,6 +31,11 @@ export default interface ChatTranslation extends Translation {
     auto: string;
     playbackFailed: string;
     playbackUnsupported: string;
+    preferredVoice: string;
+    close: string;
+    defaultVoice: string;
+    voiceUnavailable: string;
+    noPtVoices: string;
   };
   composerLabel: string;
   placeholder: string;

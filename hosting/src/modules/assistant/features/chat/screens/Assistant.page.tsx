@@ -1,10 +1,15 @@
 import { Button, ButtonLink } from '@design/buttons';
 import {
+  ChatAutoRead,
   ChatBubble,
   ChatComposer,
   ChatErrorActions,
   ChatLayout,
   ChatMessageList,
+  ChatMicrophone,
+  ChatReadAloud,
+  ChatVoiceFeedback,
+  ChatVoiceOptions,
   QuickReplies,
   ToolActivityRow,
   TypingIndicator,
@@ -23,7 +28,7 @@ import { ChatToolEntities } from './ChatToolEntities';
 /** Aba Assistente (Beta): chat com a IA usando as ferramentas do app. */
 export function AssistantPage() {
   const vm = useAssistantViewModel();
-  const { t } = vm;
+  const { t, voice } = vm;
   const { scoped: tools } = useTranslation((translation) => translation.assistant.tools);
   const toolsLink = (
     <ButtonLink to={toolPaths.reference} variant="subtle">
@@ -79,7 +84,22 @@ export function AssistantPage() {
   }
 
   return (
-    <Screen title={title} subtitle={subtitle} actions={historyActions}>
+    <Screen
+      title={title}
+      subtitle={subtitle}
+      actions={
+        <>
+          {voice.readerSupported && (
+            <ChatAutoRead
+              label={t.voice.auto}
+              enabled={voice.auto}
+              onToggle={() => voice.toggleAuto()}
+            />
+          )}
+          {historyActions}
+        </>
+      }
+    >
       {vm.history.writeError && <Banner tone="warning">{t.history.writeError}</Banner>}
       {vm.history.currentState === 'error' && (
         <Banner tone="warning">
@@ -100,7 +120,7 @@ export function AssistantPage() {
                 label={t.suggestionsLabel}
                 items={vm.suggestions}
                 onSelect={vm.suggestion}
-                disabled={vm.busy || vm.loading || !vm.canSend}
+                disabled={vm.busy || vm.loading || !vm.canSend || voice.dictating}
               />
             )}
             <ChatComposer
@@ -110,15 +130,32 @@ export function AssistantPage() {
               onChange={vm.setDraft}
               onSubmit={vm.send}
               sendLabel={t.send}
-              disabled={vm.busy || vm.loading || !vm.canSend}
+              disabled={vm.busy || vm.loading || !vm.canSend || voice.dictating}
               secondaryAction={
                 vm.busy ? (
                   <Button variant="ghost" size="small" onClick={vm.stop}>
                     {t.stop}
                   </Button>
+                ) : voice.microphoneSupported ? (
+                  <ChatMicrophone
+                    label={t.voice.holdHint}
+                    active={voice.dictating}
+                    disabled={vm.loading || !vm.canSend}
+                    onStart={() => voice.startDictation()}
+                    onRelease={vm.sendDictation}
+                    onCancel={voice.cancelDictation}
+                    onHint={voice.hintDictation}
+                  />
                 ) : undefined
               }
             />
+            <ChatVoiceFeedback
+              status={voice.status}
+              partial={voice.partial}
+              active={voice.dictating}
+            />
+            {voice.playbackNotice && <Banner tone="warning">{voice.playbackNotice}</Banner>}
+            {!voice.readerSupported && <Text variant="small">{t.voice.playbackUnsupported}</Text>}
             <Text variant="small">{t.disclaimer}</Text>
           </>
         }
@@ -191,6 +228,16 @@ export function AssistantPage() {
                 role={entry.kind === 'user' ? 'user' : 'assistant'}
                 author={entry.kind === 'user' ? t.you : t.assistant}
                 tone={entry.kind === 'error' ? 'error' : 'normal'}
+                action={
+                  entry.kind === 'assistant' && voice.canRead(entry.id, entry.text) ? (
+                    <ChatReadAloud
+                      readLabel={t.voice.read}
+                      stopLabel={t.voice.stop}
+                      playing={voice.playing === entry.id}
+                      onToggle={() => voice.toggleRead(entry.id, entry.text)}
+                    />
+                  ) : undefined
+                }
                 source={
                   entry.kind === 'assistant' && entry.source
                     ? vm.responseSource(entry.source)
@@ -208,7 +255,25 @@ export function AssistantPage() {
         </ChatMessageList>
       </ChatLayout>
       {nanoNotice}
-      <Row>{toolsLink}</Row>
+      <Row justify="between">
+        {toolsLink}
+        {voice.readerSupported && (
+          <ChatVoiceOptions
+            label={t.voice.preferredVoice}
+            closeLabel={t.voice.close}
+            options={[{ value: '', label: t.voice.defaultVoice }, ...voice.ptVoices]}
+            value={voice.preferredVoice}
+            onChange={(uri) => voice.chooseVoice(uri)}
+            hint={
+              voice.preferredMissing
+                ? t.voice.voiceUnavailable
+                : !voice.ptVoices.length
+                  ? t.voice.noPtVoices
+                  : undefined
+            }
+          />
+        )}
+      </Row>
     </Screen>
   );
 }
