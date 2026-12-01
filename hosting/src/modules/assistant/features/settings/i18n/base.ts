@@ -47,6 +47,12 @@ export default interface AiSettingsTranslation extends Translation {
     photosCloudLabel: string;
     photosCloudDescription: string;
     photosLocalOnly: string;
+    photosFailureDetails: string;
+    photosConfirmTitle: string;
+    photosConfirmDescription: string;
+    photosConfirmScope: string;
+    photosCancel: string;
+    photosConfirmAllow: string;
     photosFailed: (count: number) => string;
     photosFailureLine: (count: number, reason: string) => string;
     photosExhausted: (count: number) => string;

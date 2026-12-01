@@ -12,6 +12,7 @@ export function List({ children, label }: { children: ReactNode; label?: string 
 export interface ListItemProps {
   title: ReactNode;
   subtitle?: ReactNode;
+  wrapText?: boolean;
   leading?: ReactNode;
   trailing?: ReactNode;
   /** Mostra a seta de navegação no fim do item. */
@@ -25,6 +26,7 @@ export interface ListItemProps {
 export function ListItem({
   title,
   subtitle,
+  wrapText,
   leading,
   trailing,
   chevron = false,
@@ -60,7 +62,7 @@ export function ListItem({
     </>
   );
   return (
-    <li>
+    <li data-wrap-text={wrapText || undefined}>
       {to ? (
         <Link
           className="ds-list-item ds-list-item--link"

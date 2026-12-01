@@ -236,12 +236,17 @@ export function SwitchField({ label, checked, onChange, description, disabled }:
         <label className="ds-switch__label" htmlFor={id}>
           {label}
         </label>
-        {description && <span className="ds-switch__description">{description}</span>}
+        {description && (
+          <span id={`${id}-hint`} className="ds-switch__description">
+            {description}
+          </span>
+        )}
       </span>
       <button
         id={id}
         type="button"
         role="switch"
+        aria-describedby={description ? `${id}-hint` : undefined}
         aria-checked={checked}
         disabled={disabled}
         className={checked ? 'ds-switch__track ds-switch__track--on' : 'ds-switch__track'}

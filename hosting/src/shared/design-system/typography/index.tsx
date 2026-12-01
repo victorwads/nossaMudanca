@@ -16,13 +16,19 @@ export type TextVariant = 'body' | 'muted' | 'small' | 'strong';
 
 export function Text({
   variant = 'body',
+  live = false,
   children,
 }: {
   variant?: TextVariant;
+  live?: boolean;
   children: ReactNode;
 }) {
   const modifier = variant === 'body' ? '' : ` ds-text--${variant}`;
-  return <p className={`ds-text${modifier}`}>{children}</p>;
+  return (
+    <p className={`ds-text${modifier}`} role={live ? 'status' : undefined}>
+      {children}
+    </p>
+  );
 }
 
 const CHECK_PATH = 'M7.5 12.5l3 3 6-6.5';

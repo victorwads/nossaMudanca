@@ -51,6 +51,7 @@ export function ProgressBar({ label, value, max, valueText }: ProgressBarProps) 
       <progress
         className="ds-progress__bar"
         aria-label={label}
+        aria-valuetext={valueText}
         value={Math.min(value, safeMax)}
         max={safeMax}
       />

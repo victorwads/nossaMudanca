@@ -47,21 +47,30 @@ const en: AiSettingsTranslation = {
       model:
         'Unavailable: Chrome did not make the model available. Check hardware, free space, flags, and browser policies.',
     },
-    photosTitle: 'Photo description and text recognition',
-    photosHint: 'While this page is open, the app tries Gemini Nano on this device first.',
+    photosTitle: 'Photo queue',
+    photosHint:
+      'Keep this page open to describe photos and read the text in them. By default, analysis runs only on your device.',
     photosProgress: (done, total) => `${done} of ${total} photos processed`,
     photosNoMove: 'Open a shared move to process photos.',
     photosOff: 'Turn on AI services to process photos.',
     photosLocalWaiting:
-      'Gemini Nano is not ready for images in this Chrome browser. No photos will be sent for analysis.',
+      'Waiting for Gemini Nano image support. No photos will be sent for cloud analysis.',
     photosProcessing: 'Describing photos and reading their text…',
     photosDone: 'No pending photos remain.',
     photosScanError: 'Could not find the photos. Check your connection and try again.',
     photosCloudLabel: 'Allow cloud photo analysis',
     photosCloudDescription:
-      'If Gemini Nano cannot analyze a photo, the app sends the image to Google Vertex AI. This permission applies to your account.',
+      'When this is on, the app sends the image to Google Vertex AI if Gemini Nano cannot analyze it.',
     photosLocalOnly:
-      'The Gemini Nano provider keeps photo analysis on this device without sending photos to the cloud.',
+      'Unavailable with the Gemini Nano provider: it analyzes photos only on this device.',
+    photosFailureDetails: 'View failed photos',
+    photosConfirmTitle: 'Allow photos to be sent?',
+    photosConfirmDescription:
+      'If Gemini Nano cannot analyze a photo, the app will send the image to Google Vertex AI to describe it and read any visible text. This includes pending and future box and item photos.',
+    photosConfirmScope:
+      'Permission applies to your account across devices. Turn it off here at any time to stop future uploads for analysis.',
+    photosCancel: 'Cancel',
+    photosConfirmAllow: 'Allow sending',
     photosFailed: (count) =>
       count === 1 ? '1 photo could not be processed' : `${count} photos could not be processed`,
     photosFailureLine: (count, reason) => `${count} · ${reason}`,
@@ -82,7 +91,7 @@ const en: AiSettingsTranslation = {
       save: 'Could not save the result.',
       timeout: 'Processing took too long.',
     },
-    photosAutoRetry: 'Photos with attempts left will be retried on this page.',
+    photosAutoRetry: 'Keep this page open for the remaining automatic retries.',
     photosRetryNow: 'Retry now',
   },
   providerLocal: 'On this device',

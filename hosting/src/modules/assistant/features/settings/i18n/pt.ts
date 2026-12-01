@@ -48,22 +48,29 @@ const pt: AiSettingsTranslation = {
       model:
         'Indisponível: o Chrome não liberou o modelo. Confira os requisitos de hardware, espaço, as flags e as políticas do navegador.',
     },
-    photosTitle: 'Descrição de fotos e leitura de texto',
+    photosTitle: 'Fila de fotos',
     photosHint:
-      'O app tenta usar o Gemini Nano neste aparelho enquanto esta página estiver aberta.',
+      'Com esta página aberta, o app descreve fotos e lê o texto das imagens. Por padrão, a análise é feita só no aparelho.',
     photosProgress: (done, total) => `${done} de ${total} fotos processadas`,
     photosNoMove: 'Abra uma mudança compartilhada para processar fotos.',
     photosOff: 'Ligue os Serviços de IA para processar fotos.',
     photosLocalWaiting:
-      'O Gemini Nano ainda não está pronto para imagens neste Chrome. Nenhuma foto será enviada para análise.',
+      'Aguardando o Gemini Nano para imagens. Nenhuma foto será enviada para análise na nuvem.',
     photosProcessing: 'Descrevendo fotos e lendo o texto…',
     photosDone: 'Não há mais fotos pendentes.',
     photosScanError: 'Não foi possível buscar as fotos. Verifique a conexão e tente agora.',
     photosCloudLabel: 'Permitir análise de fotos na nuvem',
     photosCloudDescription:
-      'Se o Gemini Nano não conseguir analisar uma foto, o app envia a imagem ao Google Vertex AI. A permissão vale para esta conta.',
-    photosLocalOnly:
-      'O provedor Gemini Nano mantém a análise de fotos no aparelho, sem envio à nuvem.',
+      'Quando esta opção está ligada, o app envia a imagem ao Google Vertex AI se o Gemini Nano não conseguir analisá-la.',
+    photosLocalOnly: 'Indisponível com o provedor Gemini Nano: ele só analisa fotos no aparelho.',
+    photosFailureDetails: 'Ver fotos com falha',
+    photosConfirmTitle: 'Permitir o envio de fotos?',
+    photosConfirmDescription:
+      'Se o Gemini Nano não conseguir analisar uma foto, o app enviará a imagem ao Google Vertex AI para descrevê-la e ler o texto visível. Isso inclui fotos pendentes e futuras de caixas e itens.',
+    photosConfirmScope:
+      'A permissão vale para sua conta em todos os aparelhos. Desative-a aqui a qualquer momento para impedir novos envios.',
+    photosCancel: 'Cancelar',
+    photosConfirmAllow: 'Permitir envio',
     photosFailed: (count) =>
       count === 1 ? '1 foto não foi processada' : `${count} fotos não foram processadas`,
     photosFailureLine: (count, reason) => `${count} · ${reason}`,
@@ -84,7 +91,7 @@ const pt: AiSettingsTranslation = {
       save: 'Não foi possível salvar o resultado.',
       timeout: 'O processamento demorou demais.',
     },
-    photosAutoRetry: 'As fotos com tentativas restantes serão reprocessadas nesta página.',
+    photosAutoRetry: 'Mantenha a página aberta para repetir as tentativas restantes.',
     photosRetryNow: 'Tentar agora',
   },
   providerLocal: 'Neste aparelho',
