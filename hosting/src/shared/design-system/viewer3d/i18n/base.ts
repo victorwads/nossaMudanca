@@ -30,8 +30,7 @@ export default interface Viewer3DTranslation extends Translation {
   lighting: string;
   lightingModes: Record<'day' | 'night', string>;
   interiorLights: string;
-  interiorLightsOn: string;
-  interiorLightsOff: string;
+  interiorLightsLabel: string;
   modes: Record<'fast' | 'realistic' | 'raytracing' | 'raytracingFull', string>;
   visibility: Record<'names' | 'dimensions' | 'areaNames', string>;
   wallMode: string;

@@ -55,41 +55,43 @@ export function ViewerControls({
   if (controls === false) return null;
   return (
     <div className="ds-scene3d__toolbar ds-scene3d__top" role="group" aria-label={t.controls}>
-      {controls?.environment !== false && (
-        <div
-          className="ds-scene3d__control-group ds-scene3d__environment"
-          role="group"
-          aria-label={t.environment}
-        >
-          {(['nature', 'urban'] as const).map((v) => (
-            <IconControl
-              key={v}
-              icon={v}
-              label={t.environments[v]}
-              pressed={environment === v}
-              onClick={() => onEnvironment(v)}
-            />
-          ))}
-        </div>
-      )}
-      {architecture && controls?.wallMode !== false && (
-        <label className="ds-scene3d__select ds-scene3d__walls" title={t.wallMode}>
-          <ViewerIcon name="wallMode" />
-          <select
-            aria-label={t.wallMode}
-            value={wallMode}
-            onChange={(e) => onWallMode(e.target.value as WallOption)}
+      <div className="ds-scene3d__control-row ds-scene3d__scene-actions">
+        {controls?.environment !== false && (
+          <div
+            className="ds-scene3d__control-group ds-scene3d__environment"
+            role="group"
+            aria-label={t.environment}
           >
-            {(['none', 'half', 'full'] as const).map((v) => (
-              <option value={v} key={v}>
-                {t.wallModes[v]}
-              </option>
+            {(['nature', 'urban'] as const).map((v) => (
+              <IconControl
+                key={v}
+                icon={v}
+                label={t.environments[v]}
+                pressed={environment === v}
+                onClick={() => onEnvironment(v)}
+              />
             ))}
-            {controls?.ceiling !== false && <option value="roof">{t.wallRoof}</option>}
-          </select>
-        </label>
-      )}
-      <div className="ds-scene3d__view-actions">
+          </div>
+        )}
+        {architecture && controls?.wallMode !== false && (
+          <label className="ds-scene3d__select ds-scene3d__walls" title={t.wallMode}>
+            <ViewerIcon name="wallMode" />
+            <select
+              aria-label={t.wallMode}
+              value={wallMode}
+              onChange={(e) => onWallMode(e.target.value as WallOption)}
+            >
+              {(['none', 'half', 'full'] as const).map((v) => (
+                <option value={v} key={v}>
+                  {t.wallModes[v]}
+                </option>
+              ))}
+              {controls?.ceiling !== false && <option value="roof">{t.wallRoof}</option>}
+            </select>
+          </label>
+        )}
+      </div>
+      <div className="ds-scene3d__control-row ds-scene3d__render-actions">
         {controls?.quality !== false && (
           <label className="ds-scene3d__select ds-scene3d__quality" title={t.quality}>
             <ViewerIcon name="quality" />
@@ -120,32 +122,34 @@ export function ViewerControls({
             </select>
           </label>
         )}
+      </div>
+      <div className="ds-scene3d__control-row ds-scene3d__view-actions">
         {architecture && controls?.lighting !== false && (
-          <div
-            className="ds-scene3d__control-group ds-scene3d__lighting"
-            role="group"
-            aria-label={t.lighting}
-          >
-            {(['day', 'night'] as const).map((value) => (
-              <IconControl
-                key={value}
-                icon={value}
-                label={t.lightingModes[value]}
-                caption={t.lightingModes[value]}
-                pressed={lighting === value}
-                onClick={() => {
-                  if (lighting !== value) onLighting(value);
-                }}
-              />
-            ))}
+          <div className="ds-scene3d__lighting" role="group" aria-label={t.lighting}>
+            <div className="ds-scene3d__control-group">
+              {(['day', 'night'] as const).map((value) => (
+                <IconControl
+                  key={value}
+                  icon={value}
+                  label={t.lightingModes[value]}
+                  caption={t.lightingModes[value]}
+                  pressed={lighting === value}
+                  onClick={() => {
+                    if (lighting !== value) onLighting(value);
+                  }}
+                />
+              ))}
+            </div>
             {interiorLights !== null && controls?.interiorLights !== false && (
-              <IconControl
-                icon={interiorLights ? 'lightsOn' : 'lightsOff'}
-                label={interiorLights ? t.interiorLightsOff : t.interiorLightsOn}
-                caption={t.interiorLights}
-                pressed={interiorLights}
-                onClick={() => onInteriorLights(!interiorLights)}
-              />
+              <div className="ds-scene3d__control-group">
+                <IconControl
+                  icon={interiorLights ? 'lightsOn' : 'lightsOff'}
+                  label={t.interiorLightsLabel}
+                  caption={t.interiorLights}
+                  pressed={interiorLights}
+                  onClick={() => onInteriorLights(!interiorLights)}
+                />
+              </div>
             )}
           </div>
         )}

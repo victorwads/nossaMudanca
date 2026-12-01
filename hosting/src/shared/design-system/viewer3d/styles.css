@@ -18,6 +18,7 @@
   background: var(--ds-color-bg);
 }
 .ds-scene3d__top {
+  gap: var(--ds-space-2);
   border-bottom: 1px solid var(--ds-color-border);
 }
 .ds-scene3d__bottom {
@@ -36,18 +37,20 @@
 }
 .ds-scene3d__environment,
 .ds-scene3d__environment button,
-.ds-scene3d__lighting,
+.ds-scene3d__lighting .ds-scene3d__control-group,
 .ds-scene3d__lighting button {
   border-radius: 999px;
 }
 .ds-scene3d__lighting {
-  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1);
 }
 .ds-scene3d__lighting .ds-scene3d__icon-control {
   gap: 0.25rem;
   padding-inline: 0.45rem;
 }
-.ds-scene3d__lighting .ds-scene3d__icon-control[aria-pressed='true'] {
+.ds-scene3d__top .ds-scene3d__icon-control[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .ds-scene3d__select {
@@ -66,6 +69,17 @@
   color: var(--ds-color-text);
   border: 0;
   cursor: pointer;
+}
+.ds-scene3d__top select {
+  min-width: 44px;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+.ds-scene3d__resolution {
+  flex: none;
+}
+.ds-scene3d__resolution select {
+  font-variant-numeric: tabular-nums;
 }
 .ds-scene3d__toolbar select option {
   background: var(--ds-color-surface);
@@ -109,32 +123,39 @@
   padding-inline: 0.45rem;
   gap: 0.25rem;
 }
-.ds-scene3d__toolbar :is(button, select, input):focus-visible,
+.ds-scene3d__toolbar :is(button, input):focus-visible,
+.ds-scene3d__select:has(select:focus-visible),
 .ds-scene3d__canvas:focus-visible {
-  outline: 2px solid var(--ds-color-primary);
+  outline: 2px solid var(--ds-color-primary-strong);
   outline-offset: -2px;
+}
+.ds-scene3d__select select:focus-visible {
+  outline: none;
 }
 .ds-scene3d__labels,
 .ds-scene3d__view-actions {
   margin-inline-start: auto;
 }
-.ds-scene3d__view-actions {
+.ds-scene3d__control-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--ds-space-2);
   min-width: 0;
   max-width: 100%;
 }
-.ds-scene3d__view-actions:empty {
+.ds-scene3d__control-row:empty {
   display: none;
 }
 .ds-scene3d__extras {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--ds-space-2);
   min-width: 0;
+}
+.ds-scene3d__extras > .ds-scene3d__icon-control {
+  border-radius: var(--ds-radius-md);
 }
 .ds-scene3d__walk {
   display: inline-flex;
@@ -203,28 +224,30 @@
     display: none;
   }
 }
-@container (max-width:490px) {
-  .ds-scene3d__top {
-    gap: 0.375rem;
-  }
-  .ds-scene3d__walls {
-    flex: 1 1 48%;
-  }
-  .ds-scene3d__walls select {
-    width: 100%;
-  }
-  .ds-scene3d__view-actions {
-    flex: 1 1 100%;
-    margin-inline-start: 0;
-  }
-  .ds-scene3d__view-actions:has(.ds-scene3d__lighting) .ds-scene3d__quality {
-    flex: 1;
-  }
-  .ds-scene3d__view-actions:has(.ds-scene3d__lighting) .ds-scene3d__quality select {
-    flex: 1;
-  }
+@container (max-width: 49rem) {
   .ds-scene3d__expand .ds-scene3d__icon-control span {
     display: none;
+  }
+}
+@container (max-width: 33rem) {
+  .ds-scene3d__control-row {
+    flex: 1 1 100%;
+  }
+  .ds-scene3d__walls,
+  .ds-scene3d__quality {
+    flex: 1;
+  }
+  .ds-scene3d__expand {
+    margin-inline-start: auto;
+  }
+}
+@container (max-width: 20rem) {
+  .ds-scene3d__walls > svg,
+  .ds-scene3d__quality > svg {
+    display: none;
+  }
+  .ds-scene3d__lighting .ds-scene3d__icon-control {
+    padding-inline: var(--ds-space-1);
   }
 }
 @media (any-pointer: coarse) {
