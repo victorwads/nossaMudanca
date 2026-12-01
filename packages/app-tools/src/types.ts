@@ -1,3 +1,4 @@
+import type { MediaSource } from './mediaSource.js';
 /** Tipos compartilhados entre front e back. Espelham docs/data-model.md. */
 import type { encodeFurniture, encodeModelDefinition, HomeBox } from '@nossa-mudanca/planner-core';
 import type { BoxPrefix } from './paths.js';
@@ -98,10 +99,12 @@ export interface Photo {
   description: string | null;
   describedBy?: DescribedBy;
   describedAt?: string;
+  describedSource?: MediaSource;
   /** Texto lido na imagem (OCR); '' = verificado, sem texto; null = pendente. */
   extractedText: string | null;
   extractedBy?: DescribedBy;
   extractedAt?: string;
+  extractedSource?: MediaSource;
   uploadedBy: string;
   createdAt: string;
 }
@@ -188,6 +191,7 @@ export interface Audio {
   transcript: string | null;
   transcribedBy?: 'user' | 'ai';
   transcribedAt?: string;
+  transcribedSource?: MediaSource;
   uploadedBy: string;
   createdAt: string;
 }

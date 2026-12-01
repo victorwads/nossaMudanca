@@ -1,3 +1,4 @@
+import { readMediaSource } from '@nossa-mudanca/app-tools';
 import {
   collection,
   doc,
@@ -24,9 +25,11 @@ interface PhotoDocument {
   description?: string | null;
   describedBy?: 'user' | 'ai';
   describedAt?: string;
+  describedSource?: unknown;
   extractedText?: string | null;
   extractedBy?: 'user' | 'ai';
   extractedAt?: string;
+  extractedSource?: unknown;
   uploadedBy: string;
   createdAt: string;
   /** Exclusão lógica (MCP): fotos com deletedAt não aparecem. */
@@ -71,8 +74,10 @@ export function createFirestorePhotoRepository(
     height: data.height ?? null,
     description: data.description ?? null,
     describedBy: data.describedBy ?? null,
+    describedSource: readMediaSource(data.describedSource) ?? null,
     extractedText: data.extractedText ?? null,
     extractedBy: data.extractedBy ?? null,
+    extractedSource: readMediaSource(data.extractedSource) ?? null,
     uploadedBy: data.uploadedBy,
     createdAt: data.createdAt,
     url,
@@ -93,12 +98,18 @@ export function createFirestorePhotoRepository(
       return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
     describe: async (target, photoId, description) => {
+      const at = now();
       const batch = writeBatch(db);
       batch.update(
         doc(photos(target), photoId),
         description
-          ? { description, describedBy: 'user', describedAt: now() }
-          : { description: null },
+          ? {
+              description,
+              describedBy: 'user',
+              describedAt: at,
+              describedSource: { via: 'manual', at },
+            }
+          : { description: null, describedBy: null, describedAt: null, describedSource: null },
       );
       batch.update(box(target), contributionFields(userId, now()));
       await batch.commit();

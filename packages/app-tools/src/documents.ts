@@ -5,6 +5,7 @@
  */
 import { boxPlacementSchema, DEFAULT_BOX_CM, DEFAULT_TRUCK, encodeFurniture, furnitureTransportOf, parseApartmentPlan } from '@nossa-mudanca/planner-core';
 import { conflict, invalid, notFound } from './errors.js';
+import { mcpMediaSource, readMediaSource } from './mediaSource.js';
 import { BOX_PREFIXES, boxCodePrefix, parseAudioPath, parsePhotoPath, type BoxPrefix } from './paths.js';
 import { furnitureSearchEntry } from './furnitureSearch.js';
 import { normalizeName } from './text.js';
@@ -400,6 +401,8 @@ export function mergedItemPatch(current: Item, input: ToolInput<'boxes_add_item'
 export function toPhoto(path: string, id: string, data: DocData = {}): Photo {
   const location = parsePhotoPath(path);
   if (!location) throw new Error('Caminho de foto inesperado: ' + path);
+  const describedSource = readMediaSource(data.describedSource);
+  const extractedSource = readMediaSource(data.extractedSource);
   const description = typeof data.description === 'string' && data.description ? data.description : null;
   return {
     id,
@@ -414,9 +417,11 @@ export function toPhoto(path: string, id: string, data: DocData = {}): Photo {
     description,
     ...(data.describedBy === 'user' || data.describedBy === 'ai' ? { describedBy: data.describedBy } : {}),
     ...(typeof data.describedAt === 'string' ? { describedAt: data.describedAt } : {}),
+    ...(describedSource ? { describedSource } : {}),
     extractedText: typeof data.extractedText === 'string' ? data.extractedText : null,
     ...(data.extractedBy === 'user' || data.extractedBy === 'ai' ? { extractedBy: data.extractedBy } : {}),
     ...(typeof data.extractedAt === 'string' ? { extractedAt: data.extractedAt } : {}),
+    ...(extractedSource ? { extractedSource } : {}),
     uploadedBy: str(data.uploadedBy),
     createdAt: str(data.createdAt),
   };
@@ -435,7 +440,7 @@ export function newPhotoDocument(
     contentType: input.contentType,
     sizeBytes,
     description: input.description || null,
-    ...(input.description ? { describedBy: 'ai', describedAt: now } : {}),
+    ...(input.description ? { describedBy: 'ai', describedAt: now, describedSource: mcpMediaSource(now) } : {}),
     uploadedBy: uid,
     createdAt: now,
   };
@@ -444,6 +449,7 @@ export function newPhotoDocument(
 export function toAudio(path: string, id: string, data: DocData = {}): Audio {
   const location = parseAudioPath(path);
   if (!location) throw new Error('Caminho de áudio inesperado: ' + path);
+  const transcribedSource = readMediaSource(data.transcribedSource);
   return {
     id,
     path,
@@ -456,6 +462,7 @@ export function toAudio(path: string, id: string, data: DocData = {}): Audio {
     transcript: typeof data.transcript === 'string' && (data.transcript || data.transcribedBy === 'ai') ? data.transcript : null,
     ...(data.transcribedBy === 'user' || data.transcribedBy === 'ai' ? { transcribedBy: data.transcribedBy } : {}),
     ...(typeof data.transcribedAt === 'string' ? { transcribedAt: data.transcribedAt } : {}),
+    ...(transcribedSource ? { transcribedSource } : {}),
     uploadedBy: str(data.uploadedBy),
     createdAt: str(data.createdAt),
   };

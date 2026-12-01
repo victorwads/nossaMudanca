@@ -1,4 +1,5 @@
-import { contentChanged } from '@nossa-mudanca/app-tools';
+import { contentChanged, type MediaSource } from '@nossa-mudanca/app-tools';
+import { NANO_MODEL } from '../../nano/services/nanoModel';
 import {
   collection,
   doc,
@@ -31,13 +32,28 @@ interface PhotoFields {
 
 export function photoAnalysisPatch(photo: PhotoFields, result: PhotoAnalysis, now: string) {
   if (photo.deletedAt || (photo.description != null && photo.extractedText != null)) return null;
+  const source: MediaSource = {
+    via: result.model === NANO_MODEL ? 'device' : 'cloud',
+    model: result.model,
+    at: now,
+  };
   return {
     model: result.model,
     ...(photo.description == null
-      ? { description: result.description, describedBy: 'ai', describedAt: now }
+      ? {
+          description: result.description,
+          describedBy: 'ai',
+          describedAt: now,
+          describedSource: source,
+        }
       : {}),
     ...(photo.extractedText == null
-      ? { extractedText: result.extractedText, extractedBy: 'ai', extractedAt: now }
+      ? {
+          extractedText: result.extractedText,
+          extractedBy: 'ai',
+          extractedAt: now,
+          extractedSource: source,
+        }
       : {}),
   };
 }

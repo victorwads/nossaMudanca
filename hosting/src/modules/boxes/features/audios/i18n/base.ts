@@ -30,6 +30,9 @@ export default interface AudiosTranslation extends Translation {
   pending: string;
   transcriptLabel: string;
   byAi: string;
+  sourceDevice: string;
+  sourceCloud: string;
+  sourceManual: string;
   aiTranscript: string;
   unknownAuthor: string;
   you: string;

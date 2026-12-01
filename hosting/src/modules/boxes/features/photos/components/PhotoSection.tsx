@@ -64,10 +64,12 @@ export function PhotoSection(props: PhotoSectionOptions) {
               value={vm.open.description}
               onChange={vm.setDescription}
             />
-            {vm.open.extractedText && (
+            {vm.open.descriptionSource && <Text variant="small">{vm.open.descriptionSource}</Text>}
+            {vm.open.extractedText !== null && (
               <Stack gap={1}>
                 <Text variant="small">{vm.t.extractedText}</Text>
-                <Text variant="muted">{vm.open.extractedText}</Text>
+                <Text variant="muted">{vm.open.extractedText || vm.t.noText}</Text>
+                {vm.open.extractedSource && <Text variant="small">{vm.open.extractedSource}</Text>}
               </Stack>
             )}
             {vm.feedback && <Text variant="small">{vm.feedback}</Text>}

@@ -149,7 +149,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect(ofItem.photos.map((p) => p.id)).toEqual([itemPhoto.id]);
 
     const described = await port.setPhotoDescription(alice, { path: boxPhoto.path, description: 'Caixa fechada' });
-    expect(described).toMatchObject({ description: 'Caixa fechada', describedBy: 'ai' });
+    expect(described).toMatchObject({ description: 'Caixa fechada', describedBy: 'ai', describedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
     expect((await port.listPhotos(alice, { ...box, onlyWithoutDescription: true })).photos).toEqual([]);
     const image = await port.getPhotoImage(alice, { path: itemPhoto.path });
     expect(image).toMatchObject({ base64: png, mimeType: 'image/png' });
@@ -319,7 +319,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       expect(onlyText.pending.map((p) => p.missing)).toEqual([['photo_text'], ['photo_text']]);
 
       // '' = verificado, sem texto: deixa de ser pendente.
-      expect(await port.setPhotoExtractedText(alice, { path: itemPhoto.path, text: '' })).toMatchObject({ extractedText: '', extractedBy: 'ai' });
+      expect(await port.setPhotoExtractedText(alice, { path: itemPhoto.path, text: '' })).toMatchObject({ extractedText: '', extractedBy: 'ai', extractedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
       await port.setPhotoExtractedText(alice, { path: boxPhoto.path, text: 'FRÁGIL' });
       const summary = await port.getMove(alice, { moveId: other });
       expect(summary.totals).toMatchObject({ boxes: 1, items: 1, photos: 2, audios: 1, pending: { photo_description: 1, photo_text: 0, audio_transcript: 1 }, boxesNeedingReview: 1 });
@@ -388,7 +388,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     const content = await port.getAudio(alice, { path: audioPath, includeContent: true });
     expect(content.base64).toBe(Buffer.from('audio').toString('base64'));
     await expectNotFound(port.getAudio(bob, { path: audioPath, includeContent: false }));
-    expect(await port.setAudioTranscript(alice, { path: audioPath, transcript: 'Caixa da cozinha' })).toMatchObject({ transcript: 'Caixa da cozinha', transcribedBy: 'ai' });
+    expect(await port.setAudioTranscript(alice, { path: audioPath, transcript: 'Caixa da cozinha' })).toMatchObject({ transcript: 'Caixa da cozinha', transcribedBy: 'ai', transcribedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
     expect((await port.listAudios(alice, { moveId, boxCode: code, onlyWithoutTranscript: true })).audios).toEqual([]);
     await port.removeAudio(alice, { path: audioPath });
     expect((await port.listAudios(alice, { moveId, boxCode: code, onlyWithoutTranscript: false })).audios).toEqual([]);

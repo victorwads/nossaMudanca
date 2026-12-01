@@ -1,3 +1,4 @@
+import { readMediaSource } from '@nossa-mudanca/app-tools';
 import {
   collection,
   doc,
@@ -21,6 +22,7 @@ interface AudioDocument {
   transcript?: string | null;
   transcribedBy?: 'user' | 'ai';
   transcribedAt?: string;
+  transcribedSource?: unknown;
   uploadedBy: string;
   createdAt: string;
   deletedAt?: string;
@@ -48,6 +50,7 @@ export function createFirestoreAudioRepository(
     sizeBytes: data.sizeBytes,
     transcript: data.transcript ?? null,
     transcribedBy: data.transcribedBy ?? null,
+    transcribedSource: readMediaSource(data.transcribedSource) ?? null,
     uploadedBy: data.uploadedBy,
     createdAt: data.createdAt,
     url,

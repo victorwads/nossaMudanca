@@ -50,6 +50,7 @@ export async function transcribeAudio(
   }
   const segments: string[] = [];
   let cloudUsed = false;
+  let localUsed = false;
   for (const chunk of audioChunks(audio)) {
     signal.throwIfAborted();
     try {
@@ -57,6 +58,7 @@ export async function transcribeAudio(
         promptNanoMedia({ type: 'audio', value: chunk }, INSTRUCTIONS, abort, RESPONSE),
       );
       segments.push(parseTranscript(raw));
+      localUsed = true;
     } catch (error) {
       signal.throwIfAborted();
       if (!allowCloud) {
@@ -96,5 +98,6 @@ export async function transcribeAudio(
   return {
     transcript: segments.filter(Boolean).join('\n'),
     model: cloudUsed ? CLOUD_MEDIA_MODEL : NANO_MODEL,
+    ...(localUsed && cloudUsed ? { localModel: NANO_MODEL } : {}),
   };
 }

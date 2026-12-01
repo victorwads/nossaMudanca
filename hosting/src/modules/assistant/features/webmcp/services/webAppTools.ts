@@ -29,6 +29,7 @@ import {
   newItem,
   newMoveDocument,
   newPhotoDocument,
+  mcpMediaSource,
   normalizeName,
   parentBoxProblem,
   parseAudioPath,
@@ -547,17 +548,25 @@ export function createWebAppTools({
 
     async setPhotoDescription(ctx, input) {
       const { ref } = await requirePhoto(ctx, input.path);
+      const at = now();
       await updateDoc(ref, {
         description: input.description,
         describedBy: 'ai',
-        describedAt: now(),
+        describedAt: at,
+        describedSource: mcpMediaSource(at),
       });
       return photoOf(await getDoc(ref));
     },
 
     async setPhotoExtractedText(ctx, input) {
       const { ref } = await requirePhoto(ctx, input.path);
-      await updateDoc(ref, { extractedText: input.text, extractedBy: 'ai', extractedAt: now() });
+      const at = now();
+      await updateDoc(ref, {
+        extractedText: input.text,
+        extractedBy: 'ai',
+        extractedAt: at,
+        extractedSource: mcpMediaSource(at),
+      });
       return photoOf(await getDoc(ref));
     },
 
@@ -627,10 +636,12 @@ export function createWebAppTools({
 
     async setAudioTranscript(ctx, input) {
       const { ref } = await requireAudio(ctx, input.path);
+      const at = now();
       await updateDoc(ref, {
         transcript: input.transcript,
         transcribedBy: 'ai',
-        transcribedAt: now(),
+        transcribedAt: at,
+        transcribedSource: mcpMediaSource(at),
       });
       return audioOf(await getDoc(ref));
     },

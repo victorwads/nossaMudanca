@@ -25,6 +25,9 @@ export default interface PhotosTranslation extends Translation {
   pending: string;
   noText: string;
   byAi: string;
+  sourceDevice: string;
+  sourceCloud: string;
+  sourceManual: string;
   byYou: string;
   saveDescription: string;
   saved: string;

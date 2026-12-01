@@ -1,3 +1,5 @@
+import type { MediaSource } from '@nossa-mudanca/app-tools';
+
 /** Áudio gravado de uma caixa (`moves/{moveId}/boxes/{boxCode}/audios/{audioId}`). */
 export interface BoxAudio {
   id: string;
@@ -8,6 +10,7 @@ export interface BoxAudio {
   /** `null` = transcrição pendente (pode ser feita pela IA via MCP). */
   transcript: string | null;
   transcribedBy: 'user' | 'ai' | null;
+  transcribedSource?: MediaSource | null;
   uploadedBy: string;
   createdAt: string;
   /** URL de download (preenchida ao listar). */

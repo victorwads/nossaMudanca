@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { mediaSourceLabel } from '../../packing/models/mediaSourceLabel';
 import { useCurrentMove, useMoves } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -19,6 +20,12 @@ export interface PhotoSectionOptions {
 
 export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSectionOptions) {
   const { scoped: t } = useTranslation((translation) => translation.boxes.photos);
+  const sourceLabels = {
+    manual: t.sourceManual,
+    device: t.sourceDevice,
+    cloud: t.sourceCloud,
+    ai: t.byAi,
+  };
   const repository = usePhotoRepository();
   const queue = useUploadQueue();
   const entries = useUploadEntries();
@@ -122,7 +129,12 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
       update(
         photos.map((photo) =>
           photo.id === open.id
-            ? { ...photo, description: value, describedBy: value ? 'user' : null }
+            ? {
+                ...photo,
+                description: value,
+                describedBy: value ? 'user' : null,
+                describedSource: null,
+              }
             : photo,
         ),
       );
@@ -143,9 +155,6 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
       setFeedback(t.saveError);
     }
   }
-
-  const sourceLabel = (by: 'user' | 'ai' | null) =>
-    by === 'ai' ? t.byAi : by === 'user' ? t.byYou : null;
 
   return {
     t,
@@ -186,7 +195,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
           label: t.descriptionLabel,
           value: photo.description,
           pendingLabel: t.pending,
-          source: sourceLabel(photo.describedBy),
+          source: mediaSourceLabel(photo.describedSource, photo.describedBy, sourceLabels),
         },
         {
           id: 'extractedText',
@@ -194,7 +203,7 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
           value: photo.extractedText,
           pendingLabel: t.pending,
           emptyLabel: t.noText,
-          source: sourceLabel(photo.extractedBy),
+          source: mediaSourceLabel(photo.extractedSource, photo.extractedBy, sourceLabels),
         },
       ],
     })),
@@ -202,6 +211,8 @@ export function usePhotoSectionViewModel({ target, onCountChange }: PhotoSection
       url: open.url,
       alt: open.description ?? t.pendingDescription,
       description,
+      descriptionSource: mediaSourceLabel(open.describedSource, open.describedBy, sourceLabels),
+      extractedSource: mediaSourceLabel(open.extractedSource, open.extractedBy, sourceLabels),
       pending: open.description === null,
       /** Somente leitura; a tela só mostra quando há texto ('' = verificado, sem texto). */
       extractedText: open.extractedText,

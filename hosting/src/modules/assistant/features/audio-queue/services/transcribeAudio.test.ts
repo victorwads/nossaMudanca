@@ -98,6 +98,7 @@ it('uses cloud only with explicit consent and only for a failed chunk', async ()
   await expect(transcribeAudio(app, blob, 'pt-BR', true, signal)).resolves.toEqual({
     transcript: 'Local\nRemoto',
     model: 'vertex-test',
+    localModel: 'gemini-nano',
   });
   expect(generateMediaInCloud).toHaveBeenCalledOnce();
   expect(vi.mocked(generateMediaInCloud).mock.calls[0]?.[1][1]).toMatchObject({
@@ -111,6 +112,7 @@ it('writes the author and timestamp without replacing an existing transcript or 
     ...result,
     transcribedBy: 'ai',
     transcribedAt: 'now',
+    transcribedSource: { via: 'device', model: 'gemini-nano', at: 'now' },
   });
   expect(audioTranscriptionPatch({ transcript: 'Manual' }, result, 'now')).toBeNull();
   expect(audioTranscriptionPatch({ deletedAt: 'earlier' }, result, 'now')).toBeNull();

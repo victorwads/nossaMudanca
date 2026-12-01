@@ -32,6 +32,7 @@ describe('photo queue', () => {
       extractedText: '',
       extractedBy: 'ai',
       extractedAt: timestamp,
+      extractedSource: { via: 'cloud', model: cloud.model, at: timestamp },
       model: cloud.model,
     });
     expect(

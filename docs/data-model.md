@@ -21,7 +21,7 @@ moves/{moveId}/boxes/{boxCode}/photos/{photoId}            # fotos soltas da cai
 moves/{moveId}/boxes/{boxCode}/items/{itemId}/photos/{photoId}   # fotos do item
   storagePath, contentType, sizeBytes?, width?, height?,   # sizeBytes ausente em fotos antigas
   description?: string | null,    # vazio = pendente de descrição (IA via MCP)
-  describedBy?: 'user' | 'ai', describedAt?,
+  describedBy?: 'user' | 'ai', describedAt?, describedSource?: MediaSource,
   uploadedBy, createdAt, deletedAt?, deletedBy?
 ```
 
@@ -116,7 +116,7 @@ O guia público em `/docs` contém um exemplo JSON validado para copiar e import
 moves/{moveId}/boxes/{boxCode}/audios/{audioId}
   storagePath, contentType, durationMs, sizeBytes,
   transcript?: string | null,     # ausente/null = pendente; vazio com autoria IA = sem fala inteligível
-  transcribedBy?: 'user' | 'ai', transcribedAt?,
+  transcribedBy?: 'user' | 'ai', transcribedAt?, transcribedSource?: MediaSource,
   uploadedBy, createdAt, deletedAt?, deletedBy?
 ```
 
@@ -137,14 +137,16 @@ gravam `deletedAt` (ISO) e `deletedBy` (uid) em caixas, itens, fotos, áudios e,
 ## Processamento de mídia por IA
 
 Fotos (de caixa e de item) têm dois campos independentes preenchidos pela IA ou pelo usuário:
-- `description` (+ describedBy, describedAt): o que aparece na foto.
-- `extractedText` (+ extractedBy, extractedAt): texto lido na imagem (OCR); string vazia = verificado, sem texto.
-Áudios têm `transcript` (+ transcribedBy, transcribedAt).
+- `description` (+ `describedBy`, `describedAt`, `describedSource`): o que aparece na foto.
+- `extractedText` (+ `extractedBy`, `extractedAt`, `extractedSource`): texto lido na imagem (OCR); string vazia = verificado, sem texto.
+Áudios têm `transcript` (+ `transcribedBy`, `transcribedAt`, `transcribedSource`).
+
+Cada `MediaSource` identifica a origem do **campo**: `{ via: "device" | "cloud" | "mcp", model, at }` (data ISO), ou `{ via: "manual", at }`. Se uma transcrição tiver trechos locais e de nuvem, grava `{ via: "mixed", models, at }`. As ferramentas MCP/WebMCP gravam `via: "mcp", model: "mcp"` (o modelo do cliente não é informado). As filas gravam o modelo realmente utilizado; uma edição manual só substitui a procedência do campo editado. Documentos antigos podem não ter procedência; o campo legado `model` não é usado para inferir qual modelo produziu cada texto.
 Pendente = campo ausente ou null.
 
 A fila **Configurações > IA** percorre fotos vivas da mudança compartilhada enquanto a aba está aberta e com IA ligada. Tenta descrição e OCR pelo Gemini Nano multimodal do Chrome, com JPEG orientado e reduzido no aparelho. Se a pessoa autorizar a análise de fotos na nuvem, falhas locais usam Gemini 3.8 Flash via Firebase AI Logic (Vertex AI, com App Check); selecionar Gemini Nano como provedor impede o envio mesmo com a autorização salva. Veja [diagnóstico e política de repetição](photo-queue.md).
 
-A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, os carimbos de tempo e `model` (`gemini-nano` ou `gemini-3.8-flash`); não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura. A pausa e a repetição são por dispositivo. A [fila de transcrição](audio-queue.md) é separada, usa o Nano primeiro e só envia trechos ao Vertex se o usuário autorizar o fallback de áudio. Grava `transcribedBy: ai`/`transcribedAt` e aciona a mesma revisão da caixa e a mesma varredura de embeddings.
+A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, os carimbos de tempo e a procedência por campo (`describedSource`/`extractedSource`); não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura. A pausa e a repetição são por dispositivo. A [fila de transcrição](audio-queue.md) é separada, usa o Nano primeiro e só envia trechos ao Vertex se o usuário autorizar o fallback de áudio. Grava `transcribedBy: ai`, `transcribedAt` e `transcribedSource` e aciona a mesma revisão da caixa e a mesma varredura de embeddings.
 
 ## Revisão de itens pela IA
 

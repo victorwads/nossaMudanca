@@ -36,6 +36,7 @@ import {
   newItem,
   newMoveDocument,
   newPhotoDocument,
+  mcpMediaSource,
   parentBoxProblem,
   parseAudioPath,
   parsePhotoPath,
@@ -452,13 +453,15 @@ export class FirestoreAppTools implements AppToolsPort {
 
   async setPhotoDescription(ctx: ToolContext, input: ToolInput<'boxes_set_photo_description'>) {
     const { ref } = await this.requirePhoto(ctx, input.path);
-    await ref.update({ description: input.description, describedBy: 'ai', describedAt: this.now() });
+    const at = this.now();
+    await ref.update({ description: input.description, describedBy: 'ai', describedAt: at, describedSource: mcpMediaSource(at) });
     return toPhoto(await ref.get());
   }
 
   async setPhotoExtractedText(ctx: ToolContext, input: ToolInput<'boxes_set_photo_extracted_text'>) {
     const { ref } = await this.requirePhoto(ctx, input.path);
-    await ref.update({ extractedText: input.text, extractedBy: 'ai', extractedAt: this.now() });
+    const at = this.now();
+    await ref.update({ extractedText: input.text, extractedBy: 'ai', extractedAt: at, extractedSource: mcpMediaSource(at) });
     return toPhoto(await ref.get());
   }
 
@@ -546,7 +549,8 @@ export class FirestoreAppTools implements AppToolsPort {
 
   async setAudioTranscript(ctx: ToolContext, input: ToolInput<'boxes_set_audio_transcript'>) {
     const { ref } = await this.requireAudio(ctx, input.path);
-    await ref.update({ transcript: input.transcript, transcribedBy: 'ai', transcribedAt: this.now() });
+    const at = this.now();
+    await ref.update({ transcript: input.transcript, transcribedBy: 'ai', transcribedAt: at, transcribedSource: mcpMediaSource(at) });
     return toAudio(await ref.get());
   }
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { mediaSourceLabel } from '../../packing/models/mediaSourceLabel';
 import { useCurrentMove, useMoves } from '@/modules/moves';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -30,6 +31,12 @@ const TICK_MS = 100;
 /** Gravação "segure para gravar" com envio imediato, e a lista de áudios da caixa. */
 export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectionOptions) {
   const { scoped: t } = useTranslation((translation) => translation.boxes.audios);
+  const sourceLabels = {
+    manual: t.sourceManual,
+    device: t.sourceDevice,
+    cloud: t.sourceCloud,
+    ai: t.byAi,
+  };
   const repository = useAudioRepository();
   const queue = useUploadQueue();
   const entries = useUploadEntries();
@@ -277,8 +284,11 @@ export function useAudioSectionViewModel({ boxCode, onCountChange }: AudioSectio
         src: audio.url,
         playerLabel: t.player(date),
         transcript: audio.transcript,
-        transcriptSource:
-          audio.transcribedBy === 'ai' ? t.byAi : audio.transcribedBy === 'user' ? t.you : null,
+        transcriptSource: mediaSourceLabel(
+          audio.transcribedSource,
+          audio.transcribedBy,
+          sourceLabels,
+        ),
         remove: () => void remove(audio),
       };
     }),

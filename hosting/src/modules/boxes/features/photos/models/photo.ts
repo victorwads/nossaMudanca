@@ -1,3 +1,5 @@
+import type { MediaSource } from '@nossa-mudanca/app-tools';
+
 /** Onde a foto pertence: à caixa (foto solta) ou a um item da caixa. Coleções diferentes. */
 export interface PhotoTarget {
   boxCode: string;
@@ -13,9 +15,11 @@ export interface Photo {
   /** `null` = pendente de descrição (pode ser descrita pela IA via MCP). */
   description: string | null;
   describedBy: 'user' | 'ai' | null;
+  describedSource?: MediaSource | null;
   /** Texto lido na imagem (OCR, via MCP/IA); `''` = verificado, sem texto; `null` = pendente. */
   extractedText: string | null;
   extractedBy: 'user' | 'ai' | null;
+  extractedSource?: MediaSource | null;
   uploadedBy: string;
   createdAt: string;
   /** URL de download (preenchida ao listar). */

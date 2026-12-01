@@ -224,13 +224,21 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       path: photo.path,
       description: 'Panelas',
     });
-    expect(described).toMatchObject({ description: 'Panelas', describedBy: 'ai' });
+    expect(described).toMatchObject({
+      description: 'Panelas',
+      describedBy: 'ai',
+      describedSource: { via: 'mcp', model: 'mcp' },
+    });
     const preview = await a.port.resolveMedia(alice, photo.path);
     expect(preview.url).toContain('alt=media');
     expect(preview.text).toBe('Panelas');
     await rejectsWith(b.port.resolveMedia(bob, photo.path), 'not_found');
     const text = await a.port.setPhotoExtractedText(alice, { path: photo.path, text: '' });
-    expect(text).toMatchObject({ extractedText: '', extractedBy: 'ai' });
+    expect(text).toMatchObject({
+      extractedText: '',
+      extractedBy: 'ai',
+      extractedSource: { via: 'mcp', model: 'mcp' },
+    });
 
     const review = await a.port.listBoxesNeedingReview(alice, { moveId });
     const seen = review.boxes.find((box) => box.code === code)?.aiReview.contentChangedAt;
@@ -278,7 +286,11 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       path,
       transcript: 'Copos e pratos',
     });
-    expect(transcribed).toMatchObject({ transcript: 'Copos e pratos', transcribedBy: 'ai' });
+    expect(transcribed).toMatchObject({
+      transcript: 'Copos e pratos',
+      transcribedBy: 'ai',
+      transcribedSource: { via: 'mcp', model: 'mcp' },
+    });
     const preview = await a.port.resolveMedia(alice, path);
     expect(preview.url).toContain('alt=media');
     expect(preview.text).toBe('Copos e pratos');
