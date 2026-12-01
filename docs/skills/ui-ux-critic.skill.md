@@ -1,7 +1,7 @@
 # Skill: crítico de UI/UX (revisão de interface)
 
 Use depois que a FUNCIONALIDADE estiver pronta. Esta revisão mexe só em tela (apresentação, layout, componentes do Design System, textos de interface); não muda regra de negócio, dados ou serviços.
-Modelo recomendado: GPT-6.2 Astra (codex/gpt-6.2-astra), raciocínio alto.
+A revisão é obrigatória após toda feature de tela e deve ser feita pelo próprio agente da feature, com o modelo padrão `codex/gpt-6.2-sol`, sem delegar a outro modelo.
 
 ## Postura
 - Seja um crítico exigente de UX/UI: aponte o que confunde, polui, desalinha ou cansa.
