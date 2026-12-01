@@ -16,6 +16,7 @@ import {
   ChatProviderError,
   type AssistantMessage,
   type ChatMessage,
+  type ChatInlineImage,
   type ChatProvider,
   type ChatStreamEvent,
   type ChatToolDeclaration,
@@ -36,7 +37,10 @@ const toDeclaration = (tool: ChatToolDeclaration): FunctionDeclaration => ({
 });
 
 /** Transcript genérico → conteúdo do Gemini (a resposta do modelo volta crua, com assinaturas). */
-export function toGeminiContents(messages: readonly ChatMessage[]): Content[] {
+export function toGeminiContents(
+  messages: readonly ChatMessage[],
+  inlineImages?: ReadonlyMap<string, ChatInlineImage>,
+): Content[] {
   return messages.map((message): Content => {
     if (message.role === 'user') {
       return { role: 'user', parts: [{ type: 'text', text: message.text }] };
@@ -44,10 +48,18 @@ export function toGeminiContents(messages: readonly ChatMessage[]): Content[] {
     if (message.role === 'tool') {
       return {
         role: 'function',
-        parts: message.results.map((result): Part => ({
-          type: 'functionResponse',
-          functionResponse: { name: result.name, response: result.response },
-        })),
+        parts: message.results.map((result): Part => {
+          const image = inlineImages?.get(result.id);
+          return {
+            type: 'functionResponse',
+            functionResponse: {
+              ...(result.id.startsWith('call-') ? {} : { id: result.id }),
+              name: result.name,
+              response: result.response,
+              ...(image ? { parts: [{ type: 'inlineData', inlineData: image }] } : {}),
+            },
+          };
+        }),
       };
     }
     if (isContent(message.raw)) return message.raw;
@@ -137,7 +149,13 @@ export function createFirebaseAiChatProvider(
   return {
     id,
     model,
-    async *send({ system, messages, tools, signal }): AsyncGenerator<ChatStreamEvent> {
+    async *send({
+      system,
+      messages,
+      tools,
+      inlineImages,
+      signal,
+    }): AsyncGenerator<ChatStreamEvent> {
       const generative = getGenerativeModel(ai, {
         model,
         systemInstruction: system,
@@ -149,7 +167,7 @@ export function createFirebaseAiChatProvider(
       let streamedUsage: EnhancedGenerateContentResponse['usageMetadata'];
       try {
         const result = await generative.generateContentStream(
-          { contents: toGeminiContents(messages) },
+          { contents: toGeminiContents(messages, inlineImages) },
           signal ? { signal } : undefined,
         );
         for await (const chunk of result.stream) {

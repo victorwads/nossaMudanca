@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../typography';
-import { Button } from '../buttons';
+import { Button, ButtonLink } from '../buttons';
+import { AudioPlayer } from '../audio';
 import './styles.css';
 
 /** Coluna do chat: mensagens rolam e o compositor fica preso no rodapé. */
@@ -111,6 +112,8 @@ export interface ToolActivityRowProps {
   result: string | null;
   /** Botões de confirmação, quando a chamada espera o usuário. */
   actions?: ReactNode;
+  /** Previews that must stay visible with the technical details closed. */
+  preview?: ReactNode;
 }
 
 const STATUS_ICON: Record<ToolCallStatus, string> = {
@@ -135,6 +138,7 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
     resultLabel,
     result,
     actions,
+    preview,
   } = props;
   return (
     <div className={`ds-chat__tool ds-chat__tool--${status}`}>
@@ -167,6 +171,7 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
           </dl>
         </div>
       </details>
+      {preview}
       {actions && (
         <div className="ds-chat__tool-actions">
           <span>{statusLabel}</span>
@@ -174,6 +179,79 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
         </div>
       )}
     </div>
+  );
+}
+
+export function ChatMediaList({ children }: { children: ReactNode }) {
+  return <div className="ds-chat__media-list">{children}</div>;
+}
+
+export interface ChatMediaCardProps {
+  kind: 'photo' | 'audio';
+  src: string | null;
+  label: string;
+  origin: string;
+  sourcePath: string;
+  text?: string | undefined;
+  caption?: string | undefined;
+  notice?: string | undefined;
+  featured?: boolean;
+  links?: readonly { to: string; label: string }[] | undefined;
+}
+
+export function ChatMediaCard({
+  kind,
+  src,
+  label,
+  origin,
+  sourcePath,
+  text,
+  caption,
+  notice,
+  featured = false,
+  links,
+}: ChatMediaCardProps) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <figure
+      className={`ds-chat__media ds-chat__media--${kind}${featured ? ' ds-chat__media--featured' : ''}`}
+    >
+      {kind === 'photo' && src && !failed ? (
+        <img
+          src={src}
+          alt={text ?? caption ?? label}
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      ) : kind === 'audio' && src ? (
+        <AudioPlayer src={src} label={`${label} · ${origin}`} />
+      ) : (
+        <span className="ds-chat__media-placeholder" title={notice}>
+          <Icon name={kind === 'photo' ? 'image' : 'audio-lines'} />
+          <span>{notice ?? label}</span>
+        </span>
+      )}
+      <figcaption>
+        {caption && <strong>{caption}</strong>}
+        {text && (kind === 'audio' || featured) && text !== caption && <p>{text}</p>}
+        {featured ? (
+          <>
+            <span>{origin}</span>
+            <div className="ds-chat__media-links">
+              {links?.map(({ to, label: linkLabel }) => (
+                <ButtonLink key={to} to={to} size="small" variant="secondary">
+                  {linkLabel}
+                </ButtonLink>
+              ))}
+            </div>
+          </>
+        ) : (
+          <ButtonLink to={sourcePath} size="small" variant="subtle">
+            {origin}
+          </ButtonLink>
+        )}
+      </figcaption>
+    </figure>
   );
 }
 

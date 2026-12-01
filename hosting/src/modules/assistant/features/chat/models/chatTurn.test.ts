@@ -33,7 +33,7 @@ function scriptedProvider(
 const tool = (name: string, needsConfirmation: boolean, result: unknown): ChatTool => ({
   declaration: { name, description: name, parameters: { type: 'object' } },
   needsConfirmation,
-  execute: vi.fn(() => Promise.resolve({ result })),
+  execute: vi.fn(() => Promise.resolve({ response: { result } })),
 });
 
 const user: ChatMessage = { role: 'user', text: 'quais caixas têm cabo HDMI?' };
@@ -96,6 +96,31 @@ describe('runChatTurn', () => {
     const toolEnd = events.find((event) => event.type === 'tool-end');
     expect(toolEnd?.status).toBe('done');
     expect(toolEnd?.durationMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('entrega pixels ao provedor, mas não ao histórico nem aos eventos de tela', async () => {
+    const call = { id: 'vision', name: 'boxes_get_photo_image', args: {} };
+    const image = { mimeType: 'image/jpeg', data: 'AAAA' };
+    const provider = scriptedProvider([
+      [{ type: 'message', message: { role: 'assistant', text: '', toolCalls: [call] } }],
+      [{ type: 'message', message: { role: 'assistant', text: 'Uma foto', toolCalls: [] } }],
+    ]);
+    const events: ChatTurnEvent[] = [];
+    const messages = await runChatTurn({
+      providers: [provider],
+      system: 's',
+      messages: [user],
+      tools: [
+        {
+          ...tool(call.name, false, 'foto'),
+          execute: () => Promise.resolve({ response: { result: 'foto' }, image }),
+        },
+      ],
+      confirm: () => Promise.resolve(true),
+      onEvent: (event) => events.push(event),
+    });
+    expect(provider.requests[1]?.inlineImages?.get(call.id)).toEqual(image);
+    expect(JSON.stringify({ events, messages })).not.toContain(image.data);
   });
 
   it('pede confirmação antes de alterar dados e não executa se o usuário recusar', async () => {

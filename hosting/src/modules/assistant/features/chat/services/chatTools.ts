@@ -1,41 +1,66 @@
 import {
   appTools,
+  assistantUiTools,
+  assistantUiToolSchema,
   callAppTool,
   toolInputJsonSchema,
   type AppToolsPort,
   type ToolCallResult,
   type ToolContext,
 } from '@nossa-mudanca/app-tools';
-import type { ChatTool } from '../models/chatTurn';
+import { collectChatMedia, type ResolvedChatMedia } from '../models/chatMedia';
+import type { ChatTool, ChatToolOutput } from '../models/chatTurn';
 import { modelMessages } from '../models/modelMessages';
 
-/** Resultado MCP → resposta de função do modelo ({ result } ou { error }). */
-export function toToolResponse(result: ToolCallResult): Record<string, unknown> {
-  const texts = result.content.flatMap((part) => (part.type === 'text' ? [part.text] : []));
-  const text = texts.join('\n');
-  if (result.isError) return { error: text || 'Erro ao executar a ferramenta.' };
-  const hasImage = result.content.some((part) => part.type === 'image');
-  let value: unknown = text;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    // texto livre: vai como está
-  }
-  return hasImage ? { result: value, note: modelMessages.imageOmitted } : { result: value };
+const VISION_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+]);
+
+/** Remove download tokens and audio base64 from chat payloads. MCP/WebMCP keep their contract. */
+function stripMediaPayload(key: string, value: unknown): unknown {
+  return key === 'base64' || key === 'url' || key === 'urlExpiresAt' ? undefined : value;
 }
 
-/**
- * Ferramentas de @nossa-mudanca/app-tools para o chat, executadas pela porta web local como o
- * usuário logado. Sem moveId nos argumentos, vale a mudança aberta. Ações que não são só
- * leitura (create/update/remove/change_code...) pedem confirmação.
- */
+/** Result from the data tool; pixels travel separately from the serializable transcript. */
+export function toToolResponse(result: ToolCallResult, moveId: string): ChatToolOutput {
+  const text = result.content
+    .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+    .join('\n');
+  if (result.isError) return { response: { error: text || 'Erro ao executar a ferramenta.' } };
+  let value: unknown = text;
+  try {
+    value = JSON.parse(text, stripMediaPayload);
+  } catch {
+    // Plain text result.
+  }
+  const media = collectChatMedia(value, moveId);
+  const image = result.content.find((part) => part.type === 'image');
+  const response: Record<string, unknown> = { result: value };
+  const output: ChatToolOutput = { response, ...(media.length ? { media } : {}) };
+  if (image && VISION_MIME_TYPES.has(image.mimeType)) {
+    output.image = { mimeType: image.mimeType, data: image.data };
+  } else if (image) {
+    response.note = modelMessages.imageUnsupported;
+  }
+  return output;
+}
+
+interface ChatToolsPort extends AppToolsPort {
+  resolveMedia(ctx: ToolContext, path: string): Promise<ResolvedChatMedia>;
+}
+
+/** Shared data tools run as the signed-in user. Presentation tools only affect this chat. */
 export function createChatTools(
-  port: AppToolsPort,
+  port: ChatToolsPort,
   ctx: ToolContext,
   moveId: string,
   onUnexpectedError?: (tool: string, error: unknown) => void,
 ): ChatTool[] {
-  return appTools.map((tool) => {
+  const dataTools: ChatTool[] = appTools.map((tool) => {
     const parameters = toolInputJsonSchema(tool);
     const properties = (parameters.properties ?? {}) as Record<string, unknown>;
     const takesMove = 'moveId' in properties;
@@ -47,8 +72,30 @@ export function createChatTools(
         const result = await callAppTool(tool, port, ctx, input, {
           ...(onUnexpectedError ? { onUnexpectedError } : {}),
         });
-        return toToolResponse(result);
+        return toToolResponse(result, moveId);
       },
     };
   });
+  const uiTools: ChatTool[] = Object.entries(assistantUiTools).map(([name, tool]) => ({
+    declaration: {
+      name,
+      description: tool.description,
+      parameters: assistantUiToolSchema(tool.input),
+    },
+    needsConfirmation: false,
+    async execute(args) {
+      const parsed = tool.input.safeParse(args);
+      if (!parsed.success) return { response: { error: modelMessages.invalidPresentation } };
+      const { path, caption } = parsed.data;
+      const [ref] = collectChatMedia({ path }, moveId);
+      if (!ref) return { response: { error: modelMessages.invalidPresentation } };
+      const source = await port.resolveMedia(ctx, path).catch(() => null);
+      if (!source?.url) return { response: { error: modelMessages.mediaUnavailable } };
+      return {
+        response: { result: { shown: true, path } },
+        media: [{ ...ref, ...(caption ? { caption } : {}) }],
+      };
+    },
+  }));
+  return [...dataTools, ...uiTools];
 }

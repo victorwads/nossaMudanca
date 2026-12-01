@@ -17,6 +17,7 @@ import {
   type ChatEntry,
   type Conversation,
 } from '../models/chatEntry';
+import { mediaOrigin, type ChatMediaRef } from '../models/chatMedia';
 import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
 import { toolActivity } from '../models/toolActivity';
@@ -126,8 +127,8 @@ export function useAssistantViewModel() {
   );
   const name = user?.displayName ?? null;
   const photoURL = user?.photoURL ?? null;
-  const tools = useMemo<ChatTool[]>(() => {
-    if (!firebase || !uid || !moveId) return [];
+  const appToolSession = useMemo(() => {
+    if (!firebase || !uid || !moveId) return null;
     const ctx: ToolContext = {
       uid,
       ...(name ? { name } : {}),
@@ -137,10 +138,25 @@ export function useAssistantViewModel() {
       db: firebase.db,
       files: createStorageMediaFiles(firebase.storage),
     });
+    return { port, ctx, moveId };
+  }, [firebase, uid, moveId, name, photoURL]);
+  const tools = useMemo<ChatTool[]>(() => {
+    if (!appToolSession) return [];
+    const { port, ctx, moveId } = appToolSession;
     return createChatTools(port, ctx, moveId, (tool, error) => {
       console.error('assistant', tool, error);
     });
-  }, [firebase, uid, moveId, name, photoURL]);
+  }, [appToolSession]);
+  const resolveMedia = useCallback(
+    async (path: string) => {
+      if (!appToolSession) return null;
+      const { port, ctx, moveId } = appToolSession;
+      const ref: ChatMediaRef = { kind: path.includes('/audios/') ? 'audio' : 'photo', path };
+      if (mediaOrigin(ref)?.moveId !== moveId) return null;
+      return port.resolveMedia(ctx, path).catch(() => null);
+    },
+    [appToolSession],
+  );
 
   const update = useCallback(
     (change: (conversation: Conversation) => Conversation) => {
@@ -281,6 +297,7 @@ export function useAssistantViewModel() {
               result:
                 event.status === 'rejected' ? t.tool.rejected : formatToolResult(event.response),
               durationMs: event.durationMs,
+              ...(event.media ? { media: event.media } : {}),
             });
             break;
         }
@@ -407,6 +424,7 @@ export function useAssistantViewModel() {
       statusLabel: t.tool[entry.status],
       duration: entry.durationMs == null ? null : t.tool.duration(number.format(entry.durationMs)),
     }),
+    resolveMedia,
     formatArgs: (args: Record<string, unknown>) => JSON.stringify(args, null, 2),
     scrollKey: `${entries.length}:${lastEntry && 'text' in lastEntry ? lastEntry.text.length : 0}`,
     draft,

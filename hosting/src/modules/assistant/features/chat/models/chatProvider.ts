@@ -55,10 +55,17 @@ export type ChatStreamEvent =
   /** Último evento: a resposta completa (texto + chamadas de ferramenta). */
   | { type: 'message'; message: AssistantMessage };
 
+export interface ChatInlineImage {
+  mimeType: string;
+  data: string;
+}
+
 export interface ChatRequest {
   system: string;
   messages: readonly ChatMessage[];
   tools: readonly ChatToolDeclaration[];
+  /** Transient vision data keyed by tool call id; never part of ChatMessage/history. */
+  inlineImages?: ReadonlyMap<string, ChatInlineImage>;
   forceTools?: boolean;
   signal?: AbortSignal;
 }

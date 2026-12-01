@@ -1,4 +1,5 @@
 import type { ChatMessage, ChatSource } from './chatProvider';
+import type { ChatMediaRef } from './chatMedia';
 
 export type ToolEntryStatus = 'running' | 'awaiting' | 'done' | 'error' | 'rejected';
 
@@ -14,6 +15,7 @@ export type ChatEntry =
       args: Record<string, unknown>;
       status: ToolEntryStatus;
       result: string | null;
+      media?: ChatMediaRef[];
       durationMs?: number | null;
     }
   | { id: string; kind: 'error'; text: string; actions?: { label: string; url: string }[] };

@@ -3,6 +3,7 @@ import {
   ChatProvidersError,
   type AssistantMessage,
   type ChatMessage,
+  type ChatInlineImage,
   type ChatProvider,
   type ChatProviderFailure,
   type ChatSource,
@@ -12,13 +13,20 @@ import {
   type ChatUsage,
 } from './chatProvider';
 import { modelMessages } from './modelMessages';
+import type { ChatMediaRef } from './chatMedia';
+
+export interface ChatToolOutput {
+  response: Record<string, unknown>;
+  media?: ChatMediaRef[];
+  image?: ChatInlineImage;
+}
 
 /** Ferramenta pronta para o chat: declaração + execução local + se pede confirmação. */
 export interface ChatTool {
   declaration: ChatToolDeclaration;
   /** Altera dados (create/update/remove/change_code): o usuário confirma antes. */
   needsConfirmation: boolean;
-  execute: (args: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  execute: (args: Record<string, unknown>) => Promise<ChatToolOutput>;
 }
 
 export type ChatTurnEvent =
@@ -33,6 +41,7 @@ export type ChatTurnEvent =
       status: 'done' | 'error' | 'rejected';
       response: Record<string, unknown>;
       durationMs: number | null;
+      media?: ChatMediaRef[];
     }
   | { type: 'usage'; usage: ChatUsage; source: ChatSource };
 
@@ -64,6 +73,9 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
   const messages: ChatMessage[] = [...options.messages];
   const byName = new Map(tools.map((tool) => [tool.declaration.name, tool]));
   const declarations = tools.map((tool) => tool.declaration);
+  const inlineImages = new Map<string, ChatInlineImage>();
+  // Leave headroom for the rest of the request within Firebase AI Logic’s inline limit.
+  let imageBudget = 16 * 1024 * 1024;
 
   for (let round = 0; round < maxRounds; round += 1) {
     let final: AssistantMessage | null = null;
@@ -80,6 +92,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
           system,
           messages,
           tools: declarations,
+          ...(inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
           ...(options.forceTools ? { forceTools: true } : {}),
           ...(signal ? { signal } : {}),
         })) {
@@ -133,11 +146,21 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         onEvent({ type: 'tool-running', call });
       }
       const startedAt = performance.now();
-      let response: Record<string, unknown>;
+      let output: ChatToolOutput;
       try {
-        response = await tool.execute(call.args);
+        output = await tool.execute(call.args);
       } catch (error) {
-        response = { error: error instanceof Error ? error.message : String(error) };
+        output = { response: { error: error instanceof Error ? error.message : String(error) } };
+      }
+      signal?.throwIfAborted();
+      let { response } = output;
+      if (output.image) {
+        if (output.image.data.length <= imageBudget) {
+          inlineImages.set(call.id, output.image);
+          imageBudget -= output.image.data.length;
+        } else {
+          response = { ...response, note: modelMessages.imageBudget };
+        }
       }
       onEvent({
         type: 'tool-end',
@@ -145,6 +168,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         status: 'error' in response ? 'error' : 'done',
         response,
         durationMs: Math.round(performance.now() - startedAt),
+        ...(output.media?.length ? { media: output.media } : {}),
       });
       results.push({ id: call.id, name: call.name, response });
     }

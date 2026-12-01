@@ -16,6 +16,7 @@ import { useTranslation } from '@/shared/i18n';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { toolPaths } from '../../tools/paths';
 import { useAssistantViewModel } from './Assistant.viewmodel';
+import { ChatToolMedia } from './ChatToolMedia';
 
 /** Aba Assistente (Beta): chat com a IA usando as ferramentas do app. */
 export function AssistantPage() {
@@ -120,6 +121,24 @@ export function AssistantPage() {
         <ChatMessageList label={t.conversationLabel} scrollKey={vm.scrollKey}>
           {vm.entries.map((entry) => {
             if (entry.kind === 'tool') {
+              const featured =
+                entry.name === 'assistant_show_image' || entry.name === 'assistant_show_audio';
+              if (featured && entry.media?.length)
+                return (
+                  <ChatToolMedia
+                    key={entry.id}
+                    media={entry.media}
+                    featured
+                    resolveMedia={vm.resolveMedia}
+                  />
+                );
+              const media = entry.media?.length ? (
+                <ChatToolMedia
+                  media={entry.media}
+                  featured={false}
+                  resolveMedia={vm.resolveMedia}
+                />
+              ) : null;
               return (
                 <ToolActivityRow
                   key={entry.id}
@@ -130,6 +149,7 @@ export function AssistantPage() {
                   args={vm.formatArgs(entry.args)}
                   resultLabel={t.tool.result}
                   result={entry.result}
+                  preview={media}
                   actions={
                     entry.status === 'awaiting' ? (
                       <>

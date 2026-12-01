@@ -771,5 +771,18 @@ export function createWebAppTools({
     },
   };
 
-  return denyAsNotFound(port);
+  return denyAsNotFound({
+    ...port,
+    /** Chat previews reauthorize from the Firestore path, never from a saved URL/Storage path. */
+    async resolveMedia(ctx: ToolContext, path: string) {
+      if (parsePhotoPath(path)) {
+        const { snapshot } = await requirePhoto(ctx, path);
+        const { url, description } = await withUrl(photoOf(snapshot));
+        return { url, text: description };
+      }
+      const { snapshot } = await requireAudio(ctx, path);
+      const { url, transcript } = await withUrl(audioOf(snapshot));
+      return { url, text: transcript };
+    },
+  });
 }

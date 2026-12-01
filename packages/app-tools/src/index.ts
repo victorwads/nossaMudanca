@@ -18,3 +18,4 @@ export * from './embeddingMath.js';
 export * from './embeddingText.js';
 export * from './embeddingChunks.js';
 export * from './boxesSearch.js';
+export * from './assistantUi.js';

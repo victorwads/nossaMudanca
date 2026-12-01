@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   appToolModules,
   appToolNames,
+  assistantUiTools,
   appTools,
   diffRegisteredTools,
   missingToolHandlers,
@@ -22,6 +23,18 @@ describe("tool documentation", () => {
 });
 
 describe("guarda de paridade", () => {
+  it("reserva ferramentas de apresentação para o chat, fora dos dois registros de dados", () => {
+    for (const [name, tool] of Object.entries(assistantUiTools)) {
+      expect(name).toMatch(/^assistant_show_/);
+      expect(appToolNames).not.toContain(name);
+      expect(tool.icon).not.toBe("");
+      expect(tool.progressLabel.pt.trim()).not.toBe("");
+      expect(tool.progressLabel.en.trim()).not.toBe("");
+    }
+    expect(diffRegisteredTools([...appToolNames, ...Object.keys(assistantUiTools)]).unexpected)
+      .toEqual(Object.keys(assistantUiTools));
+  });
+
   it("qualifica nomes locais exatamente uma vez e mantém os quatro módulos do app", () => {
     expect(appToolModules.map(({ name }) => name)).toEqual([
       "move",

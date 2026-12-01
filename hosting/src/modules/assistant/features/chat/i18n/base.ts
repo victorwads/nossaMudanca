@@ -16,6 +16,22 @@ export default interface ChatTranslation extends Translation {
   you: string;
   assistant: string;
   typing: string;
+  voice: {
+    holdHint: string;
+    recording: string;
+    processing: string;
+    cancelled: string;
+    permissionDenied: string;
+    microphoneMissing: string;
+    noSpeech: string;
+    dictationFailed: string;
+    dictationUnsupported: string;
+    read: string;
+    stop: string;
+    auto: string;
+    playbackFailed: string;
+    playbackUnsupported: string;
+  };
   composerLabel: string;
   placeholder: string;
   send: string;
@@ -25,6 +41,16 @@ export default interface ChatTranslation extends Translation {
   emptyDescription: string;
   suggestionsLabel: string;
   suggestions: ChatSuggestion[];
+  media: {
+    photo: string;
+    audio: string;
+    item: string;
+    openBox: string;
+    openItem: string;
+    loading: string;
+    unavailable: string;
+    noTranscript: string;
+  };
   tool: {
     args: string;
     result: string;
