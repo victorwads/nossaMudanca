@@ -26,6 +26,8 @@ O [cache implícito do Google](https://ai.google.dev/gemini-api/docs/caching) pa
 
 O contador por conversa usa o total de tokens de entrada e saída das rodadas registradas desde a implantação. Tokens em cache integram a entrada, sem contagem dupla. A 90% de 128 mil tokens surge um aviso, e atingir o limite impede novas perguntas na conversa sem apagar o histórico. Contagens estimadas do Nano também entram.
 
+Ao navegar para outra tela com a mesma conta e mudança, a pergunta em andamento continua no navegador e salva a resposta na conversa. A bolinha de nova resposta no menu abre a conversa pendente e desaparece ao lê-la. Volte à conversa para cancelar ou confirmar ações; sair da conta ou trocar de mudança encerra o trabalho local. Fechar ou recarregar o app não mantém a inferência em execução.
+
 ## OpenAI com sua chave
 
 Em **Configurações → IA → Geral**, salve ou remova a sua chave da OpenAI. Use uma chave restrita de um projeto próprio: qualquer script da origem, extensão maliciosa ou pessoa com acesso ao navegador pode tentar extraí-la. Apagar a chave aqui não a revoga na OpenAI. O valor não é copiado para o Firestore nem para os logs do app. O navegador envia solicitações diretamente à [Responses API](https://platform.openai.com/docs/api-reference/responses), sem proxy do Nossa Mudança, com `store: false`.

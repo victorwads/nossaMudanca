@@ -1,4 +1,5 @@
 /** API pública do módulo do assistente (IA: preferências, busca no aparelho, WebMCP). */
+export { AssistantRunsProvider } from './features/chat/context/AssistantRunsProvider';
 export { WebMcpBridge } from './features/webmcp';
 export { AiSettingsProvider } from './features/settings/context/AiSettingsProvider';
 export { AiSettingsPanel } from './features/settings/components/AiSettingsPanel';

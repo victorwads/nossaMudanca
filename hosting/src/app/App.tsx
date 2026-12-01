@@ -1,5 +1,10 @@
 import { RouterProvider } from 'react-router';
-import { AiBackgroundQueuesProvider, AiSettingsProvider, WebMcpBridge } from '@/modules/assistant';
+import {
+  AiBackgroundQueuesProvider,
+  AiSettingsProvider,
+  AssistantRunsProvider,
+  WebMcpBridge,
+} from '@/modules/assistant';
 import { UploadQueueProvider } from '@/modules/boxes';
 import { MoveProvider } from '@/modules/moves';
 import { PreferencesGate, SessionProvider } from '@/modules/shell';
@@ -18,7 +23,9 @@ export function App() {
               <AiSettingsProvider>
                 <AiBackgroundQueuesProvider>
                   <WebMcpBridge />
-                  <RouterProvider router={router} />
+                  <AssistantRunsProvider>
+                    <RouterProvider router={router} />
+                  </AssistantRunsProvider>
                 </AiBackgroundQueuesProvider>
               </AiSettingsProvider>
             </UploadQueueProvider>

@@ -714,6 +714,18 @@ select.ds-input {
   font-size: 0.75rem;
   font-weight: 600;
 }
+.ds-nav__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ds-nav__dot {
+  inline-size: 6px;
+  block-size: 6px;
+  flex: none;
+  border-radius: 100%;
+  background: #e87624;
+}
 .ds-nav__icon {
   font-size: 1.3rem;
   line-height: 1;

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 
 export interface NavItem {
   id: string;
@@ -8,6 +8,8 @@ export interface NavItem {
   icon: string;
   /** Ativo somente na rota exata (ex.: início). */
   end?: boolean;
+  activeRoot?: string;
+  attentionLabel?: string;
 }
 
 export function TopBar({
@@ -37,14 +39,31 @@ export function TopBar({
 
 /** Barra inferior no mobile, navegação lateral no desktop (mesmos links). */
 export function AppNavigation({ items, label }: { items: readonly NavItem[]; label: string }) {
+  const { pathname } = useLocation();
   return (
     <nav className="ds-nav" aria-label={label}>
       {items.map((item) => (
-        <NavLink key={item.id} className="ds-nav__link" to={item.to} end={item.end ?? false}>
+        <NavLink
+          key={item.id}
+          className="ds-nav__link"
+          to={item.to}
+          end={item.end ?? false}
+          aria-current={
+            item.activeRoot &&
+            (pathname === item.activeRoot || pathname.startsWith(`${item.activeRoot}/`))
+              ? 'page'
+              : undefined
+          }
+        >
           <span className="ds-nav__icon" aria-hidden="true">
             {item.icon}
           </span>
-          {item.label}
+          <span className="ds-nav__label">
+            {item.label}
+            {item.attentionLabel && (
+              <span className="ds-nav__dot" role="img" aria-label={item.attentionLabel} />
+            )}
+          </span>
         </NavLink>
       ))}
     </nav>

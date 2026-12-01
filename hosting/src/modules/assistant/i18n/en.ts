@@ -7,7 +7,7 @@ import tools from '../features/tools/i18n/en';
 import webmcp from '../features/webmcp/i18n/en';
 
 const en: AssistantTranslation = {
-  navigation: { label: 'Assistant' },
+  navigation: { label: 'Assistant', newReply: 'New reply' },
   chat,
   embeddings,
   nano,

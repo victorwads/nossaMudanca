@@ -1,5 +1,6 @@
 import type { ToolContext } from '@nossa-mudanca/app-tools';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useAssistantRuns } from '../context/assistantRunsContext';
 import { LOCAL_MOVE_ID, useMoves } from '@/modules/moves';
 import { settingsPaths, useSession } from '@/modules/shell';
 import { getFirebase } from '@/shared/config/firebase';
@@ -13,20 +14,15 @@ import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
 import { createStorageMediaFiles } from '../../webmcp/services/webMediaFiles';
-import { formatToolResult, type ChatEntry, type Conversation } from '../models/chatEntry';
-import { addConversationTokens, conversationTokenBudget } from '../models/conversationTokens';
+import type { ChatEntry } from '../models/chatEntry';
+import { conversationTokenBudget } from '../models/conversationTokens';
 import { failedQuestion } from '../models/chatRetry';
 import { mediaOrigin, type ChatMediaRef } from '../models/chatMedia';
-import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
-import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
+import type { ChatProviderId, ChatSource } from '../models/chatProvider';
+import type { ChatTool } from '../models/chatTurn';
 import { availableChatModels, chatModelName, chatProviderOrder } from '../models/chatRouting';
-import { historicalToolSummary, summarizeTool, toolActivity } from '../models/toolActivity';
-import { ASSISTANT_SYSTEM, chatRequestContext } from '../models/systemPrompt';
-import { prepareChatImage } from '../services/prepareChatImage';
-import { formatConversationTitle } from '../services/conversationRecords';
-import { newTurnId } from '../services/conversationRepository';
+import { historicalToolSummary, toolActivity } from '../models/toolActivity';
 import { useConversationHistory } from './conversationHistory.viewmodel';
-import { useDestructiveApproval } from './useDestructiveApproval';
 import { createChatProviders } from '../services/chatProviders';
 import { GEMINI_CHAT_MODEL } from '../services/firebaseAiChatProvider';
 import { createChatTools } from '../services/chatTools';
@@ -34,12 +30,6 @@ import { useChatVoice } from '../voice/useChatVoice';
 import { presentChatError } from './chatErrorPresentation';
 
 export type AssistantAvailability = 'local' | 'disabled' | 'server-soon' | 'ready';
-
-let entryCounter = 0;
-const newEntryId = () => {
-  entryCounter += 1;
-  return `e${Date.now().toString(36)}${entryCounter}`;
-};
 
 /**
  * Chat do assistente: conversas privadas por usuário e mudança no Firestore, Gemini pelo Firebase AI
@@ -87,27 +77,34 @@ export function useAssistantViewModel() {
           ? 'server-soon'
           : 'ready';
   const historyVm = useConversationHistory(firebase?.db, uid, moveId);
-  const { key, routeId, conversation, repository, track, openSaved, update, create } = historyVm;
-  const { approved, isApproved, setApproved } = useDestructiveApproval(key);
-
+  const runs = useAssistantRuns();
+  const { key, routeId, repository, openSaved, create } = historyVm;
+  const activeRun = useSyncExternalStore(runs.subscribe, () => runs.read(key));
+  const conversation =
+    historyVm.currentState === 'missing'
+      ? null
+      : activeRun?.busy
+        ? activeRun.conversation
+        : historyVm.conversation &&
+            (!activeRun || historyVm.conversation.updatedAt > activeRun.conversation.updatedAt)
+          ? historyVm.conversation
+          : (activeRun?.conversation ?? historyVm.conversation);
+  const busy = activeRun?.busy ?? false;
+  const streaming = activeRun?.streaming ?? false;
+  const approved = useSyncExternalStore(runs.subscribe, () => runs.approved(key));
   const voice = useChatVoice(language.locale, key, t.voice);
   const { sendStarted, speakNewReply, stopReading } = voice;
   const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [streaming, setStreaming] = useState(false);
-  const controller = useRef<AbortController | null>(null);
-  const confirmations = useRef(new Map<string, (accepted: boolean) => void>());
-
-  // Sai da tela ou troca de mudança: interrompe a resposta em andamento.
+  useEffect(() => {
+    if (key) return runs.view(key);
+  }, [key, runs]);
   useEffect(
-    () => () => {
-      controller.current?.abort();
-      for (const resolve of confirmations.current.values()) resolve(false);
-      confirmations.current.clear();
-    },
-    [key, availability, selected, openAi.apiKey, openAi.tier],
+    () =>
+      runs.listenReply((runKey, id, text) => {
+        if (runKey === key) speakNewReply(id, text);
+      }),
+    [key, runs, speakNewReply],
   );
-
   const providers = useMemo(
     () =>
       firebase && availability === 'ready'
@@ -157,302 +154,77 @@ export function useAssistantViewModel() {
       const question = text.trim();
       if (
         !question ||
-        controller.current ||
         !conversation ||
-        conversationTokenBudget(conversation.entries).reached ||
         !key ||
         !repository ||
         !providers.length ||
         !firebase ||
         !uid ||
-        !move
+        availability !== 'ready' ||
+        conversationTokenBudget(conversation.entries).reached
       )
         return;
-      if (availability !== 'ready') return;
-      sendStarted();
-      const abort = new AbortController();
-      controller.current = abort;
-      setDraft('');
-      setBusy(true);
-      setStreaming(false);
-
-      const usage = createAiUsageService(firebase.db, uid);
-      let entries: ChatEntry[] = [
-        ...conversation.entries,
-        {
-          id: newEntryId(),
-          kind: 'user',
-          text: question,
-          ...(forceTools ? { forceTools } : {}),
-          ...(readOnly ? { readOnly } : {}),
-        },
-      ];
-      const history = [...conversation.messages, { role: 'user' as const, text: question }];
-      const turn = newTurnId();
-      const offset = conversation.entries.length;
-      let savedOffset = 0;
-      let textEntryId: string | null = null;
-      const toolEntryIds = new Map<string, string>();
-
-      const commit = (messages = history) => {
-        const next: Conversation = {
-          ...conversation,
-          entries,
-          messages,
-          updatedAt: new Date().toISOString(),
-        };
-        update(key, next);
-        return next;
-      };
-      const checkpoint = (messages: Conversation['messages'] = [], create = false) => {
-        const delta = entries.slice(offset + savedOffset);
-        const automaticTitle =
-          savedOffset === 0 && offset === 0 ? formatConversationTitle(question) : null;
-        track(
-          repository.writeRecords(conversation.key, turn, delta, messages, {
-            entryOffset: savedOffset,
-            automaticTitle,
-            create,
-          }),
-        );
-        savedOffset += delta.length;
-      };
-      const patchTool = (
-        call: ChatToolCall,
-        patch: Partial<Extract<ChatEntry, { kind: 'tool' }>>,
-      ) => {
-        const id = toolEntryIds.get(call.id);
-        entries = entries.map((entry) =>
-          entry.id === id && entry.kind === 'tool' ? { ...entry, ...patch } : entry,
-        );
-      };
-      const onEvent = (event: ChatTurnEvent) => {
-        switch (event.type) {
-          case 'text': {
-            setStreaming(true);
-            if (!textEntryId) {
-              textEntryId = newEntryId();
-              entries = [
-                ...entries,
-                { id: textEntryId, kind: 'assistant', text: event.delta, source: event.source },
-              ];
-            } else {
-              const id = textEntryId;
-              entries = entries.map((entry) =>
-                entry.id === id && entry.kind === 'assistant'
-                  ? { ...entry, text: entry.text + event.delta }
-                  : entry,
-              );
-            }
-            break;
-          }
-          case 'assistant-retry':
-            entries = entries.filter((entry) => entry.id !== textEntryId);
-            textEntryId = null;
-            setStreaming(false);
-            break;
-          case 'assistant-done': {
-            const { text, source } = event.message;
-            if (text && !textEntryId) {
-              textEntryId = newEntryId();
-              entries = [
-                ...entries,
-                { id: textEntryId, kind: 'assistant', text, ...(source ? { source } : {}) },
-              ];
-            }
-            // A live, completed reply—not stream chunks, tool outputs, or restored history.
-            if (textEntryId && !abort.signal.aborted) speakNewReply(textEntryId, text);
-            textEntryId = null;
-            setStreaming(false);
-            break;
-          }
-          case 'usage': {
-            const userEntry = entries[offset];
-            if (userEntry?.kind === 'user') {
-              const updated = {
-                ...userEntry,
-                tokenUsage: addConversationTokens(userEntry.tokenUsage, event.usage),
-              };
-              entries = entries.map((entry) => (entry.id === userEntry.id ? updated : entry));
-              // Rewrite the same private question fragment; no additional read or provider input.
-              track(repository.writeRecords(conversation.key, turn, [updated], []));
-            }
-            usage.record(
-              {
-                provider: event.source.provider,
-                model: event.source.model,
-                kind: 'generate',
-                requests: 1,
-                inputTokens: event.usage.inputTokens,
-                outputTokens: event.usage.outputTokens,
-                ...(event.usage.cachedInputTokens !== undefined
-                  ? { cachedInputTokens: event.usage.cachedInputTokens }
-                  : {}),
-                ...(event.usage.estimated ? { estimated: true } : {}),
-              },
-              new Date(),
-            );
-            break;
-          }
-          case 'tool-start': {
-            const id = newEntryId();
-            toolEntryIds.set(event.call.id, id);
-            entries = [
-              ...entries,
-              {
-                id,
-                kind: 'tool',
-                callId: event.call.id,
-                name: event.call.name,
-                args: event.call.args,
-                status: event.awaiting ? 'awaiting' : 'running',
-                result: null,
-              },
-            ];
-            break;
-          }
-          case 'tool-running':
-            patchTool(event.call, { status: 'running' });
-            break;
-          case 'tool-end': {
-            const summary =
-              event.status === 'done' ? summarizeTool(event.call.name, event.response) : undefined;
-            patchTool(event.call, {
-              status: event.status,
-              result:
-                event.status === 'rejected' ? t.tool.rejected : formatToolResult(event.response),
-              durationMs: event.durationMs,
-              ...(summary ? { summary } : {}),
-              ...(event.presentation ? { presentation: event.presentation } : {}),
-            });
-            break;
-          }
-        }
-        commit();
-        if (event.type === 'assistant-done' || event.type === 'tool-end') checkpoint();
-      };
-      const confirm = (call: ChatToolCall, signal?: AbortSignal) =>
-        new Promise<boolean>((resolve) => {
-          const cancel = () => finish(false);
-          const finish = (accepted: boolean) => {
-            confirmations.current.delete(call.id);
-            signal?.removeEventListener('abort', cancel);
-            resolve(accepted);
-          };
-          if (signal?.aborted) finish(false);
-          else {
-            confirmations.current.set(call.id, finish);
-            signal?.addEventListener('abort', cancel, { once: true });
-          }
-        });
-
-      checkpoint([], !routeId);
-      const next = commit();
-      if (!routeId) openSaved(key, next);
-      const requestContext = chatRequestContext(
-        new Date().toLocaleDateString(language.locale),
+      if (runs.isBusy(key)) return;
+      const started = runs.start(key, {
+        conversation,
+        question,
+        forceTools,
         readOnly,
-      );
-      runChatTurn({
+        tools,
+        create: !routeId,
+        locale: language.locale,
+        rejected: t.tool.rejected,
         providers: forceTools
-          ? providers.filter((provider) =>
-              chatProviderOrder(selected, nanoReady, true, nanoTools, hasOpenAiKey).includes(
-                provider.id,
-              ),
+          ? providers.filter(({ id }) =>
+              chatProviderOrder(selected, nanoReady, true, nanoTools, hasOpenAiKey).includes(id),
             )
           : providers,
-        system: ASSISTANT_SYSTEM,
-        requestContext,
-        optimizeContext: true,
-        prepareImage: prepareChatImage,
-        messages: history,
-        tools: readOnly ? tools.filter((tool) => tool.readOnly) : tools,
-        confirm,
-        isAutoConfirmed: isApproved,
-        onEvent,
-        signal: abort.signal,
-        forceTools,
-      })
-        .then((messages) => {
-          commit(messages);
-          checkpoint(messages.slice(conversation.messages.length));
-        })
-        .catch((error: unknown) => {
-          const aborted = abort.signal.aborted;
-          if (!aborted) console.error('assistant', error);
-          entries = entries.map((entry) =>
-            entry.kind === 'tool' && (entry.status === 'running' || entry.status === 'awaiting')
-              ? { ...entry, status: 'rejected', result: null }
-              : entry,
-          );
-          entries = [
-            ...entries,
-            {
-              id: newEntryId(),
-              kind: 'error',
-              ...presentChatError(error, aborted, t.errors, providerLabels, selected),
-            },
-          ];
-          // Não coloque uma pergunta sem resposta no transcript da próxima interação.
-          commit(conversation.messages);
-          checkpoint();
-        })
-        .finally(() => {
-          if (controller.current === abort) controller.current = null;
-          setBusy(false);
-          setStreaming(false);
-        });
+        presentError: (error, aborted) =>
+          presentChatError(error, aborted, t.errors, providerLabels, selected),
+        usage: createAiUsageService(firebase.db, uid),
+        repository,
+      });
+      if (!started) return;
+      sendStarted();
+      setDraft('');
+      if (!routeId) openSaved(key, conversation);
     },
     [
       conversation,
-      setDraft,
+      key,
+      repository,
       providers,
+      firebase,
+      uid,
+      availability,
+      runs,
+      tools,
+      routeId,
+      language.locale,
+      t,
       selected,
       nanoReady,
       nanoTools,
       hasOpenAiKey,
       providerLabels,
-      firebase,
-      uid,
-      move,
-      availability,
-      update,
-      tools,
-      key,
-      routeId,
-      repository,
-      track,
-      openSaved,
-      language.locale,
-      t,
       sendStarted,
-      speakNewReply,
-      isApproved,
+      openSaved,
+      setDraft,
     ],
   );
 
   const stop = useCallback(() => {
-    controller.current?.abort();
+    if (key) runs.cancel(key);
     stopReading();
-    for (const resolve of confirmations.current.values()) resolve(false);
-  }, [stopReading]);
-
+  }, [key, runs, stopReading]);
   const newConversation = useCallback(() => {
-    if (!repository || controller.current) return;
+    if (!repository) return;
     setDraft('');
     create();
   }, [repository, create, setDraft]);
-
-  const answer = useCallback(
-    (callId: string, decision: 'accept' | 'decline' | 'approve-conversation') => {
-      const resolve = confirmations.current.get(callId);
-      if (!resolve) return;
-      if (decision === 'approve-conversation') setApproved(true);
-      resolve(decision !== 'decline');
-    },
-    [setApproved],
-  );
-
+  const answer = (callId: string, decision: 'accept' | 'decline' | 'approve-conversation') => {
+    if (key) runs.answer(key, callId, decision);
+  };
   const suggestion = useCallback(
     (id: string) => {
       const found = t.suggestions.find((item) => item.id === id);
@@ -541,7 +313,7 @@ export function useAssistantViewModel() {
       options: modelOptions,
       select(value: string) {
         const next = modelChoices.find((choice) => choice === value);
-        if (next && next !== selected && !controller.current && !voice.dictating) {
+        if (next && next !== selected && !busy && !voice.dictating) {
           ai.update({ textProvider: next });
         }
       },
@@ -553,8 +325,15 @@ export function useAssistantViewModel() {
         historicalSourceLabels.get(provider) ?? providerText.providerLegacyCloud,
         model,
       ),
-    loading: historyVm.loading,
-    history: historyVm,
+    loading: historyVm.loading && !activeRun,
+    history: {
+      ...historyVm,
+      writeError: historyVm.writeError || (activeRun?.writeError ?? false),
+      remove: (id: string) => {
+        runs.forget(JSON.stringify([uid, moveId, id]));
+        historyVm.remove(id);
+      },
+    },
     locale: language.locale,
     canSend: availability === 'ready' && conversation !== null && !tokenBudget.reached,
     tokenBudget: {
@@ -566,7 +345,6 @@ export function useAssistantViewModel() {
       ),
     },
     openConversation: (id: string) => {
-      if (controller.current) return;
       setDraft('');
       historyVm.open(id);
     },
@@ -618,7 +396,9 @@ export function useAssistantViewModel() {
     newConversation,
     answer,
     destructiveApproval: approved,
-    revokeDestructiveApproval: () => setApproved(false),
+    revokeDestructiveApproval: () => {
+      if (key) runs.approve(key, false);
+    },
     suggestions:
       selected === 'gemini-nano-local' ? [] : t.suggestions.map(({ id, label }) => ({ id, label })),
     suggestion,
