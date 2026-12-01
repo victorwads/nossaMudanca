@@ -10,6 +10,18 @@ export default interface SettingsTranslation extends Translation {
   themeDark: string;
   languageLabel: string;
   languageAuto: string;
+  updateTitle: string;
+  appBuild: (version: string) => string;
+  checkForUpdates: string;
+  updateNow: string;
+  updatesUnavailable: string;
+  updatesChecking: string;
+  updatesCurrent: string;
+  updatesAvailable: string;
+  updatesOffline: string;
+  updatesError: string;
+  updatesApplying: string;
+  updatesApplyError: string;
   storageTitle: string;
   aiTitle: string;
   deviceTitle: string;

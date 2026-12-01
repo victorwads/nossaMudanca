@@ -1,5 +1,6 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useTranslation } from '@/shared/i18n';
+import { activateAppUpdate } from '@/shared/pwa/appUpdate';
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -8,12 +9,14 @@ export function useUpdateBannerViewModel() {
   const { scoped: t } = useTranslation((translation) => translation.shell.install);
   const {
     needRefresh: [needRefresh],
-    updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (!registration) return;
-      setInterval(() => void registration.update(), UPDATE_CHECK_INTERVAL_MS);
+      setInterval(
+        () => void registration.update().catch(() => undefined),
+        UPDATE_CHECK_INTERVAL_MS,
+      );
     },
   });
-  return { t, needRefresh, reload: () => void updateServiceWorker(true) };
+  return { t, needRefresh, reload: () => void activateAppUpdate().catch(() => undefined) };
 }
