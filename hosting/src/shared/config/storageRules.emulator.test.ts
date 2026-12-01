@@ -1,8 +1,17 @@
 import { deleteApp, initializeApp } from 'firebase/app';
 import {
+  connectFirestoreEmulator,
+  doc,
+  getFirestore,
+  serverTimestamp,
+  setDoc,
+  terminate,
+} from 'firebase/firestore';
+import {
   connectStorageEmulator,
   deleteObject,
   getBytes,
+  getDownloadURL,
   getStorage,
   ref,
   uploadBytes,
@@ -23,24 +32,22 @@ const objects = [
 ];
 const payload = Uint8Array.of(115, 116, 111, 114, 97, 103, 101);
 
-function moveDocument(method: 'PATCH' | 'DELETE', members: string[] = []) {
-  return fetch(
-    `http://${firestore}/v1/projects/${projectId}/databases/(default)/documents/moves/${move}`,
-    {
-      method,
-      headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
-      ...(method === 'PATCH'
-        ? {
-            body: JSON.stringify({
-              fields: {
-                members: { arrayValue: { values: members.map((uid) => ({ stringValue: uid })) } },
-                createdBy: { stringValue: owner },
-              },
-            }),
-          }
-        : {}),
-    },
-  );
+async function writeMembership(members: string[]) {
+  const [host, port] = firestore?.split(':') ?? [];
+  if (!host || !port) throw new Error('Set FIRESTORE_EMULATOR_HOST');
+  const app = initializeApp({ projectId }, crypto.randomUUID());
+  const db = getFirestore(app);
+  connectFirestoreEmulator(db, host, +port, { mockUserToken: { user_id: owner } });
+  try {
+    await setDoc(doc(db, 'moves', move), {
+      members,
+      createdBy: owner,
+      syncedAt: serverTimestamp(),
+    });
+  } finally {
+    await terminate(db);
+    await deleteApp(app);
+  }
 }
 
 describe.skipIf(!firestore || !storage)('media download authorization (emulator)', () => {
@@ -59,19 +66,18 @@ describe.skipIf(!firestore || !storage)('media download authorization (emulator)
   }
   let ownerStorage: ReturnType<typeof client> | undefined;
   beforeAll(async () => {
-    expect((await moveDocument('PATCH', [owner, member])).ok).toBe(true);
+    await writeMembership([owner, member]);
     ownerStorage = client(owner);
     for (const { path, type } of objects) {
       await uploadBytes(ref(ownerStorage, path), payload, { contentType: type });
     }
-  });
+  }, 30_000);
   afterAll(async () => {
     const authorized = ownerStorage;
     if (authorized)
       await Promise.allSettled(objects.map(({ path }) => deleteObject(ref(authorized, path))));
-    await moveDocument('DELETE');
     await Promise.all(apps.map(deleteApp));
-  });
+  }, 30_000);
   it('reads box photos, item photos, and audio as a member, but not as a non-member or guest', async () => {
     const allowed = client(member);
     const denied = [client(outsider), client()];
@@ -79,7 +85,13 @@ describe.skipIf(!firestore || !storage)('media download authorization (emulator)
       expect(new Uint8Array(await getBytes(ref(allowed, path), 100 * 1024 * 1024))).toEqual(
         payload,
       );
+      const url = await getDownloadURL(ref(allowed, path));
+      expect(new URL(url).searchParams.get('token')).toBeTruthy();
+      expect(new Uint8Array(await (await fetch(url)).arrayBuffer())).toEqual(payload);
       for (const unauthorized of denied) {
+        await expect(getDownloadURL(ref(unauthorized, path))).rejects.toMatchObject({
+          code: 'storage/unauthorized',
+        });
         await expect(getBytes(ref(unauthorized, path))).rejects.toMatchObject({
           code: 'storage/unauthorized',
         });
@@ -87,9 +99,12 @@ describe.skipIf(!firestore || !storage)('media download authorization (emulator)
     }
   });
   it('denies the same member after revocation in Firestore', async () => {
-    expect((await moveDocument('PATCH', [owner])).ok).toBe(true);
+    await writeMembership([owner]);
     const revoked = client(member);
     for (const { path } of objects) {
+      await expect(getDownloadURL(ref(revoked, path))).rejects.toMatchObject({
+        code: 'storage/unauthorized',
+      });
       await expect(getBytes(ref(revoked, path))).rejects.toMatchObject({
         code: 'storage/unauthorized',
       });
