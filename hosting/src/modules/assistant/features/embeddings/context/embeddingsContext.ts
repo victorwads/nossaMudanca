@@ -26,6 +26,7 @@ export const IDLE_STATUS: IndexStatus = {
   indexed: 0,
   current: null,
   lastRunAt: null,
+  pendingBoxes: [],
 };
 
 export const EmbeddingsContext = createContext<EmbeddingsContextValue>({

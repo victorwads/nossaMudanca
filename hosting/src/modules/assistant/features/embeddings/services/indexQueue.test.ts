@@ -73,6 +73,25 @@ describe('fila de embeddings', () => {
     expect(mocks.embedDocuments).toHaveBeenCalledTimes(2);
   });
 
+  it('informa as caixas que ainda esperam o modelo, sem os móveis do plano', async () => {
+    const { queue, statuses } = setup(
+      [
+        { ...source('a', 'cabo hdmi'), boxCode: 'CX-002' },
+        { ...source('b', 'panela'), boxCode: 'CX-001' },
+        { ...source('c', 'livros'), boxCode: 'CX-002' },
+        { ...source('m', 'sofá', 'furniture'), boxCode: '' },
+      ],
+      { batchSize: 2 },
+    );
+    await queue.run();
+    expect(statuses.find((status) => status.total === 4)?.pendingBoxes).toEqual([
+      'CX-002',
+      'CX-001',
+    ]);
+    expect(statuses.some((status) => status.pendingBoxes.join() === 'CX-002')).toBe(true);
+    expect(statuses.at(-1)?.pendingBoxes).toEqual([]);
+  });
+
   it('reprocessa texto alterado e apaga vetores órfãos', async () => {
     const sources = [source('a', 'cabo hdmi'), source('b', 'panela')];
     const { queue, mocks, index } = setup(sources);

@@ -25,7 +25,8 @@ export const reference = {
     EmptyState: 'title; description; action',
     Loading: 'label',
     ProgressBar: 'value; max; valueText; label',
-    ProgressRings: 'items: to, icon, label, value, max',
+    ProgressRings:
+      'items: id, icon, label, count, value, max, popover: layout, rows, loading, settingsTo',
   },
   typography: {
     Icon: 'name: Lucide identifier; size',

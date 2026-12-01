@@ -2,7 +2,12 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 export { ElapsedTime, type ElapsedTimeProps } from './ElapsedTime';
-export { ProgressRings, type ProgressRingItem } from './ProgressRings';
+export {
+  ProgressRings,
+  type ProgressRingItem,
+  type ProgressRingPopover,
+  type ProgressRingRow,
+} from './ProgressRings';
 
 export function Loading({ label }: { label: string }) {
   return (

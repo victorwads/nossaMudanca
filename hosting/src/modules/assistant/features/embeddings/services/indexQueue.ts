@@ -18,6 +18,8 @@ export interface IndexStatus {
   /** Trecho sendo processado agora (ex.: "CX-003"). */
   current: string | null;
   lastRunAt: string | null;
+  /** Códigos das caixas com trechos ainda sem vetor (sem móveis do plano), em ordem estável. */
+  pendingBoxes: string[];
 }
 
 export interface EmbedResult {
@@ -56,6 +58,11 @@ export interface IndexQueue {
 /** Trechos por chamada ao modelo: pequeno para pausar rápido e não travar aparelhos fracos. */
 export const INDEX_BATCH_SIZE = 4;
 
+/** Caixas distintas que ainda esperam o modelo, na ordem em que a fila as processa. */
+export function pendingBoxCodes(chunks: readonly EmbeddingChunk[]): string[] {
+  return [...new Set(chunks.flatMap(({ boxCode }) => (boxCode ? [boxCode] : [])))];
+}
+
 const label = (chunk: EmbeddingChunk) =>
   chunk.entity === 'box' ? chunk.boxCode : `${chunk.boxCode} · ${chunk.entity}`;
 
@@ -81,6 +88,7 @@ export function createIndexQueue(
     indexed: 0,
     current: null,
     lastRunAt: null,
+    pendingBoxes: [],
   };
   const emit = (patch: Partial<IndexStatus>) => {
     state = { ...state, ...patch };
@@ -114,7 +122,7 @@ export function createIndexQueue(
       );
     }
     let indexed = plan.indexed;
-    emit({ total: plan.total, indexed });
+    emit({ total: plan.total, indexed, pendingBoxes: pendingBoxCodes(plan.pending) });
     for (let start = 0; start < plan.pending.length; start += batchSize) {
       if (isStopped()) return;
       if (isPaused()) {
@@ -136,7 +144,7 @@ export function createIndexQueue(
       deps.recordUsage({ requests: entries.length, tokens });
       for (const chunk of batch) force.delete(chunk.key);
       indexed += entries.length;
-      emit({ indexed });
+      emit({ indexed, pendingBoxes: pendingBoxCodes(plan.pending.slice(start + batchSize)) });
       await deps.yieldToIdle();
     }
   }

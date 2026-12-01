@@ -142,6 +142,11 @@
   overflow-x: auto;
   contain: layout;
 }
+/* The ring popover is fixed to the viewport, so the demo must not contain or clip it. */
+.catalog-demo:has(.ds-progress-rings) {
+  overflow: visible;
+  contain: none;
+}
 .catalog-demo .ds-nav,
 .catalog-demo .ds-topbar,
 .catalog-demo .ds-frame__navigation {
