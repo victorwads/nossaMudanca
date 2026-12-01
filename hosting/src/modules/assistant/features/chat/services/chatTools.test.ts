@@ -16,13 +16,7 @@ it('uses the shared destructive annotation instead of requiring confirmation for
       .filter((tool) => tool.needsConfirmation)
       .map((tool) => tool.declaration.name)
       .sort(),
-  ).toEqual([
-    'boxes_remove_audio',
-    'boxes_remove_box',
-    'boxes_remove_item',
-    'boxes_remove_photo',
-    'home_remove_furniture',
-  ]);
+  ).toEqual(['boxes_remove_item', 'home_remove_furniture']);
 });
 
 describe('toToolResponse', () => {

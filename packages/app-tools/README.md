@@ -16,7 +16,7 @@ O pacote não depende de Firebase nem do SDK MCP; só de `zod` e de `@nossa-muda
 
 | Módulo | Escopo | Exemplos de nomes expostos |
 | --- | --- | --- |
-| `move` | Mudanças do usuário, membros e visão geral | `move_list`, `move_create`, `move_update`, `move_get` |
+| `move` | Mudanças do usuário, membros e visão geral | `move_list`, `move_upsert`, `move_get` |
 | `boxes` | Caixas, itens, códigos, fotos, áudios e revisão por IA | `boxes_search`, `boxes_create_box`, `boxes_change_box_code`, `boxes_list_pending_media` |
 | `home` | Planta do apartamento, cômodos, móveis, materiais e modelos | `home_get_plan`, `home_list_materials`, `home_get_material` |
 | `truck` | Carga e configuração do caminhão | `truck_get_plan`, `truck_update_config` |
@@ -30,7 +30,7 @@ para não duplicar operações na descoberta: atualize chamadas salvas e redescu
 
 - `types.ts`: `Move`, `Box`, `Item`, `Photo` etc., espelhando [docs/data-model.md](../../docs/data-model.md).
 - `paths.ts`: `formatBoxCode` (CX-NNN), `parsePhotoPath`, `photoStoragePath`.
-- `tools.ts`: `appToolModules`, `appTools` e `schemas` derivados. `ToolInput<'boxes_add_item'>` é o tipo da entrada já validada.
+- `tools.ts`: `appToolModules`, `appTools` e `schemas` derivados. `ToolInput<'boxes_upsert_item'>` é o tipo da entrada já validada.
 - `port.ts`: `ToolContext = { uid, name?, photoURL? }` e as portas por domínio (`MovesPort`, `BoxesPort`,
   `ItemsPort`, `PhotosPort`, `AudiosPort`, `ApartmentPort`, `TruckPort`). Remoções são lógicas
   (`deletedAt`/`deletedBy`, ver docs/data-model.md) e não existe exclusão de mudança. `AppToolsPort` é a união delas. **Toda implementação deve checar `uid ∈ members`.**
@@ -60,8 +60,8 @@ Firestore Web (as rules valem; `permission-denied` vira `not_found`) e `WebMcpBr
 registra as ferramentas com `document.modelContext.registerTool(tool, { signal })` (ou `navigator.modelContext`
 em Chrome antigo), só quando a API existe e há usuário logado. A mudança aberta vira o `moveId` padrão. Logout
 ou troca de mudança abortam o `signal` e desregistram. O adaptador é carregado sob demanda (chunk próprio).
-Diferenças do SDK web: consultas não entram em transação, então `boxes_add_item` acha o homônimo antes e relê o
-documento na transação, e `boxes_update_box` lê a cadeia de mães doc a doc. `boxes_list_photos`/`boxes_get_audio` usam
+Diferenças do SDK web: consultas não entram em transação, então `boxes_upsert_item` acha o homônimo antes e relê o
+documento na transação, e `boxes_update_box` lê a cadeia de mães doc a doc. `boxes_list_media`/`boxes_get_audio` usam
 `getDownloadURL` (`urlExpiresAt` = `9999-12-31…`, a URL não expira).
 
 ## Ferramentas de apresentação do Assistente

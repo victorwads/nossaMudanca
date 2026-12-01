@@ -44,7 +44,7 @@ describe('assistant tool reference', () => {
         expect.objectContaining({ name: 'transport', type: '"truck" | "car"', required: false }),
       ]),
     );
-    const addItem = toolReference.find(({ name }) => name === 'boxes_add_item');
+    const addItem = toolReference.find(({ name }) => name === 'boxes_upsert_item');
     expect(addItem?.fields).toContainEqual({ name: 'quantity', type: 'integer', required: false });
   });
 });

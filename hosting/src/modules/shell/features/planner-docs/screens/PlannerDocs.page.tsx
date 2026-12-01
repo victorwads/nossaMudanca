@@ -31,6 +31,19 @@ export function PlannerDocsPage() {
       ),
     },
     {
+      id: 'assistant-tools',
+      ...t.tools,
+      rows: [],
+      children: (
+        <Stack gap={3}>
+          <DocNotes entries={t.tools.fields} />
+          <Row>
+            <ButtonLink to="/assistant/tools">{t.toolsLink}</ButtonLink>
+          </Row>
+        </Stack>
+      ),
+    },
+    {
       id: 'bundle',
       ...t.bundle,
       rows: [],

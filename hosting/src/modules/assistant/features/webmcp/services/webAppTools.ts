@@ -1,3 +1,4 @@
+import { saveReviewedItems } from '../../item-review/services/saveReviewedItems';
 import { readPendingReviews } from '../../item-review/services/readPendingReviews';
 import {
   readLocalCollection,
@@ -23,7 +24,7 @@ import {
   bySequence,
   collectPendingMedia,
   pendingReviewResult,
-  REVIEW_PAGE_SIZE,
+  mediaTextPatch,
   contentChanged,
   formatBoxCode,
   isDeleted,
@@ -36,7 +37,6 @@ import {
   newItem,
   newMoveDocument,
   newPhotoDocument,
-  mcpMediaSource,
   normalizeName,
   parentBoxProblem,
   parseAudioPath,
@@ -59,7 +59,6 @@ import {
   toTouchedBox,
   truckConfigPatch,
   truckView,
-  validatedReview,
   validatePlan,
   type AppToolsPort,
   type Audio,
@@ -400,20 +399,21 @@ export function createWebAppTools({
       return { moves: snapshot.docs.map((item) => toMove(item.id, item.data())) };
     },
 
-    async createMove(ctx, input) {
+    async upsertMove(ctx, input) {
+      if (input.id) {
+        const snapshot = await requireMember(ctx, input.id);
+        await updateDoc(snapshot.ref, moveUpdatePatch(snapshot.data() ?? {}, input, touch(ctx)));
+        return toMove(snapshot.id, (await getDoc(snapshot.ref)).data());
+      }
+      if (!input.name)
+        throw new AppToolError('invalid_argument', 'Informe name ao criar uma mudança.');
       const ref = doc(collection(db, 'moves'));
       await setDoc(ref, {
-        ...newMoveDocument(ctx, input),
+        ...newMoveDocument(ctx, { ...input, name: input.name }),
         ...touch(ctx),
         createdAt: serverTimestamp(),
       });
       return toMove(ref.id, (await getDoc(ref)).data());
-    },
-
-    async updateMove(ctx, input) {
-      const snapshot = await requireMember(ctx, input.moveId);
-      await updateDoc(snapshot.ref, moveUpdatePatch(snapshot.data() ?? {}, input, touch(ctx)));
-      return toMove(snapshot.id, (await getDoc(snapshot.ref)).data());
     },
 
     // ---- Caixas ----
@@ -508,15 +508,20 @@ export function createWebAppTools({
       return changeBoxCode(createWebBoxCodeStore(db), { ...input, uid: ctx.uid, now });
     },
 
-    async removeBox(ctx, input) {
-      const ref = await requireBox(ctx, input.moveId, input.boxCode);
-      const fields = removal(ctx);
-      await updateDoc(ref, { ...fields, ...boxFields(ctx, ref, fields.deletedAt) });
-      return { removed: true as const, deletedAt: fields.deletedAt, boxCode: input.boxCode };
-    },
-
     // ---- Itens ----
-    async addItem(ctx, input) {
+    async upsertItem(ctx, input) {
+      if (input.id) {
+        const { box, ref } = await requireItem(ctx, { ...input, itemId: input.id });
+        const fields = touch(ctx);
+        const batch = writeBatch(db);
+        batch.update(ref, itemUpdatePatch(input, fields));
+        batch.update(box, boxFields(ctx, box, fields.updatedAt));
+        await batch.commit();
+        return toItem(ref.id, (await getDoc(ref)).data());
+      }
+      if (!input.name)
+        throw new AppToolError('invalid_argument', 'Informe name ao adicionar um item.');
+      const incoming = { ...input, name: input.name, quantity: input.quantity ?? 1 };
       const box = await requireBox(ctx, input.moveId, input.boxCode);
       const name = normalizeName(input.name);
       // O SDK web não lê consultas em transação: acha o homônimo antes e relê o documento nela.
@@ -529,14 +534,14 @@ export function createWebAppTools({
           const snapshot = await transaction.get(existing.ref);
           if (alive(snapshot)) {
             const current = toItem(snapshot.id, snapshot.data());
-            const patch = mergedItemPatch(current, input, fields);
+            const patch = mergedItemPatch(current, incoming, fields);
             transaction.update(existing.ref, patch);
             transaction.update(box, boxFields(ctx, box, fields.updatedAt));
             return { ...current, ...patch };
           }
         }
         const ref = doc(collection(box, 'items'));
-        const { item, document } = newItem(ref.id, input, fields);
+        const { item, document } = newItem(ref.id, incoming, fields);
         transaction.set(ref, { ...document, ...syncStamp() });
         transaction.update(box, {
           ...boxFields(ctx, box, fields.updatedAt),
@@ -544,16 +549,6 @@ export function createWebAppTools({
         });
         return item;
       });
-    },
-
-    async updateItem(ctx, input) {
-      const { box, ref } = await requireItem(ctx, input);
-      const fields = touch(ctx);
-      const batch = writeBatch(db);
-      batch.update(ref, itemUpdatePatch(input, fields));
-      batch.update(box, boxFields(ctx, box, fields.updatedAt));
-      await batch.commit();
-      return toItem(ref.id, (await getDoc(ref)).data());
     },
 
     async removeItem(ctx, input) {
@@ -567,21 +562,47 @@ export function createWebAppTools({
     },
 
     // ---- Fotos ----
-    async listPhotos(ctx, input) {
+    async listMedia(ctx, input) {
       await requireMember(ctx, input.moveId);
-      const owners: DocumentReference[] = [];
-      if (input.boxCode && input.itemId) {
-        const { boxCode, itemId } = input;
-        owners.push((await requireItem(ctx, { moveId: input.moveId, boxCode, itemId })).ref);
-      } else {
-        const boxes = input.boxCode
-          ? [await requireBox(ctx, input.moveId, input.boxCode)]
-          : (await liveBoxes(input.moveId)).map((item) => item.ref);
-        for (const box of boxes) owners.push(box, ...(await itemsOf(box)).map((item) => item.ref));
+      if (input.itemId && input.boxCode) {
+        const { ref } = await requireItem(ctx, {
+          moveId: input.moveId,
+          boxCode: input.boxCode,
+          itemId: input.itemId,
+        });
+        const rows = await photosOf(ref);
+        const photos = input.onlyWithoutDescription
+          ? rows.filter((photo) => !photo.description)
+          : rows;
+        return {
+          photos: await Promise.all(photos.map((photo) => withUrl(ctx, photo))),
+          audios: [],
+        };
       }
-      const all = (await Promise.all(owners.map(photosOf))).flat();
-      const photos = input.onlyWithoutDescription ? all.filter((photo) => !photo.description) : all;
-      return { photos: await Promise.all(photos.map((photo) => withUrl(ctx, photo))) };
+      const boxes = input.boxCode
+        ? [await requireBox(ctx, input.moveId, input.boxCode)]
+        : (await liveBoxes(input.moveId)).map((row) => row.ref);
+      const [photoRows, audioRows] = await Promise.all([
+        input.type === 'audio'
+          ? []
+          : Promise.all(
+              boxes.map(async (box) =>
+                Promise.all([box, ...(await itemsOf(box)).map((item) => item.ref)].map(photosOf)),
+              ),
+            ),
+        input.type === 'photo' ? [] : Promise.all(boxes.map(audiosOf)),
+      ]);
+      const photos = photoRows
+        .flat(2)
+        .filter((photo) => !input.onlyWithoutDescription || !photo.description);
+      const audios = audioRows
+        .flat()
+        .filter((audio) => !input.onlyWithoutTranscript || audio.transcript === null);
+      const [photoLinks, audioLinks] = await Promise.all([
+        Promise.all(photos.map((photo) => withUrl(ctx, photo))),
+        Promise.all(audios.map((audio) => withUrl(ctx, audio))),
+      ]);
+      return { photos: photoLinks, audios: audioLinks };
     },
 
     async getPhotoImage(ctx, input) {
@@ -593,38 +614,18 @@ export function createWebAppTools({
       return { photo, base64: bytesToBase64(data), mimeType: photo.contentType };
     },
 
-    async setPhotoDescription(ctx, input) {
-      const { ref, box } = await requirePhoto(ctx, input.path);
+    async setMediaText(ctx, input) {
+      const photo = input.mediaType === 'photo';
+      const { ref, box } = photo
+        ? await requirePhoto(ctx, input.path)
+        : await requireAudio(ctx, input.path);
       const at = now();
       const batch = writeBatch(db);
-      batch.update(ref, {
-        description: input.description,
-        describedBy: 'ai',
-        describedAt: at,
-        updatedAt: at,
-        ...syncStamp(),
-        describedSource: mcpMediaSource(at),
-      });
+      batch.update(ref, { ...mediaTextPatch(input.field, input.text, at), ...syncStamp() });
       batch.update(box, { ...contentChanged(at), ...syncStamp() });
       await batch.commit();
-      return photoOf(await getDoc(ref));
-    },
-
-    async setPhotoExtractedText(ctx, input) {
-      const { ref, box } = await requirePhoto(ctx, input.path);
-      const at = now();
-      const batch = writeBatch(db);
-      batch.update(ref, {
-        extractedText: input.text,
-        extractedBy: 'ai',
-        extractedAt: at,
-        updatedAt: at,
-        ...syncStamp(),
-        extractedSource: mcpMediaSource(at),
-      });
-      batch.update(box, { ...contentChanged(at), ...syncStamp() });
-      await batch.commit();
-      return photoOf(await getDoc(ref));
+      const snapshot = await getDoc(ref);
+      return photo ? photoOf(snapshot) : audioOf(snapshot);
     },
 
     async uploadPhoto(ctx, input) {
@@ -669,31 +670,7 @@ export function createWebAppTools({
       return photoOf(await getDoc(ref));
     },
 
-    async removePhoto(ctx, input) {
-      const { ref, box, owner, snapshot } = await requirePhoto(ctx, input.path);
-      const fields = removal(ctx);
-      const batch = writeBatch(db);
-      batch.update(ref, fields);
-      batch.update(owner, { photoCount: increment(-1), ...touch(ctx) });
-      batch.update(box, { ...boxFields(ctx, box), ...contentChanged(fields.deletedAt) });
-      await batch.commit();
-      await files.forget(readString(snapshot.data().storagePath));
-      return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
-    },
-
     // ---- Áudios da caixa ----
-    async listAudios(ctx, input) {
-      await requireMember(ctx, input.moveId);
-      const boxes = input.boxCode
-        ? [await requireBox(ctx, input.moveId, input.boxCode)]
-        : (await liveBoxes(input.moveId)).map((item) => item.ref);
-      const all = (await Promise.all(boxes.map(audiosOf))).flat();
-      const audios = input.onlyWithoutTranscript
-        ? all.filter((audio) => audio.transcript === null)
-        : all;
-      return { audios: await Promise.all(audios.map((audio) => withUrl(ctx, audio))) };
-    },
-
     async getAudio(ctx, input) {
       const { snapshot } = await requireAudio(ctx, input.path);
       const source = withDownload(audioOf(snapshot), snapshot);
@@ -701,38 +678,6 @@ export function createWebAppTools({
       if (!input.includeContent) return audio;
       const data = await files.blob(ctx.uid, asset(source));
       return { ...audio, base64: bytesToBase64(new Uint8Array(await data.arrayBuffer())) };
-    },
-
-    async setAudioTranscript(ctx, input) {
-      const { ref, box } = await requireAudio(ctx, input.path);
-      const at = now();
-      const batch = writeBatch(db);
-      batch.update(ref, {
-        transcript: input.transcript,
-        transcribedBy: 'ai',
-        transcribedAt: at,
-        updatedAt: at,
-        ...syncStamp(),
-        transcribedSource: mcpMediaSource(at),
-      });
-      batch.update(box, { ...contentChanged(at), ...syncStamp() });
-      await batch.commit();
-      return audioOf(await getDoc(ref));
-    },
-
-    async removeAudio(ctx, input) {
-      const { ref, box, snapshot } = await requireAudio(ctx, input.path);
-      const fields = removal(ctx);
-      const batch = writeBatch(db);
-      batch.update(ref, fields);
-      batch.update(box, {
-        audioCount: increment(-1),
-        ...boxFields(ctx, box),
-        ...contentChanged(fields.deletedAt),
-      });
-      await batch.commit();
-      await files.forget(readString(snapshot.data().storagePath));
-      return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
     },
 
     // ---- Contagens da mudança e pendências de IA ----
@@ -774,8 +719,8 @@ export function createWebAppTools({
     async listPendingReview(ctx, input) {
       await requireMember(ctx, input.moveId);
       const { boxes, complete } = await readPendingReviews(db, input.moveId, undefined, undefined, {
-        limit: input.limit ?? REVIEW_PAGE_SIZE,
-        cursor: input.cursor,
+        limit: 1,
+        boxCode: input.boxCode,
       });
       if (!complete)
         throw new AppToolError(
@@ -785,21 +730,16 @@ export function createWebAppTools({
       return pendingReviewResult(input, boxes);
     },
 
-    markBoxAiValidated(ctx, input) {
-      const ref = boxRef(input.moveId, input.boxCode);
-      return runTransaction(db, async (transaction) => {
-        await requireMemberIn(transaction, ctx, input.moveId);
-        const snapshot = await transaction.get(ref);
-        if (!alive(snapshot)) throw missingBoxError(input.boxCode, snapshot.data());
-        // Mídia nova depois da leitura da IA: recusa para não validar o que ela não viu.
-        const aiReview = validatedReview(
-          snapshot.data().aiReview,
-          input.expectedContentChangedAt,
-          now(),
-        );
-        transaction.update(ref, { aiReview, ...touch(ctx) });
-        return { boxCode: input.boxCode, aiReview };
-      });
+    async markReviewed(ctx, input) {
+      const box = await requireBox(ctx, input.moveId, input.boxCode);
+      const current = await itemsOf(box);
+      return saveReviewedItems(
+        db,
+        ctx,
+        input,
+        current.map(({ id }) => id),
+        now(),
+      );
     },
 
     // ---- Planta do apartamento (moves/{id}/plans/apartment) ----

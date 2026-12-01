@@ -115,7 +115,7 @@ export function mergeLocation(current: unknown, patch?: LocationInput) {
 /** Documento de uma nova mudança (createdAt fica por conta do adaptador). */
 export function newMoveDocument(
   ctx: { uid: string; name?: string; photoURL?: string },
-  input: ToolInput<'move_create'>,
+  input: { name: string } & Pick<ToolInput<'move_upsert'>, 'origin' | 'destination' | 'notes'>,
 ): DocData {
   const location = (value?: LocationInput) => ({ address: value?.address ?? '', scheduledAt: value?.scheduledAt ?? '' });
   const profile = { name: ctx.name || 'Membro', ...(ctx.photoURL ? { photoURL: ctx.photoURL } : {}) };
@@ -133,7 +133,7 @@ export function newMoveDocument(
 }
 
 /** Patch de move_update: members, memberProfiles e createdBy nunca mudam por aqui. */
-export function moveUpdatePatch(current: DocData, input: ToolInput<'move_update'>, touch: DocData): DocData {
+export function moveUpdatePatch(current: DocData, input: ToolInput<'move_upsert'>, touch: DocData): DocData {
   const patch: DocData = { ...touch };
   if (input.name !== undefined) patch.name = normalizeName(input.name);
   if (input.origin) patch.origin = mergeLocation(current.origin, input.origin);
@@ -365,8 +365,8 @@ export function toItem(id: string, data: DocData = {}, fallbackDate = ''): Item 
   };
 }
 
-/** Patch de boxes_update_item. */
-export function itemUpdatePatch(input: ToolInput<'boxes_update_item'>, touch: DocData): DocData {
+/** Patch de boxes_upsert_item. */
+export function itemUpdatePatch(input: Pick<ToolInput<'boxes_upsert_item'>, 'name' | 'quantity' | 'description'>, touch: DocData): DocData {
   const patch: DocData = { ...touch };
   if (input.name !== undefined) patch.name = normalizeName(input.name);
   if (input.quantity !== undefined) patch.quantity = input.quantity;
@@ -374,8 +374,8 @@ export function itemUpdatePatch(input: ToolInput<'boxes_update_item'>, touch: Do
   return patch;
 }
 
-/** Item novo de boxes_add_item (sem o id no documento). */
-export function newItem(id: string, input: ToolInput<'boxes_add_item'>, touch: { updatedAt: string; updatedBy: string }) {
+/** Item novo de boxes_upsert_item (sem o id no documento). */
+export function newItem(id: string, input: { name: string; quantity: number; description?: string | undefined }, touch: { updatedAt: string; updatedBy: string }) {
   const item: Item = {
     id,
     name: normalizeName(input.name),
@@ -389,8 +389,8 @@ export function newItem(id: string, input: ToolInput<'boxes_add_item'>, touch: {
   return { item, document };
 }
 
-/** boxes_add_item com item de mesmo nome: soma a quantidade. */
-export function mergedItemPatch(current: Item, input: ToolInput<'boxes_add_item'>, touch: DocData) {
+/** boxes_upsert_item com item de mesmo nome: soma a quantidade. */
+export function mergedItemPatch(current: Item, input: { name: string; quantity: number; description?: string | undefined }, touch: DocData) {
   return {
     quantity: current.quantity + input.quantity,
     ...(input.description ? { description: input.description } : {}),

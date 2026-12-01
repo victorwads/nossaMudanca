@@ -33,7 +33,7 @@ it('replays the question attached to the chosen error, not a later question or d
 });
 
 it('permits only reads when a write might already have happened, even on repeated retries', () => {
-  const write: ChatEntry = { ...call, name: 'boxes_add_item', status: 'rejected', result: null };
+  const write: ChatEntry = { ...call, name: 'boxes_upsert_item', status: 'rejected', result: null };
   expect(failedQuestion([question, write, error], 'e', [search])?.readOnly).toBe(true);
   expect(failedQuestion([{ ...question, readOnly: true }, error], 'e', [search])?.readOnly).toBe(
     true,

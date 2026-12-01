@@ -60,19 +60,19 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
 
   it('não-membro não lê nem escreve em nenhuma ferramenta', async () => {
     const created = await port.createBox(alice, { moveId });
-    const item = await port.addItem(alice, { moveId, boxCode: created.code, name: 'Copo', quantity: 1 });
+    const item = await port.upsertItem(alice, { moveId, boxCode: created.code, name: 'Copo', quantity: 1 });
     const box = { moveId, boxCode: created.code };
     const photoPath = `moves/${moveId}/boxes/${created.code}/photos/x`;
     await expectNotFound(port.listBoxes(bob, { moveId }));
     await expectNotFound(port.getBox(bob, box));
     await expectNotFound(port.createBox(bob, { moveId }));
     await expectNotFound(port.updateBox(bob, { ...box, category: 'x' }));
-    await expectNotFound(port.addItem(bob, { ...box, name: 'x', quantity: 1 }));
-    await expectNotFound(port.updateItem(bob, { ...box, itemId: item.id, quantity: 9 }));
+    await expectNotFound(port.upsertItem(bob, { ...box, name: 'x', quantity: 1 }));
+    await expectNotFound(port.upsertItem(bob, { ...box, id: item.id, quantity: 9 }));
     await expectNotFound(port.removeItem(bob, { ...box, itemId: item.id }));
-    await expectNotFound(port.listPhotos(bob, { moveId, onlyWithoutDescription: false }));
+    await expectNotFound(port.listMedia(bob, { type: 'photo', onlyWithoutTranscript: false, moveId, onlyWithoutDescription: false }));
     await expectNotFound(port.getPhotoImage(bob, { path: photoPath }));
-    await expectNotFound(port.setPhotoDescription(bob, { path: photoPath, description: 'x' }));
+    await expectNotFound(port.setMediaText(bob, { mediaType: 'photo', field: 'description', path: photoPath, text: 'x' }));
     await expectNotFound(port.uploadPhoto(bob, { ...box, base64: 'AAAA', contentType: 'image/png' }));
     await expectNotFound(port.listBoxes(alice, { moveId: 'test-inexistente' }));
     // Nada mudou para a Alice.
@@ -98,12 +98,12 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
   it('itens: soma por nome, edita, remove e mantém itemCount', async () => {
     const { code } = await port.createBox(alice, { moveId, dimensions: { widthCm: 40, heightCm: 30, depthCm: 30 } });
     const box = { moveId, boxCode: code };
-    const first = await port.addItem(alice, { ...box, name: 'Panela de pressão', quantity: 1 });
-    const merged = await port.addItem(alice, { ...box, name: 'panela de pressao', quantity: 2 });
+    const first = await port.upsertItem(alice, { ...box, name: 'Panela de pressão', quantity: 1 });
+    const merged = await port.upsertItem(alice, { ...box, name: 'panela de pressao', quantity: 2 });
     expect(merged.id).toBe(first.id);
     expect(merged.quantity).toBe(3);
-    const second = await port.addItem(alice, { ...box, name: 'Talheres', quantity: 1 });
-    await port.updateItem(alice, { ...box, itemId: second.id, description: 'Faqueiro' });
+    const second = await port.upsertItem(alice, { ...box, name: 'Talheres', quantity: 1 });
+    await port.upsertItem(alice, { ...box, id: second.id, description: 'Faqueiro' });
     let details = await port.getBox(alice, box);
     expect(details.itemCount).toBe(2);
     expect(details.items.find((item) => item.id === second.id)?.description).toBe('Faqueiro');
@@ -126,7 +126,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
   it('fotos: upload na caixa e no item, filtros e descrição pela IA', async () => {
     const { code } = await port.createBox(alice, { moveId });
     const box = { moveId, boxCode: code };
-    const item = await port.addItem(alice, { ...box, name: 'Abajur', quantity: 1 });
+    const item = await port.upsertItem(alice, { ...box, name: 'Abajur', quantity: 1 });
     const png = Buffer.from('89504e470d0a1a0a', 'hex').toString('base64');
     const boxPhoto = await port.uploadPhoto(alice, { ...box, base64: png, contentType: 'image/png' });
     const itemPhoto = await port.uploadPhoto(alice, { ...box, itemId: item.id, base64: png, contentType: 'image/png', description: 'Abajur azul' });
@@ -142,19 +142,20 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect(details.items[0].photoCount).toBe(1);
     expect(details.items[0].photos.map((p) => p.id)).toEqual([itemPhoto.id]);
 
-    const pending = await port.listPhotos(alice, { ...box, onlyWithoutDescription: true });
+    const pending = await port.listMedia(alice, { type: 'photo', onlyWithoutTranscript: false, ...box, onlyWithoutDescription: true });
     expect(pending.photos.map((p) => p.id)).toEqual([boxPhoto.id]);
     expect(pending.photos[0].url).toContain(boxPhoto.path);
-    const ofItem = await port.listPhotos(alice, { ...box, itemId: item.id, onlyWithoutDescription: false });
+    const ofItem = await port.listMedia(alice, { type: 'photo', onlyWithoutTranscript: false, ...box, itemId: item.id, onlyWithoutDescription: false });
     expect(ofItem.photos.map((p) => p.id)).toEqual([itemPhoto.id]);
 
-    const described = await port.setPhotoDescription(alice, { path: boxPhoto.path, description: 'Caixa fechada' });
+    const described = await port.setMediaText(alice, { mediaType: 'photo', field: 'description', path: boxPhoto.path, text: 'Caixa fechada' });
     expect(described).toMatchObject({ description: 'Caixa fechada', describedBy: 'ai', describedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
-    expect((await port.listPhotos(alice, { ...box, onlyWithoutDescription: true })).photos).toEqual([]);
+    expect((await port.listMedia(alice, { type: 'photo', onlyWithoutTranscript: false, ...box, onlyWithoutDescription: true })).photos).toEqual([]);
     const image = await port.getPhotoImage(alice, { path: itemPhoto.path });
     expect(image).toMatchObject({ base64: png, mimeType: 'image/png' });
 
-    await port.removePhoto(alice, { path: boxPhoto.path });
+    await db.doc(boxPhoto.path).update({ deleted: true, deletedAt: new Date().toISOString(), deletedBy: alice.uid });
+    await db.doc(boxPhoto.path.split('/photos/')[0]).update({ photoCount: 0, 'aiReview.status': 'pending', 'aiReview.contentChangedAt': new Date().toISOString() });
     const afterPhoto = await port.getBox(alice, box);
     expect(afterPhoto.photos).toEqual([]);
     expect(afterPhoto.photoCount).toBe(0);
@@ -166,18 +167,18 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect((await db.doc(itemPhoto.path).get()).exists).toBe(true);
     expect((await db.doc(`moves/${moveId}/boxes/${code}/items/${item.id}`).get()).data()).toMatchObject({ deletedBy: alice.uid });
     expect((await port.getBox(alice, box)).items).toEqual([]);
-    expect((await port.listPhotos(alice, { ...box, onlyWithoutDescription: false })).photos).toEqual([]);
+    expect((await port.listMedia(alice, { type: 'photo', onlyWithoutTranscript: false, ...box, onlyWithoutDescription: false })).photos).toEqual([]);
     await expectNotFound(port.getPhotoImage(alice, { path: itemPhoto.path }));
   });
 
-  it('boxes_remove_box é lógico: some da lista, mantém o doc e não reutiliza o código', async () => {
+  it('remoção manual da caixa é lógica: some da lista, mantém o doc e não reutiliza o código', async () => {
     const created = await port.createBox(alice, { moveId, name: 'Panelas' });
     expect(created.name).toBe('Panelas');
-    await port.addItem(alice, { moveId, boxCode: created.code, name: 'Wok', quantity: 1 });
-    await port.removeBox(alice, { moveId, boxCode: created.code });
+    await port.upsertItem(alice, { moveId, boxCode: created.code, name: 'Wok', quantity: 1 });
+    await db.doc(`moves/${moveId}/boxes/${created.code}`).update({ deleted: true, deletedAt: new Date().toISOString(), deletedBy: alice.uid });
     expect((await port.listBoxes(alice, { moveId })).boxes.map((b) => b.code)).not.toContain(created.code);
     await expectNotFound(port.getBox(alice, { moveId, boxCode: created.code }));
-    await expectNotFound(port.addItem(alice, { moveId, boxCode: created.code, name: 'x', quantity: 1 }));
+    await expectNotFound(port.upsertItem(alice, { moveId, boxCode: created.code, name: 'x', quantity: 1 }));
     expect((await db.doc(`moves/${moveId}/boxes/${created.code}`).get()).data()?.deletedAt).toBeTypeOf('string');
     const next = await port.createBox(alice, { moveId });
     expect(next.sequence).toBe(created.sequence + 1);
@@ -204,7 +205,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     const mother = await port.getBox(alice, { moveId, boxCode: a.code });
     expect(mother.childBoxes).toEqual([{ code: b.code, name: 'Filha' }]);
     // Remover a mãe não altera a filha; null tira de dentro.
-    await port.removeBox(alice, { moveId, boxCode: a.code });
+    await db.doc(`moves/${moveId}/boxes/${a.code}`).update({ deleted: true, deletedAt: new Date().toISOString(), deletedBy: alice.uid });
     expect((await port.getBox(alice, { moveId, boxCode: b.code })).parentBoxCode).toBe(a.code);
     expect((await port.updateBox(alice, { moveId, boxCode: b.code, parentBoxCode: null })).parentBoxCode).toBeNull();
     expect((await port.getBox(alice, { moveId, boxCode: b.code })).childBoxes).toEqual([{ code: c.code, name: 'Neta 2' }]);
@@ -219,7 +220,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     const searchPort = new FirestoreAppTools(db, files, { issue: async () => ({ url: '', expiresAt: '' }) }, undefined, async () => { calls += 1; return vector; });
     try {
       const { code: boxCode } = await port.createBox(alice, { moveId: id });
-      const item = await port.addItem(alice, { moveId: id, boxCode, name: 'Adaptador', quantity: 1 });
+      const item = await port.upsertItem(alice, { moveId: id, boxCode, name: 'Adaptador', quantity: 1 });
       await move.collection('embeddings').doc('indexed-item').set({
         path: `${move.path}/boxes/${boxCode}/items/${item.id}`, model: EMBEDDING_MODEL.id, dims: EMBEDDING_MODEL.dims, vector, text: 'Adaptador', entity: 'item', chunk: 0,
       });
@@ -234,7 +235,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
   });
 
   it('cria mudança com o criador em members e edita sem tocar em members', async () => {
-    const move = await port.createMove({ ...alice, name: 'Alice' }, {
+    const move = await port.upsertMove({ ...alice, name: 'Alice' }, {
       name: 'Apê novo',
       origin: { address: 'Rua A, 1' },
       notes: 'Mudança de SP para Campinas',
@@ -242,15 +243,14 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     try {
       expect(move).toMatchObject({ members: [alice.uid], createdBy: alice.uid, memberProfiles: { [alice.uid]: { name: 'Alice' } } });
       expect(move.origin).toEqual({ address: 'Rua A, 1', scheduledAt: '' });
-      const updated = await port.updateMove(alice, {
-        moveId: move.id,
+      const updated = await port.upsertMove(alice, { id: move.id,
         origin: { scheduledAt: '2026-03-01T09:00' },
         destination: { address: 'Rua B, 2' },
         notes: 'Notas novas',
       });
       expect(updated.origin).toEqual({ address: 'Rua A, 1', scheduledAt: '2026-03-01T09:00' });
       expect(updated).toMatchObject({ destination: { address: 'Rua B, 2', scheduledAt: '' }, notes: 'Notas novas', members: [alice.uid] });
-      await expectNotFound(port.updateMove(bob, { moveId: move.id, name: 'hack' }));
+      await expectNotFound(port.upsertMove(bob, { id: move.id, name: 'hack' }));
     } finally {
       await db.recursiveDelete(db.doc(`moves/${move.id}`));
     }
@@ -299,14 +299,15 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     try {
       const box = await port.createBox(alice, { moveId: other, name: 'Cozinha' });
       const ref = { moveId: other, boxCode: box.code };
-      const item = await port.addItem(alice, { ...ref, name: 'Panela', quantity: 1 });
+      const item = await port.upsertItem(alice, { ...ref, name: 'Panela', quantity: 1 });
       const png = Buffer.from('89504e470d0a1a0a', 'hex').toString('base64');
       const boxPhoto = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png' });
       const itemPhoto = await port.uploadPhoto(alice, { ...ref, itemId: item.id, base64: png, contentType: 'image/png', description: 'Panela inox' });
       const audioPath = `moves/${other}/boxes/${box.code}/audios/a1`;
       await db.doc(audioPath).set({ storagePath: audioPath + '.webm', contentType: 'audio/webm', durationMs: 1, sizeBytes: 1, transcript: null, uploadedBy: alice.uid, createdAt: 'z' });
       const deleted = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png' });
-      await port.removePhoto(alice, { path: deleted.path });
+      await db.doc(deleted.path).update({ deleted: true, deletedAt: new Date().toISOString(), deletedBy: alice.uid });
+
 
       const { pending } = await port.listPendingMedia(alice, { moveId: other });
       const byPath = Object.fromEntries(pending.map((p) => [p.path, p]));
@@ -319,8 +320,8 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       expect(onlyText.pending.map((p) => p.missing)).toEqual([['photo_text'], ['photo_text']]);
 
       // '' = verificado, sem texto: deixa de ser pendente.
-      expect(await port.setPhotoExtractedText(alice, { path: itemPhoto.path, text: '' })).toMatchObject({ extractedText: '', extractedBy: 'ai', extractedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
-      await port.setPhotoExtractedText(alice, { path: boxPhoto.path, text: 'FRÁGIL' });
+      expect(await port.setMediaText(alice, { mediaType: 'photo', field: 'extractedText', path: itemPhoto.path, text: '' })).toMatchObject({ extractedText: '', extractedBy: 'ai', extractedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
+      await port.setMediaText(alice, { mediaType: 'photo', field: 'extractedText', path: boxPhoto.path, text: 'FRÁGIL' });
       const summary = await port.getMove(alice, { moveId: other });
       expect(summary.totals).toMatchObject({ boxes: 1, items: 1, photos: 2, audios: 1, pending: { photo_description: 1, photo_text: 0, audio_transcript: 1 }, boxesNeedingReview: 1 });
       expect(summary).not.toHaveProperty('boxes');
@@ -340,7 +341,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       const box = await port.createBox(alice, { moveId: other, name: 'Livros' });
       const legacy = await port.createBox(alice, { moveId: other, name: 'Antiga' });
       const ref = { moveId: other, boxCode: box.code };
-      await port.addItem(alice, { ...ref, name: 'Livro', quantity: 3 });
+      await port.upsertItem(alice, { ...ref, name: 'Livro', quantity: 3 });
       const png = Buffer.from('89504e470d0a1a0a', 'hex').toString('base64');
       const photo = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png', description: 'Pilha de livros' });
       // Caixa antiga com áudio e sem aiReview conta como pendente.
@@ -348,35 +349,40 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       await db.doc(audioPath).set({ storagePath: audioPath + '.webm', contentType: 'audio/webm', durationMs: 1, sizeBytes: 1, transcript: 'dois pratos', uploadedBy: alice.uid, createdAt: 'z' });
 
       expect((await port.listPendingReview(alice, { moveId: other })).boxes.map((entry) => entry.code)).not.toContain(box.code);
-      await port.setPhotoExtractedText(alice, { path: photo.path, text: '' });
-      const first = (await port.listPendingReview(alice, { moveId: other })).boxes;
-      expect(first.map((b) => b.code).sort()).toEqual([box.code, legacy.code].sort());
+      await port.setMediaText(alice, { mediaType: 'photo', field: 'extractedText', path: photo.path, text: '' });
+      const result = await port.listPendingReview(alice, { moveId: other });
+      const first = result.boxes;
+      expect(result.hasMore).toBe(true);
+      expect(first.map((b) => b.code).sort()).toEqual([box.code]);
       expect(first.map((b) => b.code)).not.toContain(empty.code);
       const review = first.find((b) => b.code === box.code)!;
       expect(review).toMatchObject({ name: 'Livros', items: [{ name: 'Livro', quantity: 3 }], photos: [{ description: 'Pilha de livros', extractedText: '' }] });
       expect(review.photos[0]).not.toHaveProperty('path');
       expect(review.expectedContentChangedAt).toBeTypeOf('string');
-      expect(first.find((b) => b.code === legacy.code)?.audios).toEqual([{ transcript: 'dois pratos' }]);
+      expect((await port.listPendingReview(alice, { moveId: other, boxCode: legacy.code })).boxes[0]?.audios).toEqual([{ transcript: 'dois pratos' }]);
 
       // Mídia nova depois da leitura: validar com o contentChangedAt antigo é recusado.
       const stale = review.expectedContentChangedAt;
       await new Promise((resolve) => setTimeout(resolve, 5));
       const second = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png' });
-      await expect(port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: stale }))
+      await expect(port.markReviewed(alice, { ...ref, expectedContentChangedAt: stale, items: [{ name: 'Livro', quantity: 3 }] }))
         .rejects.toSatisfy((e) => e instanceof AppToolError && e.code === 'conflict');
       expect((await port.listPendingReview(alice, { moveId: other })).boxes.map((entry) => entry.code)).not.toContain(box.code);
-      await port.setPhotoDescription(alice, { path: second.path, description: 'Outro livro' });
-      await port.setPhotoExtractedText(alice, { path: second.path, text: '' });
+      await port.setMediaText(alice, { mediaType: 'photo', field: 'description', path: second.path, text: 'Outro livro' });
+      await port.setMediaText(alice, { mediaType: 'photo', field: 'extractedText', path: second.path, text: '' });
       const fresh = (await port.listPendingReview(alice, { moveId: other })).boxes.find((b) => b.code === box.code)!;
-      const validated = await port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: fresh.expectedContentChangedAt });
+      const validated = await port.markReviewed(alice, { ...ref, expectedContentChangedAt: fresh.expectedContentChangedAt, items: [{ ...review.items[0]!, quantity: 4 }, { name: 'Caderno', quantity: 2 }] });
+      expect((await port.getBox(alice, ref)).items.map(({ name, quantity }) => [name, quantity])).toEqual(expect.arrayContaining([['Livro', 4], ['Caderno', 2]]));
+      expect((await port.listPendingReview(alice, { moveId: other })).boxes[0]?.code).toBe(legacy.code);
       expect(validated.aiReview).toMatchObject({ status: 'validated', validatedBy: 'ai' });
       expect((await port.listBoxes(alice, { moveId: other })).boxes.find((b) => b.code === box.code)?.aiReview?.status).toBe('validated');
       expect((await port.getMove(alice, { moveId: other })).totals.boxesNeedingReview).toBe(1);
 
       // Remover mídia volta a pendente.
-      await port.removePhoto(alice, { path: second.path });
+      await db.doc(second.path).update({ deleted: true, deletedAt: new Date().toISOString(), deletedBy: alice.uid });
+    await db.doc(second.path.split('/photos/')[0]).update({ photoCount: 1, 'aiReview.status': 'pending', 'aiReview.contentChangedAt': new Date().toISOString() });
       expect((await port.getBox(alice, ref)).aiReview?.status).toBe('pending');
-      await expectNotFound(port.markBoxAiValidated(bob, ref));
+      await expectNotFound(port.markReviewed(bob, { ...ref, expectedContentChangedAt: null, items: [{ name: 'Livro', quantity: 1 }] }));
     } finally {
       await db.recursiveDelete(db.doc(`moves/${other}`));
     }
@@ -388,15 +394,16 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     files.files.set(audioPath + '.webm', Buffer.from('audio'));
     await db.doc(audioPath).set({ storagePath: audioPath + '.webm', contentType: 'audio/webm', durationMs: 1200, sizeBytes: 5, transcript: null, uploadedBy: alice.uid, createdAt: 'x' });
     await db.doc(`moves/${moveId}/boxes/${code}`).update({ audioCount: 1 });
-    const pending = await port.listAudios(alice, { moveId, onlyWithoutTranscript: true });
+    const pending = await port.listMedia(alice, { type: 'audio', onlyWithoutDescription: false, moveId, onlyWithoutTranscript: true });
     expect(pending.audios.map((a) => a.path)).toContain(audioPath);
     const content = await port.getAudio(alice, { path: audioPath, includeContent: true });
     expect(content.base64).toBe(Buffer.from('audio').toString('base64'));
     await expectNotFound(port.getAudio(bob, { path: audioPath, includeContent: false }));
-    expect(await port.setAudioTranscript(alice, { path: audioPath, transcript: 'Caixa da cozinha' })).toMatchObject({ transcript: 'Caixa da cozinha', transcribedBy: 'ai', transcribedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
-    expect((await port.listAudios(alice, { moveId, boxCode: code, onlyWithoutTranscript: true })).audios).toEqual([]);
-    await port.removeAudio(alice, { path: audioPath });
-    expect((await port.listAudios(alice, { moveId, boxCode: code, onlyWithoutTranscript: false })).audios).toEqual([]);
+    expect(await port.setMediaText(alice, { mediaType: 'audio', field: 'transcript', path: audioPath, text: 'Caixa da cozinha' })).toMatchObject({ transcript: 'Caixa da cozinha', transcribedBy: 'ai', transcribedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
+    expect((await port.listMedia(alice, { type: 'audio', onlyWithoutDescription: false, moveId, boxCode: code, onlyWithoutTranscript: true })).audios).toEqual([]);
+    await db.doc(audioPath).update({ deleted: true, deletedAt: new Date().toISOString(), deletedBy: alice.uid });
+    await db.doc(`moves/${moveId}/boxes/${code}`).update({ audioCount: 0, 'aiReview.status': 'pending' });
+    expect((await port.listMedia(alice, { type: 'audio', onlyWithoutDescription: false, moveId, boxCode: code, onlyWithoutTranscript: false })).audios).toEqual([]);
     expect((await port.getBox(alice, { moveId, boxCode: code })).audioCount).toBe(0);
   });
   it('contribuidores: arrayUnion do uid em cada escrita; caixas antigas derivam de createdBy/updatedBy', async () => {
@@ -406,7 +413,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       const box = await port.createBox(alice, { moveId: shared, name: 'Panelas' });
       expect(box.contributors).toEqual([alice.uid]);
       const ref = { moveId: shared, boxCode: box.code };
-      await port.addItem(bob, { ...ref, name: 'Frigideira', quantity: 1 });
+      await port.upsertItem(bob, { ...ref, name: 'Frigideira', quantity: 1 });
       const stored = (await db.doc(`moves/${shared}/boxes/${box.code}`).get()).data();
       expect(stored?.contributors).toEqual([alice.uid, bob.uid]);
       expect(stored?.updatedBy).toBe(bob.uid);
@@ -437,7 +444,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
 
       const box = await port.createBox(alice, { moveId: move, name: 'Panelas' });
       const ref = { moveId: move, boxCode: box.code };
-      const item = await port.addItem(alice, { ...ref, name: 'Panela', quantity: 2 });
+      const item = await port.upsertItem(alice, { ...ref, name: 'Panela', quantity: 2 });
       await port.uploadPhoto(alice, { ...ref, itemId: item.id, base64: 'AAAA', contentType: 'image/png' });
       await port.uploadPhoto(alice, { ...ref, base64: 'AAAA', contentType: 'image/png' });
       await db.doc(`moves/${move}/boxes/${box.code}/audios/a1`).set({ storagePath: 's', contentType: 'audio/webm', uploadedBy: alice.uid, createdAt: 'a' });
@@ -453,7 +460,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       expect(details.photos).toHaveLength(1);
       expect(details.photos[0]?.path).toContain('/boxes/CI-001/photos/');
       expect(details.childBoxes).toEqual([{ code: child.code, name: '' }]);
-      expect((await port.listAudios(alice, { moveId: move, boxCode: 'CI-001', onlyWithoutTranscript: false })).audios).toHaveLength(1);
+      expect((await port.listMedia(alice, { type: 'audio', onlyWithoutDescription: false, moveId: move, boxCode: 'CI-001', onlyWithoutTranscript: false })).audios).toHaveLength(1);
       expect((await db.doc(`moves/${move}/plans/truck`).get()).data()?.placements).toEqual([{ id: 'box:CI-001' }]);
       const tombstone = (await db.doc(`moves/${move}/boxes/${box.code}`).get()).data();
       expect(tombstone).toMatchObject({ renamedTo: 'CI-001', deletedBy: alice.uid });

@@ -126,7 +126,7 @@ describe('runChatTurn', () => {
   });
 
   it('pede confirmação antes de remover dados e não executa se o usuário recusar', async () => {
-    const remove = tool('boxes_remove_box', true, { ok: true });
+    const remove = tool('boxes_remove_item', true, { ok: true });
     const provider = scriptedProvider([
       [
         {
@@ -134,7 +134,7 @@ describe('runChatTurn', () => {
           message: {
             role: 'assistant',
             text: 'Vou remover.',
-            toolCalls: [{ id: 'c1', name: 'boxes_remove_box', args: { boxCode: 'CX-001' } }],
+            toolCalls: [{ id: 'c1', name: 'boxes_remove_item', args: { boxCode: 'CX-001' } }],
           },
         },
       ],
@@ -156,11 +156,11 @@ describe('runChatTurn', () => {
 
   it('aplica a autorização e a revogação a cada chamada destrutiva', async () => {
     const remove = tool('boxes_remove_item', true, { removed: true });
-    const update = tool('boxes_update_item', false, { name: 'Cafeteira' });
+    const update = tool('boxes_upsert_item', false, { name: 'Cafeteira' });
     const toolCalls = [
       'boxes_remove_item',
       'boxes_remove_item',
-      'boxes_update_item',
+      'boxes_upsert_item',
       'boxes_remove_item',
     ].map((name, index) => ({ id: `c${index}`, name, args: {} }));
     const provider = scriptedProvider([
@@ -371,80 +371,57 @@ describe('pergunta de inventário sem a flag do Nano', () => {
 
 describe('chat termination', () => {
   const read = { role: 'user', text: 'Confira os dados de transporte' } as const;
-  const toolReply = (name: string, id = 'c1') =>
+  const toolReply = (name: string, id = 'c1', args: Record<string, unknown> = {}) =>
     ({
       type: 'message',
-      message: { role: 'assistant', text: '', toolCalls: [{ id, name, args: {} }] },
+      message: { role: 'assistant', text: '', toolCalls: [{ id, name, args }] },
     }) satisfies ChatStreamEvent;
   const answer = {
     type: 'message',
     message: { role: 'assistant', text: 'Resultado parcial confirmado.', toolCalls: [] },
   } satisfies ChatStreamEvent;
 
-  it('keeps 33 photos and reviews two boxes beyond six tool rounds', async () => {
+  it('keeps all 33 photos across two transactional reviews', async () => {
     const photos = Array.from({ length: 33 }, (_, i) => ({
       description: `Foto ${i}: ${'evidência '.repeat(250)}`,
-      extractedText: `OCR ${i}`,
     }));
-    const result = {
+    const first = {
       moveId: 'test',
-      boxes: [
-        { code: 'CX-001', photos: photos.slice(0, 17) },
-        { code: 'CX-002', photos: photos.slice(17) },
-      ],
-      nextCursor: null,
+      boxes: [{ code: 'CX-001', photos: photos.slice(0, 17) }],
+      hasMore: true,
     };
-    const list = tool('boxes_list_pending_review', false, result);
-    const add = tool('boxes_add_item', false, { id: 'added' });
-    const mark = tool('boxes_mark_box_ai_validated', false, { ok: true });
-    const names = [
-      'boxes_list_pending_review',
-      ...['CX-001', 'CX-002'].flatMap(() => [
-        ...Array<string>(6).fill('boxes_add_item'),
-        'boxes_mark_box_ai_validated',
-      ]),
-    ];
+    const second = {
+      moveId: 'test',
+      boxes: [{ code: 'CX-002', photos: photos.slice(17) }],
+      hasMore: false,
+    };
+    const list = tool('boxes_list_pending_review', false, second);
+    vi.mocked(list.execute).mockResolvedValueOnce({ response: { result: first } });
+    const mark = tool('boxes_mark_reviewed', false, { ok: true });
     const provider = scriptedProvider([
-      ...names.map((name, index): ChatStreamEvent[] => [
-        {
-          type: 'message',
-          message: {
-            role: 'assistant',
-            text: '',
-            toolCalls: [
-              {
-                id: `r${index}`,
-                name,
-                args: index ? { boxCode: index <= 7 ? 'CX-001' : 'CX-002' } : { moveId: '' },
-              },
-            ],
-          },
-        },
-      ]),
-      [
-        {
-          type: 'message',
-          message: { role: 'assistant', text: 'Duas caixas revisadas.', toolCalls: [] },
-        },
-      ],
+      [toolReply('boxes_list_pending_review', 'list1')],
+      [toolReply('boxes_mark_reviewed', 'write1', { boxCode: 'CX-001' })],
+      [toolReply('boxes_list_pending_review', 'list2')],
+      [toolReply('boxes_mark_reviewed', 'write2', { boxCode: 'CX-002' })],
+      [answer],
     ]);
-    const events: ChatTurnEvent[] = [];
     await runChatTurn({
       providers: [provider],
       system: 'test',
-      tools: [list, add, mark],
+      tools: [list, mark],
       messages: [{ role: 'user', text: 'revise as caixas' }],
-      confirm: () => Promise.resolve(true),
-      onEvent: (event) => events.push(event),
+      maxRounds: 1,
+      confirm: vi.fn(),
+      onEvent: vi.fn(),
     });
-    expect(add.execute).toHaveBeenCalledTimes(12);
     expect(mark.execute).toHaveBeenCalledTimes(2);
     expect(provider.requests[1]?.messages.at(-1)).toMatchObject({
       role: 'tool',
-      results: [{ response: { result } }],
+      results: [{ response: { result: first } }],
     });
-    expect(events.find((event) => event.type === 'tool-end')).toMatchObject({
-      response: { result },
+    expect(provider.requests[3]?.messages.at(-1)).toMatchObject({
+      role: 'tool',
+      results: [{ response: { result: second } }],
     });
   });
 

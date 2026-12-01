@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_REVIEW_PAGE_SIZE, REVIEW_PAGE_SIZE } from "../reviewInstructions.js";
+import { MAX_REVIEW_ITEMS } from "../reviewInstructions.js";
 import { defineTool, edit, read, softDelete } from "../declaration.js";
 import { summarizeBox, summarizeBoxSearch, summarizeLists, summarizePendingReview } from "../toolSummaries.js";
 import {
@@ -37,7 +37,7 @@ const photoPath = z
     "Caminho de foto inválido.",
   )
   .describe(
-    "Photo document path returned by boxes_list_photos or boxes_get_box.",
+    "Photo document path returned by boxes_list_media or boxes_get_box.",
   );
 const audioPath = z
   .string()
@@ -46,7 +46,7 @@ const audioPath = z
     (value) => parseAudioPath(value) !== null,
     "Caminho de áudio inválido.",
   )
-  .describe("Audio document path returned by boxes_list_audios.");
+  .describe("Audio document path returned by boxes_list_media.");
 const centimeters = z.number().positive().max(1000);
 export const dimensionsSchema = z
   .object({ widthCm: centimeters, heightCm: centimeters, depthCm: centimeters })
@@ -220,60 +220,17 @@ export const boxesModule = {
           port.changeBoxCode(ctx, input),
       },
     ),
-    defineTool("remove_box", z.object({ moveId, boxCode }), {
-      icon: "package",
-      progressLabel: { pt: "Removendo a caixa", en: "Removing the box" },
-      title: "Remove box",
-      annotations: softDelete,
-      result: "json",
-      description:
-        "Soft-deletes a box, hiding it and its items and photos from the app and MCP. Its code is not reused.",
-      example: exampleBox,
-      run: (port, ctx, input): Promise<unknown> => port.removeBox(ctx, input),
+    defineTool("upsert_item", z.object({
+      moveId, boxCode, id: itemId.optional(), name: itemName.optional(),
+      quantity: quantity.optional(), description: description.optional(),
+    }).refine(({ id, name }) => id !== undefined || name !== undefined, "Informe name ao adicionar um item."), {
+      icon: "list",
+      progressLabel: { pt: "Salvando o item", en: "Saving the item" },
+      title: "Upsert item", annotations: {}, result: "json",
+      description: "With id, updates only supplied fields. Without id, adds an item (quantity defaults to 1) or adds to the quantity of a normalized matching name.",
+      example: { ...exampleBox, name: "Dinner plates", quantity: 4 },
+      run: (port, ctx, input): Promise<unknown> => port.upsertItem(ctx, input),
     }),
-    defineTool(
-      "add_item",
-      z.object({
-        moveId,
-        boxCode,
-        name: itemName.describe("Item name."),
-        quantity: quantity.default(1),
-        description: description.optional(),
-      }),
-      {
-        icon: "list",
-        progressLabel: { pt: "Adicionando o item", en: "Adding the item" },
-        title: "Add item",
-        annotations: {},
-        result: "json",
-        description:
-          "Adds an item to a box. If an item with the same name already exists (ignoring case and accents), adds to its quantity.",
-        example: { ...exampleBox, name: "Dinner plates", quantity: 4 },
-        run: (port, ctx, input): Promise<unknown> => port.addItem(ctx, input),
-      },
-    ),
-    defineTool(
-      "update_item",
-      z.object({
-        moveId,
-        boxCode,
-        itemId,
-        name: itemName.optional(),
-        quantity: quantity.optional(),
-        description: description.optional(),
-      }),
-      {
-        icon: "list",
-        progressLabel: { pt: "Atualizando o item", en: "Updating the item" },
-        title: "Update item",
-        annotations: edit,
-        result: "json",
-        description: "Updates the name, quantity, or description of an item.",
-        example: { ...exampleItem, quantity: 6 },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.updateItem(ctx, input),
-      },
-    ),
     defineTool("remove_item", z.object({ moveId, boxCode, itemId }), {
       icon: "list",
       progressLabel: { pt: "Removendo o item", en: "Removing the item" },
@@ -284,38 +241,20 @@ export const boxesModule = {
       example: exampleItem,
       run: (port, ctx, input): Promise<unknown> => port.removeItem(ctx, input),
     }),
-    defineTool(
-      "list_photos",
-      z
-        .object({
-          moveId,
-          boxCode: boxCode.optional().describe("Filter by box."),
-          itemId: itemId
-            .optional()
-            .describe("Filter by item (requires boxCode)."),
-          onlyWithoutDescription: z
-            .boolean()
-            .default(false)
-            .describe("Only photos without a description."),
-        })
-        .refine((input) => !input.itemId || input.boxCode, {
-          message: "itemId exige boxCode.",
-          path: ["itemId"],
-        }),
-      {
-        icon: "image",
-        progressLabel: { pt: "Listando fotos", en: "Listing photos" },
-        title: "List photos",
-        summarize: summarizeLists("photos"),
-        annotations: read,
-        result: "json",
-        description:
-          "Lists photos in a move with temporary image URLs. Filter by box, item, or missing description.",
-        example: { ...exampleBox, onlyWithoutDescription: true },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.listPhotos(ctx, input),
-      },
-    ),
+    defineTool("list_media", z.object({
+      moveId, type: z.enum(["photo", "audio", "all"]).default("all"),
+      boxCode: boxCode.optional(), itemId: itemId.optional(),
+      onlyWithoutDescription: z.boolean().default(false),
+      onlyWithoutTranscript: z.boolean().default(false),
+    }).refine(({ type, boxCode, itemId }) => !itemId || (boxCode && type !== "audio"),
+      "itemId exige boxCode e só se aplica a fotos."), {
+      icon: "image", progressLabel: { pt: "Listando mídias", en: "Listing media" },
+      title: "List media", annotations: read, result: "json",
+      summarize: summarizeLists("photos", "audios"),
+      description: "Lists photos and/or audio with temporary download URLs. Filter by box, item (photos only), missing description, or missing transcript.",
+      example: { ...exampleBox, type: "all" },
+      run: (port, ctx, input): Promise<unknown> => port.listMedia(ctx, input),
+    }),
     defineTool("get_photo_image", z.object({ path: photoPath }), {
       icon: "image",
       progressLabel: { pt: "Abrindo a foto", en: "Opening the photo" },
@@ -328,49 +267,21 @@ export const boxesModule = {
       run: (port, ctx, input): Promise<unknown> =>
         port.getPhotoImage(ctx, input),
     }),
-    defineTool(
-      "set_photo_description",
-      z.object({ path: photoPath, description: description.min(1) }),
-      {
-        icon: "image",
-        progressLabel: { pt: "Descrevendo a foto", en: "Describing the photo" },
-        title: "Set photo description",
-        annotations: edit,
-        result: "json",
-        description: "Saves a photo description and sets describedBy to ai.",
-        example: {
-          path: examplePhotoPath,
-          description: "Four plates stacked in a box",
-        },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.setPhotoDescription(ctx, input),
-      },
-    ),
-    defineTool(
-      "set_photo_extracted_text",
-      z.object({
-        path: photoPath,
-        text: z
-          .string()
-          .trim()
-          .max(20000)
-          .describe(
-            "Text visible in the image (OCR). Use an empty string for no text.",
-          ),
-      }),
-      {
-        icon: "scan-text",
-        progressLabel: { pt: "Salvando o texto da foto", en: "Saving photo text" },
-        title: "Set photo extracted text",
-        annotations: edit,
-        result: "json",
-        description:
-          "Saves text read from a photo (OCR) and sets extractedBy to ai. Use an empty string when there is no visible text.",
-        example: { path: examplePhotoPath, text: "FRAGILE" },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.setPhotoExtractedText(ctx, input),
-      },
-    ),
+    defineTool("set_media_text", z.object({
+      mediaType: z.enum(["photo", "audio"]),
+      field: z.enum(["description", "extractedText", "transcript"]),
+      path: z.string().max(600),
+      text: z.string().trim().max(20000),
+    }).refine(({ mediaType, field, path, text }) => mediaType === "photo"
+      ? Boolean(parsePhotoPath(path)) && (field === "extractedText" || (field === "description" && text.length > 0 && text.length <= 2000))
+      : Boolean(parseAudioPath(path)) && field === "transcript" && text.length > 0,
+      "Combinação inválida de tipo, campo, caminho ou texto."), {
+      icon: "scan-text", progressLabel: { pt: "Salvando texto da mídia", en: "Saving media text" },
+      title: "Set media text", annotations: edit, result: "json",
+      description: "Saves a photo description, photo OCR (extractedText; empty means no text), or audio transcript. Records AI/MCP provenance.",
+      example: { mediaType: "photo", field: "extractedText", path: examplePhotoPath, text: "FRAGILE" },
+      run: (port, ctx, input): Promise<unknown> => port.setMediaText(ctx, input),
+    }),
     defineTool(
       "list_pending_media",
       z.object({
@@ -398,53 +309,27 @@ export const boxesModule = {
       },
     ),
     defineTool("list_pending_review", z.object({
-      moveId,
-      limit: z.number().int().min(1).max(MAX_REVIEW_PAGE_SIZE).optional().describe(`Boxes per page (default ${REVIEW_PAGE_SIZE}).`),
-      cursor: boxCode.optional().describe("Pass nextCursor from the previous page; omit for the first page."),
+      moveId, boxCode: boxCode.optional().describe("Only review this specific box if supplied."),
       includeInstructions: z.boolean().optional().describe("Defaults to true. Pass false after reading the instructions."),
     }), {
-      icon: "package",
-      progressLabel: { pt: "Buscando caixas para revisar", en: "Finding boxes to review" },
-      title: "List pending item reviews",
-      summarize: summarizePendingReview,
-      annotations: read,
-      result: "json",
-      description:
-        "Lists a page of boxes ready for item review. Each box includes all items, photo descriptions, OCR and transcripts. Pass nextCursor to continue; an absent cursor ends pagination. Does not process media.",
+      icon: "package", progressLabel: { pt: "Buscando caixa para revisar", en: "Finding a box to review" },
+      title: "List pending item reviews", summarize: summarizePendingReview, annotations: read, result: "json",
+      description: "Returns one ready box with its complete item and media evidence and hasMore. Finish it via boxes_mark_reviewed, then call again for the next box.",
       example: exampleMove,
-      run: (port, ctx, input): Promise<unknown> =>
-        port.listPendingReview(ctx, input),
+      run: (port, ctx, input): Promise<unknown> => port.listPendingReview(ctx, input),
     }),
-    defineTool(
-      "mark_box_ai_validated",
-      z.object({
-        moveId,
-        boxCode,
-        expectedContentChangedAt: z
-          .string()
-          .max(40)
-          .nullable()
-          .optional()
-          .describe(
-            "Pass the exact expectedContentChangedAt value returned by boxes_list_pending_review (including null). Rejects if the media version changed.",
-          ),
-      }),
-      {
-        icon: "package",
-        progressLabel: { pt: "Concluindo a revisão", en: "Finishing the review" },
-        title: "Mark box AI validated",
-        annotations: edit,
-        result: "json",
-        description:
-          "Marks a box item review as completed by AI (aiReview.status = validated). Supply expectedContentChangedAt to reject the update if the box content has since changed.",
-        example: {
-          ...exampleBox,
-          expectedContentChangedAt: "2026-11-30T14:00:00.000Z",
-        },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.markBoxAiValidated(ctx, input),
-      },
-    ),
+    defineTool("mark_reviewed", z.object({
+      moveId, boxCode,
+      expectedContentChangedAt: z.string().max(40).nullable().describe("Use the exact version in the evidence, or null if absent."),
+      items: z.array(z.object({ id: itemId.optional(), name: itemName, quantity, description: description.optional() }))
+        .min(1).max(MAX_REVIEW_ITEMS).describe("All reviewed items together. Preserve IDs of existing items; use final quantities."),
+    }), {
+      icon: "check", progressLabel: { pt: "Salvando a revisão da caixa", en: "Saving the box review" },
+      title: "Mark box reviewed", summarize: summarizeLists("items"), annotations: edit, result: "json",
+      description: "Upserts reviewed items and marks one box reviewed in one transaction. Quantities are absolute. Does not remove omitted items.",
+      example: { ...exampleBox, expectedContentChangedAt: null, items: [{ name: "Dinner plate", quantity: 4 }] },
+      run: (port, ctx, input): Promise<unknown> => port.markReviewed(ctx, input),
+    }),
     defineTool(
       "upload_photo",
       z.object({
@@ -482,40 +367,6 @@ export const boxesModule = {
           port.uploadPhoto(ctx, input),
       },
     ),
-    defineTool("remove_photo", z.object({ path: photoPath }), {
-      icon: "image",
-      progressLabel: { pt: "Removendo a foto", en: "Removing the photo" },
-      title: "Remove photo",
-      annotations: softDelete,
-      result: "json",
-      description: "Soft-deletes a photo from a box or item.",
-      example: { path: examplePhotoPath },
-      run: (port, ctx, input): Promise<unknown> => port.removePhoto(ctx, input),
-    }),
-    defineTool(
-      "list_audios",
-      z.object({
-        moveId,
-        boxCode: boxCode.optional().describe("Filter by box."),
-        onlyWithoutTranscript: z
-          .boolean()
-          .default(false)
-          .describe("Only recordings without a transcript."),
-      }),
-      {
-        icon: "mic",
-        progressLabel: { pt: "Listando gravações", en: "Listing recordings" },
-        title: "List audio recordings",
-        summarize: summarizeLists("audios"),
-        annotations: read,
-        result: "json",
-        description:
-          "Lists audio recordings with temporary download URLs. Filter by box or missing transcript.",
-        example: exampleBox,
-        run: (port, ctx, input): Promise<unknown> =>
-          port.listAudios(ctx, input),
-      },
-    ),
     defineTool(
       "get_audio",
       z.object({
@@ -539,36 +390,5 @@ export const boxesModule = {
         run: (port, ctx, input): Promise<unknown> => port.getAudio(ctx, input),
       },
     ),
-    defineTool(
-      "set_audio_transcript",
-      z.object({
-        path: audioPath,
-        transcript: z.string().trim().min(1).max(20000),
-      }),
-      {
-        icon: "mic",
-        progressLabel: { pt: "Salvando a transcrição", en: "Saving the transcript" },
-        title: "Set audio transcript",
-        annotations: edit,
-        result: "json",
-        description: "Saves a transcript and sets transcribedBy to ai.",
-        example: {
-          path: exampleAudioPath,
-          transcript: "Four dinner plates and two mugs.",
-        },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.setAudioTranscript(ctx, input),
-      },
-    ),
-    defineTool("remove_audio", z.object({ path: audioPath }), {
-      icon: "mic",
-      progressLabel: { pt: "Removendo o áudio", en: "Removing the recording" },
-      title: "Remove audio",
-      annotations: softDelete,
-      result: "json",
-      description: "Soft-deletes an audio recording from its box.",
-      example: { path: exampleAudioPath },
-      run: (port, ctx, input): Promise<unknown> => port.removeAudio(ctx, input),
-    }),
   ],
 } as const;

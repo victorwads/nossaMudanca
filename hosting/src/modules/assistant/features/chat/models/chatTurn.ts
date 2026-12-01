@@ -86,12 +86,7 @@ const DOMAIN_HANDOFF = 'Use the newly available tools before enabling another do
 const MAX_REVIEW_CALLS_PER_BOX = 48;
 const MAX_REVIEW_PAGES = 20;
 const REVIEW_LIST = 'boxes_list_pending_review';
-const reviewWrites = new Set([
-  'boxes_add_item',
-  'boxes_update_item',
-  'boxes_remove_item',
-  'boxes_mark_box_ai_validated',
-]);
+const REVIEW_WRITE = 'boxes_mark_reviewed';
 const FINAL_INSTRUCTION =
   'The tool loop has ended. Answer the last question now, in its language, using only verified evidence below. State uncertainty and any incomplete or failed steps. A timed-out write may still have taken effect; do not claim it succeeded or failed without evidence. Never request more tools.';
 const LIMITED =
@@ -125,7 +120,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
   const attempts = new Map<string, number>();
   const reviewBoxes = new Map<string, number>();
   let reviewMove: unknown;
-  let reviewCursor: string | undefined;
+  let reviewHasMore = false;
   let reviewPages = 0;
   let ordinaryRounds = 0;
   let domainRounds = 0;
@@ -133,16 +128,15 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
   const isDiscovery = (name: string) => catalog !== null && name === ENABLE_DOMAINS;
 
   function reviewScope(call: ChatToolCall): string | null {
-    const { moveId, boxCode, cursor } = call.args;
+    const { moveId, boxCode } = call.args;
     if (
       moveId !== undefined &&
       !(typeof moveId === 'string' && !moveId.trim()) &&
       moveId !== reviewMove
     )
       return null;
-    if (call.name === REVIEW_LIST && reviewCursor !== undefined && cursor === reviewCursor)
-      return REVIEW_LIST;
-    if (reviewWrites.has(call.name) && typeof boxCode === 'string' && reviewBoxes.has(boxCode))
+    if (call.name === REVIEW_LIST && reviewHasMore) return REVIEW_LIST;
+    if (call.name === REVIEW_WRITE && typeof boxCode === 'string' && reviewBoxes.has(boxCode))
       return boxCode;
     return null;
   }
@@ -157,10 +151,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     )
       return;
     reviewMove = 'moveId' in result ? result.moveId : undefined;
-    reviewCursor =
-      'nextCursor' in result && typeof result.nextCursor === 'string'
-        ? result.nextCursor
-        : undefined;
+    reviewHasMore = 'hasMore' in result && result.hasMore === true;
     reviewPages++;
     for (const box of result.boxes as unknown[]) {
       if (

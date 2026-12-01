@@ -30,6 +30,8 @@ export default interface PlannerDocsTranslation extends Translation {
   furniture: Section;
   models: Section;
   materials: Section;
+  tools: Section;
+  toolsLink: string;
   transfer: Section;
   bundle: Section;
   fieldReference: string;

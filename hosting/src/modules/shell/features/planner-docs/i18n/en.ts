@@ -121,6 +121,17 @@ const en: PlannerDocsTranslation = {
       maps: 'Optional color, normal, and roughness textures served under /materials/.',
     },
   },
+  tools: {
+    title: 'Assistant tools',
+    intro: 'MCP and WebMCP use the same catalog to read and organize a move.',
+    fields: {
+      boxes_list_pending_review:
+        'Returns one ready box at a time, with items, photo descriptions, OCR, transcripts, and hasMore. After saving, call again if another box is ready.',
+      boxes_mark_reviewed:
+        'Saves all reviewed items with final quantities and marks the box reviewed in one transaction. Preserve existing IDs.',
+    },
+  },
+  toolsLink: 'Browse all tools',
   transfer: {
     title: 'Getting started',
     intro:

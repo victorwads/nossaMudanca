@@ -22,7 +22,7 @@ function call(name: string, args: Record<string, unknown>, id = name): ChatToolC
 it('recovers from invalid discovery and declares every tool of each domain on the next request', async () => {
   const home = fixture('home_get_plan');
   const review = fixture('boxes_list_pending_review');
-  const update = fixture('boxes_update_item');
+  const update = fixture('boxes_upsert_item');
   const tools = [review, update, home, fixture('truck_get_plan')];
   const calls = [
     call(ENABLE_DOMAINS, { domains: [] }, 'bad'),

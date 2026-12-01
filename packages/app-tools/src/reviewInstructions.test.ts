@@ -11,20 +11,18 @@ function fixture(code: string, count: number): BoxForReview {
   };
 }
 
-it('returns each complete box and continues after a removed or validated cursor', () => {
+it('returns one complete box at a time, then advances after it is reviewed', () => {
   const one = fixture("CX-001", 24);
   const two = fixture("CX-002", 9);
-  const full = pendingReviewResult({ moveId }, [two, one]);
-  expect(full.boxes.flatMap((box) => box.photos)).toHaveLength(33);
-  expect(full.nextCursor).toBeNull();
-  const first = pendingReviewResult({ moveId, limit: 1 }, [two, one]);
-  expect(first.nextCursor).toBe(one.code);
+  const first = pendingReviewResult({ moveId }, [one, two]);
+  expect(first.hasMore).toBe(true);
+  expect(first.boxes).toHaveLength(1);
   expect(first.boxes[0]?.photos.at(-1)).toEqual({ itemName: "Prato", description: one.photos[23]?.description, extractedText: "OCR" });
   expect(first.boxes[0]?.audios).toEqual([{ transcript: "Prato embalado" }]);
   expect(first.boxes[0]?.items[0]?.id).toBe("i1");
-  const second = pendingReviewResult({ moveId, limit: 1, cursor: first.nextCursor ?? undefined, includeInstructions: false }, [two]);
+  const second = pendingReviewResult({ moveId, includeInstructions: false }, [two]);
   expect(second).not.toHaveProperty("instructions");
   expect(first.instructions.join(" ")).toContain("includeInstructions:false");
   expect(second.boxes[0]?.photos).toHaveLength(9);
-  expect(second.nextCursor).toBeNull();
+  expect(second.hasMore).toBe(false);
 });

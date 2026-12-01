@@ -198,7 +198,6 @@ export function createApp(deps: AppDependencies) {
         photoURL: typeof extra.photoURL === 'string' ? extra.photoURL : undefined,
       };
       registerAppTools(server, deps.tools, ctx, {
-        includeLegacyAliases: true,
         onUnexpectedError: (tool, error) =>
           console.error('Tool failed', tool, error instanceof Error ? error.message : error),
       });

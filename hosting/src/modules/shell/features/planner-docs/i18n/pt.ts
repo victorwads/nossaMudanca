@@ -123,6 +123,17 @@ const pt: PlannerDocsTranslation = {
       maps: 'Texturas opcionais de cor (color), relevo aparente (normal) e rugosidade (roughness), servidas em /materials/.',
     },
   },
+  tools: {
+    title: 'Ferramentas do Assistente',
+    intro: 'O MCP e o WebMCP usam o mesmo catálogo para consultar e organizar a mudança.',
+    fields: {
+      boxes_list_pending_review:
+        'Retorna uma caixa pronta por vez, com itens, fotos descritas, OCR, transcrições e hasMore. Após salvar, chame novamente se houver outra caixa.',
+      boxes_mark_reviewed:
+        'Grava todos os itens revisados de uma caixa com as quantidades finais e marca a revisão numa transação. Preserve os IDs existentes.',
+    },
+  },
+  toolsLink: 'Consulte o catálogo',
   transfer: {
     title: 'Primeiros passos',
     intro:

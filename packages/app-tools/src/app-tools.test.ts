@@ -70,11 +70,11 @@ describe('callAppTool', () => {
   const ctx = { uid: 'alice' };
 
   it('valida a entrada antes de chamar a porta (inclusive refinements)', async () => {
-    const listPhotos = vi.fn();
-    const port = fakePort({ listPhotos });
-    const result = await callAppTool(tool('boxes_list_photos'), port, ctx, { moveId: 'm', itemId: 'i' });
+    const listMedia = vi.fn();
+    const port = fakePort({ listMedia });
+    const result = await callAppTool(tool('boxes_list_media'), port, ctx, { moveId: 'm', itemId: 'i' });
     expect(result.isError).toBe(true);
-    expect(listPhotos).not.toHaveBeenCalled();
+    expect(listMedia).not.toHaveBeenCalled();
     const badCode = await callAppTool(tool('boxes_get_box'), port, ctx, { moveId: 'm', boxCode: '../x' });
     expect(badCode.isError).toBe(true);
   });
@@ -92,9 +92,9 @@ describe('callAppTool', () => {
   });
 
   it('aplica defaults e repassa o contexto', async () => {
-    const addItem = vi.fn().mockResolvedValue({ id: 'i' });
-    await callAppTool(tool('boxes_add_item'), fakePort({ addItem }), ctx, { moveId: 'm', boxCode: 'CX-001', name: 'Copo' });
-    expect(addItem).toHaveBeenCalledWith(ctx, { moveId: 'm', boxCode: 'CX-001', name: 'Copo', quantity: 1 });
+    const upsertItem = vi.fn().mockResolvedValue({ id: 'i' });
+    await callAppTool(tool('boxes_upsert_item'), fakePort({ upsertItem }), ctx, { moveId: 'm', boxCode: 'CX-001', name: 'Copo' });
+    expect(upsertItem).toHaveBeenCalledWith(ctx, { moveId: 'm', boxCode: 'CX-001', name: 'Copo' });
   });
 
   it('expõe erros de domínio e esconde erros internos', async () => {
@@ -130,10 +130,8 @@ describe('adaptadores', () => {
     const text = handler({ moveId: 'abc' }).messages[0].content.text as string;
     const mentioned = text.match(/\b(?:move|boxes|home|truck)_[a-z_]+\b/g) ?? [];
     expect([...new Set(mentioned)]).toEqual([
-      'boxes_list_pending_media', 'boxes_get_photo_image', 'boxes_set_photo_description',
-      'boxes_set_photo_extracted_text', 'boxes_get_audio', 'boxes_set_audio_transcript',
-      'boxes_list_pending_review', 'boxes_add_item', 'boxes_update_item', 'boxes_remove_item',
-      'boxes_mark_box_ai_validated',
+      'boxes_list_pending_media', 'boxes_get_photo_image', 'boxes_set_media_text', 'boxes_get_audio',
+      'boxes_list_pending_review', 'boxes_mark_reviewed',
     ]);
     for (const name of mentioned) expect(appTools.some((tool) => tool.name === name)).toBe(true);
     expect(text).toContain('abc');
@@ -142,8 +140,8 @@ describe('adaptadores', () => {
 
   it('não existe ferramenta de exclusão de mudança', () => {
     const names = appTools.map((t) => t.name);
-    expect(names).toEqual(expect.arrayContaining(['move_create', 'move_update', 'boxes_remove_box', 'boxes_remove_photo', 'boxes_remove_audio', 'home_remove_furniture']));
-    expect(names.filter((name) => name.startsWith('move_')).sort()).toEqual(['move_create', 'move_get', 'move_list', 'move_update']);
+    expect(names.filter((name) => name.startsWith('boxes_remove_'))).toEqual(['boxes_remove_item']);
+    expect(names.filter((name) => name.startsWith('move_')).sort()).toEqual(['move_get', 'move_list', 'move_upsert']);
   });
 
   it('valida truck_update_config e caminhos de áudio', async () => {

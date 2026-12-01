@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { defineTool, edit, read } from "../declaration.js";
+import { defineTool, read } from "../declaration.js";
 import { summarizeLists, summarizeMove } from "../toolSummaries.js";
-import { exampleMove, moveId } from "./shared.js";
+import { exampleMove, id, moveId } from "./shared.js";
 
 const notes = z
   .string()
@@ -37,49 +37,17 @@ export const moveModule = {
       example: {},
       run: (port, ctx): Promise<unknown> => port.listMoves(ctx),
     }),
-    defineTool(
-      "create",
-      z.object({
-        name: z.string().trim().min(1).max(120),
-        origin: location.optional(),
-        destination: location.optional(),
-        notes: notes.optional(),
-      }),
-      {
-        icon: "map-pin",
-        progressLabel: { pt: "Criando a mudança", en: "Creating the move" },
-        title: "Create move",
-        annotations: {},
-        result: "json",
-        description:
-          "Creates a move and adds the authenticated user as a member and creator. Moves cannot be deleted.",
-        example: { name: "Summer move" },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.createMove(ctx, input),
-      },
-    ),
-    defineTool(
-      "update",
-      z.object({
-        moveId,
-        name: z.string().trim().min(1).max(120).optional(),
-        origin: location.optional(),
-        destination: location.optional(),
-        notes: notes.optional(),
-      }),
-      {
-        icon: "map-pin",
-        progressLabel: { pt: "Atualizando a mudança", en: "Updating the move" },
-        title: "Update move",
-        annotations: edit,
-        result: "json",
-        description:
-          "Updates the move name, origin and destination (address and time), or notes. Only supplied fields change.",
-        example: { ...exampleMove, notes: "Reserve the service elevator" },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.updateMove(ctx, input),
-      },
-    ),
+    defineTool("upsert", z.object({
+      id: id.optional().describe("Move ID to update. Omit to create a new move."),
+      name: z.string().trim().min(1).max(120).optional(),
+      origin: location.optional(), destination: location.optional(), notes: notes.optional(),
+    }).refine(({ id, name }) => id !== undefined || name !== undefined, "Informe name ao criar uma mudança."), {
+      icon: "map-pin", progressLabel: { pt: "Salvando a mudança", en: "Saving the move" },
+      title: "Upsert move", annotations: {}, result: "json",
+      description: "With id, updates supplied fields of an existing member move. Without id, creates a move and requires name. Moves cannot be deleted.",
+      example: { name: "Summer move" },
+      run: (port, ctx, input): Promise<unknown> => port.upsertMove(ctx, input),
+    }),
     defineTool("get", z.object({ moveId }), {
       title: "Get move",
       summarize: summarizeMove,

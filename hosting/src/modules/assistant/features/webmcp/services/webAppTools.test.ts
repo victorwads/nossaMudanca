@@ -84,7 +84,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
   beforeAll(async () => {
     a = client(alice.uid);
     b = client(bob.uid);
-    moveId = (await a.port.createMove(alice, { name: '  Casa   nova ' })).id;
+    moveId = (await a.port.upsertMove(alice, { name: '  Casa   nova ' })).id;
   });
 
   afterAll(async () => {
@@ -107,17 +107,22 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     await rejectsWith(b.port.listBoxes(bob, { moveId }), 'not_found');
     await rejectsWith(b.port.getBox(bob, target), 'not_found');
     await rejectsWith(b.port.createBox(bob, { moveId }), 'not_found');
-    await rejectsWith(b.port.addItem(bob, { ...target, name: 'x', quantity: 1 }), 'not_found');
-    await rejectsWith(b.port.updateMove(bob, { moveId, name: 'Invasão' }), 'not_found');
+    await rejectsWith(b.port.upsertItem(bob, { ...target, name: 'x', quantity: 1 }), 'not_found');
+    await rejectsWith(b.port.upsertMove(bob, { id: moveId, name: 'Invasão' }), 'not_found');
     await rejectsWith(b.port.getMove(bob, { moveId }), 'not_found');
     await rejectsWith(a.port.listBoxes(alice, { moveId: 'nao-existe' }), 'not_found');
     expect((await a.port.getBox(alice, target)).name).toBe('');
   });
 
   it('boxes_search usa o vetor do aparelho para a mudança autorizada e ignora itens apagados', async () => {
-    const moveId = (await a.port.createMove(alice, { name: 'Busca semântica' })).id;
+    const moveId = (await a.port.upsertMove(alice, { name: 'Busca semântica' })).id;
     const { code: boxCode } = await a.port.createBox(alice, { moveId });
-    const item = await a.port.addItem(alice, { moveId, boxCode, name: 'Adaptador', quantity: 1 });
+    const item = await a.port.upsertItem(alice, {
+      moveId,
+      boxCode,
+      name: 'Adaptador',
+      quantity: 1,
+    });
     const query = { moveId, query: 'periférico para monitor' };
     const path = `moves/${moveId}/boxes/${boxCode}/items/${item.id}`;
     const vector = Array.from({ length: EMBEDDING_MODEL.dims }, (_, i) => Number(i === 0));
@@ -150,7 +155,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
   });
 
   it('gera CX-NNN em transação, pulando códigos já usados e sem colisão', async () => {
-    const other = (await a.port.createMove(alice, { name: 'Sequência' })).id;
+    const other = (await a.port.upsertMove(alice, { name: 'Sequência' })).id;
     expect((await a.port.createBox(alice, { moveId: other, name: 'Panelas' })).code).toBe('CX-001');
     await setDoc(doc(a.db, 'moves', other, 'boxes', 'CX-002'), {
       code: 'CX-002',
@@ -168,12 +173,12 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
   it('soma itens de mesmo nome e remove com exclusão lógica', async () => {
     const { code } = await a.port.createBox(alice, { moveId });
     const target = { moveId, boxCode: code };
-    const first = await a.port.addItem(alice, { ...target, name: 'Pratos', quantity: 2 });
-    const merged = await a.port.addItem(alice, { ...target, name: ' PRÁTOS ', quantity: 3 });
+    const first = await a.port.upsertItem(alice, { ...target, name: 'Pratos', quantity: 2 });
+    const merged = await a.port.upsertItem(alice, { ...target, name: ' PRÁTOS ', quantity: 3 });
     expect(merged).toMatchObject({ id: first.id, quantity: 5 });
-    const updated = await a.port.updateItem(alice, {
+    const updated = await a.port.upsertItem(alice, {
       ...target,
-      itemId: first.id,
+      id: first.id,
       description: 'Fundos',
     });
     expect(updated).toMatchObject({ description: 'Fundos', updatedBy: alice.uid });
@@ -186,7 +191,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     const raw = await getDoc(doc(a.db, 'moves', moveId, 'boxes', code, 'items', first.id));
     expect(raw.data()).toMatchObject({ deletedBy: alice.uid });
     await rejectsWith(
-      a.port.updateItem(alice, { ...target, itemId: first.id, quantity: 1 }),
+      a.port.upsertItem(alice, { ...target, id: first.id, quantity: 1 }),
       'not_found',
     );
   });
@@ -203,7 +208,12 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     const details = await a.port.getBox(alice, { moveId, boxCode: outer.code });
     expect(details.childBoxes).toEqual([{ code: inner.code, name: 'Interna' }]);
     expect((await edit(inner.code, null)).parentBoxCode).toBeNull();
-    await a.port.removeBox(alice, { moveId, boxCode: inner.code });
+    await updateDoc(doc(a.db, `moves/${moveId}/boxes/${inner.code}`), {
+      deleted: true,
+      deletedAt: new Date().toISOString(),
+      deletedBy: alice.uid,
+      ...syncStamp(),
+    });
     expect((await a.port.listBoxes(alice, { moveId })).boxes.map((box) => box.code)).not.toContain(
       inner.code,
     );
@@ -221,7 +231,12 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     expect(raw.data()).toMatchObject({ sizeBytes: 70, uploadedBy: alice.uid, description: null });
     const image = await a.port.getPhotoImage(alice, { path: photo.path });
     expect(image).toMatchObject({ base64: PNG, mimeType: 'image/png' });
-    const listed = await a.port.listPhotos(alice, { ...target, onlyWithoutDescription: true });
+    const listed = await a.port.listMedia(alice, {
+      type: 'photo',
+      onlyWithoutTranscript: false,
+      ...target,
+      onlyWithoutDescription: true,
+    });
     expect(listed.photos.map((item) => item.path)).toEqual([photo.path]);
     expect(listed.photos[0]?.url).toContain('alt=media');
     const pending = await a.port.listPendingMedia(alice, { moveId });
@@ -229,9 +244,11 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       'photo_description',
       'photo_text',
     ]);
-    const described = await a.port.setPhotoDescription(alice, {
+    const described = await a.port.setMediaText(alice, {
+      mediaType: 'photo',
+      field: 'description',
       path: photo.path,
-      description: 'Panelas',
+      text: 'Panelas',
     });
     expect(described).toMatchObject({
       description: 'Panelas',
@@ -242,26 +259,47 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     expect(preview.blob.size).toBeGreaterThan(0);
     expect(preview.text).toBe('Panelas');
     await rejectsWith(b.port.resolveMedia(bob, photo.path), 'not_found');
-    const text = await a.port.setPhotoExtractedText(alice, { path: photo.path, text: '' });
+    const text = await a.port.setMediaText(alice, {
+      mediaType: 'photo',
+      field: 'extractedText',
+      path: photo.path,
+      text: '',
+    });
     expect(text).toMatchObject({
       extractedText: '',
       extractedBy: 'ai',
       extractedSource: { via: 'mcp', model: 'mcp' },
     });
 
-    const review = await a.port.listPendingReview(alice, { moveId });
+    const review = await a.port.listPendingReview(alice, target);
     const seen = review.boxes.find((box) => box.code === code)?.expectedContentChangedAt;
     expect(seen).toBeTruthy();
-    const validated = await a.port.markBoxAiValidated(alice, {
+    const validated = await a.port.markReviewed(alice, {
       ...target,
-      expectedContentChangedAt: seen,
+      expectedContentChangedAt: seen ?? null,
+      items: [{ name: 'Panela', quantity: 1 }],
     });
     expect(validated.aiReview).toMatchObject({ status: 'validated', validatedBy: 'ai' });
     await new Promise((resolve) => setTimeout(resolve, 5));
-    await a.port.removePhoto(alice, { path: photo.path });
+    await updateDoc(doc(a.db, photo.path), {
+      deleted: true,
+      deletedAt: new Date().toISOString(),
+      deletedBy: alice.uid,
+      ...syncStamp(),
+    });
+    await updateDoc(doc(a.db, 'moves', moveId, 'boxes', code), {
+      photoCount: 0,
+      'aiReview.status': 'pending',
+      'aiReview.contentChangedAt': new Date().toISOString(),
+      ...syncStamp(),
+    });
     await rejectsWith(a.port.resolveMedia(alice, photo.path), 'not_found');
     await rejectsWith(
-      a.port.markBoxAiValidated(alice, { ...target, expectedContentChangedAt: seen }),
+      a.port.markReviewed(alice, {
+        ...target,
+        expectedContentChangedAt: seen ?? null,
+        items: [{ name: 'Panela', quantity: 1 }],
+      }),
       'conflict',
     );
     const box = await a.port.getBox(alice, target);
@@ -290,11 +328,18 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     await updateDoc(doc(a.db, 'moves', moveId, 'boxes', code), { audioCount: 1, ...syncStamp() });
     const audio = await a.port.getAudio(alice, { path, includeContent: true });
     expect(audio).toMatchObject({ base64: 'AQID', sizeBytes: 3, transcript: null });
-    const listed = await a.port.listAudios(alice, { moveId, onlyWithoutTranscript: true });
+    const listed = await a.port.listMedia(alice, {
+      type: 'audio',
+      onlyWithoutDescription: false,
+      moveId,
+      onlyWithoutTranscript: true,
+    });
     expect(listed.audios.map((item) => item.path)).toContain(path);
-    const transcribed = await a.port.setAudioTranscript(alice, {
+    const transcribed = await a.port.setMediaText(alice, {
+      mediaType: 'audio',
+      field: 'transcript',
       path,
-      transcript: 'Copos e pratos',
+      text: 'Copos e pratos',
     });
     expect(transcribed).toMatchObject({
       transcript: 'Copos e pratos',
@@ -305,7 +350,17 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     expect(preview.blob.size).toBeGreaterThan(0);
     expect(preview.text).toBe('Copos e pratos');
     await rejectsWith(b.port.resolveMedia(bob, path), 'not_found');
-    await a.port.removeAudio(alice, { path });
+    await updateDoc(doc(a.db, path), {
+      deleted: true,
+      deletedAt: new Date().toISOString(),
+      deletedBy: alice.uid,
+      ...syncStamp(),
+    });
+    await updateDoc(doc(a.db, `moves/${moveId}/boxes/${code}`), {
+      audioCount: 0,
+      'aiReview.status': 'pending',
+      ...syncStamp(),
+    });
     const box = await a.port.getBox(alice, { moveId, boxCode: code });
     expect(box).toMatchObject({ audioCount: 0, aiReview: { status: 'pending' } });
     await rejectsWith(a.port.getAudio(alice, { path, includeContent: false }), 'not_found');
@@ -375,10 +430,10 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
   });
 
   it('boxes_change_box_code com as rules: copia subcoleções, referências, lápide e é idempotente', async () => {
-    const other = (await a.port.createMove(alice, { name: 'Códigos' })).id;
+    const other = (await a.port.upsertMove(alice, { name: 'Códigos' })).id;
     const box = await a.port.createBox(alice, { moveId: other, name: 'Panelas' });
     const ref = { moveId: other, boxCode: box.code };
-    const item = await a.port.addItem(alice, { ...ref, name: 'Panela', quantity: 2 });
+    const item = await a.port.upsertItem(alice, { ...ref, name: 'Panela', quantity: 2 });
     await a.port.uploadPhoto(alice, {
       ...ref,
       itemId: item.id,

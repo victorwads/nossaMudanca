@@ -48,7 +48,7 @@ caixas frágeis, itens (documentos, não soma de quantidades), fotos de caixas e
 pendências de IA. `apartment.exists` e `truck.exists` indicam se o documento do plano existe.
 Para ler uma caixa específica, use `boxes_get_box`; para localizar o conteúdo, use `boxes_search`.
 
-Os nomes anteriores não são aliases. Atualize chamadas salvas e redescubra as ferramentas; o prompt
+Use `move_upsert` para criar sem ID ou atualizar com ID; `boxes_upsert_item` sem ID cria ou soma pelo nome, e com ID atualiza. `boxes_list_media` lista fotos e/ou áudios e `boxes_set_media_text` grava a descrição, OCR ou transcrição com proveniência MCP. Caixas, fotos e áudios só são removidos manualmente pelo app; `boxes_remove_item` continua. Os nomes anteriores não são aliases. Atualize chamadas salvas e redescubra as ferramentas; o prompt
 `processar_midias_pendentes` manteve o nome e já usa o novo catálogo. Nenhum caminho de dados foi renomeado.
 
 ## Planejamento (apartamento e caminhão)
@@ -163,7 +163,8 @@ Em **Caixas → Limpar textos de IA**, a prévia contabiliza descrições, OCR e
 Campos na caixa (moves/{moveId}/boxes/{boxCode}):
 - `aiReview`: { status: 'pending' | 'validated', validatedAt?, validatedBy? ('ai'), contentChangedAt }
 - Qualquer upload/remoção de foto (caixa ou item) ou áudio, no app ou no MCP, grava `aiReview.status = 'pending'` e `contentChangedAt = now`.
-- Sob pedido, `boxes_list_pending_review` retorna só caixas pendentes que têm mídia viva, com descrição e OCR prontos em todas as fotos (inclusive as de itens) e transcrição pronta em todos os áudios. Cada página traz a evidência íntegra (itens, descrições, OCR e transcrições) sem caminhos ou datas de mídia. Use `limit` (padrão 3, máximo 10) e passe `nextCursor` como `cursor` até o campo ficar ausente no JSON. Após ler as instruções, passe `includeInstructions: false`. Revise só o cadastro de itens, sem reprocessar mídia, e passe `expectedContentChangedAt` (`null` se ausente no JSON de uma caixa legada) a `boxes_mark_box_ai_validated`. O MCP mantém `boxes_list_boxes_needing_review` como alias legado.
+- `boxes_list_pending_review` retorna uma caixa pronta por chamada, com itens, descrições, OCR, transcrições e `hasMore`. Exige que toda mídia viva da caixa esteja processada. `boxCode` restringe a busca; `includeInstructions: false` omite as instruções nas próximas chamadas.
+- `boxes_mark_reviewed` grava os itens (1–200, nomes e quantidades finais) e marca a caixa como revisada em uma transação. Preserve os IDs dos itens existentes; omitir um item não o remove. Passe o `expectedContentChangedAt` da evidência (`null` se ausente). Depois da gravação, consulte a próxima caixa se `hasMore` era verdadeiro.
 - Caixas sem `aiReview` e com fotos/áudios contam como 'pending'.
 - Em **Configurações → IA → Revisões** (`?section=reviews`), `users/{uid}.ai.itemReviewEnabled` ativa a fila (padrão `false`). Ela compartilha a aba líder das outras filas e lê o cache sincronizado ao mudar a réplica. Segue o provedor do chat por padrão; `itemReviewProvider: gemini-nano-local` força inferência no aparelho mesmo com um provedor de chat na nuvem. `itemReviewCloud` (padrão `false`) autoriza enviar itens e textos de mídia, nunca arquivos, e não vale no modo local explícito. O Nano divide evidências longas, valida cada proposta e não grava planos parciais. Só cadastra/corrige itens (não remove automaticamente); o plano e o estado de revisão são gravados juntos, em transação, se a caixa ainda corresponder à versão lida.
 - App: ícone de check verde ao lado do nome (lista e detalhe) quando status = 'validated'.

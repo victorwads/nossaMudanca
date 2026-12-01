@@ -1,7 +1,6 @@
 import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
 import {
   buildBoxesForReview,
-  afterReviewCursor,
   bySequence,
   isDeleted,
   toAudio,
@@ -17,7 +16,7 @@ export async function readPendingReviews(
   moveId: string,
   signal?: AbortSignal,
   versions?: Map<string, unknown>,
-  page?: { limit: number; cursor?: string | undefined },
+  page?: { limit: number; boxCode?: string | undefined },
 ) {
   let complete = true;
   async function read(ref: CollectionReference) {
@@ -34,7 +33,7 @@ export async function readPendingReviews(
     ? [...boxes.docs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     : boxes.docs;
   for (const row of rows) {
-    if (page && !afterReviewCursor(row.id, page.cursor)) continue;
+    if (page?.boxCode && row.id !== page.boxCode) continue;
     signal?.throwIfAborted();
     const raw = row.data();
     const box = toBox(raw);

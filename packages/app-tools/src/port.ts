@@ -43,8 +43,7 @@ export interface Removed {
 export interface MovesPort {
   getMove(ctx: ToolContext, input: ToolInput<'move_get'>): Promise<MoveSummary>;
   listMoves(ctx: ToolContext): Promise<{ moves: Move[] }>;
-  createMove(ctx: ToolContext, input: ToolInput<'move_create'>): Promise<Move>;
-  updateMove(ctx: ToolContext, input: ToolInput<'move_update'>): Promise<Move>;
+  upsertMove(ctx: ToolContext, input: ToolInput<'move_upsert'>): Promise<Move>;
 }
 
 export interface BoxesPort {
@@ -53,40 +52,33 @@ export interface BoxesPort {
   getBox(ctx: ToolContext, input: ToolInput<'boxes_get_box'>): Promise<BoxDetails>;
   createBox(ctx: ToolContext, input: ToolInput<'boxes_create_box'>): Promise<Box>;
   updateBox(ctx: ToolContext, input: ToolInput<'boxes_update_box'>): Promise<Box>;
-  removeBox(ctx: ToolContext, input: ToolInput<'boxes_remove_box'>): Promise<Removed & { boxCode: string }>;
   /** Troca o prefixo do código (docs/data-model.md); implementar com changeBoxCode (boxCodes.ts). */
   changeBoxCode(ctx: ToolContext, input: ToolInput<'boxes_change_box_code'>): Promise<Box>;
 }
 
 export interface ItemsPort {
-  addItem(ctx: ToolContext, input: ToolInput<'boxes_add_item'>): Promise<Item>;
-  updateItem(ctx: ToolContext, input: ToolInput<'boxes_update_item'>): Promise<Item>;
+  upsertItem(ctx: ToolContext, input: ToolInput<'boxes_upsert_item'>): Promise<Item>;
   removeItem(ctx: ToolContext, input: ToolInput<'boxes_remove_item'>): Promise<Removed & { itemId: string }>;
 }
 
 export interface PhotosPort {
-  listPhotos(ctx: ToolContext, input: ToolInput<'boxes_list_photos'>): Promise<{ photos: PhotoWithUrl[] }>;
+  listMedia(ctx: ToolContext, input: ToolInput<'boxes_list_media'>): Promise<{ photos: PhotoWithUrl[]; audios: AudioWithUrl[] }>;
   getPhotoImage(ctx: ToolContext, input: ToolInput<'boxes_get_photo_image'>): Promise<PhotoImage>;
-  setPhotoDescription(ctx: ToolContext, input: ToolInput<'boxes_set_photo_description'>): Promise<Photo>;
-  setPhotoExtractedText(ctx: ToolContext, input: ToolInput<'boxes_set_photo_extracted_text'>): Promise<Photo>;
+  setMediaText(ctx: ToolContext, input: ToolInput<'boxes_set_media_text'>): Promise<Photo | Audio>;
   uploadPhoto(ctx: ToolContext, input: ToolInput<'boxes_upload_photo'>): Promise<Photo>;
-  removePhoto(ctx: ToolContext, input: ToolInput<'boxes_remove_photo'>): Promise<Removed & { path: string }>;
 }
 
 export interface AudiosPort {
-  listAudios(ctx: ToolContext, input: ToolInput<'boxes_list_audios'>): Promise<{ audios: AudioWithUrl[] }>;
   getAudio(ctx: ToolContext, input: ToolInput<'boxes_get_audio'>): Promise<AudioContent>;
-  setAudioTranscript(ctx: ToolContext, input: ToolInput<'boxes_set_audio_transcript'>): Promise<Audio>;
-  removeAudio(ctx: ToolContext, input: ToolInput<'boxes_remove_audio'>): Promise<Removed & { path: string }>;
 }
 
 export interface AiReviewPort {
   listPendingMedia(ctx: ToolContext, input: ToolInput<'boxes_list_pending_media'>): Promise<{ pending: PendingMedia[] }>;
   listPendingReview(ctx: ToolContext, input: ToolInput<'boxes_list_pending_review'>): Promise<ReturnType<typeof pendingReviewResult>>;
-  markBoxAiValidated(
+  markReviewed(
     ctx: ToolContext,
-    input: ToolInput<'boxes_mark_box_ai_validated'>,
-  ): Promise<{ boxCode: string; aiReview: AiReview }>;
+    input: ToolInput<'boxes_mark_reviewed'>,
+  ): Promise<{ boxCode: string; aiReview: AiReview; items: Item[] }>;
 }
 
 export interface ApartmentPort {

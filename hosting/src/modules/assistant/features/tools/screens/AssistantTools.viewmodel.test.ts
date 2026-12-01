@@ -11,9 +11,9 @@ describe('assistant reference navigation', () => {
   });
 
   it('filters names and titles case-insensitively without leaving empty anchors', () => {
-    for (const query of [' MOVE_CREATE ', 'Create move']) {
+    for (const query of [' MOVE_UPSERT ', 'Upsert move']) {
       expect(matchingGroups(query).map(({ tools }) => tools.map(({ name }) => name))).toEqual([
-        ['move_create'],
+        ['move_upsert'],
       ]);
     }
     expect(matchingGroups('not-a-tool')).toEqual([]);

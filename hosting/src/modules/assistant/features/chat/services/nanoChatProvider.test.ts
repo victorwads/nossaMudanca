@@ -59,7 +59,7 @@ it('round-trips a native tool call and keeps mutation confirmation in the app', 
     .mockResolvedValueOnce([
       {
         type: 'tool-call',
-        value: { callId: 'call_1', name: 'boxes_add_item', arguments: { name: 'Copo' } },
+        value: { callId: 'call_1', name: 'boxes_upsert_item', arguments: { name: 'Copo' } },
       },
     ])
     .mockResolvedValueOnce([{ type: 'text', value: 'Item salvo.' }]);
@@ -75,7 +75,7 @@ it('round-trips a native tool call and keeps mutation confirmation in the app', 
       {
         needsConfirmation: true,
         declaration: {
-          name: 'boxes_add_item',
+          name: 'boxes_upsert_item',
           description: 'Add an item',
           parameters: { type: 'object' },
         },
@@ -88,12 +88,12 @@ it('round-trips a native tool call and keeps mutation confirmation in the app', 
   });
   expect(create.mock.calls[0]?.[0]).toMatchObject({
     expectedOutputs: [{ type: 'text' }, { type: 'tool-call' }],
-    tools: [{ name: 'boxes_add_item' }],
+    tools: [{ name: 'boxes_upsert_item' }],
   });
   expect(confirm).toHaveBeenCalledWith(
     {
       id: 'call_1',
-      name: 'boxes_add_item',
+      name: 'boxes_upsert_item',
       args: { name: 'Copo' },
     },
     expect.any(AbortSignal),

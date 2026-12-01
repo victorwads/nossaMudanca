@@ -6,6 +6,11 @@ export type MediaSource =
 
 export const mcpMediaSource = (at: string): MediaSource => ({ via: 'mcp', model: 'mcp', at });
 
+export function mediaTextPatch(field: "description" | "extractedText" | "transcript", text: string, at: string) {
+  const prefix = { description: "described", extractedText: "extracted", transcript: "transcribed" }[field];
+  return { [field]: text, [`${prefix}By`]: "ai", [`${prefix}At`]: at, [`${prefix}Source`]: mcpMediaSource(at), updatedAt: at };
+}
+
 export function readMediaSource(value: unknown): MediaSource | undefined {
   if (typeof value !== 'object' || !value || !('via' in value) || !('at' in value) || typeof value.at !== 'string') return undefined;
   const { via, at } = value;

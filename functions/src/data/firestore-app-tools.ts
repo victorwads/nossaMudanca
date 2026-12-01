@@ -22,8 +22,9 @@ import {
   contributorSeed,
   buildBoxesForReview,
   pendingReviewResult,
-  afterReviewCursor,
-  REVIEW_PAGE_SIZE,
+  reviewItemWrites,
+  mediaTextPatch,
+  toAiReview,
   buildMoveSummary,
   byCreation,
   bySequence,
@@ -40,7 +41,6 @@ import {
   newItem,
   newMoveDocument,
   newPhotoDocument,
-  mcpMediaSource,
   parentBoxProblem,
   parseAudioPath,
   parsePhotoPath,
@@ -241,16 +241,16 @@ export class FirestoreAppTools implements AppToolsPort {
     return { moves: snapshot.docs.map(toMove) };
   }
 
-  async createMove(ctx: ToolContext, input: ToolInput<'move_create'>): Promise<Move> {
+  async upsertMove(ctx: ToolContext, input: ToolInput<'move_upsert'>): Promise<Move> {
+    if (input.id) {
+      const snapshot = await this.requireMember(ctx, input.id);
+      await snapshot.ref.update(moveUpdatePatch(snapshot.data() ?? {}, input, this.touch(ctx)));
+      return toMove(await snapshot.ref.get());
+    }
+    if (!input.name) throw new AppToolError('invalid_argument', 'Informe name ao criar uma mudança.');
     const ref = this.db.collection('moves').doc();
-    await ref.create({ ...newMoveDocument(ctx, input), ...this.touch(ctx), createdAt: FieldValue.serverTimestamp() });
+    await ref.create({ ...newMoveDocument(ctx, { ...input, name: input.name }), ...this.touch(ctx), createdAt: FieldValue.serverTimestamp() });
     return toMove(await ref.get());
-  }
-
-  async updateMove(ctx: ToolContext, input: ToolInput<'move_update'>): Promise<Move> {
-    const snapshot = await this.requireMember(ctx, input.moveId);
-    await snapshot.ref.update(moveUpdatePatch(snapshot.data() ?? {}, input, this.touch(ctx)));
-    return toMove(await snapshot.ref.get());
   }
 
   // ---- Caixas ----
@@ -350,16 +350,15 @@ export class FirestoreAppTools implements AppToolsPort {
     return changeBoxCode(adminBoxCodeStore(this.db), { ...input, uid: ctx.uid, now: this.now });
   }
 
-  async removeBox(ctx: ToolContext, input: ToolInput<'boxes_remove_box'>) {
-    const ref = await this.requireBox(ctx, input.moveId, input.boxCode);
-    const removal = this.removal(ctx);
-    await ref.update({ ...removal, ...this.boxTouch(ctx, ref) });
-    return { removed: true as const, deletedAt: removal.deletedAt, boxCode: input.boxCode };
-  }
-
   // ---- Itens ----
 
-  async addItem(ctx: ToolContext, input: ToolInput<'boxes_add_item'>): Promise<Item> {
+  async upsertItem(ctx: ToolContext, input: ToolInput<'boxes_upsert_item'>): Promise<Item> {
+    if (input.id) return this.updateItem(ctx, { ...input, itemId: input.id });
+    if (!input.name) throw new AppToolError('invalid_argument', 'Informe name ao adicionar um item.');
+    return this.addItem(ctx, { ...input, name: input.name, quantity: input.quantity ?? 1 });
+  }
+
+  private async addItem(ctx: ToolContext, input: ToolInput<'boxes_upsert_item'> & { name: string; quantity: number }): Promise<Item> {
     const box = await this.requireBox(ctx, input.moveId, input.boxCode);
     const name = normalizeName(input.name);
     return this.db.runTransaction(async (transaction) => {
@@ -389,7 +388,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return { box, ref, snapshot };
   }
 
-  async updateItem(ctx: ToolContext, input: ToolInput<'boxes_update_item'>): Promise<Item> {
+  private async updateItem(ctx: ToolContext, input: ToolInput<'boxes_upsert_item'> & { itemId: string }): Promise<Item> {
     const { box, ref } = await this.requireItem(ctx, input);
     const touch = this.touch(ctx);
     const batch = this.db.batch();
@@ -411,7 +410,16 @@ export class FirestoreAppTools implements AppToolsPort {
 
   // ---- Fotos ----
 
-  async listPhotos(ctx: ToolContext, input: ToolInput<'boxes_list_photos'>) {
+  async listMedia(ctx: ToolContext, input: ToolInput<'boxes_list_media'>) {
+    await this.requireMember(ctx, input.moveId);
+    const [photos, audios] = await Promise.all([
+      input.type === 'audio' ? [] : this.listPhotos(ctx, input),
+      input.type === 'photo' || input.itemId ? [] : this.listAudios(ctx, input),
+    ]);
+    return { photos, audios };
+  }
+
+  private async listPhotos(ctx: ToolContext, input: ToolInput<'boxes_list_media'>) {
     await this.requireMember(ctx, input.moveId);
     const boxes: DocumentReference[] = input.boxCode
       ? [await this.requireBox(ctx, input.moveId, input.boxCode)]
@@ -434,7 +442,7 @@ export class FirestoreAppTools implements AppToolsPort {
         return { ...photo, url: link.url, urlExpiresAt: link.expiresAt };
       }),
     );
-    return { photos: withUrls };
+    return withUrls;
   }
 
   private async requirePhoto(ctx: ToolContext, path: string) {
@@ -456,37 +464,17 @@ export class FirestoreAppTools implements AppToolsPort {
     return { photo, base64: data.toString('base64'), mimeType: photo.contentType };
   }
 
-  async setPhotoDescription(ctx: ToolContext, input: ToolInput<'boxes_set_photo_description'>) {
-    const { ref, snapshot, box } = await this.requirePhoto(ctx, input.path);
+  async setMediaText(ctx: ToolContext, input: ToolInput<'boxes_set_media_text'>) {
+    const photo = input.mediaType === 'photo';
+    const { ref, snapshot, box } = photo ? await this.requirePhoto(ctx, input.path) : await this.requireAudio(ctx, input.path);
     const at = this.now();
-    const patch = { description: input.description, describedBy: 'ai', describedAt: at, describedSource: mcpMediaSource(at), updatedAt: at };
+    const patch = mediaTextPatch(input.field, input.text, at);
     const batch = this.db.batch();
     batch.update(ref, { ...patch, ...syncStamp() });
     batch.update(box, { ...contentChanged(at), ...syncStamp() });
     await batch.commit();
-    return photoFromDocument(ref.path, ref.id, { ...snapshot.data(), ...patch });
-  }
-
-  async setPhotoExtractedText(ctx: ToolContext, input: ToolInput<'boxes_set_photo_extracted_text'>) {
-    const { ref, snapshot, box } = await this.requirePhoto(ctx, input.path);
-    const at = this.now();
-    const patch = { extractedText: input.text, extractedBy: 'ai', extractedAt: at, extractedSource: mcpMediaSource(at), updatedAt: at };
-    const batch = this.db.batch();
-    batch.update(ref, { ...patch, ...syncStamp() });
-    batch.update(box, { ...contentChanged(at), ...syncStamp() });
-    await batch.commit();
-    return photoFromDocument(ref.path, ref.id, { ...snapshot.data(), ...patch });
-  }
-
-  async removePhoto(ctx: ToolContext, input: ToolInput<'boxes_remove_photo'>) {
-    const { ref, box, owner } = await this.requirePhoto(ctx, input.path);
-    const removal = this.removal(ctx);
-    const batch = this.db.batch();
-    batch.update(ref, removal);
-    batch.update(owner, { photoCount: FieldValue.increment(-1), ...this.touch(ctx) });
-    batch.update(box, { ...this.boxTouch(ctx, box), ...contentChanged(removal.deletedAt) });
-    await batch.commit();
-    return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
+    const data = { ...snapshot.data(), ...patch };
+    return photo ? photoFromDocument(ref.path, ref.id, data) : audioFromDocument(ref.path, ref.id, data);
   }
 
   async uploadPhoto(ctx: ToolContext, input: ToolInput<'boxes_upload_photo'>): Promise<Photo> {
@@ -531,7 +519,7 @@ export class FirestoreAppTools implements AppToolsPort {
     return { ...audio, url: link.url, urlExpiresAt: link.expiresAt };
   }
 
-  async listAudios(ctx: ToolContext, input: ToolInput<'boxes_list_audios'>) {
+  private async listAudios(ctx: ToolContext, input: ToolInput<'boxes_list_media'>) {
     await this.requireMember(ctx, input.moveId);
     const boxes = input.boxCode
       ? [await this.requireBox(ctx, input.moveId, input.boxCode)]
@@ -540,7 +528,7 @@ export class FirestoreAppTools implements AppToolsPort {
           .map((doc) => doc.ref);
     const all = (await Promise.all(boxes.map((box) => this.audiosOf(box)))).flat();
     const audios = input.onlyWithoutTranscript ? all.filter((audio) => audio.transcript === null) : all;
-    return { audios: await Promise.all(audios.map((audio) => this.withUrl(ctx, audio))) };
+    return Promise.all(audios.map((audio) => this.withUrl(ctx, audio)));
   }
 
   private async requireAudio(ctx: ToolContext, path: string) {
@@ -558,27 +546,6 @@ export class FirestoreAppTools implements AppToolsPort {
     const audio = await this.withUrl(ctx, toAudio(snapshot));
     if (!input.includeContent) return audio;
     return { ...audio, base64: (await this.files.read(audio.storagePath)).toString('base64') };
-  }
-
-  async setAudioTranscript(ctx: ToolContext, input: ToolInput<'boxes_set_audio_transcript'>) {
-    const { ref, snapshot, box } = await this.requireAudio(ctx, input.path);
-    const at = this.now();
-    const patch = { transcript: input.transcript, transcribedBy: 'ai', transcribedAt: at, transcribedSource: mcpMediaSource(at), updatedAt: at };
-    const batch = this.db.batch();
-    batch.update(ref, { ...patch, ...syncStamp() });
-    batch.update(box, { ...contentChanged(at), ...syncStamp() });
-    await batch.commit();
-    return audioFromDocument(ref.path, ref.id, { ...snapshot.data(), ...patch });
-  }
-
-  async removeAudio(ctx: ToolContext, input: ToolInput<'boxes_remove_audio'>) {
-    const { ref, box } = await this.requireAudio(ctx, input.path);
-    const removal = this.removal(ctx);
-    const batch = this.db.batch();
-    batch.update(ref, removal);
-    batch.update(box, { audioCount: FieldValue.increment(-1), ...this.boxTouch(ctx, box), ...contentChanged(removal.deletedAt) });
-    await batch.commit();
-    return { removed: true as const, deletedAt: removal.deletedAt, path: input.path };
   }
 
   // ---- Contagens da mudança e pendências de IA ----
@@ -636,11 +603,12 @@ export class FirestoreAppTools implements AppToolsPort {
 
   async listPendingReview(ctx: ToolContext, input: ToolInput<'boxes_list_pending_review'>) {
     await this.requireMember(ctx, input.moveId);
-    const refs = (await this.moveRef(input.moveId).collection('boxes').orderBy('__name__').get()).docs;
+    const collection = this.moveRef(input.moveId).collection('boxes');
+    const refs = input.boxCode ? [await collection.doc(input.boxCode).get()] : (await collection.orderBy('__name__').get()).docs;
     const boxes = [];
     for (const row of refs) {
       const raw = row.data();
-      if (!afterReviewCursor(row.id, input.cursor) || isDeleted(raw) || raw.aiReview?.status === 'validated') continue;
+      if (!raw || isDeleted(raw) || toAiReview(raw.aiReview)?.status === 'validated') continue;
       const [items, photos, audios] = await Promise.all([
         this.itemsOf(row.ref),
         this.photosOf(row.ref),
@@ -653,21 +621,31 @@ export class FirestoreAppTools implements AppToolsPort {
       boxes.push(...buildBoxesForReview([{
         box: toBox(raw), closed: Boolean(raw.closed), items: withPhotos.sort((a, b) => byCreation(a.item, b.item)), photos, audios,
       }]));
-      if (boxes.length > (input.limit ?? REVIEW_PAGE_SIZE)) break;
+      if (boxes.length >= 2) break;
     }
     return pendingReviewResult(input, boxes);
   }
 
-  markBoxAiValidated(ctx: ToolContext, input: ToolInput<'boxes_mark_box_ai_validated'>) {
+  markReviewed(ctx: ToolContext, input: ToolInput<'boxes_mark_reviewed'>) {
     const ref = this.boxRef(input.moveId, input.boxCode);
     return this.db.runTransaction(async (transaction) => {
       await this.requireMemberIn(transaction, ctx, input.moveId);
       const snapshot = await transaction.get(ref);
       if (!alive(snapshot)) throw missingBoxError(input.boxCode, snapshot.data());
-      // Mídia nova depois da leitura da IA: recusa para não validar o que ela não viu.
-      const aiReview = validatedReview(snapshot.data()?.aiReview, input.expectedContentChangedAt, this.now());
-      transaction.update(ref, { aiReview, ...this.touch(ctx) });
-      return { boxCode: input.boxCode, aiReview };
+      const data = snapshot.data();
+      if (toAiReview(data?.aiReview)?.status === 'validated') throw new AppToolError('conflict', 'Esta caixa já foi revisada.');
+      const at = this.now();
+      const aiReview = validatedReview(data?.aiReview, input.expectedContentChangedAt, at);
+      const items = ref.collection('items');
+      const current = (await transaction.get(items)).docs.map((row) => ({ id: row.id, data: row.data() }));
+      const changes = reviewItemWrites(input.items, current, () => items.doc().id, { updatedAt: at, updatedBy: ctx.uid });
+      for (const row of changes) {
+        if (row.kind === 'create') transaction.create(items.doc(row.id), { ...row.document, ...syncStamp() });
+        else transaction.update(items.doc(row.id), { ...row.document, ...syncStamp() });
+      }
+      const added = changes.filter(({ kind }) => kind === 'create').length;
+      transaction.update(ref, { aiReview, ...this.boxTouch(ctx, ref, { updatedAt: at, updatedBy: ctx.uid }), ...(added ? { itemCount: FieldValue.increment(added) } : {}) });
+      return { boxCode: input.boxCode, aiReview, items: changes.map(({ item }) => item) };
     });
   }
 
