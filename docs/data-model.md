@@ -245,6 +245,7 @@ users/{uid}
   ai: { enabled: boolean,                 # interruptor "Serviços de IA"
         onDeviceEmbeddings: boolean,      # "Busca inteligente no aparelho" (só vale com enabled)
         textProvider: 'auto'|'gemini-nano-local'|'google-ai-studio'|'openai'|'anthropic',
+        # Configuração BYOK OpenAI (chave e tier) fica só no navegador; não pertence ao perfil.
         photoCloudFallback?: boolean,      # padrão false; consente envio de fotos pendentes ao Google AI
         audioCloudFallback?: boolean,      # padrão false; consente envio de trechos de gravações ao Google AI
         updatedAt }

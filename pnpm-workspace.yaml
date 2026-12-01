@@ -10,3 +10,6 @@ allowBuilds:
   esbuild: false
   onnxruntime-node: false
   sharp: false
+
+minimumReleaseAgeExclude:
+  - openai@7.66.0

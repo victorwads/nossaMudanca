@@ -87,9 +87,13 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
   const { providers, system, tools, confirm, onEvent, signal } = options;
   const maxRounds = Math.max(0, Math.min(MAX_TOOL_ROUNDS, options.maxRounds ?? MAX_TOOL_ROUNDS));
   const timeout = options.stepTimeoutMs ?? 30_000;
+  const maxMs = Math.max(
+    90_000,
+    ...providers.map(({ modelTimeoutMs }) => (modelTimeoutMs ?? 0) + 90_000),
+  );
   const exploration = signal
-    ? AbortSignal.any([signal, AbortSignal.timeout(90_000)])
-    : AbortSignal.timeout(90_000);
+    ? AbortSignal.any([signal, AbortSignal.timeout(maxMs)])
+    : AbortSignal.timeout(maxMs);
   let providerIndex = 0;
   const messages: ChatMessage[] = [...options.messages];
   const last = messages.at(-1);
@@ -117,27 +121,31 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     finalAnswer = false,
   ) {
     const source = { provider: provider.id, model: provider.model };
-    return chatDeadline(parent, timeout, async (deadline) => {
-      let reply: AssistantMessage | undefined;
-      for await (const event of provider.send({
-        system,
-        messages: context,
-        tools: declarations,
-        signal: deadline,
-        ...(forceTools && declarations.length ? { forceTools: true } : {}),
-        ...(finalAnswer ? { finalAnswer: true } : {}),
-        ...(!finalAnswer && inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
-      })) {
+    return chatDeadline(
+      parent,
+      options.stepTimeoutMs ?? provider.modelTimeoutMs ?? timeout,
+      async (deadline) => {
+        let reply: AssistantMessage | undefined;
+        for await (const event of provider.send({
+          system,
+          messages: context,
+          tools: declarations,
+          signal: deadline,
+          ...(forceTools && declarations.length ? { forceTools: true } : {}),
+          ...(finalAnswer ? { finalAnswer: true } : {}),
+          ...(!finalAnswer && inlineImages.size ? { inlineImages: new Map(inlineImages) } : {}),
+        })) {
+          deadline.throwIfAborted();
+          if (event.type === 'text') onEvent({ type: 'text', delta: event.delta, source });
+          else if (event.type === 'usage') onEvent({ type: 'usage', usage: event.usage, source });
+          else reply = event.message;
+        }
         deadline.throwIfAborted();
-        if (event.type === 'text') onEvent({ type: 'text', delta: event.delta, source });
-        else if (event.type === 'usage') onEvent({ type: 'usage', usage: event.usage, source });
-        else reply = event.message;
-      }
-      deadline.throwIfAborted();
-      if (!reply || (!reply.text.trim() && !reply.toolCalls.length))
-        throw new Error('Provider completed without an answer');
-      return { ...reply, source };
-    });
+        if (!reply || (!reply.text.trim() && !reply.toolCalls.length))
+          throw new Error('Provider completed without an answer');
+        return { ...reply, source };
+      },
+    );
   }
 
   async function finish(): Promise<ChatMessage[]> {

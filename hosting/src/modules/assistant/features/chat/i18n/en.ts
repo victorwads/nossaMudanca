@@ -52,6 +52,7 @@ const en: ChatTranslation = {
     nanoUnavailable: 'Gemini Nano · unavailable',
     cloud: (model) => `${model} · cloud`,
     routeFlexible: 'Device or cloud',
+    flexWaiting: 'Waiting for a reply. OpenAI Flex can take longer.',
     routeDevice: 'On device',
     routeCloud: 'In the cloud',
     routeUnavailable: 'Unavailable',
@@ -164,6 +165,9 @@ const en: ChatTranslation = {
     quota: (provider) =>
       `Usage limit reached in ${provider}. Check the project quota or try again later.`,
     spendCap: 'Cloud spending limit reached.',
+    openAiKey: 'OpenAI requires a valid key on this device. Check Settings → AI.',
+    openAiFlex:
+      'OpenAI Flex timed out or is temporarily unavailable. Retry or manually choose Standard in Settings.',
     credits: (provider) =>
       `Credits depleted or billing disabled in ${provider}. Check the project billing.`,
     unavailable: (provider) =>

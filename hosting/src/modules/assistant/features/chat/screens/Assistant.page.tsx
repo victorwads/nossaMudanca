@@ -352,7 +352,9 @@ export function AssistantPage() {
               </ChatBubble>
             );
           })}
-          {vm.typing && <TypingIndicator label={t.typing} />}
+          {vm.typing && (
+            <TypingIndicator label={vm.model.flex ? t.nextModel.flexWaiting : t.typing} />
+          )}
         </ChatMessageList>
       </ChatLayout>
     </Screen>

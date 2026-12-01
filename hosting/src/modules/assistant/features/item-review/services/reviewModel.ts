@@ -11,6 +11,7 @@ import { createChatProviders } from '../../chat/services/chatProviders';
 import { MediaProcessingError } from '../../media-queue/services/mediaFailures';
 import { NANO_MODEL, NanoUnavailableError } from '../../nano/services/nanoModel';
 import { reviewWithNano } from './nanoReview';
+import type { OpenAiDeviceConfig } from '../../openai/services/openAiDeviceStorage';
 import type { AiTextProvider } from '../../settings/models/aiSettings';
 import { parseReviewPlan } from './reviewPlan';
 
@@ -18,9 +19,10 @@ export function reviewProviderOrder(
   selected: AiTextProvider,
   nanoReady: boolean,
   allowCloud: boolean,
+  hasOpenAiKey = false,
 ) {
-  return chatProviderOrder(selected, nanoReady).filter((id) =>
-    id === 'gemini-nano-local' ? nanoReady : allowCloud,
+  return chatProviderOrder(selected, nanoReady, false, false, hasOpenAiKey).filter((id) =>
+    id === 'gemini-nano-local' ? nanoReady : allowCloud && (id !== 'openai' || hasOpenAiKey),
   );
 }
 
@@ -34,6 +36,7 @@ export async function reviewBox(
   locale: string,
   signal: AbortSignal,
   record: (provider: ChatProviderId, model: string, usage: ChatUsage) => void,
+  byok?: { config: OpenAiDeviceConfig; scope: string },
 ) {
   const evidence = JSON.stringify({
     items: box.items,
@@ -49,6 +52,7 @@ export async function reviewBox(
   const choices = createChatProviders(
     app,
     providers.filter((id) => id !== 'gemini-nano-local'),
+    byok,
   );
   let lastError: unknown;
   for (const id of providers) {

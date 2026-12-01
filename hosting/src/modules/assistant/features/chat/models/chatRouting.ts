@@ -3,11 +3,11 @@ import type { ChatProviderId } from './chatProvider';
 
 export type AvailableChatModel = Extract<
   AiTextProvider,
-  'auto' | 'gemini-nano-local' | 'google-ai-studio'
+  'auto' | 'gemini-nano-local' | 'google-ai-studio' | 'openai'
 >;
 
 export function availableChatModels(): readonly AvailableChatModel[] {
-  return ['auto', 'gemini-nano-local', 'google-ai-studio'];
+  return ['auto', 'gemini-nano-local', 'openai', 'google-ai-studio'];
 }
 
 /** Both the composer label and the sender use this order. Only Auto permits fallback. */
@@ -16,16 +16,19 @@ export function chatProviderOrder(
   nanoReady: boolean,
   forceTools = false,
   nanoTools = false,
+  hasOpenAiKey = false,
 ): readonly ChatProviderId[] {
   switch (selected) {
     case 'auto':
-      return nanoReady && (!forceTools || nanoTools)
-        ? ['gemini-nano-local', 'google-ai-studio']
-        : ['google-ai-studio'];
+      return [
+        ...(nanoReady && (!forceTools || nanoTools) ? ['gemini-nano-local' as const] : []),
+        ...(hasOpenAiKey ? ['openai' as const] : []),
+        'google-ai-studio',
+      ];
     case 'gemini-nano-local':
     case 'google-ai-studio':
-      return [selected];
     case 'openai':
+      return [selected];
     case 'anthropic':
       return [];
   }

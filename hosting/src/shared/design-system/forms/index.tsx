@@ -32,7 +32,7 @@ export interface TextFieldProps {
   onChange: (value: string) => void;
   onBlur?: () => void;
   placeholder?: string;
-  type?: 'text' | 'number' | 'search' | 'datetime-local' | 'color';
+  type?: 'text' | 'number' | 'search' | 'datetime-local' | 'color' | 'password';
   inputMode?: 'text' | 'numeric' | 'decimal' | 'search';
   error?: string | null;
   hint?: ReactNode;
@@ -84,6 +84,7 @@ export function TextField(props: TextFieldProps) {
         id={id}
         ref={inputRef}
         className="ds-input"
+        autoComplete={type === 'password' ? 'new-password' : undefined}
         type={type}
         inputMode={inputMode}
         value={value}

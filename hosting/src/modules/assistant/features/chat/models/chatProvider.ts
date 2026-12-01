@@ -78,12 +78,15 @@ export interface ChatRequest {
 export interface ChatProvider {
   readonly id: ChatProviderId;
   readonly model: string;
+  readonly modelTimeoutMs?: number;
   send(request: ChatRequest): AsyncIterable<ChatStreamEvent>;
 }
 
 /** Erro conhecido do provedor, para a tela mostrar uma mensagem útil. */
 export type ChatProviderErrorCode =
   | 'app-check'
+  | 'openai-key'
+  | 'openai-flex'
   | 'quota'
   | 'credits'
   | 'spend-cap'
@@ -96,6 +99,8 @@ export const canFallback = (error: unknown): error is ChatProviderError =>
   error instanceof ChatProviderError &&
   (error.code === 'quota' ||
     error.code === 'credits' ||
+    error.code === 'openai-key' ||
+    error.code === 'openai-flex' ||
     error.code === 'spend-cap' ||
     error.code === 'unavailable' ||
     error.code === 'requires-tools');

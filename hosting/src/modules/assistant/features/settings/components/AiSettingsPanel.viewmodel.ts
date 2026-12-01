@@ -241,9 +241,10 @@ export function useAiSettingsPanelViewModel() {
       providerOptions: [
         { value: 'chat', label: t.review.followChat(providerLabels[settings.textProvider]) },
         { value: 'gemini-nano-local', label: t.providerNano },
+        { value: 'openai', label: t.providerOpenAi },
       ],
       setProvider: (value: string) => {
-        if (value === 'chat' || value === 'gemini-nano-local')
+        if (value === 'chat' || value === 'gemini-nano-local' || value === 'openai')
           ai.update({ itemReviewProvider: value });
       },
       enabledOnAccount: settings.itemReviewEnabled,
@@ -270,7 +271,9 @@ export function useAiSettingsPanelViewModel() {
             : !review.ready
               ? reviewLocalOnly
                 ? t.review.localUnavailable
-                : t.review.modelBlocked
+                : review.selected === 'openai' && !review.hasOpenAiKey
+                  ? t.reviewOpenAiMissing
+                  : t.review.modelBlocked
               : review.queue.progress.phase === 'scanError'
                 ? t.review.scanError
                 : review.queue.progress.phase === 'processing'

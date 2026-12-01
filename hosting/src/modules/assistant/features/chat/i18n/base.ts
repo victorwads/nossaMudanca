@@ -57,6 +57,7 @@ export default interface ChatTranslation extends Translation {
     cloud: (model: string) => string;
 
     routeFlexible: string;
+    flexWaiting: string;
     routeDevice: string;
     routeCloud: string;
     routeUnavailable: string;
@@ -158,6 +159,8 @@ export default interface ChatTranslation extends Translation {
     quota: (provider: string) => string;
     credits: (provider: string) => string;
     spendCap: string;
+    openAiKey: string;
+    openAiFlex: string;
     unavailable: (provider: string) => string;
     serverSoon: (provider: string) => string;
     openAiStudioBilling: string;

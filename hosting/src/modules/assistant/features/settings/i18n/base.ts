@@ -67,6 +67,23 @@ export default interface AiSettingsTranslation extends Translation {
   providerHint: string;
   providerAuto: string;
   providerOpenAi: string;
+  byok: Record<
+    | 'title'
+    | 'risk'
+    | 'saved'
+    | 'missing'
+    | 'key'
+    | 'save'
+    | 'remove'
+    | 'tier'
+    | 'flex'
+    | 'standard'
+    | 'flexHint'
+    | 'defaultHint'
+    | 'storageError',
+    string
+  > & { model: (model: string) => string };
+  reviewOpenAiMissing: string;
   providerAnthropic: string;
   providerAiStudio: string;
   providerLegacyCloud: string;

@@ -27,6 +27,8 @@ export function presentChatError(
             : t.nanoUnavailable,
     };
   }
+  if (code === 'openai-key' || code === 'openai-flex')
+    return { text: code === 'openai-key' ? t.openAiKey : t.openAiFlex };
   if (code === 'app-check') return { text: t.appCheck };
   if (code === 'spend-cap') return { text: t.spendCap };
   const text =

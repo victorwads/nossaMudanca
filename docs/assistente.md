@@ -24,6 +24,14 @@ Dentro de uma pergunta, o histórico só recebe novos turnos. Entre perguntas, a
 
 O [cache implícito do Google](https://ai.google.dev/gemini-api/docs/caching) para Gemini 3.8 Flash tem piso documentado de 4.096 tokens e não garante acerto. O app não aumenta o prompt para atingir esse piso. Alterar esquemas ou deslocar a janela pode reduzir hits. O SDK informa `cachedContentTokenCount`: o app guarda esse subconjunto dos tokens de entrada, com desconto conforme tabela do provedor, não como tokens gratuitos. O [cache explícito do Firebase AI Logic](https://firebase.google.com/docs/ai-logic/context-caching) requer templates e gerenciamento externo; não está habilitado neste chat dinâmico.
 
+## OpenAI com sua chave
+
+Em **Configurações → IA → Geral**, salve ou remova a sua chave da OpenAI. Use uma chave restrita de um projeto próprio: qualquer script da origem, extensão maliciosa ou pessoa com acesso ao navegador pode tentar extraí-la. Apagar a chave aqui não a revoga na OpenAI. O valor não é copiado para o Firestore nem para os logs do app. O navegador envia solicitações diretamente à [Responses API](https://platform.openai.com/docs/api-reference/responses), sem proxy do Nossa Mudança, com `store: false`.
+
+O modelo é [GPT-6 Luna](https://platform.openai.com/docs/models/gpt-6-luna), sem seletor. [Flex](https://platform.openai.com/docs/guides/flex-processing) é padrão; o app repete uma vez no mesmo modo em timeout/429 temporário. Uma tentativa que expirou no cliente ainda pode ser faturada se a OpenAI a processar. A tarifa Padrão só é usada por escolha explícita. O [cache de prompt](https://platform.openai.com/docs/guides/prompt-caching) usa breakpoint explícito no prefixo e janela mínima solicitada de 12 horas, que pode ter custo de gravação. O app separa os tokens lidos do cache em Consumo.
+
+Automático tenta Nano → OpenAI (se houver chave neste navegador) → Google AI. A escolha explícita de OpenAI não troca de provedor. Revisões usam a mesma integração e continuam exigindo permissão para enviar texto; os fluxos de fotos e áudio não usam a chave da OpenAI.
+
 ## App Check e ambiente local
 
 - O app web do projeto Nossa Mudança já está registrado no App Check com reCAPTCHA Enterprise. Para outro projeto: registre o app e seus domínios, configure `VITE_FIREBASE_APP_CHECK_SITE_KEY` com a site key pública e ative a exigência no Firebase AI Logic conforme a [documentação](https://firebase.google.com/docs/ai-logic/app-check). Não é necessário ativar enforcement no Firestore/Storage para usar o chat.

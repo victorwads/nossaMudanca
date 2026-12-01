@@ -9,6 +9,7 @@ import { Icon, Text, Title } from '@design/typography';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { NanoToolsSetup } from '../../nano/components/NanoToolsSetup';
 import { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
+import { OpenAiSettings } from './OpenAiSettings';
 import { ReviewQueueSettings } from './ReviewQueueSettings';
 import { MediaQueueSettings } from './MediaQueueSettings';
 
@@ -36,6 +37,7 @@ export function AiSettingsPanel() {
       {vm.section === 'general' && (
         <>
           <GeneralSettings vm={vm} />
+          <OpenAiSettings copy={vm.t.byok} />
           <Collapsible title={vm.usage.title}>
             <Stack gap={2}>
               {vm.usage.loading && <Loading label={vm.t.usageLoading} />}

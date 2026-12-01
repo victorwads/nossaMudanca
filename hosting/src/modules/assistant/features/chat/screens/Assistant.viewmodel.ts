@@ -7,6 +7,8 @@ import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
 import { nanoNoticeKind } from '../../nano/services/nanoModel';
+import { useOpenAiDevice } from '../../openai/hooks/useOpenAiDevice';
+import { OPENAI_MODEL } from '../../openai/services/openAiDeviceStorage';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { createWebAppTools } from '../../webmcp/services/webAppTools';
@@ -69,10 +71,12 @@ export function useAssistantViewModel() {
   );
   const historicalSourceLabels = new Map(Object.entries(providerLabels));
   const selected = ai.settings.textProvider;
+  const openAi = useOpenAiDevice(uid);
+  const hasOpenAiKey = Boolean(openAi.apiKey);
   const nanoReady = nanoText?.state === 'available';
   const nanoTools = nanoToolCallingEnabled();
   const modelChoices = availableChatModels();
-  const server = selected === 'openai' || selected === 'anthropic' ? selected : null;
+  const server = selected === 'anthropic' ? selected : null;
   const availability: AssistantAvailability =
     !uid || !moveId || !firebase
       ? 'local'
@@ -100,15 +104,19 @@ export function useAssistantViewModel() {
       for (const resolve of confirmations.current.values()) resolve(false);
       confirmations.current.clear();
     },
-    [key, availability, selected],
+    [key, availability, selected, openAi.apiKey, openAi.tier],
   );
 
   const providers = useMemo(
     () =>
       firebase && availability === 'ready'
-        ? createChatProviders(firebase.app, chatProviderOrder(selected, nanoReady))
+        ? createChatProviders(
+            firebase.app,
+            chatProviderOrder(selected, nanoReady, false, false, Boolean(openAi.apiKey)),
+            { config: openAi, scope: JSON.stringify([uid, moveId, conversation?.key ?? key]) },
+          )
         : [],
-    [firebase, availability, selected, nanoReady],
+    [firebase, availability, selected, nanoReady, openAi, uid, moveId, conversation?.key, key],
   );
   const name = user?.displayName ?? null;
   const photoURL = user?.photoURL ?? null;
@@ -335,7 +343,9 @@ export function useAssistantViewModel() {
       runChatTurn({
         providers: forceTools
           ? providers.filter((provider) =>
-              chatProviderOrder(selected, nanoReady, true, nanoTools).includes(provider.id),
+              chatProviderOrder(selected, nanoReady, true, nanoTools, hasOpenAiKey).includes(
+                provider.id,
+              ),
             )
           : providers,
         system: ASSISTANT_SYSTEM,
@@ -387,6 +397,7 @@ export function useAssistantViewModel() {
       selected,
       nanoReady,
       nanoTools,
+      hasOpenAiKey,
       providerLabels,
       firebase,
       uid,
@@ -450,15 +461,22 @@ export function useAssistantViewModel() {
       ? nanoReady
         ? modelText.nano
         : modelText.nanoUnavailable
-      : cloudSummary;
+      : nextProvider === 'openai'
+        ? hasOpenAiKey
+          ? OPENAI_MODEL
+          : t.errors.openAiKey
+        : cloudSummary;
   const modelLabels = {
     auto: providerText.providerAuto,
+    openai: providerText.providerOpenAi,
     'gemini-nano-local': modelText.nanoChoice,
     'google-ai-studio': providerText.providerAiStudio,
   };
   // Report the possible inference destinations, not just the first candidate in Auto.
   const hasNano = nextProvider === 'gemini-nano-local';
-  const canUseCloud = providers.some(({ id }) => id === 'google-ai-studio');
+  const canUseCloud = providers.some(
+    ({ id }) => id === 'google-ai-studio' || (id === 'openai' && hasOpenAiKey),
+  );
   const routeLabel =
     hasNano && canUseCloud
       ? modelText.routeFlexible
@@ -468,15 +486,21 @@ export function useAssistantViewModel() {
           ? modelText.routeCloud
           : modelText.routeUnavailable;
   const detail =
-    selected === 'auto' && canUseCloud
-      ? nanoReady
-        ? modelText.autoHint
-        : modelText.autoCloudHint
-      : hasNano && nanoReady
-        ? modelText.deviceHint
-        : canUseCloud
-          ? modelText.cloudHint
-          : undefined;
+    selected === 'openai'
+      ? hasOpenAiKey
+        ? openAi.tier === 'flex'
+          ? providerText.byok.flexHint
+          : providerText.byok.defaultHint
+        : t.errors.openAiKey
+      : selected === 'auto' && canUseCloud
+        ? nanoReady
+          ? modelText.autoHint
+          : modelText.autoCloudHint
+        : hasNano && nanoReady
+          ? modelText.deviceHint
+          : canUseCloud
+            ? modelText.cloudHint
+            : undefined;
   const modelOptions: { value: string; label: string }[] = modelChoices.map((value) => ({
     value,
     label: modelLabels[value],
@@ -492,6 +516,7 @@ export function useAssistantViewModel() {
       summary: nextModel,
       routeLabel,
       detail,
+      flex: hasOpenAiKey && openAi.tier === 'flex' && providers.some(({ id }) => id === 'openai'),
       selected,
       options: modelOptions,
       select(value: string) {
