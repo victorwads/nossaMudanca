@@ -11,6 +11,13 @@ export type { CurrentMoveContext, ModelContextLike, ModelContextTool } from './m
 
 type JsonObject = Record<string, unknown>;
 
+export function defaultMoveId(args: JsonObject, moveId: string): JsonObject {
+  const value = args.moveId;
+  return value === undefined || (typeof value === 'string' && !value.trim())
+    ? { ...args, moveId }
+    : args;
+}
+
 /** Com a mudança atual, moveId deixa de ser obrigatório e assume a mudança aberta. */
 export function withCurrentMove(
   tool: JsonSchemaTool,
@@ -41,7 +48,7 @@ export function withCurrentMove(
     },
     execute: (input) => {
       const args = input && typeof input === 'object' ? (input as JsonObject) : {};
-      return tool.execute({ moveId: move.id, ...args });
+      return tool.execute(defaultMoveId(args, move.id));
     },
   };
 }

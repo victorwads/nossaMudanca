@@ -117,10 +117,11 @@ describe('toToolResponse', () => {
     ]);
   });
 
-  it('formata JSON completo e limita somente payloads extremos', () => {
+  it('preserva o JSON completo mesmo em resultados grandes', () => {
     const result = { result: { text: 'x'.repeat(2000) } };
     expect(JSON.parse(formatToolResult(result))).toEqual(result);
-    expect(formatToolResult({ result: 'x'.repeat(70_000) })).toHaveLength(64_001);
+    const large = { result: 'x'.repeat(70_000) };
+    expect(JSON.parse(formatToolResult(large))).toEqual(large);
     expect(JSON.parse(formatToolResult({ error: 'falhou' }))).toEqual({ error: 'falhou' });
   });
 });

@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { boundedChatHistory, compactToolResponse } from './chatContext';
+import { boundedChatHistory } from './chatContext';
 import { createChatToolCatalog, ENABLE_DOMAINS, DESCRIBE_TOOLS } from './chatToolCatalog';
 import type { ChatMessage, ChatProvider, ChatRequest, ChatToolCall } from './chatProvider';
 import { runChatTurn, type ChatTool } from './chatTurn';
@@ -94,25 +94,4 @@ it('leaves the current turn and function-call pairs intact when bounding history
   const last: ChatMessage = { role: 'user', text: 'Continue' };
   expect(boundedChatHistory([...turn, last])).toEqual([last]);
   expect(boundedChatHistory(turn)).toEqual(turn);
-});
-
-it('marks truncated review evidence instead of inventing document identifiers', () => {
-  const result = compactToolResponse(
-    {
-      result: {
-        boxes: [
-          {
-            code: 'CX-001',
-            expectedContentChangedAt: '2026-01-01',
-            description: 'x'.repeat(20_000),
-          },
-        ],
-      },
-    },
-    'boxes_list_pending_review',
-  );
-  expect(result).toMatchObject({
-    truncated: true,
-    result: { boxes: [{ code: 'CX-001', expectedContentChangedAt: '2026-01-01' }] },
-  });
 });

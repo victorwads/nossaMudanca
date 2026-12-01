@@ -22,6 +22,8 @@ import {
   contributorSeed,
   buildBoxesForReview,
   pendingReviewResult,
+  afterReviewCursor,
+  REVIEW_PAGE_SIZE,
   buildMoveSummary,
   byCreation,
   bySequence,
@@ -582,9 +584,9 @@ export class FirestoreAppTools implements AppToolsPort {
   // ---- Contagens da mudança e pendências de IA ----
 
   /** Tudo o que está vivo na mudança: caixas, itens, fotos (caixa e item) e áudios. */
-  private async scanMove(moveId: string, options: { photos?: boolean; audios?: boolean; reviewOnly?: boolean } = {}): Promise<ScannedBox[]> {
-    const { photos: includePhotos = true, audios: includeAudios = true, reviewOnly = false } = options;
-    const boxes = (await this.moveRef(moveId).collection('boxes').get()).docs.filter((doc) => !isDeleted(doc.data()) && (!reviewOnly || doc.data().aiReview?.status !== 'validated'));
+  private async scanMove(moveId: string, options: { photos?: boolean; audios?: boolean } = {}): Promise<ScannedBox[]> {
+    const { photos: includePhotos = true, audios: includeAudios = true } = options;
+    const boxes = (await this.moveRef(moveId).collection('boxes').get()).docs.filter((doc) => !isDeleted(doc.data()));
     const scanned = await Promise.all(
       boxes.map(async (doc) => {
         const [items, photos, audios] = await Promise.all([
@@ -634,7 +636,26 @@ export class FirestoreAppTools implements AppToolsPort {
 
   async listPendingReview(ctx: ToolContext, input: ToolInput<'boxes_list_pending_review'>) {
     await this.requireMember(ctx, input.moveId);
-    return pendingReviewResult(input.moveId, buildBoxesForReview(await this.scanMove(input.moveId, { reviewOnly: true })));
+    const refs = (await this.moveRef(input.moveId).collection('boxes').orderBy('__name__').get()).docs;
+    const boxes = [];
+    for (const row of refs) {
+      const raw = row.data();
+      if (!afterReviewCursor(row.id, input.cursor) || isDeleted(raw) || raw.aiReview?.status === 'validated') continue;
+      const [items, photos, audios] = await Promise.all([
+        this.itemsOf(row.ref),
+        this.photosOf(row.ref),
+        this.audiosOf(row.ref),
+      ]);
+      const withPhotos = await Promise.all(items.map(async (item) => ({
+        item: toItem(item.id, item.data()),
+        photos: await this.photosOf(item.ref),
+      })));
+      boxes.push(...buildBoxesForReview([{
+        box: toBox(raw), closed: Boolean(raw.closed), items: withPhotos.sort((a, b) => byCreation(a.item, b.item)), photos, audios,
+      }]));
+      if (boxes.length > (input.limit ?? REVIEW_PAGE_SIZE)) break;
+    }
+    return pendingReviewResult(input, boxes);
   }
 
   markBoxAiValidated(ctx: ToolContext, input: ToolInput<'boxes_mark_box_ai_validated'>) {

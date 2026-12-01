@@ -34,7 +34,8 @@ export const processPendingMediaPrompt: AppPromptDefinition = {
       '8. Revise os ITENS das caixas: chame boxes_list_pending_review com o mesmo moveId. Para cada caixa:',
       '   a. Compare os itens atuais com o que as transcrições dos áudios e as descrições/textos das fotos dizem que há na caixa.',
       '   b. Adicione itens que faltam (boxes_add_item, com quantidade), corrija nome/quantidade/descrição (boxes_update_item) e remova (boxes_remove_item) só o que a mídia diz claramente que saiu da caixa. Na dúvida, mantenha.',
-      '   c. Chame boxes_mark_box_ai_validated com moveId, boxCode e o expectedContentChangedAt retornado para a caixa (null é válido). Em caso de conflito, refaça a listagem antes de revisar.',
+      '   c. Chame boxes_mark_box_ai_validated com moveId, boxCode e o expectedContentChangedAt retornado para a caixa (use null se o campo estiver ausente). Em caso de conflito, refaça a listagem antes de revisar.',
+      '   d. Nas próximas chamadas, passe includeInstructions:false e nextCursor como cursor, até não vir nextCursor.',
       '9. Ao final, informe: fotos descritas, textos extraídos, áudios transcritos, caixas revisadas (itens adicionados/alterados/removidos) e as falhas.',
     ].join('\n'),
 };

@@ -8,6 +8,7 @@ import {
   type ToolCallResult,
   type ToolContext,
 } from '@nossa-mudanca/app-tools';
+import { defaultMoveId } from '../../webmcp/services/modelContext';
 import { PRESENTATION_TOOL } from '../models/chatPresentation';
 import type { ChatTool, ChatToolOutput } from '../models/chatTurn';
 import { modelMessages } from '../models/modelMessages';
@@ -69,7 +70,7 @@ export function createChatTools(
       needsConfirmation: tool.annotations.destructiveHint === true,
       readOnly: tool.annotations.readOnlyHint === true,
       execute: async (args) => {
-        const input = takesMove && !args.moveId ? { ...args, moveId } : args;
+        const input = takesMove ? defaultMoveId(args, moveId) : args;
         const result = await callAppTool(tool, port, ctx, input, {
           ...(onUnexpectedError ? { onUnexpectedError } : {}),
         });

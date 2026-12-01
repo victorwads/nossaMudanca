@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_REVIEW_PAGE_SIZE, REVIEW_PAGE_SIZE } from "../reviewInstructions.js";
 import { defineTool, edit, read, softDelete } from "../declaration.js";
 import { summarizeBox, summarizeBoxSearch, summarizeLists, summarizePendingReview } from "../toolSummaries.js";
 import {
@@ -396,7 +397,12 @@ export const boxesModule = {
           port.listPendingMedia(ctx, input),
       },
     ),
-    defineTool("list_pending_review", z.object({ moveId }), {
+    defineTool("list_pending_review", z.object({
+      moveId,
+      limit: z.number().int().min(1).max(MAX_REVIEW_PAGE_SIZE).optional().describe(`Boxes per page (default ${REVIEW_PAGE_SIZE}).`),
+      cursor: boxCode.optional().describe("Pass nextCursor from the previous page; omit for the first page."),
+      includeInstructions: z.boolean().optional().describe("Defaults to true. Pass false after reading the instructions."),
+    }), {
       icon: "package",
       progressLabel: { pt: "Buscando caixas para revisar", en: "Finding boxes to review" },
       title: "List pending item reviews",
@@ -404,7 +410,7 @@ export const boxesModule = {
       annotations: read,
       result: "json",
       description:
-        "Lists pending item reviews only when all live box and item photos have descriptions and OCR and all live recordings are transcribed. Returns the current items, media texts and instructions. Does not process media.",
+        "Lists a page of boxes ready for item review. Each box includes all items, photo descriptions, OCR and transcripts. Pass nextCursor to continue; an absent cursor ends pagination. Does not process media.",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> =>
         port.listPendingReview(ctx, input),

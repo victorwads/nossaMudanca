@@ -48,13 +48,15 @@ export function summarizeLists(...keys: Noun[]): ToolSummarizer {
     for (const key of keys) {
       const values = list(result, key);
       if (values) counts[key] = values.length;
+      // Transport omits empty arrays; infer zero only for a JSON object with an absent key.
+      else if (result && typeof result === "object" && !Array.isArray(result) && !(key in result)) counts[key] = 0;
     }
     return summary(counts);
   };
 }
 
 export const summarizeBoxSearch: ToolSummarizer = (result) => {
-  const hits = list(result, "hits");
+  const hits = list(result, "hits") ?? (typeof field(result, "mode") === "string" ? [] : undefined);
   if (!hits) return undefined;
   const boxes = new Set<string>();
   const photos = new Set<string>();
@@ -73,7 +75,7 @@ export const summarizeBoxSearch: ToolSummarizer = (result) => {
 };
 
 export const summarizePendingReview: ToolSummarizer = (result) => {
-  const boxes = list(result, "boxes");
+  const boxes = list(result, "boxes") ?? (field(result, "boxCount") === 0 ? [] : undefined);
   if (!boxes) return undefined;
   return summary({
     boxes: boxes.length,
@@ -94,7 +96,8 @@ export const summarizeBox: ToolSummarizer = (result) => {
 export const summarizeModels: ToolSummarizer = (result) => {
   const standard = list(result, "standard");
   const models = list(result, "models");
-  return standard && models ? summary({ models: standard.length + models.length }) : undefined;
+  return standard || models || (result && typeof result === "object" && !Array.isArray(result) && !("standard" in result) && !("models" in result))
+    ? summary({ models: (standard?.length ?? 0) + (models?.length ?? 0) }) : undefined;
 };
 
 export const summarizeMove: ToolSummarizer = (result) => {

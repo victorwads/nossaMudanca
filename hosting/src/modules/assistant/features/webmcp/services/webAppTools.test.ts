@@ -250,7 +250,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     });
 
     const review = await a.port.listPendingReview(alice, { moveId });
-    const seen = review.boxes.find((box) => box.code === code)?.aiReview.contentChangedAt;
+    const seen = review.boxes.find((box) => box.code === code)?.expectedContentChangedAt;
     expect(seen).toBeTruthy();
     const validated = await a.port.markBoxAiValidated(alice, {
       ...target,

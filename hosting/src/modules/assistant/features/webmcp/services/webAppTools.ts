@@ -23,6 +23,7 @@ import {
   bySequence,
   collectPendingMedia,
   pendingReviewResult,
+  REVIEW_PAGE_SIZE,
   contentChanged,
   formatBoxCode,
   isDeleted,
@@ -772,8 +773,16 @@ export function createWebAppTools({
 
     async listPendingReview(ctx, input) {
       await requireMember(ctx, input.moveId);
-      const { boxes } = await readPendingReviews(db, input.moveId);
-      return pendingReviewResult(input.moveId, boxes);
+      const { boxes, complete } = await readPendingReviews(db, input.moveId, undefined, undefined, {
+        limit: input.limit ?? REVIEW_PAGE_SIZE,
+        cursor: input.cursor,
+      });
+      if (!complete)
+        throw new AppToolError(
+          'conflict',
+          'A réplica das caixas ainda não está atualizada. Aguarde a sincronização e tente novamente.',
+        );
+      return pendingReviewResult(input, boxes);
     },
 
     markBoxAiValidated(ctx, input) {

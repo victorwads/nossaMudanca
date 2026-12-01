@@ -1,6 +1,7 @@
 import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
 import {
   buildBoxesForReview,
+  afterReviewCursor,
   bySequence,
   isDeleted,
   toAudio,
@@ -16,6 +17,7 @@ export async function readPendingReviews(
   moveId: string,
   signal?: AbortSignal,
   versions?: Map<string, unknown>,
+  page?: { limit: number; cursor?: string | undefined },
 ) {
   let complete = true;
   async function read(ref: CollectionReference) {
@@ -28,7 +30,11 @@ export async function readPendingReviews(
   const boxes = await read(collection(db, 'moves', moveId, 'boxes'));
   if (!boxes.current) return { boxes: [], complete: false };
   const ready = [];
-  for (const row of boxes.docs) {
+  const rows = page
+    ? [...boxes.docs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    : boxes.docs;
+  for (const row of rows) {
+    if (page && !afterReviewCursor(row.id, page.cursor)) continue;
     signal?.throwIfAborted();
     const raw = row.data();
     const box = toBox(raw);
@@ -47,18 +53,37 @@ export async function readPendingReviews(
     );
     if (children.some(({ photos }) => photos && !photos.current)) continue;
     versions?.set(box.code, raw.updatedAt);
-    ready.push({
-      box,
-      closed: Boolean(raw.closed),
-      items: children.map(({ item, photos }) => ({
-        item,
-        photos: (photos?.docs ?? []).map((photo) =>
-          toPhoto(photo.ref.path, photo.id, photo.data()),
-        ),
-      })),
-      photos: (photos?.docs ?? []).map((photo) => toPhoto(photo.ref.path, photo.id, photo.data())),
-      audios: (audios?.docs ?? []).map((audio) => toAudio(audio.ref.path, audio.id, audio.data())),
-    });
+    ready.push(
+      ...buildBoxesForReview([
+        {
+          box,
+          closed: Boolean(raw.closed),
+          items: children.map(({ item, photos }) => ({
+            item,
+            photos: (photos?.docs ?? []).map((photo) =>
+              toPhoto(photo.ref.path, photo.id, photo.data()),
+            ),
+          })),
+          photos: (photos?.docs ?? []).map((photo) =>
+            toPhoto(photo.ref.path, photo.id, photo.data()),
+          ),
+          audios: (audios?.docs ?? []).map((audio) =>
+            toAudio(audio.ref.path, audio.id, audio.data()),
+          ),
+        },
+      ]),
+    );
+    if (page && ready.length > page.limit) break;
   }
-  return { boxes: buildBoxesForReview(ready.sort((a, b) => bySequence(a.box, b.box))), complete };
+  return {
+    boxes: page
+      ? ready
+      : ready.sort((a, b) =>
+          bySequence(
+            { sequence: Number(a.code.split('-')[1]) },
+            { sequence: Number(b.code.split('-')[1]) },
+          ),
+        ),
+    complete,
+  };
 }

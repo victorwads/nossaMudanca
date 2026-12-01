@@ -3,7 +3,7 @@ import { createChatTools } from './chatTools';
 import { toGeminiSchema } from '../models/geminiSchema';
 import { toGeminiContents } from './firebaseAiChatProvider';
 import { ASSISTANT_SYSTEM, chatRequestContext } from '../models/systemPrompt';
-import { boundedChatHistory, compactToolResponse, jsonBytes } from '../models/chatContext';
+import { boundedChatHistory, jsonBytes } from '../models/chatContext';
 import { createChatToolCatalog } from '../models/chatToolCatalog';
 import type { ChatMessage } from '../models/chatProvider';
 
@@ -59,13 +59,7 @@ it('bounds model requests for a search with 12 earlier turns and 50 hits', () =>
   }));
   const result = calls[1];
   if (result?.role !== 'tool') throw new Error('Expected tool response');
-  const compact = {
-    ...result,
-    results: result.results.map((entry) => ({
-      ...entry,
-      response: compactToolResponse(entry.response, entry.name),
-    })),
-  };
+
   const sizes = {
     system: new TextEncoder().encode(ASSISTANT_SYSTEM).length,
     tools: jsonBytes(declarations),
@@ -73,13 +67,12 @@ it('bounds model requests for a search with 12 earlier turns and 50 hits', () =>
     question: jsonBytes(
       toGeminiContents([{ ...question, appContext: chatRequestContext('01/12/2026', false) }]),
     ),
-    toolResults: jsonBytes(toGeminiContents([compact])[0]),
+    toolResults: jsonBytes(toGeminiContents([result])[0]),
     toolCount: declarations.length,
   };
   expect(sizes.toolCount).toBe(4);
   expect(sizes.tools).toBeLessThan(5_000);
   expect(sizes.history).toBeLessThan(2_000);
-  expect(sizes.toolResults).toBeLessThan(2_500);
-  expect(compact.results[0]?.response.truncated).toBe(true);
+  expect(sizes.toolResults).toBeGreaterThan(8_000);
   if (process.env.CHAT_PAYLOAD_AUDIT) process.stdout.write(JSON.stringify(sizes) + '\n');
 });

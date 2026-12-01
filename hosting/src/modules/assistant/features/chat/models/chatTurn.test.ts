@@ -381,6 +381,73 @@ describe('chat termination', () => {
     message: { role: 'assistant', text: 'Resultado parcial confirmado.', toolCalls: [] },
   } satisfies ChatStreamEvent;
 
+  it('keeps 33 photos and reviews two boxes beyond six tool rounds', async () => {
+    const photos = Array.from({ length: 33 }, (_, i) => ({
+      description: `Foto ${i}: ${'evidência '.repeat(250)}`,
+      extractedText: `OCR ${i}`,
+    }));
+    const result = {
+      moveId: 'test',
+      boxes: [
+        { code: 'CX-001', photos: photos.slice(0, 17) },
+        { code: 'CX-002', photos: photos.slice(17) },
+      ],
+      nextCursor: null,
+    };
+    const list = tool('boxes_list_pending_review', false, result);
+    const add = tool('boxes_add_item', false, { id: 'added' });
+    const mark = tool('boxes_mark_box_ai_validated', false, { ok: true });
+    const names = [
+      'boxes_list_pending_review',
+      ...['CX-001', 'CX-002'].flatMap(() => [
+        ...Array<string>(6).fill('boxes_add_item'),
+        'boxes_mark_box_ai_validated',
+      ]),
+    ];
+    const provider = scriptedProvider([
+      ...names.map((name, index): ChatStreamEvent[] => [
+        {
+          type: 'message',
+          message: {
+            role: 'assistant',
+            text: '',
+            toolCalls: [
+              {
+                id: `r${index}`,
+                name,
+                args: index ? { boxCode: index <= 7 ? 'CX-001' : 'CX-002' } : { moveId: '' },
+              },
+            ],
+          },
+        },
+      ]),
+      [
+        {
+          type: 'message',
+          message: { role: 'assistant', text: 'Duas caixas revisadas.', toolCalls: [] },
+        },
+      ],
+    ]);
+    const events: ChatTurnEvent[] = [];
+    await runChatTurn({
+      providers: [provider],
+      system: 'test',
+      tools: [list, add, mark],
+      messages: [{ role: 'user', text: 'revise as caixas' }],
+      confirm: () => Promise.resolve(true),
+      onEvent: (event) => events.push(event),
+    });
+    expect(add.execute).toHaveBeenCalledTimes(12);
+    expect(mark.execute).toHaveBeenCalledTimes(2);
+    expect(provider.requests[1]?.messages.at(-1)).toMatchObject({
+      role: 'tool',
+      results: [{ response: { result } }],
+    });
+    expect(events.find((event) => event.type === 'tool-end')).toMatchObject({
+      response: { result },
+    });
+  });
+
   it('caps tool rounds at six and then requests one answer without tools', async () => {
     const verify = tool('truck_get_plan', false, { result: 'confirmed' });
     const provider = scriptedProvider([

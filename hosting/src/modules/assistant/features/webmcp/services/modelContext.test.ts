@@ -70,11 +70,11 @@ describe('registerWebMcpTools', () => {
     expect(schema.required).not.toContain('moveId');
     expect(schema.properties.moveId).toMatchObject({ default: 'm1' });
     expect(schema.properties.moveId?.description).toContain('Mudança aberta: Casa.');
-    const result = await tool?.execute({});
-    expect(result?.isError).toBeUndefined();
-    expect(result?.content).toEqual([
-      { type: 'text', text: JSON.stringify({ boxes: [], moveId: 'm1' }) },
-    ]);
+    for (const input of [{}, { moveId: '' }, { moveId: '  ' }]) {
+      const result = await tool?.execute(input);
+      expect(result?.isError).toBeUndefined();
+      expect(result?.content).toEqual([{ type: 'text', text: '{"moveId":"m1"}' }]);
+    }
     // Ferramentas sem moveId (move_list) ficam intactas.
     expect(modelContext.tools.get('move_list')?.inputSchema).not.toHaveProperty(
       'properties.moveId',
@@ -93,6 +93,9 @@ describe('registerWebMcpTools', () => {
     const tool = modelContext.tools.get('boxes_list_boxes');
     expect(tool?.inputSchema.required).toContain('moveId');
     expect((await tool?.execute({}))?.isError).toBe(true);
+    const blank = await tool?.execute({ moveId: '' });
+    expect(blank).toMatchObject({ isError: true });
+    expect(JSON.stringify(blank?.content)).toContain('Informe moveId');
   });
 
   it('abortar desregistra tudo (e chama unregisterTool legado)', async () => {

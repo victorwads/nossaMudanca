@@ -13,7 +13,7 @@ import {
   type ChatToolResult,
   type ChatUsage,
 } from './chatProvider';
-import { boundedChatHistory, compactToolResponse } from './chatContext';
+import { boundedChatHistory } from './chatContext';
 import { createChatToolCatalog } from './chatToolCatalog';
 import { chatDeadline } from './chatDeadline';
 import {
@@ -81,6 +81,15 @@ export interface ChatTurnOptions {
 const REJECTED = { error: modelMessages.rejected };
 const MAX_TOOL_ROUNDS = 6;
 const MAX_TOOL_CALLS = 12;
+const MAX_REVIEW_CALLS_PER_BOX = 48;
+const MAX_REVIEW_PAGES = 20;
+const REVIEW_LIST = 'boxes_list_pending_review';
+const reviewWrites = new Set([
+  'boxes_add_item',
+  'boxes_update_item',
+  'boxes_remove_item',
+  'boxes_mark_box_ai_validated',
+]);
 const FINAL_INSTRUCTION =
   'The tool loop has ended. Answer the last question now, in its language, using only verified evidence below. State uncertainty and any incomplete or failed steps. A timed-out write may still have taken effect; do not claim it succeeded or failed without evidence. Never request more tools.';
 const LIMITED =
@@ -113,6 +122,53 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
   const inlineImages = new Map<string, ChatInlineImage>();
   const evidence: ChatToolResult[] = [];
   const attempts = new Map<string, number>();
+  const reviewBoxes = new Map<string, number>();
+  let reviewMove: unknown;
+  let reviewCursor: string | undefined;
+  let reviewPages = 0;
+  let ordinaryRounds = 0;
+
+  function reviewScope(call: ChatToolCall): string | null {
+    const { moveId, boxCode, cursor } = call.args;
+    if (
+      moveId !== undefined &&
+      !(typeof moveId === 'string' && !moveId.trim()) &&
+      moveId !== reviewMove
+    )
+      return null;
+    if (call.name === REVIEW_LIST && reviewCursor !== undefined && cursor === reviewCursor)
+      return REVIEW_LIST;
+    if (reviewWrites.has(call.name) && typeof boxCode === 'string' && reviewBoxes.has(boxCode))
+      return boxCode;
+    return null;
+  }
+
+  function captureReviewPage(response: Record<string, unknown>) {
+    const result = response.result;
+    if (
+      !result ||
+      typeof result !== 'object' ||
+      !('boxes' in result) ||
+      !Array.isArray(result.boxes)
+    )
+      return;
+    reviewMove = 'moveId' in result ? result.moveId : undefined;
+    reviewCursor =
+      'nextCursor' in result && typeof result.nextCursor === 'string'
+        ? result.nextCursor
+        : undefined;
+    reviewPages++;
+    for (const box of result.boxes as unknown[]) {
+      if (
+        box &&
+        typeof box === 'object' &&
+        'code' in box &&
+        typeof box.code === 'string' &&
+        !reviewBoxes.has(box.code)
+      )
+        reviewBoxes.set(box.code, 0);
+    }
+  }
   let imageBudget = options.prepareImage ? 600_000 : 16 * 1024 * 1024;
   let totalCalls = 0;
   let visibleCandidates = false;
@@ -193,7 +249,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     const results = evidence.filter(({ name }) => !name.startsWith('tools_'));
     const facts = results.map(({ name, response }) => ({
       name,
-      response: compactToolResponse(response, name),
+      response,
     }));
     const question = last?.role === 'user' ? last.text : '';
     const presentationHint = locating
@@ -214,7 +270,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
     }
   }
 
-  for (let round = 0; round < maxRounds; round++) {
+  for (let round = 0; maxRounds > 0; round++) {
     const available = catalog?.declarations() ?? allDeclarations;
     const declarations = locating
       ? available.filter(({ name }) => locationToolAllowed(name, attempts.get(name) ?? 0))
@@ -268,6 +324,8 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
 
     const results: ChatToolResult[] = [];
     let interrupted = false;
+    const ordinaryRound = reply.toolCalls.some((call) => reviewScope(call) === null);
+    if (ordinaryRound) ordinaryRounds++;
     for (const requestedCall of reply.toolCalls) {
       const call =
         locating && requestedCall.name === 'ui_show'
@@ -281,16 +339,20 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
           : requestedCall;
       signal?.throwIfAborted();
       const count = attempts.get(call.name) ?? 0;
-      if (
-        interrupted ||
-        totalCalls >= MAX_TOOL_CALLS ||
-        (locating && !locationToolAllowed(call.name, count))
-      ) {
+      const scope = reviewScope(call);
+      const reachedLimit =
+        scope === REVIEW_LIST
+          ? reviewPages >= MAX_REVIEW_PAGES
+          : scope
+            ? (reviewBoxes.get(scope) ?? 0) >= MAX_REVIEW_CALLS_PER_BOX
+            : ordinaryRounds > maxRounds || totalCalls >= MAX_TOOL_CALLS;
+      if (interrupted || reachedLimit || (locating && !locationToolAllowed(call.name, count))) {
         results.push({ id: call.id, name: call.name, response: { error: LIMITED } });
         interrupted = true;
         continue;
       }
-      totalCalls++;
+      if (scope && scope !== REVIEW_LIST) reviewBoxes.set(scope, (reviewBoxes.get(scope) ?? 0) + 1);
+      else if (!scope) totalCalls++;
       attempts.set(call.name, count + 1);
       const discoveryResult = catalog?.discover(call);
       if (discoveryResult) {
@@ -347,6 +409,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       }
       const failed = !declined && 'error' in response;
       interrupted ||= failed;
+      if (!failed && call.name === REVIEW_LIST) captureReviewPage(response);
       visibleCandidates ||= call.name === 'ui_show' && Boolean(output?.presentation?.length);
       onEvent({
         type: 'tool-end',
@@ -359,14 +422,14 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       results.push({
         id: call.id,
         name: call.name,
-        response: options.optimizeContext ? compactToolResponse(response, call.name) : response,
+        response,
       });
     }
     evidence.push(...results);
     messages.push({ role: 'tool', results });
     if (
       interrupted ||
-      totalCalls >= MAX_TOOL_CALLS ||
+      ((ordinaryRounds >= maxRounds || totalCalls >= MAX_TOOL_CALLS) && !reviewBoxes.size) ||
       (locating && visibleCandidates && (attempts.get('boxes_search') ?? 0) > 0)
     )
       return finish();

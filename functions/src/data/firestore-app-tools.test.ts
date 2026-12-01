@@ -353,13 +353,13 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       expect(first.map((b) => b.code).sort()).toEqual([box.code, legacy.code].sort());
       expect(first.map((b) => b.code)).not.toContain(empty.code);
       const review = first.find((b) => b.code === box.code)!;
-      expect(review).toMatchObject({ name: 'Livros', items: [{ name: 'Livro', quantity: 3 }], photos: [{ path: photo.path, description: 'Pilha de livros' }] });
-      expect(review.aiReview.status).toBe('pending');
-      expect(review.aiReview.contentChangedAt).toBeTypeOf('string');
-      expect(first.find((b) => b.code === legacy.code)?.audios).toEqual([{ path: audioPath, transcript: 'dois pratos', createdAt: 'z' }]);
+      expect(review).toMatchObject({ name: 'Livros', items: [{ name: 'Livro', quantity: 3 }], photos: [{ description: 'Pilha de livros', extractedText: '' }] });
+      expect(review.photos[0]).not.toHaveProperty('path');
+      expect(review.expectedContentChangedAt).toBeTypeOf('string');
+      expect(first.find((b) => b.code === legacy.code)?.audios).toEqual([{ transcript: 'dois pratos' }]);
 
       // Mídia nova depois da leitura: validar com o contentChangedAt antigo é recusado.
-      const stale = review.aiReview.contentChangedAt!;
+      const stale = review.expectedContentChangedAt;
       await new Promise((resolve) => setTimeout(resolve, 5));
       const second = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png' });
       await expect(port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: stale }))

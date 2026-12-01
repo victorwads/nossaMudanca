@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppToolError } from "./errors.js";
+import { serializeToolPayload } from "./toolPayload.js";
 import type { AppToolsPort, ToolContext } from "./port.js";
 import {
   appTools,
@@ -54,11 +55,11 @@ export async function callAppTool(
       return {
         content: [
           { type: "image", data: base64, mimeType },
-          text(JSON.stringify(photo)),
+          text(serializeToolPayload(photo)),
         ],
       };
     }
-    return { content: [text(JSON.stringify(result))] };
+    return { content: [text(serializeToolPayload(result))] };
   } catch (error) {
     if (error instanceof AppToolError) {
       return {

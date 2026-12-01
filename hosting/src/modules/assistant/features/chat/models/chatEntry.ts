@@ -58,9 +58,7 @@ export function emptyConversation(uid: string, moveId: string, now: string): Con
   };
 }
 
-/** Limita payloads extremos (ex.: áudio em base64) no histórico visual. */
+/** Preserve the full result shown to the model in the activity disclosure. */
 export function formatToolResult(response: Record<string, unknown>): string {
-  const text = JSON.stringify(response, null, 2);
-  const limit = 64_000;
-  return text.length > limit ? text.slice(0, limit) + '…' : text;
+  return JSON.stringify(response, null, 2);
 }
