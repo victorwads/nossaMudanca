@@ -1,4 +1,4 @@
-import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { readLocalCollection, syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { contentChanged, type MediaSource } from '@nossa-mudanca/app-tools';
 import { mediaDownloadFields, type MediaDownloadFields } from '@/shared/media/firebaseMedia';
 import { NANO_MODEL } from '../../nano/services/nanoModel';
@@ -122,8 +122,8 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
         const now = new Date().toISOString();
         const patch = photoAnalysisPatch(data, result, now);
         if (!patch) return;
-        tx.update(photo, { ...patch, updatedAt: now });
-        tx.update(box, contentChanged(now));
+        tx.update(photo, { ...patch, updatedAt: now, ...syncStamp() });
+        tx.update(box, { ...contentChanged(now), ...syncStamp() });
       });
     },
   };

@@ -1,4 +1,4 @@
-import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { readLocalCollection, syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { readMediaSource } from '@nossa-mudanca/app-tools';
 import { collection, doc, increment, writeBatch, type Firestore } from 'firebase/firestore';
 import type { FirebaseStorage } from 'firebase/storage';
@@ -83,11 +83,13 @@ export function createFirestoreAudioRepository(
         deletedAt: at,
         updatedAt: at,
         deletedBy: userId,
+        ...syncStamp(),
       });
       batch.update(box(boxCode), {
         audioCount: increment(-1),
         ...contributionFields(userId, at),
         ...aiReviewPendingFields(),
+        ...syncStamp(),
       });
       await batch.commit();
       await media.forget(audio.storagePath);

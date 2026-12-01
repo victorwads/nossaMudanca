@@ -1,4 +1,8 @@
-import { readLocalCollection, readLocalDocument } from '@/shared/config/firestoreLocalFirst';
+import {
+  readLocalCollection,
+  readLocalDocument,
+  syncStamp,
+} from '@/shared/config/firestoreLocalFirst';
 import { createMoveModelsStore } from '@/shared/catalog';
 import {
   apartmentPlanView,
@@ -149,14 +153,17 @@ export function createWebAppTools({
   const boxRef = (moveId: string, boxCode: string) => doc(boxesOf(moveId), boxCode);
   const apartmentRef = (moveId: string) => doc(moveRef(moveId), 'plans', 'apartment');
   const truckRef = (moveId: string) => doc(moveRef(moveId), 'plans', 'truck');
-  const touch = (ctx: ToolContext) => ({ updatedAt: now(), updatedBy: ctx.uid });
+  const touch = (ctx: ToolContext) => ({ updatedAt: now(), updatedBy: ctx.uid, ...syncStamp() });
   /** Escrita de usuário na caixa ou no conteúdo: updatedAt/updatedBy + uid em contributors. */
   /** Caixas antigas lidas em requireBox: contribuidores derivados a gravar na primeira escrita. */
   const contributorSeeds = new Map<string, string[]>();
   const boxFields = (ctx: ToolContext, box: DocumentReference, at = now()) => {
     const seed = contributorSeeds.get(box.path) ?? [];
     contributorSeeds.delete(box.path);
-    return boxTouch({ updatedAt: at, updatedBy: ctx.uid }, (...uids) => arrayUnion(...uids), seed);
+    return {
+      ...boxTouch({ updatedAt: at, updatedBy: ctx.uid }, (...uids) => arrayUnion(...uids), seed),
+      ...syncStamp(),
+    };
   };
   const removal = (ctx: ToolContext) => {
     const deletedAt = now();
@@ -195,6 +202,7 @@ export function createWebAppTools({
         createdAt: readString(data.createdAt, now()),
         updatedAt: now(),
         updatedBy: ctx.uid,
+        ...syncStamp(),
       });
     }
     batch.update(ref, { items: deleteField(), itemCount: data.items.length, ...touch(ctx) });
@@ -208,7 +216,7 @@ export function createWebAppTools({
     if (!alive(snapshot)) throw missingBoxError(boxCode, snapshot?.data());
     const seed = contributorSeed(snapshot.data());
     if (seed.length) contributorSeeds.set(ref.path, seed);
-    await migrateLegacyItems(ctx, ref, snapshot.data() ?? {});
+    await migrateLegacyItems(ctx, ref, snapshot.data());
     return ref;
   }
 
@@ -453,7 +461,7 @@ export function createWebAppTools({
           ...boxSequencePatch(prefix, sequence),
           ...touch(ctx),
         });
-        transaction.set(boxRef(input.moveId, code), document);
+        transaction.set(boxRef(input.moveId, code), { ...document, ...syncStamp() });
         return box;
       });
     },
@@ -482,7 +490,7 @@ export function createWebAppTools({
           if (problem === 'self') throw toolErrors.boxInsideItself();
           if (problem === 'cycle') throw toolErrors.boxCycle(parentBoxCode, input.boxCode);
         }
-        const data = current.data() ?? {};
+        const data = current.data();
         const fields = {
           ...patch,
           ...(parentBoxCode !== undefined ? { parentBoxCode } : {}),
@@ -526,7 +534,7 @@ export function createWebAppTools({
         }
         const ref = doc(collection(box, 'items'));
         const { item, document } = newItem(ref.id, input, fields);
-        transaction.set(ref, document);
+        transaction.set(ref, { ...document, ...syncStamp() });
         transaction.update(box, {
           ...boxFields(ctx, box, fields.updatedAt),
           itemCount: increment(1),
@@ -590,6 +598,7 @@ export function createWebAppTools({
         describedBy: 'ai',
         describedAt: at,
         updatedAt: at,
+        ...syncStamp(),
         describedSource: mcpMediaSource(at),
       });
       return photoOf(await getDoc(ref));
@@ -603,6 +612,7 @@ export function createWebAppTools({
         extractedBy: 'ai',
         extractedAt: at,
         updatedAt: at,
+        ...syncStamp(),
         extractedSource: mcpMediaSource(at),
       });
       return photoOf(await getDoc(ref));
@@ -632,9 +642,15 @@ export function createWebAppTools({
         const batch = writeBatch(db);
         batch.set(ref, {
           ...newPhotoDocument(input, storagePath, data.length, ctx.uid, at),
+          ...syncStamp(),
           ...download,
         });
-        batch.update(owner, { photoCount: increment(1), updatedAt: at, updatedBy: ctx.uid });
+        batch.update(owner, {
+          photoCount: increment(1),
+          updatedAt: at,
+          updatedBy: ctx.uid,
+          ...syncStamp(),
+        });
         batch.update(box, { ...boxFields(ctx, box, at), ...contentChanged(at) });
         await batch.commit();
       } catch (error) {
@@ -652,7 +668,7 @@ export function createWebAppTools({
       batch.update(owner, { photoCount: increment(-1), ...touch(ctx) });
       batch.update(box, { ...boxFields(ctx, box), ...contentChanged(fields.deletedAt) });
       await batch.commit();
-      await files.forget(snapshot.data()?.storagePath ?? '');
+      await files.forget(readString(snapshot.data().storagePath));
       return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
     },
 
@@ -686,6 +702,7 @@ export function createWebAppTools({
         transcribedBy: 'ai',
         transcribedAt: at,
         updatedAt: at,
+        ...syncStamp(),
         transcribedSource: mcpMediaSource(at),
       });
       return audioOf(await getDoc(ref));
@@ -702,7 +719,7 @@ export function createWebAppTools({
         ...contentChanged(fields.deletedAt),
       });
       await batch.commit();
-      await files.forget(snapshot.data()?.storagePath ?? '');
+      await files.forget(readString(snapshot.data().storagePath));
       return { removed: true as const, deletedAt: fields.deletedAt, path: input.path };
     },
 
@@ -755,7 +772,7 @@ export function createWebAppTools({
         if (!alive(snapshot)) throw missingBoxError(input.boxCode, snapshot.data());
         // Mídia nova depois da leitura da IA: recusa para não validar o que ela não viu.
         const aiReview = validatedReview(
-          snapshot.data()?.aiReview,
+          snapshot.data().aiReview,
           input.expectedContentChangedAt,
           now(),
         );
@@ -767,7 +784,7 @@ export function createWebAppTools({
     // ---- Planta do apartamento (moves/{id}/plans/apartment) ----
     async getApartmentPlan(ctx, input) {
       await requireMember(ctx, input.moveId);
-      const snapshot = await getDoc(apartmentRef(input.moveId));
+      const snapshot = await readLocalDocument(apartmentRef(input.moveId));
       return apartmentPlanView(alive(snapshot), snapshot?.data());
     },
 
@@ -810,7 +827,7 @@ export function createWebAppTools({
     // ---- Caminhão (moves/{id}/plans/truck) ----
     async getTruckPlan(ctx, input) {
       await requireMember(ctx, input.moveId);
-      return truckView((await getDoc(truckRef(input.moveId))).data());
+      return truckView((await readLocalDocument(truckRef(input.moveId)))?.data());
     },
 
     updateTruckConfig(ctx, input) {

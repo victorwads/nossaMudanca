@@ -1,4 +1,4 @@
-import { readLocalCollection } from '@/shared/config/firestoreLocalFirst';
+import { readLocalCollection, syncStamp } from '@/shared/config/firestoreLocalFirst';
 import { readMediaSource } from '@nossa-mudanca/app-tools';
 import {
   collection,
@@ -63,8 +63,12 @@ export function createFirestorePhotoRepository(
   /** Contador da foto e, no documento da caixa, a revisão da IA volta a pendente. */
   const updateCounters = (batch: WriteBatch, target: PhotoTarget, delta: 1 | -1) => {
     const at = now();
-    const count = { photoCount: increment(delta), updatedAt: at };
-    const touched = { ...contributionFields(userId, at), ...aiReviewPendingFields() };
+    const count = { photoCount: increment(delta), updatedAt: at, ...syncStamp() };
+    const touched = {
+      ...contributionFields(userId, at),
+      ...aiReviewPendingFields(),
+      ...syncStamp(),
+    };
     if (target.itemId) {
       batch.update(owner(target), count);
       batch.update(box(target), touched);
@@ -119,6 +123,7 @@ export function createFirestorePhotoRepository(
               description,
               describedBy: 'user',
               updatedAt: at,
+              ...syncStamp(),
               describedAt: at,
               describedSource: { via: 'manual', at },
             }
@@ -128,9 +133,10 @@ export function createFirestorePhotoRepository(
               describedAt: null,
               describedSource: null,
               updatedAt: at,
+              ...syncStamp(),
             },
       );
-      batch.update(box(target), contributionFields(userId, now()));
+      batch.update(box(target), { ...contributionFields(userId, at), ...syncStamp() });
       await batch.commit();
     },
     remove: async (target, photo) => {
@@ -141,6 +147,7 @@ export function createFirestorePhotoRepository(
         deletedAt: at,
         updatedAt: at,
         deletedBy: userId,
+        ...syncStamp(),
       });
       updateCounters(batch, target, -1);
       await batch.commit();
