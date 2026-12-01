@@ -46,6 +46,18 @@ export default interface ChatTranslation extends Translation {
   };
   options: string;
   optionsTitle: string;
+  nextModel: {
+    title: string;
+    trigger: (model: string) => string;
+    automatic: (model: string) => string;
+    autoHint: string;
+    nano: string;
+    nanoUnavailable: string;
+    cloud: (model: string) => string;
+    backend: (model: string, backend: string) => string;
+    vertex: string;
+    studio: string;
+  };
   readOnly: string;
   composerLabel: string;
   placeholder: string;

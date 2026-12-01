@@ -36,7 +36,7 @@
   font-size: 1rem;
 }
 .ds-chat-voice-feedback:has(> span:empty):not(:has(.ds-chat-voice-feedback__transcript)) {
-  margin-block-end: calc(-1 * var(--ds-space-2));
+  margin-block-end: calc(-1 * var(--ds-space-1));
 }
 .ds-chat-voice-feedback__transcript {
   max-block-size: 4.2em;

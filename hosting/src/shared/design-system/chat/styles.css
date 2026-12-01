@@ -25,6 +25,7 @@
   }
   .ds-frame__content:has(.ds-screen > .ds-chat) {
     overflow: auto;
+    padding-block-end: var(--ds-space-1);
   }
   .ds-screen > .ds-chat > .ds-chat__log {
     flex: 1 1 auto;
@@ -45,9 +46,6 @@
   }
   .ds-frame:has(.ds-screen > .ds-chat) .ds-nav {
     position: static;
-  }
-  .ds-frame__content:has(.ds-screen > .ds-chat) {
-    padding-bottom: var(--ds-space-1);
   }
 }
 .ds-chat > .ds-chat__log:empty {
@@ -262,18 +260,44 @@
   border-block-start: 1px solid var(--ds-color-border);
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-2);
-  padding: var(--ds-space-2) 0;
+  gap: var(--ds-space-1);
+  padding-block-start: var(--ds-space-1);
   background: var(--ds-color-bg);
 }
-.ds-chat__composer > .ds-row > .ds-text {
-  flex: 1;
-  min-width: 6rem;
+.ds-chat__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--ds-space-2);
+  color: var(--ds-color-muted);
+  font-size: 0.75rem;
+}
+.ds-chat__toolbar > p {
+  flex: 1 1 6rem;
+  margin: 0;
+  line-height: 1.3;
+}
+.ds-chat__toolbar-actions {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.ds-chat__toolbar-actions > .ds-button {
+  padding-inline: var(--ds-space-1);
+  min-width: 44px;
+  font-size: 0.75rem;
+}
+.ds-chat__toolbar-actions > .ds-button[data-variant='selector'] {
+  flex: 0 1 auto;
+  white-space: normal;
+  text-align: end;
 }
 .ds-chat__form {
   display: flex;
   align-items: flex-end;
-  gap: var(--ds-space-2);
+  gap: var(--ds-space-1);
 }
 .ds-chat__form .ds-button {
   min-height: 44px;
@@ -299,26 +323,26 @@
 }
 .ds-chat__chips {
   display: flex;
-  gap: var(--ds-space-2);
+  column-gap: var(--ds-space-3);
   flex-wrap: wrap;
-  padding-bottom: var(--ds-space-1);
-  scrollbar-width: thin;
+  padding-block-end: var(--ds-space-2);
 }
 .ds-chat__chip {
-  flex: none;
   min-height: 44px;
-  padding: var(--ds-space-1) var(--ds-space-3);
-  border-radius: 999px;
-  border: 1px solid var(--ds-color-border);
-  background: var(--ds-color-surface);
-  color: var(--ds-color-text);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: transparent;
+  color: var(--ds-color-muted);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  text-align: start;
   cursor: pointer;
 }
 .ds-chat__chip:hover:not(:disabled) {
-  background: var(--ds-color-primary-soft);
-  border-color: var(--ds-color-primary);
+  color: var(--ds-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .ds-chat__chip:focus-visible {
   outline: 2px solid var(--ds-color-primary);

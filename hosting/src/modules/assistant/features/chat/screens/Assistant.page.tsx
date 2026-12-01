@@ -3,6 +3,7 @@ import {
   ChatAutoRead,
   ChatBubble,
   ChatComposer,
+  ChatComposerToolbar,
   ChatErrorActions,
   ChatLayout,
   ChatMessageList,
@@ -59,10 +60,40 @@ export function AssistantPage() {
     />
   );
 
+  const modelSelector = (
+    <ChatOptions
+      variant="selector"
+      label={vm.model.summary}
+      title={t.nextModel.title}
+      accessibleLabel={t.nextModel.trigger(vm.model.summary)}
+      closeLabel={t.voice.close}
+      disabled={vm.busy || voice.dictating}
+    >
+      <Stack>
+        <SelectField
+          label={t.nextModel.title}
+          value={vm.model.selected}
+          options={vm.model.options}
+          onChange={(value) => vm.model.select(value)}
+        />
+        {vm.model.selected === 'auto' && <Text variant="muted">{t.nextModel.autoHint}</Text>}
+        {vm.model.selected === 'gemini-nano-local' && nanoNotice}
+      </Stack>
+    </ChatOptions>
+  );
+
   if (vm.availability !== 'ready' && (!vm.history.repository || !vm.history.routeId)) {
     const local = vm.availability === 'local';
     return (
-      <Screen title={title} actions={historyActions}>
+      <Screen
+        title={title}
+        actions={
+          <>
+            {vm.availability === 'server-soon' && modelSelector}
+            {historyActions}
+          </>
+        }
+      >
         <EmptyState
           icon={<Icon name="message-circle" size={28} />}
           title={local ? t.unavailable.localTitle : t.unavailable.disabledTitle}
@@ -100,14 +131,70 @@ export function AssistantPage() {
       <ChatLayout
         composer={
           <>
-            {vm.canSend && vm.entries.length === 0 && (
+            {vm.canSend && !vm.loading && vm.entries.length === 0 && vm.suggestions.length > 0 && (
               <QuickReplies
                 label={t.suggestionsLabel}
                 items={vm.suggestions}
                 onSelect={vm.suggestion}
-                disabled={vm.busy || vm.loading || !vm.canSend || voice.dictating}
+                disabled={vm.busy || voice.dictating}
               />
             )}
+            {vm.canSend && (
+              <ChatVoiceFeedback
+                status={voice.status}
+                partial={voice.partial}
+                active={voice.dictating}
+              />
+            )}
+            {voice.playbackNotice && <Banner tone="warning">{voice.playbackNotice}</Banner>}
+            <ChatComposerToolbar notice={t.disclaimer}>
+              {vm.availability !== 'disabled' && modelSelector}
+              <ChatOptions label={t.options} title={t.optionsTitle} closeLabel={t.voice.close}>
+                <Stack>
+                  {voice.readerSupported ? (
+                    <>
+                      <SelectField
+                        label={t.voice.preferredVoice}
+                        options={[{ value: '', label: t.voice.defaultVoice }, ...voice.ptVoices]}
+                        value={voice.preferredVoice}
+                        onChange={(uri) => voice.chooseVoice(uri)}
+                      />
+                      {voice.preferredMissing || !voice.ptVoices.length ? (
+                        <Text variant="muted">
+                          {voice.preferredMissing ? t.voice.voiceUnavailable : t.voice.noPtVoices}
+                        </Text>
+                      ) : null}
+                      <RangeField
+                        label={t.voice.rate}
+                        {...voice.rateRange}
+                        value={voice.rate}
+                        valueText={voice.rateText}
+                        accessibleValueText={t.voice.rateSpoken(
+                          voice.rate.toLocaleString(vm.locale),
+                        )}
+                        scale={{
+                          minLabel: t.voice.rateValue(
+                            voice.rateRange.min.toLocaleString(vm.locale),
+                          ),
+                          maxLabel: t.voice.rateValue(
+                            voice.rateRange.max.toLocaleString(vm.locale),
+                          ),
+                        }}
+                        description={t.voice.rateStep(
+                          voice.rateRange.step.toLocaleString(vm.locale),
+                        )}
+                        reset={{ label: t.voice.normalRate, value: 1 }}
+                        onChange={(value) => voice.changeRate(value)}
+                      />
+                    </>
+                  ) : (
+                    <Text variant="muted">{t.voice.playbackUnsupported}</Text>
+                  )}
+                  {nanoNotice}
+                  <Row>{toolsLink}</Row>
+                </Stack>
+              </ChatOptions>
+            </ChatComposerToolbar>
             {vm.canSend ? (
               <ChatComposer
                 label={t.composerLabel}
@@ -117,22 +204,28 @@ export function AssistantPage() {
                 onSubmit={vm.send}
                 sendLabel={t.send}
                 disabled={vm.busy || vm.loading || !vm.canSend || voice.dictating}
+                stop={vm.busy ? { label: t.stop, onClick: vm.stop } : undefined}
                 secondaryAction={
-                  vm.busy ? (
-                    <Button variant="ghost" size="small" onClick={vm.stop}>
-                      {t.stop}
-                    </Button>
-                  ) : voice.microphoneSupported ? (
-                    <ChatMicrophone
-                      label={t.voice.holdHint}
-                      active={voice.dictating}
-                      disabled={vm.loading || !vm.canSend}
-                      onStart={() => voice.startDictation()}
-                      onRelease={vm.sendDictation}
-                      onCancel={voice.cancelDictation}
-                      onHint={voice.hintDictation}
-                    />
-                  ) : undefined
+                  <>
+                    {voice.readerSupported && (
+                      <ChatAutoRead
+                        label={t.voice.auto}
+                        enabled={voice.auto}
+                        onToggle={() => voice.toggleAuto()}
+                      />
+                    )}
+                    {!vm.busy && voice.microphoneSupported && (
+                      <ChatMicrophone
+                        label={t.voice.holdHint}
+                        active={voice.dictating}
+                        disabled={vm.loading}
+                        onStart={() => voice.startDictation()}
+                        onRelease={vm.sendDictation}
+                        onCancel={voice.cancelDictation}
+                        onHint={voice.hintDictation}
+                      />
+                    )}
+                  </>
                 }
               />
             ) : (
@@ -147,69 +240,6 @@ export function AssistantPage() {
                 </Banner>
               )
             )}
-            <ChatVoiceFeedback
-              status={voice.status}
-              partial={voice.partial}
-              active={voice.dictating}
-            />
-            {voice.playbackNotice && <Banner tone="warning">{voice.playbackNotice}</Banner>}
-            <Row justify="between" gap={1}>
-              <Text variant="small">{t.disclaimer}</Text>
-              <Row gap={1} wrap={false}>
-                {voice.readerSupported && (
-                  <ChatAutoRead
-                    label={t.voice.auto}
-                    enabled={voice.auto}
-                    onToggle={() => voice.toggleAuto()}
-                  />
-                )}
-                <ChatOptions label={t.options} title={t.optionsTitle} closeLabel={t.voice.close}>
-                  <Stack>
-                    {voice.readerSupported ? (
-                      <>
-                        <SelectField
-                          label={t.voice.preferredVoice}
-                          options={[{ value: '', label: t.voice.defaultVoice }, ...voice.ptVoices]}
-                          value={voice.preferredVoice}
-                          onChange={(uri) => voice.chooseVoice(uri)}
-                        />
-                        {voice.preferredMissing || !voice.ptVoices.length ? (
-                          <Text variant="muted">
-                            {voice.preferredMissing ? t.voice.voiceUnavailable : t.voice.noPtVoices}
-                          </Text>
-                        ) : null}
-                        <RangeField
-                          label={t.voice.rate}
-                          {...voice.rateRange}
-                          value={voice.rate}
-                          valueText={voice.rateText}
-                          accessibleValueText={t.voice.rateSpoken(
-                            voice.rate.toLocaleString(vm.locale),
-                          )}
-                          scale={{
-                            minLabel: t.voice.rateValue(
-                              voice.rateRange.min.toLocaleString(vm.locale),
-                            ),
-                            maxLabel: t.voice.rateValue(
-                              voice.rateRange.max.toLocaleString(vm.locale),
-                            ),
-                          }}
-                          description={t.voice.rateStep(
-                            voice.rateRange.step.toLocaleString(vm.locale),
-                          )}
-                          reset={{ label: t.voice.normalRate, value: 1 }}
-                          onChange={(value) => voice.changeRate(value)}
-                        />
-                      </>
-                    ) : (
-                      <Text variant="muted">{t.voice.playbackUnsupported}</Text>
-                    )}
-                    {nanoNotice}
-                    <Row>{toolsLink}</Row>
-                  </Stack>
-                </ChatOptions>
-              </Row>
-            </Row>
           </>
         }
       >

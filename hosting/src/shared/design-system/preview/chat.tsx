@@ -10,6 +10,7 @@ import {
   ChatVoiceOptions,
   ChatBubble,
   ChatComposer,
+  ChatComposerToolbar,
   ChatMediaCard,
   ChatMediaList,
   ChatEntityCards,
@@ -49,6 +50,22 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
         <ChatOptions label="Options" title="Assistant options" closeLabel="Close">
           Chat preferences
         </ChatOptions>
+      );
+    case 'ChatComposerToolbar':
+      return (
+        <ChatComposerToolbar notice="AI can make mistakes.">
+          <ChatOptions
+            variant="selector"
+            label="Gemini Flash · cloud"
+            title="Next model"
+            closeLabel="Close"
+          >
+            Select a model.
+          </ChatOptions>
+          <ChatOptions label="Options" title="Assistant options" closeLabel="Close">
+            Chat preferences
+          </ChatOptions>
+        </ChatComposerToolbar>
       );
     case 'ChatVoiceOptions':
       return (

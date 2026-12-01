@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { availableChatModels, chatModelName, chatProviderOrder } from './chatRouting';
+
+describe('chat provider routing', () => {
+  it('starts Auto on-device only when Nano is ready, with cloud fallbacks', () => {
+    expect(chatProviderOrder('auto', true)).toEqual([
+      'gemini-nano-local',
+      'google-vertex',
+      'google-ai-studio',
+    ]);
+    expect(chatProviderOrder('auto', false)).toEqual(['google-vertex', 'google-ai-studio']);
+  });
+
+  it('starts suggestions that need tools in the cloud only when Auto permits it', () => {
+    expect(chatProviderOrder('auto', true, true)).toEqual(['google-vertex', 'google-ai-studio']);
+    expect(chatProviderOrder('gemini-nano-local', true, true)).toEqual(['gemini-nano-local']);
+    expect(chatProviderOrder('gemini-nano-local', false)).toEqual(['gemini-nano-local']);
+  });
+
+  it('preserves explicit cloud selections without an unrequested fallback', () => {
+    expect(chatProviderOrder('google-ai-studio', true)).toEqual(['google-ai-studio']);
+    expect(chatProviderOrder('google-vertex', false)).toEqual(['google-vertex']);
+  });
+
+  it('offers ready models, not future providers or an unready Nano', () => {
+    expect(availableChatModels(false)).toEqual(['auto', 'google-vertex', 'google-ai-studio']);
+    expect(availableChatModels(true)).toContain('gemini-nano-local');
+    expect(chatProviderOrder('openai', true)).toEqual([]);
+    expect(chatProviderOrder('anthropic', true)).toEqual([]);
+  });
+
+  it('formats the actual Gemini Flash model version without inventing a version', () => {
+    expect(chatModelName('gemini-3.8-flash')).toBe('Gemini 3.8 Flash');
+    expect(chatModelName('gemini-7-flash')).toBe('Gemini 7 Flash');
+    expect(chatModelName('other-provider-model')).toBe('other-provider-model');
+  });
+});

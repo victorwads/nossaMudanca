@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode, type PointerEvent } from 'react';
-import { Mic, SlidersHorizontal, Square, Volume2, VolumeX } from 'lucide-react';
+import { ChevronDown, Mic, SlidersHorizontal, Square, Volume2, VolumeX } from 'lucide-react';
 import { SelectField, type SelectOption } from '../forms';
 import { Sheet } from '../overlays';
 import { Text } from '../typography';
@@ -212,11 +212,17 @@ export function ChatOptions({
   label,
   title,
   closeLabel,
+  accessibleLabel,
+  variant = 'options',
+  disabled,
   children,
 }: {
   label: string;
   title: string;
   closeLabel: string;
+  accessibleLabel?: string;
+  variant?: 'options' | 'selector';
+  disabled?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -226,10 +232,21 @@ export function ChatOptions({
         type="button"
         className="ds-button ds-button--subtle ds-button--small ds-chat-voice-button"
         aria-haspopup="dialog"
+        aria-label={accessibleLabel}
+        data-variant={variant}
+        disabled={disabled}
         title={title}
         onClick={() => setOpen(true)}
       >
-        <SlidersHorizontal aria-hidden="true" size={16} /> {label}
+        {variant === 'options' ? (
+          <>
+            <SlidersHorizontal aria-hidden="true" size={16} /> {label}
+          </>
+        ) : (
+          <>
+            {label} <ChevronDown aria-hidden="true" size={14} />
+          </>
+        )}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title} closeLabel={closeLabel}>
         {children}

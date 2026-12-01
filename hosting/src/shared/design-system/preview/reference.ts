@@ -95,7 +95,8 @@ export const reference = {
   },
   chat: {
     ChatBubble: 'role: user | assistant; tone: normal | error; source',
-    ChatComposer: 'value; onChange; onSubmit; disabled',
+    ChatComposer: 'value; onChange; onSubmit; disabled; secondaryAction; stop',
+    ChatComposerToolbar: 'notice; children: grouped controls',
     ChatErrorActions: 'items: { label, url }[]',
     ChatLayout: 'children; composer',
     ChatMessageList: 'label; scrollKey; children',

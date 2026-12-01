@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Square } from 'lucide-react';
 import { Icon } from '../typography';
 import { Button, ButtonLink } from '../buttons';
 import { Link } from 'react-router';
@@ -395,6 +396,16 @@ export function ChatMediaCard({
   );
 }
 
+/** Linha secundária do compositor, acima do campo de texto. */
+export function ChatComposerToolbar({ notice, children }: { notice: string; children: ReactNode }) {
+  return (
+    <div className="ds-chat__toolbar">
+      <p>{notice}</p>
+      <div className="ds-chat__toolbar-actions">{children}</div>
+    </div>
+  );
+}
+
 export interface ChatComposerProps {
   label: string;
   placeholder: string;
@@ -404,8 +415,9 @@ export interface ChatComposerProps {
   sendLabel: string;
   /** Desliga o envio (ex.: enquanto o assistente responde). */
   disabled?: boolean;
-  /** Botão extra ao lado de enviar (ex.: parar). */
+  /** Ações ao lado do campo (ex.: microfone ou leitura). */
   secondaryAction?: ReactNode;
+  stop?: { label: string; onClick: () => void } | undefined;
 }
 
 /** Caixa de texto que cresce; Enter envia e Shift+Enter quebra a linha. */
@@ -442,9 +454,20 @@ export function ChatComposer(props: ChatComposerProps) {
         onKeyDown={handleKeyDown}
       />
       {props.secondaryAction}
-      <Button type="submit" size="icon" disabled={!canSend} accessibleLabel={sendLabel}>
-        <Icon name="arrow-up" size={20} />
-      </Button>
+      {props.stop ? (
+        <Button
+          size="icon"
+          variant="secondary"
+          onClick={props.stop.onClick}
+          accessibleLabel={props.stop.label}
+        >
+          <Square size={16} aria-hidden="true" />
+        </Button>
+      ) : (
+        <Button type="submit" size="icon" disabled={!canSend} accessibleLabel={sendLabel}>
+          <Icon name="arrow-up" size={20} />
+        </Button>
+      )}
     </form>
   );
 }
@@ -454,7 +477,7 @@ export interface QuickReply {
   label: string;
 }
 
-/** Sugestões rápidas (chips) que enviam uma pergunta pronta. */
+/** Sugestões de texto discretas que enviam uma pergunta pronta. */
 export function QuickReplies({
   label,
   items,

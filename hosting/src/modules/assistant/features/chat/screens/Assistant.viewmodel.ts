@@ -14,12 +14,14 @@ import { formatToolResult, type ChatEntry, type Conversation } from '../models/c
 import { mediaOrigin, type ChatMediaRef } from '../models/chatMedia';
 import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
+import { availableChatModels, chatModelName, chatProviderOrder } from '../models/chatRouting';
 import { toolActivity } from '../models/toolActivity';
 import { buildSystemPrompt } from '../models/systemPrompt';
 import { formatConversationTitle } from '../services/conversationRecords';
 import { newTurnId } from '../services/conversationRepository';
 import { useConversationHistory } from './conversationHistory.viewmodel';
 import { createChatProviders } from '../services/chatProviders';
+import { GEMINI_CHAT_MODEL } from '../services/firebaseAiChatProvider';
 import { createChatTools } from '../services/chatTools';
 import { useChatVoice } from '../voice/useChatVoice';
 import { presentChatError } from './chatErrorPresentation';
@@ -63,6 +65,8 @@ export function useAssistantViewModel() {
     [providerText],
   );
   const selected = ai.settings.textProvider;
+  const nanoReady = nanoText?.state === 'available';
+  const modelChoices = availableChatModels(nanoReady);
   const server = selected === 'openai' || selected === 'anthropic' ? selected : null;
   const availability: AssistantAvailability =
     !uid || !moveId || !firebase
@@ -94,8 +98,11 @@ export function useAssistantViewModel() {
   );
 
   const providers = useMemo(
-    () => (firebase && availability === 'ready' ? createChatProviders(firebase.app, selected) : []),
-    [firebase, availability, selected],
+    () =>
+      firebase && availability === 'ready'
+        ? createChatProviders(firebase.app, chatProviderOrder(selected, nanoReady))
+        : [],
+    [firebase, availability, selected, nanoReady],
   );
   const name = user?.displayName ?? null;
   const photoURL = user?.photoURL ?? null;
@@ -303,7 +310,11 @@ export function useAssistantViewModel() {
         today: new Date().toLocaleDateString(language.locale),
       });
       runChatTurn({
-        providers,
+        providers: forceTools
+          ? providers.filter((provider) =>
+              chatProviderOrder(selected, nanoReady, true).includes(provider.id),
+            )
+          : providers,
         system,
         messages: history,
         tools,
@@ -350,7 +361,10 @@ export function useAssistantViewModel() {
     },
     [
       conversation,
+      setDraft,
       providers,
+      selected,
+      nanoReady,
       providerLabels,
       firebase,
       uid,
@@ -381,7 +395,7 @@ export function useAssistantViewModel() {
     if (!repository || controller.current) return;
     setDraft('');
     create();
-  }, [repository, create]);
+  }, [repository, create, setDraft]);
 
   const answer = useCallback((callId: string, accepted: boolean) => {
     confirmations.current.get(callId)?.(accepted);
@@ -398,10 +412,45 @@ export function useAssistantViewModel() {
   const entries = conversation?.entries ?? [];
   const lastEntry = entries.at(-1);
   const number = new Intl.NumberFormat(language.locale);
+  const modelText = t.nextModel;
+  const cloudModel = chatModelName(GEMINI_CHAT_MODEL);
+  const cloudSummary = modelText.cloud(cloudModel);
+  const nextProvider = providers[0]?.id;
+  const nextModel = server
+    ? providerLabels[server]
+    : nextProvider === 'gemini-nano-local'
+      ? nanoReady
+        ? modelText.nano
+        : modelText.nanoUnavailable
+      : cloudSummary;
+  const modelLabels = {
+    auto: modelText.automatic(nanoReady ? modelText.nano : cloudSummary),
+    'gemini-nano-local': nanoReady ? modelText.nano : modelText.nanoUnavailable,
+    'google-vertex': modelText.backend(cloudSummary, modelText.vertex),
+    'google-ai-studio': modelText.backend(cloudSummary, modelText.studio),
+  };
+  const modelOptions: { value: string; label: string }[] = modelChoices.map((value) => ({
+    value,
+    label: modelLabels[value],
+  }));
+  if (!modelOptions.some(({ value }) => value === selected)) {
+    modelOptions.unshift({ value: selected, label: nextModel });
+  }
   return {
     t,
     nanoNotice: nanoNoticeKind(nanoText, nanoImage),
     availability,
+    model: {
+      summary: nextModel,
+      selected,
+      options: modelOptions,
+      select(value: string) {
+        const next = modelChoices.find((choice) => choice === value);
+        if (next && next !== selected && !controller.current && !voice.dictating) {
+          ai.update({ textProvider: next });
+        }
+      },
+    },
     settingsPath: settingsPaths.ai,
     serverSoon: server ? t.errors.serverSoon(providerLabels[server]) : null,
     responseSource: ({ provider, model }: ChatSource) =>
@@ -442,7 +491,8 @@ export function useAssistantViewModel() {
     stop,
     newConversation,
     answer,
-    suggestions: t.suggestions.map(({ id, label }) => ({ id, label })),
+    suggestions:
+      selected === 'gemini-nano-local' ? [] : t.suggestions.map(({ id, label }) => ({ id, label })),
     suggestion,
   };
 }
