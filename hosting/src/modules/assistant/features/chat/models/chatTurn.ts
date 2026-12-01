@@ -24,7 +24,7 @@ export interface ChatToolOutput {
 /** Ferramenta pronta para o chat: declaração + execução local + se pede confirmação. */
 export interface ChatTool {
   declaration: ChatToolDeclaration;
-  /** Altera dados (create/update/remove/change_code): o usuário confirma antes. */
+  /** Only operations tagged destructive require a human confirmation. */
   needsConfirmation: boolean;
   execute: (args: Record<string, unknown>) => Promise<ChatToolOutput>;
 }
@@ -52,6 +52,8 @@ export interface ChatTurnOptions {
   messages: readonly ChatMessage[];
   tools: readonly ChatTool[];
   confirm: (call: ChatToolCall) => Promise<boolean>;
+  /** Must read the current human-controlled grant for each tool call. */
+  isAutoConfirmed?: () => boolean;
   onEvent: (event: ChatTurnEvent) => void;
   signal?: AbortSignal;
   /** Limite de idas e voltas com ferramentas numa mesma pergunta. */
@@ -64,7 +66,7 @@ const REJECTED = { error: modelMessages.rejected };
 
 /**
  * Executa uma pergunta: chama o modelo, roda as ferramentas pedidas (confirmando as que
- * alteram dados), devolve os resultados e repete até o modelo responder só com texto.
+ * são destrutivas), devolve os resultados e repete até o modelo responder só com texto.
  * Devolve o transcript completo, incluindo as mensagens novas.
  */
 export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage[]> {
@@ -128,8 +130,9 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         results.push({ id: call.id, name: call.name, response });
         continue;
       }
-      onEvent({ type: 'tool-start', call, awaiting: tool.needsConfirmation });
-      if (tool.needsConfirmation) {
+      const awaiting = tool.needsConfirmation && !options.isAutoConfirmed?.();
+      onEvent({ type: 'tool-start', call, awaiting });
+      if (awaiting) {
         const accepted = await confirm(call);
         signal?.throwIfAborted();
         if (!accepted) {

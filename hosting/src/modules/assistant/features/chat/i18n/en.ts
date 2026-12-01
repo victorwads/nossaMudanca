@@ -90,7 +90,7 @@ const en: ChatTranslation = {
     confirmRemove: (title) => `Delete “${title}” from your history?`,
   },
   emptyTitle: 'How can I help?',
-  emptyDescription: 'Find your items or organize your boxes. You confirm any changes.',
+  emptyDescription: 'Find your items or organize your boxes. Only deletions require confirmation.',
   suggestionsLabel: 'Suggestions',
   suggestions: [
     { id: 'hdmi', label: 'Where is the HDMI cable?', prompt: 'Which boxes have an HDMI cable?' },
@@ -139,6 +139,9 @@ const en: ChatTranslation = {
     error: 'Failed',
     rejected: 'Declined',
     confirm: 'Confirm',
+    confirmAll: 'Confirm all in this conversation',
+    autoApprovalActive: 'Deletions in this conversation are authorized without confirmation.',
+    stopAutoApproval: 'Ask for confirmation again',
     reject: 'Decline',
   },
   unavailable: {

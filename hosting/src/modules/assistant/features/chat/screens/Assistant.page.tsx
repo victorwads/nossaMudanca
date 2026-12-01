@@ -117,6 +117,16 @@ export function AssistantPage() {
 
   return (
     <Screen title={title} subtitle={subtitle} actions={historyActions}>
+      {vm.destructiveApproval && (
+        <Banner tone="warning">
+          <Row justify="between">
+            {t.tool.autoApprovalActive}
+            <Button size="small" variant="secondary" onClick={vm.revokeDestructiveApproval}>
+              {t.tool.stopAutoApproval}
+            </Button>
+          </Row>
+        </Banner>
+      )}
       {vm.history.writeError && <Banner tone="warning">{t.history.writeError}</Banner>}
       {vm.history.currentState === 'error' && (
         <Banner tone="warning">
@@ -284,13 +294,20 @@ export function AssistantPage() {
                   actions={
                     entry.status === 'awaiting' ? (
                       <>
-                        <Button size="small" onClick={() => vm.answer(entry.callId, true)}>
+                        <Button size="small" onClick={() => vm.answer(entry.callId, 'accept')}>
                           {t.tool.confirm}
                         </Button>
                         <Button
                           size="small"
                           variant="secondary"
-                          onClick={() => vm.answer(entry.callId, false)}
+                          onClick={() => vm.answer(entry.callId, 'approve-conversation')}
+                        >
+                          {t.tool.confirmAll}
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="secondary"
+                          onClick={() => vm.answer(entry.callId, 'decline')}
                         >
                           {t.tool.reject}
                         </Button>

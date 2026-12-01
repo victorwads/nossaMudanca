@@ -135,6 +135,9 @@ export default interface ChatTranslation extends Translation {
     error: string;
     rejected: string;
     confirm: string;
+    confirmAll: string;
+    autoApprovalActive: string;
+    stopAutoApproval: string;
     reject: string;
   };
   unavailable: {

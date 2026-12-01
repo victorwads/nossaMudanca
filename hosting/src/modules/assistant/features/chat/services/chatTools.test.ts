@@ -9,6 +9,22 @@ const box = 'moves/m1/boxes/CX-001';
 const photo = `${box}/items/i1/photos/p1`;
 const audio = `${box}/audios/a1`;
 
+it('uses the shared destructive annotation instead of requiring confirmation for every write', () => {
+  const tools = createChatTools({} as Parameters<typeof createChatTools>[0], { uid: 'u' }, 'm1');
+  expect(
+    tools
+      .filter((tool) => tool.needsConfirmation)
+      .map((tool) => tool.declaration.name)
+      .sort(),
+  ).toEqual([
+    'boxes_remove_audio',
+    'boxes_remove_box',
+    'boxes_remove_item',
+    'boxes_remove_photo',
+    'home_remove_furniture',
+  ]);
+});
+
 describe('toToolResponse', () => {
   it('passes the model’s pixels separately and never attaches cards to a data tool', () => {
     const image = { mimeType: 'image/jpeg', data: 'AAAA' };

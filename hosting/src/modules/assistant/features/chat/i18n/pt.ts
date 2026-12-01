@@ -92,7 +92,7 @@ const pt: ChatTranslation = {
     confirmRemove: (title) => `Excluir “${title}” do seu histórico?`,
   },
   emptyTitle: 'Como posso ajudar?',
-  emptyDescription: 'Encontre seus itens ou organize as caixas. Você confirma qualquer alteração.',
+  emptyDescription: 'Encontre seus itens ou organize as caixas. Só as remoções pedem confirmação.',
   suggestionsLabel: 'Sugestões',
   suggestions: [
     { id: 'hdmi', label: 'Onde está o cabo HDMI?', prompt: 'Quais caixas têm cabo HDMI?' },
@@ -141,6 +141,9 @@ const pt: ChatTranslation = {
     error: 'Falhou',
     rejected: 'Recusado',
     confirm: 'Confirmar',
+    confirmAll: 'Confirmar tudo nesta conversa',
+    autoApprovalActive: 'Nesta conversa, as remoções estão autorizadas sem confirmação.',
+    stopAutoApproval: 'Voltar a pedir confirmação',
     reject: 'Recusar',
   },
   unavailable: {

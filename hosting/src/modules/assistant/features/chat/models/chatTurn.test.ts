@@ -123,7 +123,7 @@ describe('runChatTurn', () => {
     expect(JSON.stringify({ events, messages })).not.toContain(image.data);
   });
 
-  it('pede confirmação antes de alterar dados e não executa se o usuário recusar', async () => {
+  it('pede confirmação antes de remover dados e não executa se o usuário recusar', async () => {
     const remove = tool('boxes_remove_box', true, { ok: true });
     const provider = scriptedProvider([
       [
@@ -150,6 +150,51 @@ describe('runChatTurn', () => {
     expect(remove.execute).not.toHaveBeenCalled();
     expect(events.find((event) => event.type === 'tool-start')).toMatchObject({ awaiting: true });
     expect(events.find((event) => event.type === 'tool-end')).toMatchObject({ status: 'rejected' });
+  });
+
+  it('aplica a autorização e a revogação a cada chamada destrutiva', async () => {
+    const remove = tool('boxes_remove_item', true, { removed: true });
+    const update = tool('boxes_update_item', false, { name: 'Cafeteira' });
+    const toolCalls = [
+      'boxes_remove_item',
+      'boxes_remove_item',
+      'boxes_update_item',
+      'boxes_remove_item',
+    ].map((name, index) => ({ id: `c${index}`, name, args: {} }));
+    const provider = scriptedProvider([
+      [{ type: 'message', message: { role: 'assistant', text: '', toolCalls } }],
+      [{ type: 'message', message: { role: 'assistant', text: 'Pronto.', toolCalls: [] } }],
+    ]);
+    let allowed = false;
+    const confirm = vi.fn(() => {
+      allowed = true;
+      return Promise.resolve(confirm.mock.calls.length === 1);
+    });
+    const events: ChatTurnEvent[] = [];
+    await runChatTurn({
+      providers: [provider],
+      system: 's',
+      messages: [user],
+      tools: [remove, update],
+      confirm,
+      isAutoConfirmed: () => allowed,
+      onEvent: (event) => {
+        events.push(event);
+        if (event.type === 'tool-end' && event.call.id === 'c1') allowed = false;
+      },
+    });
+    expect(confirm.mock.calls).toHaveLength(2);
+    expect(remove.execute).toHaveBeenCalledTimes(2);
+    expect(update.execute).toHaveBeenCalledTimes(1);
+    expect(
+      events.filter((event) => event.type === 'tool-start').map((event) => event.awaiting),
+    ).toEqual([true, false, false, true]);
+    expect(
+      events.find((event) => event.type === 'tool-end' && event.call.id === 'c2'),
+    ).toMatchObject({ status: 'done', response: { result: { name: 'Cafeteira' } } });
+    expect(
+      events.find((event) => event.type === 'tool-end' && event.call.id === 'c3'),
+    ).toMatchObject({ status: 'rejected' });
   });
 
   it('executa a ação confirmada', async () => {

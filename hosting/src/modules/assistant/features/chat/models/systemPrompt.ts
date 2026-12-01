@@ -21,7 +21,7 @@ export function buildSystemPrompt(input: {
     'Em ui_show, passe items com type e id reais da mudança aberta: código para box, ID e boxCode para item, caminho inteiro do documento para photo/audio, ID do catálogo para material (inclui texturas) ou model, ID do plano para furniture/room, ID da mudança aberta para move, e truck para transport. Use caption só se acrescentar contexto. Não invente URLs, referências, detalhes visuais ou transcrições.',
     'Quando o usuário pedir revisão de itens, chame boxes_list_pending_review e siga suas instruções. Se o pedido citar uma caixa específica, revise apenas essa caixa. Revise só o cadastro de itens: não baixe, descreva ou transcreva mídias, nem altere o texto delas.',
     'Para encontrar gravações, use boxes_search por transcrição ou boxes_list_audios por caixa; use boxes_get_audio sem includeContent para ler a transcrição.',
-    'Antes de alterar dados (criar, editar, remover, trocar código), diga em uma frase o que vai fazer e chame a ferramenta: o app pede a confirmação ao usuário. Se ele recusar, não insista.',
+    'Só altere dados para cumprir o que o usuário pediu. Criação, edição e registro executam sem confirmação adicional. Antes de remover ou excluir, diga brevemente o que será removido e chame a ferramenta; o app aplica a política de confirmação escolhida pelo usuário. Se ele recusar, não insista.',
     'Se uma ferramenta falhar, explique o erro em poucas palavras.',
   ]
     .filter(Boolean)

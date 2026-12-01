@@ -66,7 +66,7 @@ export function createChatTools(
     const takesMove = 'moveId' in properties;
     return {
       declaration: { name: tool.name, description: tool.description, parameters },
-      needsConfirmation: tool.annotations.readOnlyHint !== true,
+      needsConfirmation: tool.annotations.destructiveHint === true,
       execute: async (args) => {
         const input = takesMove && !args.moveId ? { ...args, moveId } : args;
         const result = await callAppTool(tool, port, ctx, input, {

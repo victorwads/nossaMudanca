@@ -21,6 +21,7 @@ import { buildSystemPrompt } from '../models/systemPrompt';
 import { formatConversationTitle } from '../services/conversationRecords';
 import { newTurnId } from '../services/conversationRepository';
 import { useConversationHistory } from './conversationHistory.viewmodel';
+import { useDestructiveApproval } from './useDestructiveApproval';
 import { createChatProviders } from '../services/chatProviders';
 import { GEMINI_CHAT_MODEL } from '../services/firebaseAiChatProvider';
 import { createChatTools } from '../services/chatTools';
@@ -37,7 +38,7 @@ const newEntryId = () => {
 
 /**
  * Chat do assistente: conversas privadas por usuário e mudança no Firestore, Gemini pelo Firebase AI
- * Logic, ferramentas do app executadas localmente como o usuário (confirmando alterações) e
+ * Logic, ferramentas executadas localmente como o usuário (confirmando remoções) e
  * consumo somado em users/{uid}/aiUsage.
  */
 export function useAssistantViewModel() {
@@ -80,6 +81,7 @@ export function useAssistantViewModel() {
           : 'ready';
   const historyVm = useConversationHistory(firebase?.db, uid, moveId);
   const { key, routeId, conversation, repository, track, openSaved, update, create } = historyVm;
+  const { approved, isApproved, setApproved } = useDestructiveApproval(key);
 
   const voice = useChatVoice(language.locale, key, t.voice);
   const { sendStarted, speakNewReply, stopReading } = voice;
@@ -325,6 +327,7 @@ export function useAssistantViewModel() {
         messages: history,
         tools,
         confirm,
+        isAutoConfirmed: isApproved,
         onEvent,
         signal: abort.signal,
         forceTools,
@@ -389,6 +392,7 @@ export function useAssistantViewModel() {
       t,
       sendStarted,
       speakNewReply,
+      isApproved,
     ],
   );
 
@@ -404,9 +408,15 @@ export function useAssistantViewModel() {
     create();
   }, [repository, create, setDraft]);
 
-  const answer = useCallback((callId: string, accepted: boolean) => {
-    confirmations.current.get(callId)?.(accepted);
-  }, []);
+  const answer = useCallback(
+    (callId: string, decision: 'accept' | 'decline' | 'approve-conversation') => {
+      const resolve = confirmations.current.get(callId);
+      if (!resolve) return;
+      if (decision === 'approve-conversation') setApproved(true);
+      resolve(decision !== 'decline');
+    },
+    [setApproved],
+  );
 
   const suggestion = useCallback(
     (id: string) => {
@@ -530,6 +540,8 @@ export function useAssistantViewModel() {
     stop,
     newConversation,
     answer,
+    destructiveApproval: approved,
+    revokeDestructiveApproval: () => setApproved(false),
     suggestions:
       selected === 'gemini-nano-local' ? [] : t.suggestions.map(({ id, label }) => ({ id, label })),
     suggestion,
