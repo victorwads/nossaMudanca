@@ -16,7 +16,7 @@ import { mediaOrigin, type ChatMediaRef } from '../models/chatMedia';
 import type { ChatProviderId, ChatSource, ChatToolCall } from '../models/chatProvider';
 import { runChatTurn, type ChatTool, type ChatTurnEvent } from '../models/chatTurn';
 import { availableChatModels, chatModelName, chatProviderOrder } from '../models/chatRouting';
-import { toolActivity } from '../models/toolActivity';
+import { historicalToolSummary, summarizeTool, toolActivity } from '../models/toolActivity';
 import { buildSystemPrompt } from '../models/systemPrompt';
 import { formatConversationTitle } from '../services/conversationRecords';
 import { newTurnId } from '../services/conversationRepository';
@@ -280,15 +280,19 @@ export function useAssistantViewModel() {
           case 'tool-running':
             patchTool(event.call, { status: 'running' });
             break;
-          case 'tool-end':
+          case 'tool-end': {
+            const summary =
+              event.status === 'done' ? summarizeTool(event.call.name, event.response) : undefined;
             patchTool(event.call, {
               status: event.status,
               result:
                 event.status === 'rejected' ? t.tool.rejected : formatToolResult(event.response),
               durationMs: event.durationMs,
+              ...(summary ? { summary } : {}),
               ...(event.presentation ? { presentation: event.presentation } : {}),
             });
             break;
+          }
         }
         commit();
         if (event.type === 'assistant-done' || event.type === 'tool-end') checkpoint();
@@ -491,11 +495,20 @@ export function useAssistantViewModel() {
       historyVm.open(id);
     },
     entries,
-    toolPresentation: (entry: Extract<ChatEntry, { kind: 'tool' }>) => ({
-      ...toolActivity(entry.name, language.locale.startsWith('en') ? 'en' : 'pt', t.tool.unknown),
-      statusLabel: t.tool[entry.status],
-      duration: entry.durationMs == null ? null : t.tool.duration(number.format(entry.durationMs)),
-    }),
+    toolPresentation: (entry: Extract<ChatEntry, { kind: 'tool' }>) => {
+      const lang = language.locale.startsWith('en') ? 'en' : 'pt';
+      const summary =
+        entry.status === 'done'
+          ? (entry.summary ?? historicalToolSummary(entry.name, entry.result))
+          : undefined;
+      return {
+        ...toolActivity(entry.name, lang, t.tool.unknown),
+        summary: summary?.[lang],
+        statusLabel: t.tool[entry.status],
+        duration:
+          entry.durationMs == null ? null : t.tool.duration(number.format(entry.durationMs)),
+      };
+    },
     resolveMedia,
     formatArgs: (args: Record<string, unknown>) => JSON.stringify(args, null, 2),
     scrollKey: `${key}:${entries.length}:${lastEntry && 'text' in lastEntry ? lastEntry.text.length : 0}`,

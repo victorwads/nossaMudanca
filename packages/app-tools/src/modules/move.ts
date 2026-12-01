@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defineTool, edit, read } from "../declaration.js";
+import { summarizeLists, summarizeMove } from "../toolSummaries.js";
 import { exampleMove, moveId } from "./shared.js";
 
 const notes = z
@@ -29,6 +30,7 @@ export const moveModule = {
       icon: "map-pin",
       progressLabel: { pt: "Listando mudanças", en: "Listing moves" },
       title: "List moves",
+      summarize: summarizeLists("moves"),
       annotations: read,
       result: "json",
       description: "Lists moves the authenticated user belongs to.",
@@ -80,6 +82,7 @@ export const moveModule = {
     ),
     defineTool("get", z.object({ moveId }), {
       title: "Get move",
+      summarize: summarizeMove,
       icon: "map-pin",
       progressLabel: { pt: "Lendo a mudança", en: "Reading the move" },
       annotations: read,

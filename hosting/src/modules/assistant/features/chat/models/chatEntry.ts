@@ -1,3 +1,4 @@
+import type { ToolSummary } from '@nossa-mudanca/app-tools';
 import type { ChatMessage, ChatSource } from './chatProvider';
 import type { ChatMediaRef } from './chatMedia';
 import type { ChatEntityRef } from './chatEntity';
@@ -17,6 +18,7 @@ export type ChatEntry =
       args: Record<string, unknown>;
       status: ToolEntryStatus;
       result: string | null;
+      summary?: ToolSummary;
       presentation?: ChatPresentationItem[];
       /** Legacy persisted presentations; ordinary tool results no longer render these. */
       media?: ChatMediaRef[];

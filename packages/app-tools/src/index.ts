@@ -20,4 +20,5 @@ export * from './embeddingText.js';
 export * from './embeddingChunks.js';
 export * from './boxesSearch.js';
 export * from './assistantUi.js';
+export type { ToolSummary } from './toolSummaries.js';
 export * from './mediaSource.js';

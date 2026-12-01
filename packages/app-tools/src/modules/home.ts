@@ -11,6 +11,7 @@ import {
   registeredMaterialIdSchema,
 } from "@nossa-mudanca/planner-core";
 import { defineTool, edit, read, softDelete } from "../declaration.js";
+import { summarizeLists, summarizeModels } from "../toolSummaries.js";
 import { exampleMove, id, meters, moveId } from "./shared.js";
 
 const roomId = id.describe("Room ID returned by home_get_plan.");
@@ -97,6 +98,7 @@ export const homeModule = {
       icon: "house",
       progressLabel: { pt: "Lendo a planta", en: "Reading the floor plan" },
       title: "Get home plan summary",
+      summarize: summarizeLists("rooms", "furniture"),
       annotations: read,
       result: "json",
       description:
@@ -112,6 +114,7 @@ export const homeModule = {
         icon: "search",
         progressLabel: { pt: "Buscando móveis", en: "Searching furniture" },
         title: "Search furniture",
+        summarize: summarizeLists("furniture"),
         annotations: read,
         result: "json",
         description:
@@ -286,6 +289,7 @@ export const homeModule = {
         icon: "layers",
         progressLabel: { pt: "Listando materiais", en: "Listing materials" },
         title: "List materials",
+        summarize: summarizeLists("materials"),
         annotations: read,
         result: "json",
         description:
@@ -315,6 +319,7 @@ export const homeModule = {
       icon: "box",
       progressLabel: { pt: "Listando modelos", en: "Listing models" },
       title: "List models",
+      summarize: summarizeModels,
       annotations: read,
       result: "json",
       description:

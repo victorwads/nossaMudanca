@@ -154,6 +154,8 @@ export type ToolCallStatus = 'running' | 'awaiting' | 'done' | 'error' | 'reject
 export interface ToolActivityRowProps {
   /** Cabeçalho da etapa, incluindo o nome da ferramenta. */
   title: string;
+  /** Optional short counts, shown after the label in the compact row. */
+  summary?: string | undefined;
   /** Nome técnico (ex.: boxes_list_boxes). */
   name: string;
   status: ToolCallStatus;
@@ -188,6 +190,7 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
     name,
     status,
     statusLabel,
+    summary,
     duration,
     argsLabel,
     args,
@@ -199,9 +202,13 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
   return (
     <div className={`ds-chat__tool ds-chat__tool--${status}`}>
       <details open={status === 'awaiting'}>
-        <summary className="ds-chat__tool-head" title={`${title} · ${statusLabel}`}>
+        <summary
+          className="ds-chat__tool-head"
+          title={[title, summary, statusLabel].filter(Boolean).join(' · ')}
+        >
           <Icon name={icon} />
           <span className="ds-chat__tool-label">{title}</span>
+          {summary && <span className="ds-chat__tool-summary">{summary}</span>}
           <span className="ds-chat__tool-status" role="status">
             <Icon name={STATUS_ICON[status]} size={14} />
             <span className="ds-visually-hidden">{statusLabel}</span>

@@ -112,7 +112,8 @@ export const reference = {
     ChatMediaCard: 'kind: photo | audio; src; caption; origin; sourcePath; featured',
     ChatEntityCards: 'label; items: { to, label, typeLabel, icon }[]',
     QuickReplies: 'items; label; onSelect',
-    ToolActivityRow: 'status: running | awaiting | done | error | rejected; args; result; actions',
+    ToolActivityRow:
+      'status: running | awaiting | done | error | rejected; args; result; summary; actions',
     TypingIndicator: 'label',
   },
   print: {

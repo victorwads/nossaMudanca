@@ -189,10 +189,18 @@
 .ds-chat__tool-head:focus-visible {
   outline: 2px solid var(--ds-color-primary);
 }
-.ds-chat__tool-label {
+.ds-chat__tool-label,
+.ds-chat__tool-summary {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.ds-chat__tool-summary {
+  flex-shrink: 0;
+  max-width: 55%;
+  font-weight: 600;
+  color: var(--ds-color-text);
 }
 .ds-chat__tool-duration {
   font-variant-numeric: tabular-nums;

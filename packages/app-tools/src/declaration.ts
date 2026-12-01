@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { AppToolsPort, ToolContext } from "./port.js";
+import type { ToolSummarizer } from "./toolSummaries.js";
 
 export interface ToolAnnotations {
   readOnlyHint?: boolean;
@@ -16,6 +17,8 @@ interface ToolDetails<Input extends z.ZodObject> {
   example: z.input<Input>;
   annotations: ToolAnnotations;
   result: "json" | "image";
+  /** Optional localized UI summary of a successful result; omitted from tool transports. */
+  summarize?: ToolSummarizer;
   run(
     port: AppToolsPort,
     ctx: ToolContext,

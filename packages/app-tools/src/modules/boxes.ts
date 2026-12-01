@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defineTool, edit, read, softDelete } from "../declaration.js";
+import { summarizeBox, summarizeBoxSearch, summarizeLists, summarizePendingReview } from "../toolSummaries.js";
 import {
   BOX_CODE_PATTERN,
   BOX_PREFIXES,
@@ -80,6 +81,7 @@ export const boxesModule = {
       limit: z.number().int().min(1).max(BOX_SEARCH_MAX_LIMIT).optional().describe(`Maximum hits; defaults to ${BOX_SEARCH_DEFAULT_LIMIT}.`),
     }), {
       title: "Search packed items",
+      summarize: summarizeBoxSearch,
       icon: "search",
       progressLabel: { pt: "Buscando caixas", en: "Searching boxes" },
       annotations: read,
@@ -93,6 +95,7 @@ export const boxesModule = {
       icon: "package",
       progressLabel: { pt: "Listando caixas", en: "Listing boxes" },
       title: "List boxes",
+      summarize: summarizeLists("boxes"),
       annotations: read,
       result: "json",
       description:
@@ -104,6 +107,7 @@ export const boxesModule = {
       icon: "package",
       progressLabel: { pt: "Lendo a caixa", en: "Reading the box" },
       title: "Get box",
+      summarize: summarizeBox,
       annotations: read,
       result: "json",
       description:
@@ -301,6 +305,7 @@ export const boxesModule = {
         icon: "image",
         progressLabel: { pt: "Listando fotos", en: "Listing photos" },
         title: "List photos",
+        summarize: summarizeLists("photos"),
         annotations: read,
         result: "json",
         description:
@@ -381,6 +386,7 @@ export const boxesModule = {
         icon: "list",
         progressLabel: { pt: "Buscando mídias pendentes", en: "Finding pending media" },
         title: "List pending media",
+        summarize: summarizeLists("pending"),
         annotations: read,
         result: "json",
         description:
@@ -394,6 +400,7 @@ export const boxesModule = {
       icon: "package",
       progressLabel: { pt: "Buscando caixas para revisar", en: "Finding boxes to review" },
       title: "List pending item reviews",
+      summarize: summarizePendingReview,
       annotations: read,
       result: "json",
       description:
@@ -493,6 +500,7 @@ export const boxesModule = {
         icon: "mic",
         progressLabel: { pt: "Listando gravações", en: "Listing recordings" },
         title: "List audio recordings",
+        summarize: summarizeLists("audios"),
         annotations: read,
         result: "json",
         description:

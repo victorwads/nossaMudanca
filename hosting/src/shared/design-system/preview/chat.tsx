@@ -252,6 +252,7 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
             icon="package"
             duration="235 ms"
             title="Listing boxes"
+            summary="3 boxes · 2 photos · 1 recording"
             name="list_boxes"
             status="done"
             statusLabel="Done"
