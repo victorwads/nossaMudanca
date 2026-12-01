@@ -8,6 +8,8 @@ export interface EmbeddingsContextValue {
   active: boolean;
   status: IndexStatus;
   model: ModelState;
+  /** O modelo já estava no aparelho antes de carregar? `null` = verificando. */
+  modelCached: boolean | null;
   paused: boolean;
   pause: () => void;
   resume: () => void;
@@ -33,6 +35,7 @@ export const EmbeddingsContext = createContext<EmbeddingsContextValue>({
   active: false,
   status: IDLE_STATUS,
   model: { status: 'idle' },
+  modelCached: null,
   paused: false,
   pause: () => undefined,
   resume: () => undefined,

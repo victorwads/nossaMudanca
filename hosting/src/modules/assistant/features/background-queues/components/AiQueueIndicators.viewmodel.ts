@@ -6,6 +6,7 @@ import { getFirebase } from '@/shared/config/firebase';
 import { useTranslation } from '@/shared/i18n';
 import { createFirebaseMedia } from '@/shared/media/firebaseMedia';
 import { useMediaUrls } from '@/shared/media/useMediaUrls';
+import { searchRing } from '../../embeddings/models/searchRing';
 import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
 import { useAiSettings } from '../../settings/context/aiSettingsContext';
 import { useMediaQueues } from '../context/mediaQueuesContext';
@@ -128,11 +129,11 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
     if (value < max)
       push(section, icon, value, max, t.headerProgress(number.format(value), number.format(max)));
   }
-  const { model } = embeddings;
-  if (embeddings.active && model.status === 'loading') {
-    const knownSize = model.total > 0;
-    const max = knownSize ? model.total : 1;
-    const value = Math.min(model.loaded, max);
+  const ring = searchRing(embeddings);
+  if (ring?.kind === 'download') {
+    const knownSize = ring.total > 0;
+    const max = knownSize ? ring.total : 1;
+    const value = Math.min(ring.loaded, max);
     push(
       'search',
       'search',
@@ -140,8 +141,8 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
       max,
       knownSize ? t.headerDownload(number.format(Math.floor((value / max) * 100))) : t.modelOpening,
     );
-  } else if (embeddings.active) {
-    add('search', 'search', embeddings.status.indexed, embeddings.status.total);
+  } else if (ring) {
+    add('search', 'search', ring.indexed, ring.total);
   }
   if (photoQueue.canControl)
     add('images', 'image', photoQueue.progress.processed, photoQueue.progress.total);

@@ -16,6 +16,7 @@ import { registerFurnitureSearch } from '../services/activeFurnitureSearch';
 import { registerQueryEmbedder } from '../services/activeQueryEmbedding';
 import {
   createEmbeddingClient,
+  modelCache,
   type EmbeddingClient,
   type ModelState,
 } from '../services/embeddingClient';
@@ -54,6 +55,7 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
   const status = active && statusState?.key === key ? statusState.status : IDLE_STATUS;
   const [indexReady, setIndexReady] = useState<string | null>(null);
   const [model, setModel] = useState<ModelState>({ status: 'idle' });
+  const [modelCached, setModelCached] = useState<{ key: string; cached: boolean } | null>(null);
   const [paused, setPaused] = useState(aiDeviceStorage.isIndexPaused);
   const [index, setIndex] = useState<ReadonlyMap<string, EmbeddingEntry>>(new Map());
   const indexRef = useRef<ReadonlyMap<string, EmbeddingEntry>>(index);
@@ -138,6 +140,18 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
       setModel({ status: 'idle' });
     };
   }, [active, firebase, key, moveId, uid]);
+
+  // Antes de qualquer carregamento: abrir o modelo do cache a cada boot não é download.
+  useEffect(() => {
+    if (!active) return;
+    let stale = false;
+    void modelCache.isCached().then((cached) => {
+      if (!stale) setModelCached({ key, cached });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [active, key]);
 
   useEffect(() => {
     if (!active || !lease || indexReady !== key) return;
@@ -305,6 +319,7 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
       active,
       status,
       model,
+      modelCached: active && modelCached?.key === key ? modelCached.cached : null,
       paused,
       pause,
       resume,
@@ -313,7 +328,20 @@ export function EmbeddingsProvider({ children }: { children: ReactNode }) {
       indexBytes,
       search,
     }),
-    [active, status, model, paused, pause, resume, reindexAll, index, indexBytes, search],
+    [
+      active,
+      key,
+      status,
+      model,
+      modelCached,
+      paused,
+      pause,
+      resume,
+      reindexAll,
+      index,
+      indexBytes,
+      search,
+    ],
   );
   return <EmbeddingsContext.Provider value={value}>{children}</EmbeddingsContext.Provider>;
 }
