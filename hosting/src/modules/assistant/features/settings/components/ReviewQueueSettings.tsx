@@ -4,9 +4,9 @@ import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
 import { Banner, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
-import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
 import type { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
+import { CloudConsentSheet } from './CloudConsentSheet';
 
 export function ReviewQueueSettings({
   vm,
@@ -120,30 +120,19 @@ export function ReviewQueueSettings({
           </Stack>
         </Card>
       </Stack>
-      <Sheet
+      <CloudConsentSheet
         open={confirm && !review.cloudDisabled && !review.cloudAllowed}
         onClose={() => setConfirm(false)}
         title={t.review.confirmTitle}
         description={t.review.confirmDescription}
-        closeLabel={t.nano.photosCancel}
-        footer={
-          <Row justify="end">
-            <Button variant="secondary" autoFocus onClick={() => setConfirm(false)}>
-              {t.nano.photosCancel}
-            </Button>
-            <Button
-              onClick={() => {
-                setConfirm(false);
-                review.setCloud(true);
-              }}
-            >
-              {t.review.confirmAllow}
-            </Button>
-          </Row>
-        }
-      >
-        <Text variant="small">{t.nano.photosConfirmScope}</Text>
-      </Sheet>
+        scope={t.nano.photosConfirmScope}
+        cancelLabel={t.nano.photosCancel}
+        allowLabel={t.review.confirmAllow}
+        onAllow={() => {
+          setConfirm(false);
+          review.setCloud(true);
+        }}
+      />
     </PanelGrid>
   );
 }

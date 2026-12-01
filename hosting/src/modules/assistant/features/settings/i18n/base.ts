@@ -120,6 +120,7 @@ export default interface AiSettingsTranslation extends Translation {
     cleared: string;
   };
   audio: {
+    confirmAllow: string;
     title: string;
     hint: string;
     noMove: string;

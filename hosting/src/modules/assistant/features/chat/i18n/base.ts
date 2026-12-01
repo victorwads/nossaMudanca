@@ -49,13 +49,13 @@ export default interface ChatTranslation extends Translation {
   nextModel: {
     title: string;
     trigger: (model: string) => string;
-    automatic: (model: string) => string;
+    nanoChoice: string;
+    autoCloudHint: string;
     autoHint: string;
     nano: string;
     nanoUnavailable: string;
     cloud: (model: string) => string;
-    backend: (model: string, backend: string) => string;
-    studio: string;
+
     routeFlexible: string;
     routeDevice: string;
     routeCloud: string;

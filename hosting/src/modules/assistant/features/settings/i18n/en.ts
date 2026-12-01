@@ -14,7 +14,7 @@ const en: AiSettingsTranslation = {
   },
   servicesOff: 'AI services are off for your account.',
   openGeneral: 'Open General',
-  cloudTitle: 'Cloud option',
+  cloudTitle: 'Google AI permission',
   indexNeedsDownload: 'Indexing starts after the model is downloaded.',
   review: {
     title: 'Item review queue',
@@ -29,15 +29,15 @@ const en: AiSettingsTranslation = {
     scanError: 'Could not check boxes. Check your connection and try again.',
     failureDetails: 'View failed boxes',
     invalidResponse: 'The model did not return valid item changes.',
-    cloudError: 'The cloud provider could not review the box.',
+    cloudError: 'Google AI could not review the box.',
     nanoError: 'Gemini Nano could not review the box.',
     cloudLabel: 'Allow sending text for reviews',
     cloudDescription:
-      'Off by default and separate from automatic reviews. The chat provider may receive text only, never photo or audio files.',
+      'Off by default and separate from automatic reviews. Allows sending only text to Google AI, not photos or audio files.',
     cloudLocalOnly: 'Gemini Nano does not send data to the cloud.',
-    confirmTitle: 'Allow sharing text for reviews?',
+    confirmTitle: 'Send text to Google AI?',
     confirmDescription:
-      'The chat cloud provider may receive item data, photo descriptions and text read from photos, and transcripts for boxes under review. Photos and audio files are not sent.',
+      'For box reviews, Google AI may receive item data, photo descriptions and text read from photos, and transcripts. This permission does not send photos or recordings.',
     progress: (done, total) => `${done} of ${total} boxes reviewed`,
     failed: (count) => (count === 1 ? '1 box failed' : `${count} boxes failed`),
     exhausted: (count) =>
@@ -90,12 +90,12 @@ const en: AiSettingsTranslation = {
   deviceWasm: 'WASM',
   providerLabel: 'Assistant provider',
   providerHint:
-    'Automatic can use Nano or a Google cloud model. To keep chat on your device, choose Gemini Nano. Queue uploads have separate permissions.',
+    'Automatic tries Gemini Nano on your device first and uses Google AI if needed. The chat choice does not authorize queue uploads.',
   providerAuto: 'Automatic',
   providerOpenAi: 'OpenAI (server, coming soon)',
   providerAnthropic: 'Anthropic (server, coming soon)',
-  providerAiStudio: 'Google AI (Gemini Developer API)',
-  providerLegacyCloud: 'Cloud (historical)',
+  providerAiStudio: 'Google AI',
+  providerLegacyCloud: 'Earlier cloud usage',
   providerNano: 'Gemini Nano (on this device)',
   nano: {
     checking: 'Checking Gemini Nano…',
@@ -134,13 +134,13 @@ const en: AiSettingsTranslation = {
     photosLocalOnly:
       'Unavailable with the Gemini Nano provider: it analyzes photos only on this device.',
     photosFailureDetails: 'View failed photos',
-    photosConfirmTitle: 'Allow photos to be sent?',
+    photosConfirmTitle: 'Send photos to Google AI?',
     photosConfirmDescription:
       'If on-device analysis fails, Google AI will receive a resized copy of the image without metadata to describe it and read visible text. This applies to pending and future box and item photos.',
     photosConfirmScope:
-      'Permission applies to your account on all devices. Turn this option off to stop future uploads. It does not undo past uploads.',
+      'Applies to your account across devices. Turn this option off to stop future uploads; it does not undo earlier uploads.',
     photosCancel: 'Cancel',
-    photosConfirmAllow: 'Allow sending',
+    photosConfirmAllow: 'Allow photos',
     photosFailed: (count) =>
       count === 1 ? '1 photo could not be processed' : `${count} photos could not be processed`,
     photosFailureLine: (count, reason) => `${count} · ${reason}`,
@@ -177,6 +177,7 @@ const en: AiSettingsTranslation = {
     cleared: 'Errors cleared on this device.',
   },
   audio: {
+    confirmAllow: 'Allow clips',
     title: 'Transcription queue',
     hint: 'The queue creates transcripts of box recordings. Transcription runs on your device by default. The queue runs on any screen while an app tab is visible.',
     noMove: 'Open a shared move to transcribe audio.',
@@ -191,7 +192,7 @@ const en: AiSettingsTranslation = {
       'Off by default. If you allow it, Google AI receives the segments that cannot be transcribed on your device.',
     localOnly: 'Unavailable with the Gemini Nano provider: it only transcribes on this device.',
     failureDetails: 'View failed recordings',
-    confirmTitle: 'Allow recordings to be sent?',
+    confirmTitle: 'Send clips to Google AI?',
     confirmDescription:
       'If a segment cannot be transcribed on your device, it will be sent to Google AI for transcription. This includes pending and future box recordings.',
     progress: (done, total) => `${done} of ${total} recordings transcribed`,

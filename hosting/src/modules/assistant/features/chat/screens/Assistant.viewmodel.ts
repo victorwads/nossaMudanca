@@ -445,9 +445,9 @@ This is a retry after an interrupted turn. A write may already have taken effect
         : modelText.nanoUnavailable
       : cloudSummary;
   const modelLabels = {
-    auto: modelText.automatic(nanoReady ? modelText.nano : cloudSummary),
-    'gemini-nano-local': nanoReady ? modelText.nano : modelText.nanoUnavailable,
-    'google-ai-studio': modelText.backend(cloudSummary, modelText.studio),
+    auto: providerText.providerAuto,
+    'gemini-nano-local': modelText.nanoChoice,
+    'google-ai-studio': providerText.providerAiStudio,
   };
   // Report the possible inference destinations, not just the first candidate in Auto.
   const hasNano = nextProvider === 'gemini-nano-local';
@@ -461,8 +461,10 @@ This is a retry after an interrupted turn. A write may already have taken effect
           ? modelText.routeCloud
           : modelText.routeUnavailable;
   const detail =
-    hasNano && canUseCloud
-      ? modelText.autoHint
+    selected === 'auto' && canUseCloud
+      ? nanoReady
+        ? modelText.autoHint
+        : modelText.autoCloudHint
       : hasNano && nanoReady
         ? modelText.deviceHint
         : canUseCloud

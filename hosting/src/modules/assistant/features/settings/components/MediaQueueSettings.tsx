@@ -7,6 +7,7 @@ import { List, ListItem } from '@design/lists';
 import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
 import type { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
+import { CloudConsentSheet } from './CloudConsentSheet';
 
 interface MediaQueueCopy {
   title: string;
@@ -160,28 +161,19 @@ export function MediaQueueSettings({
           </Stack>
         </Card>
       </Stack>
-      <Sheet
+      <CloudConsentSheet
         open={confirmOpen && !cloud.disabled && !cloud.allowed}
         onClose={() => setConfirmOpen(false)}
         title={t.confirmTitle}
-        closeLabel={t.cancel}
-      >
-        <Text>{t.confirmDescription}</Text>
-        <Text variant="small">{t.confirmScope}</Text>
-        <Row justify="end">
-          <Button variant="secondary" autoFocus onClick={() => setConfirmOpen(false)}>
-            {t.cancel}
-          </Button>
-          <Button
-            onClick={() => {
-              setConfirmOpen(false);
-              cloud.toggle(true);
-            }}
-          >
-            {t.confirmAllow}
-          </Button>
-        </Row>
-      </Sheet>
+        description={t.confirmDescription}
+        scope={t.confirmScope}
+        cancelLabel={t.cancel}
+        allowLabel={t.confirmAllow}
+        onAllow={() => {
+          setConfirmOpen(false);
+          cloud.toggle(true);
+        }}
+      />
       <Sheet
         open={clearFor === queue.scopeKey && Boolean(failures)}
         onClose={() => setClearFor(null)}

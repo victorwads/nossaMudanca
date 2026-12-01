@@ -14,7 +14,7 @@ const pt: AiSettingsTranslation = {
   },
   servicesOff: 'Os serviços de IA estão desligados para sua conta.',
   openGeneral: 'Abrir Geral',
-  cloudTitle: 'Opção de nuvem',
+  cloudTitle: 'Permissão para Google AI',
   indexNeedsDownload: 'A indexação começa depois que o modelo for baixado.',
   review: {
     title: 'Fila de revisão de itens',
@@ -29,15 +29,15 @@ const pt: AiSettingsTranslation = {
     scanError: 'Não foi possível verificar as caixas. Confira a conexão e tente novamente.',
     failureDetails: 'Ver caixas com falha',
     invalidResponse: 'O modelo não retornou uma lista de alterações válida.',
-    cloudError: 'O provedor de nuvem não conseguiu revisar a caixa.',
+    cloudError: 'O Google AI não conseguiu revisar a caixa.',
     nanoError: 'O Gemini Nano não conseguiu revisar a caixa.',
     cloudLabel: 'Permitir envio de texto para revisão',
     cloudDescription:
-      'Desligado por padrão e independente da revisão automática. O provedor do chat pode receber somente texto, nunca arquivos de foto ou áudio.',
+      'Desligada por padrão e separada da revisão automática. Autoriza somente o envio de texto ao Google AI, sem fotos nem áudios.',
     cloudLocalOnly: 'O provedor Gemini Nano não envia dados à nuvem.',
-    confirmTitle: 'Permitir o envio de texto para revisão?',
+    confirmTitle: 'Enviar texto ao Google AI?',
     confirmDescription:
-      'O provedor de nuvem do chat pode receber os dados dos itens, as descrições e os textos lidos nas fotos e as transcrições das caixas revisadas. Fotos e áudios não serão enviados.',
+      'Para revisar caixas, o Google AI pode receber dados dos itens, descrições e textos lidos nas fotos e transcrições. Nenhuma foto ou gravação é enviada por esta permissão.',
     progress: (done, total) => `${done} de ${total} caixas revisadas`,
     failed: (count) => (count === 1 ? '1 caixa com falha' : `${count} caixas com falha`),
     exhausted: (count) =>
@@ -92,12 +92,12 @@ const pt: AiSettingsTranslation = {
   deviceWasm: 'WASM',
   providerLabel: 'Provedor do Assistente',
   providerHint:
-    'O modo Automático pode usar o Nano ou um modelo do Google na nuvem. Para manter o chat no aparelho, escolha Gemini Nano. Os envios das filas têm permissões separadas.',
+    'Automático tenta o Gemini Nano no aparelho primeiro e usa o Google AI se necessário. A escolha do chat não autoriza os envios das filas.',
   providerAuto: 'Automático',
   providerOpenAi: 'OpenAI (servidor, em breve)',
   providerAnthropic: 'Anthropic (servidor, em breve)',
-  providerAiStudio: 'Google AI (Gemini Developer API)',
-  providerLegacyCloud: 'Nuvem (histórico)',
+  providerAiStudio: 'Google AI',
+  providerLegacyCloud: 'Uso anterior na nuvem',
   providerNano: 'Gemini Nano (no aparelho)',
   nano: {
     checking: 'Verificando o Gemini Nano…',
@@ -136,13 +136,13 @@ const pt: AiSettingsTranslation = {
       'Desligada por padrão. Se você permitir, o Google AI recebe uma cópia da foto quando a análise no aparelho falhar.',
     photosLocalOnly: 'Indisponível com o provedor Gemini Nano: ele só analisa fotos no aparelho.',
     photosFailureDetails: 'Ver fotos com falha',
-    photosConfirmTitle: 'Permitir o envio de fotos?',
+    photosConfirmTitle: 'Enviar fotos ao Google AI?',
     photosConfirmDescription:
       'Se a análise no aparelho falhar, o Google AI receberá uma cópia da imagem, redimensionada e sem metadados, para descrevê-la e ler o texto visível. Isso vale para fotos pendentes e futuras de caixas e itens.',
     photosConfirmScope:
-      'A permissão vale para sua conta em todos os aparelhos. Desligue esta opção para impedir novos envios. Isso não desfaz envios anteriores.',
+      'Vale para sua conta em todos os aparelhos. Desligue esta opção para impedir novos envios; isso não desfaz envios anteriores.',
     photosCancel: 'Cancelar',
-    photosConfirmAllow: 'Permitir envio',
+    photosConfirmAllow: 'Autorizar fotos',
     photosFailed: (count) =>
       count === 1 ? '1 foto não foi processada' : `${count} fotos não foram processadas`,
     photosFailureLine: (count, reason) => `${count} · ${reason}`,
@@ -179,6 +179,7 @@ const pt: AiSettingsTranslation = {
     cleared: 'Erros limpos neste aparelho.',
   },
   audio: {
+    confirmAllow: 'Autorizar trechos',
     title: 'Fila de transcrição',
     hint: 'A fila cria transcrições dos áudios das caixas. A transcrição é local por padrão. A fila funciona em qualquer tela enquanto uma aba do app estiver visível.',
     noMove: 'Abra uma mudança compartilhada para transcrever áudios.',
@@ -193,7 +194,7 @@ const pt: AiSettingsTranslation = {
       'Desligada por padrão. Se você permitir, o Google AI recebe os trechos que não puderem ser transcritos no aparelho.',
     localOnly: 'Indisponível com o provedor Gemini Nano: ele só transcreve no aparelho.',
     failureDetails: 'Ver áudios com falha',
-    confirmTitle: 'Permitir o envio de áudios?',
+    confirmTitle: 'Enviar trechos ao Google AI?',
     confirmDescription:
       'Se um trecho não puder ser transcrito no aparelho, ele será enviado ao Google AI para transcrição. A permissão inclui gravações pendentes e futuras das caixas.',
     progress: (done, total) => `${done} de ${total} áudios transcritos`,

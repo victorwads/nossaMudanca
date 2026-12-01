@@ -33,7 +33,23 @@ export function AiSettingsPanel() {
           </Row>
         </Banner>
       )}
-      {vm.section === 'general' && <GeneralSettings vm={vm} />}
+      {vm.section === 'general' && (
+        <>
+          <GeneralSettings vm={vm} />
+          <Collapsible title={vm.usage.title}>
+            <Stack gap={2}>
+              {vm.usage.loading && <Loading label={vm.t.usageLoading} />}
+              {vm.usage.failed && <Banner tone="error">{vm.t.usageError}</Banner>}
+              {vm.usage.empty && <Text variant="small">{vm.t.usageEmpty}</Text>}
+              {vm.usage.lines.map((line) => (
+                <Text key={line} variant="small">
+                  {line}
+                </Text>
+              ))}
+            </Stack>
+          </Collapsible>
+        </>
+      )}
       {vm.section === 'search' && <SearchSettings vm={vm} />}
       {vm.section === 'reviews' && <ReviewQueueSettings vm={vm} />}
       {media && (
@@ -74,21 +90,7 @@ function GeneralSettings({ vm }: { vm: Panel }) {
           </Stack>
         </Stack>
       </Card>
-      <Stack gap={4}>
-        <NanoSettings vm={vm} />
-        <Collapsible title={vm.usage.title}>
-          <Stack gap={2}>
-            {vm.usage.loading && <Loading label={vm.t.usageLoading} />}
-            {vm.usage.failed && <Banner tone="error">{vm.t.usageError}</Banner>}
-            {vm.usage.empty && <Text variant="small">{vm.t.usageEmpty}</Text>}
-            {vm.usage.lines.map((line) => (
-              <Text key={line} variant="small">
-                {line}
-              </Text>
-            ))}
-          </Stack>
-        </Collapsible>
-      </Stack>
+      <NanoSettings vm={vm} />
     </PanelGrid>
   );
 }

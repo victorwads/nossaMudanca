@@ -212,6 +212,7 @@ export function useAiSettingsPanelViewModel() {
     ...t.audio,
     ...labels,
     ...commonCopy,
+    confirmAllow: t.audio.confirmAllow,
     waiting: t.audio.localWaiting,
     failureReasons: { ...t.nano.photosFailureReasons, ...t.audio.failureReasons },
   };
