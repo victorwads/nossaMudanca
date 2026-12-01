@@ -4,6 +4,11 @@ import type { Firestore } from 'firebase/firestore';
 import type { FirebaseApp } from 'firebase/app';
 import { NANO_MODEL, NANO_PROVIDER, type NanoUsage } from '../../nano/services/nanoModel';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
+import {
+  CLOUD_MEDIA_MODEL,
+  CLOUD_MEDIA_PROVIDER,
+  type CloudMediaUsage,
+} from '../services/cloudMediaModel';
 import { MediaProcessingError } from '../services/mediaFailures';
 
 type Candidate = MediaAsset;
@@ -23,6 +28,7 @@ interface MediaProcessor<Item extends Candidate, Result extends { model: string 
     allowCloud: boolean,
     signal: AbortSignal,
     onNanoUsage: (usage: NanoUsage) => void,
+    onCloudUsage: (usage: CloudMediaUsage) => void,
   ) => Promise<Result>;
   timeoutMs?: number;
 }
@@ -66,6 +72,17 @@ export function useMediaQueue<Item extends Candidate, Result extends { model: st
                     ...tokens,
                     provider: NANO_PROVIDER,
                     model: NANO_MODEL,
+                    kind: processor.scope === 'photo' ? 'generate' : 'transcription',
+                    requests: 1,
+                  },
+                  new Date(),
+                ),
+              (tokens) =>
+                usage.record(
+                  {
+                    ...tokens,
+                    provider: CLOUD_MEDIA_PROVIDER,
+                    model: CLOUD_MEDIA_MODEL,
                     kind: processor.scope === 'photo' ? 'generate' : 'transcription',
                     requests: 1,
                   },

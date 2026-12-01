@@ -17,7 +17,14 @@ import { useMediaQueues } from '../../background-queues/context/mediaQueuesConte
 import { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
 import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
 import { EMBEDDING_MODEL } from '../../embeddings/models/embeddingModel';
-import { usagePeriod, usageTokens, type AiUsage } from '../../usage/models/aiUsage';
+import {
+  monthUsageRows,
+  totalUsage,
+  usageMonths,
+  usagePeriod,
+  type AiUsage,
+  type UsageFigures,
+} from '../../usage/models/aiUsage';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { useAiSettings } from '../context/aiSettingsContext';
 import { AI_TEXT_PROVIDERS, isAiTextProvider, type AiTextProvider } from '../models/aiSettings';
@@ -50,15 +57,15 @@ export function useAiSettingsPanelViewModel() {
     null,
   );
   const megabytes = EMBEDDING_MODEL.downloadMegabytes;
-  const period = usagePeriod(new Date());
-  const usageKey = `${ai.uid ?? ''}|${period}`;
+  const currentPeriod = usagePeriod(new Date());
+  const usageKey = ai.uid ?? '';
   const [usage, setUsage] = useState<UsageState | null>(null);
+  const [chosenPeriod, setChosenPeriod] = useState<string | null>(null);
 
   useEffect(() => {
     const firebase = getFirebase();
     if (!firebase || !ai.uid) return;
-    return createAiUsageService(firebase.db, ai.uid).subscribeMonth(
-      period,
+    return createAiUsageService(firebase.db, ai.uid).subscribe(
       (list) => {
         setUsage({ key: usageKey, status: 'ready', usage: list });
       },
@@ -66,7 +73,7 @@ export function useAiSettingsPanelViewModel() {
         setUsage({ key: usageKey, status: 'error' });
       },
     );
-  }, [ai.uid, period, usageKey]);
+  }, [ai.uid, usageKey]);
 
   const number = useMemo(() => new Intl.NumberFormat(current.locale), [current.locale]);
   const providerLabels: Record<AiTextProvider | 'local', string> = {
@@ -91,30 +98,52 @@ export function useAiSettingsPanelViewModel() {
   }));
 
   const freshUsage = usage?.key === usageKey ? usage : null;
-  const usageLines =
-    freshUsage?.status === 'ready'
-      ? freshUsage.usage
-          .filter((entry) => entry.requests > 0 || usageTokens(entry) > 0)
-          .map((entry) =>
-            t.usageLine(
-              usageLabels[entry.provider] ?? entry.provider,
-              entry.model,
-              number.format(entry.requests),
-              entry.estimatedRequests > 0
-                ? t.usageEstimatedTokens(number.format(usageTokens(entry)))
-                : entry.cachedInputTokens > 0
-                  ? t.usageCachedTokens(
-                      number.format(usageTokens(entry) - entry.cachedInputTokens),
-                      number.format(entry.cachedInputTokens),
-                    )
-                  : number.format(usageTokens(entry)),
-            ),
-          )
-      : [];
-  const monthLabel = new Intl.DateTimeFormat(current.locale, {
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date());
+  const allUsage = freshUsage?.status === 'ready' ? freshUsage.usage : [];
+  const months = usageMonths(allUsage, currentPeriod);
+  const period = chosenPeriod && months.includes(chosenPeriod) ? chosenPeriod : currentPeriod;
+  const monthLabel = (value: string) => {
+    const [year = 0, month = 1] = value.split('-').map(Number);
+    return new Intl.DateTimeFormat(current.locale, {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month - 1, 1)));
+  };
+  const usageRows = monthUsageRows(allUsage, period);
+  const usageTotals = totalUsage(usageRows);
+  const usageCells = (figures: UsageFigures, embedding = false) => {
+    const tokens = (value: number) => ({
+      text: number.format(value),
+      ...(figures.estimated ? { estimated: true } : {}),
+    });
+    const missing = { text: '—' };
+    return [
+      { text: number.format(figures.requests) },
+      tokens(figures.freshInputTokens),
+      embedding ? missing : { text: number.format(figures.cachedInputTokens) },
+      figures.outputTokens === null || embedding ? missing : tokens(figures.outputTokens),
+      tokens(figures.totalTokens),
+    ];
+  };
+  const usageTable = {
+    label: t.usageTable(monthLabel(period)),
+    headerLabel: t.usageColumns.provider,
+    estimatedLabel: t.usageEstimated,
+    columns: [
+      { id: 'requests', label: t.usageColumns.requests },
+      { id: 'input', label: t.usageColumns.input },
+      { id: 'cached', label: t.usageColumns.cached },
+      { id: 'output', label: t.usageColumns.output },
+      { id: 'total', label: t.usageColumns.total },
+    ],
+    rows: usageRows.map((row) => ({
+      id: `${row.provider}__${row.model}`,
+      title: usageLabels[row.provider] ?? row.provider,
+      subtitle: row.model,
+      cells: usageCells(row, row.embedding),
+    })),
+    footer: { title: t.usageTotal, cells: usageCells(usageTotals) },
+  };
 
   const { model, status } = embeddings;
   const mb = (bytes: number) => formatMegabytes(bytes, current.locale);
@@ -387,11 +416,17 @@ export function useAiSettingsPanelViewModel() {
       },
     },
     usage: {
-      title: t.usageTitle(monthLabel),
+      title: t.usageTitle,
+      summary: t.usageSummary(monthLabel(period), number.format(usageTotals.totalTokens)),
       loading: freshUsage === null,
       failed: freshUsage?.status === 'error',
-      lines: usageLines,
-      empty: freshUsage?.status === 'ready' && usageLines.length === 0,
+      empty: freshUsage?.status === 'ready' && usageRows.length === 0,
+      monthValue: period,
+      monthOptions: months.map((value) => ({ value, label: monthLabel(value) })),
+      setMonth: setChosenPeriod,
+      table: usageTable,
+      showEstimatedNote: usageTotals.estimated,
+      showNoOutputNote: usageRows.some((row) => row.outputTokens === null),
     },
   };
 }

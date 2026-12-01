@@ -255,13 +255,28 @@ const en: AiSettingsTranslation = {
   reindex: 'Rebuild index',
   confirmReindex:
     'Rebuild the search index for boxes, items, photos and recordings? This can take a few minutes.',
-  usageTitle: (month) => `Usage in ${month}`,
+  usageTitle: 'AI usage',
+  usageSummary: (month, tokens) => `${month} · ${tokens} tokens`,
   usageLoading: 'Loading…',
   usageEmpty: 'No AI usage this month.',
-  usageCachedTokens: (uncached, cached) => `${uncached} new + ${cached} reused (cached)`,
-  usageEstimatedTokens: (tokens) => `${tokens} (estimated)`,
-  usageLine: (provider, model, requests, tokens) =>
-    `${provider} · ${model}: ${requests} requests · ${tokens} tokens`,
+  usageMonth: 'Month',
+  usageTable: (month) => `AI usage in ${month}`,
+  usageColumns: {
+    provider: 'Provider · model',
+    requests: 'Requests',
+    input: 'Input (uncached)',
+    cached: 'Cached input',
+    output: 'Output',
+    total: 'Total',
+  },
+  usageTotal: 'Month total',
+  usageEstimated: 'Estimated value',
+  usageNotes: {
+    estimated: '≈ estimated value: on-device Gemini Nano does not report every token count.',
+    noOutput:
+      '— no data: older months did not record output, and local embeddings produce no output.',
+    columns: 'Total = input (cached and uncached) + output.',
+  },
   usageError: 'Could not load the usage.',
 };
 

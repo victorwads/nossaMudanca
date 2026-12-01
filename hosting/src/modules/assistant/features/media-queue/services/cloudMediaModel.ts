@@ -5,12 +5,21 @@ import {
   InferenceMode,
   type Schema,
   type Part,
+  type EnhancedGenerateContentResponse,
 } from 'firebase/ai';
 import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import type { FirebaseApp } from 'firebase/app';
 import { MediaProcessingError } from './mediaFailures';
 
 export const CLOUD_MEDIA_MODEL = 'gemini-3.8-flash';
+export const CLOUD_MEDIA_PROVIDER = 'google-ai-studio';
+
+/** Tokens reais informados pelo Google (usageMetadata); a saída inclui os tokens de raciocínio, cobrados como saída. */
+export interface CloudMediaUsage {
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+}
 // Same public site key and options as the chat provider. The SDK reuses an identical instance.
 const DEFAULT_APP_CHECK_SITE_KEY = '6Ldm9DkuAAAAAIw-AiBkvhLa_Y5jxEG9jgbql1yw';
 const appChecks = new WeakMap<FirebaseApp, ReturnType<typeof initializeAppCheck>>();
@@ -20,6 +29,7 @@ export async function generateMediaInCloud(
   parts: Part[],
   responseSchema: Schema,
   signal: AbortSignal,
+  onUsage?: (usage: CloudMediaUsage) => void,
 ) {
   signal.throwIfAborted();
   try {
@@ -53,6 +63,18 @@ export async function generateMediaInCloud(
       },
     });
     const result = await model.generateContent({ contents: [{ role: 'user', parts }] }, { signal });
+    // The API may omit zero counts even though the SDK types them as required.
+    const metadata: Partial<EnhancedGenerateContentResponse['usageMetadata']> = {
+      ...result.response.usageMetadata,
+    };
+    if (onUsage && result.response.usageMetadata) {
+      const inputTokens = metadata.promptTokenCount ?? 0;
+      onUsage({
+        inputTokens,
+        cachedInputTokens: Math.min(inputTokens, metadata.cachedContentTokenCount ?? 0),
+        outputTokens: (metadata.candidatesTokenCount ?? 0) + (metadata.thoughtsTokenCount ?? 0),
+      });
+    }
     return result.response.text();
   } catch (error) {
     signal.throwIfAborted();

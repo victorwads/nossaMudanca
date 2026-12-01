@@ -179,11 +179,22 @@ export default interface AiSettingsTranslation extends Translation {
   resume: string;
   reindex: string;
   confirmReindex: string;
-  usageTitle: (month: string) => string;
+  usageTitle: string;
+  usageSummary: (month: string, tokens: string) => string;
   usageLoading: string;
   usageEmpty: string;
-  usageCachedTokens: (uncached: string, cached: string) => string;
-  usageEstimatedTokens: (tokens: string) => string;
-  usageLine: (provider: string, model: string, requests: string, tokens: string) => string;
+  usageMonth: string;
+  usageTable: (month: string) => string;
+  usageColumns: {
+    provider: string;
+    requests: string;
+    input: string;
+    cached: string;
+    output: string;
+    total: string;
+  };
+  usageTotal: string;
+  usageEstimated: string;
+  usageNotes: { estimated: string; noOutput: string; columns: string };
   usageError: string;
 }

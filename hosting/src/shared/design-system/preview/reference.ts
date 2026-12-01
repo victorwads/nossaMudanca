@@ -13,7 +13,7 @@ export const reference = {
     MeasureInput: 'value; unit; label; onChange',
     QuantityStepper: 'value; onIncrease; onDecrease; decreaseDisabled',
     RangeField: 'min; max; step; valueText; description; scale; reset; onChange',
-    SelectField: 'value; options; onChange',
+    SelectField: 'value; options; onChange; short',
     SwitchField: 'checked; onChange; disabled',
     TextField: 'label; value; onChange; placeholder; error',
   },
@@ -51,6 +51,7 @@ export const reference = {
     Row: 'gap; justify: start | between | end; wrap',
   },
   lists: {
+    DataTable: 'label; headerLabel; columns; rows; footer; estimatedLabel',
     List: 'label; children',
     ListItem: 'title; subtitle; to; current; onSelect; chevron',
   },

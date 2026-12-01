@@ -1,0 +1,132 @@
+.ds-data-table {
+  container-type: inline-size;
+  min-width: 0;
+}
+.ds-data-table > table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+.ds-data-table :is(th, td) {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-color-border);
+  text-align: right;
+  vertical-align: baseline;
+}
+.ds-data-table thead th {
+  color: var(--ds-color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ds-data-table :is(thead, tbody) :is(th, td):first-child,
+.ds-data-table tfoot th {
+  text-align: left;
+}
+.ds-data-table tbody th,
+.ds-data-table tfoot th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ds-data-table__title,
+.ds-data-table__subtitle {
+  display: block;
+}
+.ds-data-table__subtitle {
+  color: var(--ds-color-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.ds-data-table tfoot :is(th, td) {
+  border-bottom: 0;
+  border-top: 2px solid var(--ds-color-border);
+  background: var(--ds-color-primary-soft);
+  font-weight: 650;
+}
+.ds-data-table tfoot th:first-child {
+  border-bottom-left-radius: var(--ds-radius-sm);
+}
+.ds-data-table tfoot td:last-child {
+  border-bottom-right-radius: var(--ds-radius-sm);
+}
+.ds-data-table tbody tr:last-child :is(th, td) {
+  border-bottom-color: transparent;
+}
+.ds-data-table__estimate {
+  margin-inline-end: 0.25em;
+  color: var(--ds-color-primary-strong);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: help;
+}
+
+/* Espaço estreito: cada linha vira um cartão (o nome da coluna vem de data-label). */
+@container (max-width: 40rem) {
+  .ds-data-table > table,
+  .ds-data-table :is(tbody, tfoot) {
+    display: block;
+  }
+  .ds-data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ds-data-table :is(tbody, tfoot) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+  }
+  .ds-data-table tfoot {
+    margin-top: var(--ds-space-2);
+  }
+  .ds-data-table tr {
+    display: block;
+    padding: var(--ds-space-2) var(--ds-space-3);
+    background: var(--ds-color-surface);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-md);
+  }
+  .ds-data-table tfoot tr {
+    background: var(--ds-color-primary-soft);
+  }
+  .ds-data-table :is(th, td),
+  .ds-data-table tfoot :is(th, td) {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: 0;
+  }
+  .ds-data-table :is(tbody, tfoot) th {
+    padding-bottom: var(--ds-space-1);
+    margin-bottom: var(--ds-space-1);
+    border-bottom: 1px solid var(--ds-color-border);
+    font-size: 1rem;
+  }
+  .ds-data-table :is(tbody, tfoot) td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+    padding-block: 2px;
+  }
+  .ds-data-table td::before {
+    flex: 0 1 auto;
+    content: attr(data-label);
+    color: var(--ds-color-muted);
+    font-weight: 400;
+    text-align: left;
+  }
+  .ds-data-table :is(tbody, tfoot) td:last-child {
+    margin-top: var(--ds-space-1);
+    padding-top: var(--ds-space-1);
+    border-top: 1px dashed var(--ds-color-border);
+    font-weight: 650;
+  }
+  .ds-data-table td:last-child::before {
+    font-weight: 600;
+  }
+}

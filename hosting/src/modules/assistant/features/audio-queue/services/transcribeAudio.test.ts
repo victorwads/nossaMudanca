@@ -94,13 +94,23 @@ it('uses cloud only with explicit consent and only for a failed chunk', async ()
   vi.mocked(promptNanoMedia)
     .mockResolvedValueOnce('{"transcript":"Local"}')
     .mockRejectedValueOnce(new Error('No model'));
-  vi.mocked(generateMediaInCloud).mockResolvedValueOnce('{"transcript":"Remoto"}');
-  await expect(transcribeAudio(app, blob, 'pt-BR', true, signal)).resolves.toEqual({
+  const onCloudUsage = vi.fn();
+  const tokens = { inputTokens: 44, cachedInputTokens: 10, outputTokens: 12 };
+  vi.mocked(generateMediaInCloud).mockImplementationOnce(
+    (_app, _parts, _schema, _signal, record) => {
+      record?.(tokens);
+      return Promise.resolve('{"transcript":"Remoto"}');
+    },
+  );
+  await expect(
+    transcribeAudio(app, blob, 'pt-BR', true, signal, undefined, onCloudUsage),
+  ).resolves.toEqual({
     transcript: 'Local\nRemoto',
     model: 'google-test',
     localModel: 'gemini-nano',
   });
   expect(generateMediaInCloud).toHaveBeenCalledOnce();
+  expect(onCloudUsage).toHaveBeenCalledExactlyOnceWith(tokens);
   expect(vi.mocked(generateMediaInCloud).mock.calls[0]?.[1][1]).toMatchObject({
     inlineData: { mimeType: 'audio/wav' },
   });

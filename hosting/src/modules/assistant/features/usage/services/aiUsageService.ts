@@ -44,7 +44,7 @@ export function createAiUsageService(db: Firestore, uid: string) {
           ...(entry.estimated ? { estimatedRequests: increment(entry.requests) } : {}),
           inputTokens: tokens,
           ...(cached > 0 ? { cachedInputTokens: increment(cached) } : {}),
-          ...(output > 0 ? { outputTokens: increment(output) } : {}),
+          ...(entry.outputTokens !== undefined ? { outputTokens: increment(output) } : {}),
           ...(entry.kind === 'embedding' ? { embeddingTokens: tokens } : {}),
           updatedAt: now.toISOString(),
           ...syncStamp(),
@@ -52,21 +52,13 @@ export function createAiUsageService(db: Firestore, uid: string) {
         { merge: true },
       ).catch(() => undefined);
     },
-    /** Consumo do mês informado (cache offline + atualizações). */
-    subscribeMonth: (
-      period: string,
-      onChange: (usage: AiUsage[]) => void,
-      onError: () => void,
-    ): (() => void) =>
+    /** Todos os meses da réplica local (cache offline + atualizações); a tela escolhe o mês. */
+    subscribe: (onChange: (usage: AiUsage[]) => void, onError: () => void): (() => void) =>
       watchLocalCollection(
         usage,
         usage.path,
         (snapshot) => {
-          onChange(
-            snapshot.docs
-              .filter((item) => item.data().period === period)
-              .map((item) => parseAiUsage(item.data())),
-          );
+          onChange(snapshot.docs.map((item) => parseAiUsage(item.data())));
         },
         onError,
         uid,

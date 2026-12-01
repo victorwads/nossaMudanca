@@ -153,16 +153,25 @@ export interface SelectOption {
 
 export interface SelectFieldProps {
   disabled?: boolean;
+  /** Limita a largura em telas largas (seletor curto, como um mês). */
+  short?: boolean;
   label: string;
   value: string;
   options: readonly SelectOption[];
   onChange: (value: string) => void;
 }
 
-export function SelectField({ label, value, options, onChange, disabled }: SelectFieldProps) {
+export function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+  disabled,
+  short,
+}: SelectFieldProps) {
   const id = useId();
   return (
-    <div className="ds-field">
+    <div className={short ? 'ds-field ds-field--short' : 'ds-field'}>
       <label className="ds-field__label" htmlFor={id}>
         {label}
       </label>

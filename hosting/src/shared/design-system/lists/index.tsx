@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import './dataTable.css';
 
 export function List({ children, label }: { children: ReactNode; label?: string }) {
   return (
@@ -77,5 +78,105 @@ export function ListItem({
         </div>
       )}
     </li>
+  );
+}
+
+export interface DataTableColumn {
+  id: string;
+  label: string;
+}
+
+export interface DataTableCell {
+  text: string;
+  /** Valor estimado: ganha o marcador ≈ com a explicação em estimatedLabel. */
+  estimated?: boolean;
+}
+
+export interface DataTableRow {
+  id: string;
+  title: string;
+  subtitle?: string;
+  /** Uma célula por coluna, na mesma ordem. */
+  cells: readonly DataTableCell[];
+}
+
+export interface DataTableProps {
+  /** Nome da tabela para leitores de tela. */
+  label: string;
+  /** Título da primeira coluna (o cabeçalho de cada linha). */
+  headerLabel: string;
+  columns: readonly DataTableColumn[];
+  rows: readonly DataTableRow[];
+  /** Linha de total, fixa no fim. */
+  footer?: Omit<DataTableRow, 'id'>;
+  /** Explicação do marcador ≈ das células estimadas. */
+  estimatedLabel?: string;
+}
+
+/** Tabela numérica; em espaços estreitos cada linha vira um cartão com o nome da coluna ao lado do valor. */
+export function DataTable({
+  label,
+  headerLabel,
+  columns,
+  rows,
+  footer,
+  estimatedLabel,
+}: DataTableProps) {
+  const cells = (row: Pick<DataTableRow, 'cells'>) =>
+    columns.map((column, index) => {
+      const cell = row.cells[index];
+      return (
+        <td key={column.id} role="cell" data-label={column.label}>
+          <span className="ds-data-table__value">
+            {cell?.estimated && (
+              <abbr className="ds-data-table__estimate" title={estimatedLabel}>
+                <span aria-hidden="true">≈</span>
+                {estimatedLabel && <span className="ds-visually-hidden">{estimatedLabel}: </span>}
+              </abbr>
+            )}
+            {cell?.text}
+          </span>
+        </td>
+      );
+    });
+  const header = (row: Pick<DataTableRow, 'title' | 'subtitle'>) => (
+    <th scope="row" role="rowheader">
+      <span className="ds-data-table__title">{row.title}</span>
+      {row.subtitle && <span className="ds-data-table__subtitle">{row.subtitle}</span>}
+    </th>
+  );
+  return (
+    <div className="ds-data-table">
+      <table aria-label={label} role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              {headerLabel}
+            </th>
+            {columns.map((column) => (
+              <th key={column.id} scope="col" role="columnheader">
+                {column.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {rows.map((row) => (
+            <tr key={row.id} role="row">
+              {header(row)}
+              {cells(row)}
+            </tr>
+          ))}
+        </tbody>
+        {footer && (
+          <tfoot role="rowgroup">
+            <tr role="row">
+              {header(footer)}
+              {cells(footer)}
+            </tr>
+          </tfoot>
+        )}
+      </table>
+    </div>
   );
 }

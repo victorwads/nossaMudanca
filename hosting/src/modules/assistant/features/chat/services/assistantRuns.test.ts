@@ -20,7 +20,7 @@ const options: ConversationRunOptions = {
   locale: 'pt-BR',
   rejected: 'Recusado',
   presentError: () => ({ text: 'Erro' }),
-  usage: { record: vi.fn(), subscribeMonth: vi.fn() },
+  usage: { record: vi.fn(), subscribe: vi.fn() },
   repository: { writeRecords: vi.fn().mockResolvedValue(undefined) },
 };
 

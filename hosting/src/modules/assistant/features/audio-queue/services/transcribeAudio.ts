@@ -3,6 +3,7 @@ import type { FirebaseApp } from 'firebase/app';
 import {
   CLOUD_MEDIA_MODEL,
   generateMediaInCloud,
+  type CloudMediaUsage,
 } from '../../media-queue/services/cloudMediaModel';
 import { MediaProcessingError, runMediaStep } from '../../media-queue/services/mediaFailures';
 import {
@@ -45,6 +46,7 @@ export async function transcribeAudio(
   allowCloud: boolean,
   signal: AbortSignal,
   onNanoUsage?: (usage: NanoUsage) => void,
+  onCloudUsage?: (usage: CloudMediaUsage) => void,
 ): Promise<AudioTranscription> {
   let audio: AudioBuffer;
   try {
@@ -93,6 +95,7 @@ export async function transcribeAudio(
             ],
             CLOUD_RESPONSE,
             abort,
+            onCloudUsage,
           ),
         );
         segments.push(parseTranscript(raw));

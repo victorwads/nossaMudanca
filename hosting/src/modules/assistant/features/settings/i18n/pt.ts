@@ -254,13 +254,28 @@ const pt: AiSettingsTranslation = {
   reindex: 'Refazer índice',
   confirmReindex:
     'Refazer o índice de busca de caixas, itens, fotos e áudios? Pode levar alguns minutos.',
-  usageTitle: (month) => `Consumo de ${month}`,
+  usageTitle: 'Consumo de IA',
+  usageSummary: (month, tokens) => `${month} · ${tokens} tokens`,
   usageLoading: 'Carregando…',
   usageEmpty: 'Nenhum uso de IA neste mês.',
-  usageCachedTokens: (uncached, cached) => `${uncached} novos + ${cached} reutilizados (cache)`,
-  usageEstimatedTokens: (tokens) => `${tokens} (estimativa)`,
-  usageLine: (provider, model, requests, tokens) =>
-    `${provider} · ${model}: ${requests} requisições · ${tokens} tokens`,
+  usageMonth: 'Mês',
+  usageTable: (month) => `Consumo de IA em ${month}`,
+  usageColumns: {
+    provider: 'Provedor · modelo',
+    requests: 'Requisições',
+    input: 'Entrada (sem cache)',
+    cached: 'Entrada em cache',
+    output: 'Saída',
+    total: 'Total',
+  },
+  usageTotal: 'Total do mês',
+  usageEstimated: 'Valor estimado',
+  usageNotes: {
+    estimated: '≈ valor estimado: o Gemini Nano, no aparelho, não informa todos os tokens.',
+    noOutput:
+      '— sem dado: meses antigos não registravam a saída, e embeddings locais não geram saída.',
+    columns: 'Total = entrada (com e sem cache) + saída.',
+  },
   usageError: 'Não foi possível carregar o consumo.',
 };
 

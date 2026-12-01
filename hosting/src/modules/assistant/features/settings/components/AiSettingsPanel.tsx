@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { Button, ButtonLink } from '@design/buttons';
 import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
+import { DataTable } from '@design/lists';
 import { Badge, Banner, Loading, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
 import { TabBar } from '@design/navigation';
@@ -37,18 +38,7 @@ export function AiSettingsPanel() {
         <>
           <GeneralSettings vm={vm} />
 
-          <Collapsible title={vm.usage.title}>
-            <Stack gap={2}>
-              {vm.usage.loading && <Loading label={vm.t.usageLoading} />}
-              {vm.usage.failed && <Banner tone="error">{vm.t.usageError}</Banner>}
-              {vm.usage.empty && <Text variant="small">{vm.t.usageEmpty}</Text>}
-              {vm.usage.lines.map((line) => (
-                <Text key={line} variant="small">
-                  {line}
-                </Text>
-              ))}
-            </Stack>
-          </Collapsible>
+          <UsageTable vm={vm} />
         </>
       )}
       {vm.section === 'search' && <SearchSettings vm={vm} />}
@@ -99,6 +89,43 @@ function GeneralSettings({ vm }: { vm: Panel }) {
         </Stack>
       )}
     </PanelGrid>
+  );
+}
+
+function UsageTable({ vm }: { vm: Panel }) {
+  const { usage, t } = vm;
+  return (
+    <Collapsible title={usage.title} summary={usage.summary} defaultOpen>
+      <Stack gap={3}>
+        {usage.loading && <Loading label={t.usageLoading} />}
+        {usage.failed && <Banner tone="error">{t.usageError}</Banner>}
+        {!usage.loading && !usage.failed && (
+          <>
+            <Row>
+              <SelectField
+                short
+                label={t.usageMonth}
+                value={usage.monthValue}
+                options={usage.monthOptions}
+                onChange={usage.setMonth}
+              />
+            </Row>
+            {usage.empty ? (
+              <Text variant="small">{t.usageEmpty}</Text>
+            ) : (
+              <>
+                <DataTable {...usage.table} />
+                <Stack gap={1}>
+                  <Text variant="small">{t.usageNotes.columns}</Text>
+                  {usage.showEstimatedNote && <Text variant="small">{t.usageNotes.estimated}</Text>}
+                  {usage.showNoOutputNote && <Text variant="small">{t.usageNotes.noOutput}</Text>}
+                </Stack>
+              </>
+            )}
+          </>
+        )}
+      </Stack>
+    </Collapsible>
   );
 }
 
