@@ -1,7 +1,7 @@
 # Skill: crítico de UI/UX (revisão de interface)
 
 Use depois que a FUNCIONALIDADE estiver pronta. Esta revisão mexe só em tela (apresentação, layout, componentes do Design System, textos de interface); não muda regra de negócio, dados ou serviços.
-A revisão é obrigatória após toda feature de tela e deve ser feita pelo próprio agente da feature, com o modelo padrão `codex/gpt-6.2-sol`, sem delegar a outro modelo.
+A revisão externa é obrigatória após toda feature de tela e deve ser feita por um agente revisor separado de quem implementou, com `codex/gpt-6.2-sol`, nunca Astra. Se um revisor anterior já tiver contexto da tela, reaproveite esse agente, trocando seu modelo, em vez de criar outro. O revisor critica a tela e, se encontrar melhorias, ele mesmo as implementa, focando em espaçamento, UX e UI.
 
 ## Postura
 - Seja um crítico exigente de UX/UI: aponte o que confunde, polui, desalinha ou cansa.
