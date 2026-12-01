@@ -5,6 +5,8 @@ import { Button, ButtonLink } from '../buttons';
 import { Link } from 'react-router';
 import { AudioPlayer } from '../audio';
 import './styles.css';
+export { ChatMarkdown } from './ChatMarkdown';
+export { ChatPhotoGallery, type GalleryPhoto } from './ChatPhotoGallery';
 
 export {
   ChatAutoRead,

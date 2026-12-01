@@ -6,6 +6,7 @@ import {
   ChatComposerToolbar,
   ChatErrorActions,
   ChatLayout,
+  ChatMarkdown,
   ChatMessageList,
   ChatMicrophone,
   ChatReadAloud,
@@ -322,15 +323,17 @@ export function AssistantPage() {
               >
                 {entry.kind === 'assistant' && entry.highlight ? (
                   <>
-                    {entry.highlight.before}
+                    <ChatMarkdown text={entry.highlight.before} />
                     <ChatToolPresentation
                       label={t.references}
                       inline
                       items={entry.highlight.items}
                       resolveMedia={vm.resolveMedia}
                     />
-                    {entry.highlight.after}
+                    <ChatMarkdown text={entry.highlight.after} />
                   </>
+                ) : entry.kind === 'assistant' ? (
+                  <ChatMarkdown text={entry.text} />
                 ) : (
                   entry.text
                 )}

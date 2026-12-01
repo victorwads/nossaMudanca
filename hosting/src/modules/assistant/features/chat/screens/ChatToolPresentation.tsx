@@ -1,13 +1,10 @@
 import { ChatReferences } from '@design/chat';
 
-import type { ChatMediaRef, ResolvedChatMedia } from '../models/chatMedia';
+import type { ResolvedChatMedia } from '../models/chatMedia';
 import type { ChatPresentationItem } from '../models/chatPresentation';
 import { ChatToolEntities } from './ChatToolEntities';
 import { ChatToolMedia } from './ChatToolMedia';
-
-type Group =
-  | { kind: 'entity'; refs: ChatPresentationItem[] }
-  | { kind: 'photo' | 'audio'; refs: ChatMediaRef[] };
+import { ChatToolPhotos } from './ChatToolPhotos';
 
 export function ChatToolPresentation({
   label,
@@ -26,32 +23,17 @@ export function ChatToolPresentation({
         <ChatToolEntities items={items} prefix={label} />
       </ChatReferences>
     );
-  // Keep the model’s selection order; adjacent cards of the same kind share one grid.
-  const groups: Group[] = [];
-  for (const item of items) {
-    const group = groups.at(-1);
-    if (item.kind === 'entity') {
-      if (group?.kind === 'entity') group.refs.push(item);
-      else groups.push({ kind: 'entity', refs: [item] });
-    } else {
-      if (group?.kind === item.ref.kind) group.refs.push(item.ref);
-      else groups.push({ kind: item.ref.kind, refs: [item.ref] });
-    }
-  }
+  // One strip of links, one gallery, then recordings. Preserve selection order within each.
+  const entities = items.filter((item) => item.kind === 'entity');
+  const media = items.flatMap((item) => (item.kind === 'media' ? [item.ref] : []));
+  const photos = media.filter((ref) => ref.kind === 'photo');
+  const audios = media.filter((ref) => ref.kind === 'audio');
   return (
     <ChatReferences label={label} count={items.length} inline>
-      {groups.map((group, i) =>
-        group.kind === 'entity' ? (
-          <ChatToolEntities key={i} items={group.refs} inline />
-        ) : (
-          <ChatToolMedia
-            key={i}
-            media={group.refs}
-            featured
-            layout={group.kind}
-            resolveMedia={resolveMedia}
-          />
-        ),
+      {!!entities.length && <ChatToolEntities items={entities} inline />}
+      {!!photos.length && <ChatToolPhotos media={photos} resolveMedia={resolveMedia} />}
+      {!!audios.length && (
+        <ChatToolMedia media={audios} featured layout="audio" resolveMedia={resolveMedia} />
       )}
     </ChatReferences>
   );

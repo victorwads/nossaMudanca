@@ -109,6 +109,8 @@ export const reference = {
     ChatVoiceOptions: 'preferred voice; options; value; onChange',
     ChatReferences: 'label; count; children: ordered groups of selected references',
     ChatMediaList: 'layout: photo | audio; children: selected media cards',
+    ChatMarkdown: 'text: assistant Markdown without raw HTML',
+    ChatPhotoGallery: 'photos; labels: gallery and photo details',
     ChatMediaCard: 'kind: photo | audio; src; caption; origin; sourcePath; featured',
     ChatEntityCards: 'label; items: { to, label, typeLabel, icon }[]',
     QuickReplies: 'items; label; onSelect',

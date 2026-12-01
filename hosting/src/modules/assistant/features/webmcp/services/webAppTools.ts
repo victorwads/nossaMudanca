@@ -882,7 +882,7 @@ export function createWebAppTools({
         const { snapshot } = await requirePhoto(ctx, path);
         const photo = photoOf(snapshot);
         const blob = await files.blob(ctx.uid, asset(withDownload(photo, snapshot)));
-        return { blob, text: photo.description };
+        return { blob, text: photo.description, extractedText: photo.extractedText };
       }
       const { snapshot } = await requireAudio(ctx, path);
       const audio = audioOf(snapshot);

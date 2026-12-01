@@ -124,6 +124,20 @@ export default interface ChatTranslation extends Translation {
     unavailable: string;
     noTranscript: string;
     transcript: string;
+    galleryLabels: {
+      gallery: string;
+      details: string;
+      previous: string;
+      next: string;
+      close: string;
+      description: string;
+      ocr: string;
+      noDescription: string;
+      noOcr: string;
+      loading: string;
+      unavailable: string;
+      position: (index: number, total: number) => string;
+    };
   };
   tool: {
     args: string;

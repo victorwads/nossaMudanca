@@ -12,6 +12,8 @@ import {
   ChatComposer,
   ChatComposerToolbar,
   ChatMediaCard,
+  ChatPhotoGallery,
+  ChatMarkdown,
   ChatMediaList,
   ChatEntityCards,
   ChatReferences,
@@ -166,6 +168,38 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
               icon: 'layers',
             },
           ]}
+        />
+      );
+    case 'ChatMarkdown':
+      return <ChatMarkdown text="**Box CX-001** · *Kitchen*" />;
+    case 'ChatPhotoGallery':
+      return (
+        <ChatPhotoGallery
+          photos={[
+            {
+              id: 'sample',
+              src: '/materials/swatches/wood.webp',
+              caption: 'Sample',
+              description: 'Wood grain',
+              ocr: '',
+              loading: false,
+              links: [{ to: '/boxes/CX-001', label: 'Open box CX-001' }],
+            },
+          ]}
+          labels={{
+            gallery: 'Photo gallery',
+            details: 'Details',
+            previous: 'Previous photo',
+            next: 'Next photo',
+            close: 'Close viewer',
+            description: 'Description',
+            ocr: 'Text in photo',
+            noDescription: 'No description.',
+            noOcr: 'No text.',
+            loading: 'Loading…',
+            unavailable: 'Unavailable',
+            position: (n, total) => `${n} / ${total}`,
+          }}
         />
       );
     case 'ChatMediaCard':

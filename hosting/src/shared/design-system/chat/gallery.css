@@ -1,0 +1,180 @@
+.ds-gallery {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+.ds-gallery__tile {
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+  width: min-content;
+}
+.ds-gallery__open {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: var(--ds-radius-sm);
+  cursor: zoom-in;
+  overflow: hidden;
+  width: max-content;
+  max-width: 100%;
+}
+.ds-gallery__open img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-height: clamp(6rem, 40cqw, 16rem);
+  max-width: min(100%, 28rem);
+  border-radius: inherit;
+}
+.ds-gallery__tile summary {
+  width: fit-content;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+  color: var(--ds-color-muted);
+  font-size: 0.8125rem;
+}
+.ds-gallery__tile figcaption {
+  width: 100%;
+  min-width: 0;
+}
+.ds-gallery__fields {
+  margin: var(--ds-space-3) 0 0;
+  overflow-wrap: anywhere;
+}
+.ds-gallery__fields dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ds-color-muted);
+}
+.ds-gallery__fields dd {
+  margin: var(--ds-space-1) 0 var(--ds-space-3);
+  white-space: pre-wrap;
+}
+.ds-gallery__origins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.ds-gallery__origins a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ds-color-primary-strong);
+  overflow-wrap: anywhere;
+}
+.ds-gallery__missing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 6rem;
+  padding: var(--ds-space-2);
+  color: var(--ds-color-muted);
+  font-size: 0.8125rem;
+}
+.ds-gallery :focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 2px;
+}
+.ds-gallery-viewer {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  color: var(--ds-color-text);
+  background: var(--ds-color-surface);
+  overflow: hidden;
+}
+.ds-gallery-viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.ds-gallery-viewer > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-color-border);
+  padding: max(var(--ds-space-2), env(safe-area-inset-top))
+    max(var(--ds-space-4), env(safe-area-inset-right)) var(--ds-space-2)
+    max(var(--ds-space-4), env(safe-area-inset-left));
+}
+.ds-gallery-viewer h2,
+.ds-gallery-viewer h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.ds-gallery-viewer > header span {
+  margin-inline-start: auto;
+  color: var(--ds-color-muted);
+  font-size: 0.875rem;
+}
+.ds-gallery-viewer__body {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
+}
+.ds-gallery-viewer__stage {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--ds-color-bg);
+  touch-action: pan-y pinch-zoom;
+}
+.ds-gallery-viewer__stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.ds-gallery-viewer__controls {
+  position: absolute;
+  inset: auto var(--ds-space-3) var(--ds-space-3);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.ds-gallery-viewer .ds-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.ds-gallery-viewer__controls .ds-button {
+  pointer-events: auto;
+}
+.ds-gallery-viewer__info {
+  min-width: 0;
+  overflow: auto;
+  padding: var(--ds-space-5);
+  overscroll-behavior: contain;
+  border-inline-start: 1px solid var(--ds-color-border);
+}
+.ds-gallery-viewer__info .ds-gallery__origins {
+  margin-block-start: var(--ds-space-2);
+}
+@media (max-width: 700px) {
+  .ds-gallery-viewer__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(8rem, 40%);
+  }
+  .ds-gallery-viewer__info {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--ds-color-border);
+    padding: var(--ds-space-4) var(--ds-space-4) max(var(--ds-space-4), env(safe-area-inset-bottom));
+  }
+}

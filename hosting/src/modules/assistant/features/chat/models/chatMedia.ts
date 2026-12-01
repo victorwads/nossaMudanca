@@ -13,6 +13,7 @@ export interface ChatMediaRef {
 export interface ResolvedChatMedia {
   blob: Blob;
   text: string | null;
+  extractedText?: string | null;
 }
 
 export const mediaOrigin = ({ kind, path }: ChatMediaRef) =>
