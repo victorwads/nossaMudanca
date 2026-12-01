@@ -225,10 +225,9 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       description: 'Panelas',
     });
     expect(described).toMatchObject({ description: 'Panelas', describedBy: 'ai' });
-    expect(await a.port.resolveMedia(alice, photo.path)).toEqual({
-      url: expect.stringContaining('alt=media'),
-      text: 'Panelas',
-    });
+    const preview = await a.port.resolveMedia(alice, photo.path);
+    expect(preview.url).toContain('alt=media');
+    expect(preview.text).toBe('Panelas');
     await rejectsWith(b.port.resolveMedia(bob, photo.path), 'not_found');
     const text = await a.port.setPhotoExtractedText(alice, { path: photo.path, text: '' });
     expect(text).toMatchObject({ extractedText: '', extractedBy: 'ai' });
@@ -280,10 +279,9 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       transcript: 'Copos e pratos',
     });
     expect(transcribed).toMatchObject({ transcript: 'Copos e pratos', transcribedBy: 'ai' });
-    expect(await a.port.resolveMedia(alice, path)).toEqual({
-      url: expect.stringContaining('alt=media'),
-      text: 'Copos e pratos',
-    });
+    const preview = await a.port.resolveMedia(alice, path);
+    expect(preview.url).toContain('alt=media');
+    expect(preview.text).toBe('Copos e pratos');
     await rejectsWith(b.port.resolveMedia(bob, path), 'not_found');
     await a.port.removeAudio(alice, { path });
     const box = await a.port.getBox(alice, { moveId, boxCode: code });
