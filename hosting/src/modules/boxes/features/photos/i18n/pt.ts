@@ -44,7 +44,8 @@ const pt: PhotosTranslation = {
     'O texto extraído será apagado e a foto volta para a fila de imagens. O arquivo da foto e a descrição não mudam.',
   textCleared: 'Texto removido. A foto voltou para a fila de imagens.',
   close: 'Fechar',
-  closedHint: 'Caixa fechada — reabra para adicionar fotos ou áudios',
+  closedHint: 'Caixa fechada. Reabra para adicionar fotos.',
+  reopenBox: 'Reabrir caixa',
   localUnavailable: 'Fotos exigem login (indisponível no modo local).',
 };
 

@@ -49,6 +49,7 @@ const en: PackingTranslation = {
     filterMine: 'Mine only',
     filterOpen: 'Open only',
     noFiltered: 'No boxes match these filters.',
+    clearFilters: 'Clear filters',
     noMine: 'You have not worked on any box yet.',
     printBatch: '🖨️ Print labels in batch',
     semanticTitle: 'Results by meaning',

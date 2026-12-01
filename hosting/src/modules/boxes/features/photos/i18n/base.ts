@@ -44,4 +44,6 @@ export default interface PhotosTranslation extends Translation {
   localUnavailable: string;
   /** Caixa fechada: não aceita fotos nem áudios novos até ser reaberta. */
   closedHint: string;
+  /** Botão do aviso de caixa fechada: reabre a caixa para voltar a adicionar mídia. */
+  reopenBox: string;
 }

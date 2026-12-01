@@ -33,6 +33,7 @@ export function ItemDetailPage() {
           target={vm.photoTarget}
           onCountChange={vm.setPhotoCount}
           locked={vm.photosLocked}
+          onReopen={vm.reopenBox}
         />
       </Section>
 

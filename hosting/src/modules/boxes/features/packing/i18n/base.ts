@@ -47,6 +47,7 @@ export default interface PackingTranslation extends Translation {
     filterMine: string;
     filterOpen: string;
     noFiltered: string;
+    clearFilters: string;
     noMine: string;
     printBatch: string;
     semanticTitle: string;

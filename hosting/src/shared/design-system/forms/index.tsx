@@ -346,6 +346,37 @@ export function SwitchField({ label, checked, onChange, description, disabled }:
   );
 }
 
+export interface FilterChip {
+  id: string;
+  label: string;
+  pressed: boolean;
+  onToggle: (pressed: boolean) => void;
+}
+
+/** Filtros combináveis da lista: cada chip liga/desliga um recorte e mostra o estado com ✓ e cor. */
+export function FilterChips({ label, items }: { label: string; items: readonly FilterChip[] }) {
+  return (
+    <div className="ds-chips" role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          aria-pressed={item.pressed}
+          className={item.pressed ? 'ds-chip ds-chip--on' : 'ds-chip'}
+          onClick={() => {
+            item.onToggle(!item.pressed);
+          }}
+        >
+          <span className="ds-chip__check" aria-hidden="true">
+            ✓
+          </span>
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export type FileButtonProps = {
   /** Texto do botão (já traduzido). */
   children: ReactNode;

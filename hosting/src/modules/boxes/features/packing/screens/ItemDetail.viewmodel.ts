@@ -5,6 +5,7 @@ import {
   changeItemQuantity,
   removeItem,
   renameItem,
+  setClosed,
   setMediaCount,
   updateItem,
 } from '../models/box';
@@ -68,6 +69,9 @@ export function useItemDetailViewModel() {
     photosTitle: photosT.itemTitle(item?.photoCount ?? 0),
     photoTarget: { boxCode: box.code, itemId },
     photosLocked: !!box.closed,
+    reopenBox: () => {
+      session.commitBox(setClosed(box, false, now()));
+    },
     setPhotoCount: (photoCount: number) => {
       session.replace((current) =>
         setMediaCount(current, { itemPhotos: { itemId, count: photoCount } }, now()),

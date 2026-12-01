@@ -44,7 +44,8 @@ const en: PhotosTranslation = {
     'The extracted text will be removed and the photo will return to the image queue. The photo file and description won’t change.',
   textCleared: 'Text removed. The photo was returned to the image queue.',
   close: 'Close',
-  closedHint: 'Box closed — reopen it to add photos or audios',
+  closedHint: 'Box closed. Reopen it to add photos.',
+  reopenBox: 'Reopen box',
   localUnavailable: 'Photos require signing in (unavailable in local mode).',
 };
 

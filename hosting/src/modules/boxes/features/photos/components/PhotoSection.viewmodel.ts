@@ -22,6 +22,8 @@ export interface PhotoSectionOptions {
   onCountChange?: (count: number) => void;
   /** Caixa fechada: não aceita fotos novas (as existentes continuam visíveis). */
   locked?: boolean;
+  /** Reabre a caixa fechada (ação do aviso); sem ela o aviso só informa. */
+  onReopen?: () => void;
 }
 
 export function usePhotoSectionViewModel({

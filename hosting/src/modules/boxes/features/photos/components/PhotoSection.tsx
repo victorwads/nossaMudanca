@@ -15,7 +15,18 @@ export function PhotoSection(props: PhotoSectionOptions) {
   return (
     <Stack gap={3}>
       {vm.locked ? (
-        <Banner tone="info">{vm.t.closedHint}</Banner>
+        <Banner
+          tone="info"
+          action={
+            props.onReopen && (
+              <Button variant="secondary" size="small" onClick={props.onReopen}>
+                {vm.t.reopenBox}
+              </Button>
+            )
+          }
+        >
+          {vm.t.closedHint}
+        </Banner>
       ) : (
         <Stack gap={2}>
           <FileButton

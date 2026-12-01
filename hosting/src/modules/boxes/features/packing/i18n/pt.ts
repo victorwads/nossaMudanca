@@ -49,6 +49,7 @@ const pt: PackingTranslation = {
     filterMine: 'Só minhas',
     filterOpen: 'Só abertas',
     noFiltered: 'Nenhuma caixa com esses filtros.',
+    clearFilters: 'Limpar filtros',
     noMine: 'Você ainda não mexeu em nenhuma caixa.',
     printBatch: '🖨️ Imprimir etiquetas em lote',
     semanticTitle: 'Resultados por significado',

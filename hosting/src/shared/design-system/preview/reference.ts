@@ -8,6 +8,7 @@ export const reference = {
     CheckboxField: 'label; checked; onChange; description',
     DimensionsInput: 'fields: [width, height, depth]',
     FileButton: 'accept; multiple; onSelect; disabled',
+    FilterChips: 'label; items: id, label, pressed, onToggle',
     Form: 'onSubmit; children',
     IconToggle: 'checked; onChange; checkedLabel; uncheckedLabel',
     MeasureInput: 'value; unit; label; onChange',
@@ -20,7 +21,7 @@ export const reference = {
   feedback: {
     Badge: 'tone: primary | neutral; children',
     BadgeLink: 'to; tone; children',
-    Banner: 'tone: info | warning | error; children',
+    Banner: 'tone: info | warning | error; action; children',
     ElapsedTime: 'since',
     EmptyState: 'title; description; action',
     Loading: 'label',

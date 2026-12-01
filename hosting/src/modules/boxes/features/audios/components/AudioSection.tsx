@@ -13,7 +13,18 @@ export function AudioSection(props: AudioSectionOptions) {
   return (
     <Stack gap={3}>
       {vm.locked ? (
-        <Banner tone="info">{vm.t.closedHint}</Banner>
+        <Banner
+          tone="info"
+          action={
+            props.onReopen && (
+              <Button variant="secondary" size="small" onClick={props.onReopen}>
+                {vm.t.reopenBox}
+              </Button>
+            )
+          }
+        >
+          {vm.t.closedHint}
+        </Banner>
       ) : (
         <HoldToRecordButton
           label={vm.t.holdToRecord}

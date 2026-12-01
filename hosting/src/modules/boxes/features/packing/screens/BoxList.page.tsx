@@ -1,7 +1,7 @@
 import { Button, ButtonLink } from '@design/buttons';
 import { Row, Screen, Section, Stack } from '@design/containers';
 import { Banner, EmptyState, Loading } from '@design/feedback';
-import { SwitchField, TextField } from '@design/forms';
+import { FilterChips, TextField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
 import { CodeTitle, Text } from '@design/typography';
 import { useTranslation } from '@/shared/i18n';
@@ -72,24 +72,17 @@ export function BoxListPage({
       {vm.status === 'ready' && vm.total === 0 && otherTypes}
       {vm.status === 'ready' && vm.total > 0 && (
         <>
-          <Row gap={4}>
-            {vm.filters.map((filter) => (
-              <SwitchField
-                key={filter.id}
-                label={filter.label}
-                checked={filter.checked}
-                onChange={filter.onChange}
-              />
-            ))}
-          </Row>
-          <TextField
-            type="search"
-            inputMode="search"
-            label={vm.t.search}
-            placeholder={vm.t.searchPlaceholder}
-            value={vm.query}
-            onChange={vm.setQuery}
-          />
+          <Stack gap={2}>
+            <TextField
+              type="search"
+              inputMode="search"
+              label={vm.t.search}
+              placeholder={vm.t.searchPlaceholder}
+              value={vm.query}
+              onChange={vm.setQuery}
+            />
+            <FilterChips label={vm.t.filtersLabel} items={vm.filters} />
+          </Stack>
           {vm.hasResults ? (
             <List>
               {vm.rows.map((row) =>
@@ -119,11 +112,18 @@ export function BoxListPage({
           ) : (
             <Stack gap={1}>
               <Text variant="muted">{vm.noResultsText}</Text>
-              {vm.query && (
-                <Row>
-                  <Button variant="subtle" onClick={() => vm.setQuery('')}>
-                    {vm.t.clearSearch}
-                  </Button>
+              {(vm.query || vm.hasActiveFilters) && (
+                <Row gap={2}>
+                  {vm.query && (
+                    <Button variant="subtle" onClick={() => vm.setQuery('')}>
+                      {vm.t.clearSearch}
+                    </Button>
+                  )}
+                  {vm.hasActiveFilters && (
+                    <Button variant="subtle" onClick={vm.clearFilters}>
+                      {vm.t.clearFilters}
+                    </Button>
+                  )}
                 </Row>
               )}
             </Stack>

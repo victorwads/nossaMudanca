@@ -9,6 +9,7 @@ import {
   ProgressBar,
   ProgressRings,
 } from '../feedback';
+import { Button } from '../buttons';
 
 /** Two seconds of silence, so the demo play button works without any network or storage. */
 function silentWav() {
@@ -92,6 +93,7 @@ export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
           <Banner>Information</Banner>
           <Banner tone="warning">Check this item</Banner>
           <Banner tone="error">Something went wrong</Banner>
+          <Banner action={<Button size="small">Undo</Button>}>Box closed.</Banner>
         </>
       );
     case 'ElapsedTime':

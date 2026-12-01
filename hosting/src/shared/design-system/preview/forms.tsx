@@ -6,6 +6,7 @@ import {
   CheckboxField,
   DimensionsInput,
   FileButton,
+  FilterChips,
   Form,
   IconToggle,
   MeasureInput,
@@ -54,6 +55,16 @@ export function FormsPreview({ name }: { name: ComponentName<'forms'> }) {
               { label: string; value: string; onChange: (value: string) => void },
             ]
           }
+        />
+      );
+    case 'FilterChips':
+      return (
+        <FilterChips
+          label="Filter"
+          items={[
+            { id: 'mine', label: 'Mine only', pressed: checked, onToggle: setChecked },
+            { id: 'open', label: 'Open only', pressed: enabled, onToggle: setEnabled },
+          ]}
         />
       );
     case 'FileButton':

@@ -6,6 +6,7 @@ import { useTranslation } from '@/shared/i18n';
 import {
   matchesBoxFilters,
   matchesBoxQuery,
+  NO_BOX_FILTERS,
   totalUnits,
   type Box,
   type BoxPrefix,
@@ -135,8 +136,8 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
             {
               id: 'mine',
               label: t.filterMine,
-              checked: filters.mineOnly,
-              onChange: (checked: boolean) => {
+              pressed: filters.mineOnly,
+              onToggle: (checked: boolean) => {
                 setFilter('mineOnly', checked);
               },
             },
@@ -145,12 +146,17 @@ export function useBoxListViewModel(selectedCode: string | undefined, revision: 
       {
         id: 'open',
         label: t.filterOpen,
-        checked: filters.openOnly,
-        onChange: (checked: boolean) => {
+        pressed: filters.openOnly,
+        onToggle: (checked: boolean) => {
           setFilter('openOnly', checked);
         },
       },
     ],
+    hasActiveFilters: filters.mineOnly || filters.openOnly,
+    clearFilters: () => {
+      setStored(NO_BOX_FILTERS);
+      boxScopeStorage.set(NO_BOX_FILTERS);
+    },
     noResultsText:
       !query.trim() && filters.mineOnly && !filters.openOnly
         ? t.noMine

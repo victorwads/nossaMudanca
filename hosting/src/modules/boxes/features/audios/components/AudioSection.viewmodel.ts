@@ -29,6 +29,8 @@ export interface AudioSectionOptions {
   onCountChange?: (count: number) => void;
   /** Caixa fechada: não grava áudios novos (os existentes continuam na lista). */
   locked?: boolean;
+  /** Reabre a caixa fechada (ação do aviso); sem ela o aviso só informa. */
+  onReopen?: () => void;
 }
 
 const TICK_MS = 100;

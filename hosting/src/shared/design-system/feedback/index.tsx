@@ -68,10 +68,27 @@ export function ProgressBar({ label, value, max, valueText }: ProgressBarProps) 
 
 export type BannerTone = 'error' | 'info' | 'warning';
 
-export function Banner({ tone = 'info', children }: { tone?: BannerTone; children: ReactNode }) {
+export function Banner({
+  tone = 'info',
+  action,
+  children,
+}: {
+  tone?: BannerTone;
+  /** Próxima ação do aviso (ex.: botão "Reabrir"), alinhada à direita e abaixo do texto quando falta largura. */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const className = `ds-banner ds-banner--${tone}${action ? ' ds-banner--with-action' : ''}`;
   return (
-    <div className={`ds-banner ds-banner--${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
-      {children}
+    <div className={className} role={tone === 'error' ? 'alert' : 'status'}>
+      {action ? (
+        <>
+          <span className="ds-banner__text">{children}</span>
+          <span className="ds-banner__action">{action}</span>
+        </>
+      ) : (
+        children
+      )}
     </div>
   );
 }
