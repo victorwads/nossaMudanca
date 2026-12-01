@@ -123,6 +123,13 @@ const toIso = (value: unknown, fallback: string): string => toIsoOrNull(value) ?
  * sequencial por prefixo (CX-001, CR-001, CI-001) vem de `boxSequences` da mudança (legado:
  * `lastBoxSequence` = CX), em transação, pulando códigos já usados.
  */
+/**
+ * Boxes created in this tab, until the local replica receives them. A transaction is only applied
+ * to the cache after the server acknowledges it, so opening the new box right away would otherwise
+ * read "not found". Shared by every repository instance (list and detail screens).
+ */
+const justCreated = new Map<string, Box>();
+
 export function createFirestoreBoxRepository(
   db: Firestore,
   _storage: FirebaseStorage,
@@ -266,7 +273,9 @@ export function createFirestoreBoxRepository(
       let current = code;
       for (let hops = 0; hops < 5; hops += 1) {
         const snapshot = await readLocalDocument(boxRef(current));
-        if (!snapshot) return null;
+        const pending = `${moveId}/${current}`;
+        if (!snapshot) return justCreated.get(pending) ?? null;
+        justCreated.delete(pending);
         const data = snapshot.data() as BoxDocument;
         if (!data.deletedAt) return load(snapshot.ref, data);
         if (!data.renamedTo) return null;
@@ -300,6 +309,9 @@ export function createFirestoreBoxRepository(
           audioCount: 0,
           createdAt: box.createdAt,
         } satisfies BoxDocument);
+        return box;
+      }).then((box) => {
+        justCreated.set(`${moveId}/${box.code}`, box);
         return box;
       }),
     previewCode: async (prefix) => {
