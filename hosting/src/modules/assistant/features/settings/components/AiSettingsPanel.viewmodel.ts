@@ -5,6 +5,8 @@ import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { downloadNano, nanoNoticeKind } from '../../nano/services/nanoModel';
+import { useAudioQueue } from '../../audio-queue/hooks/useAudioQueue';
+import { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
 import { usePhotoQueue } from '../../photo-queue/hooks/usePhotoQueue';
 import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
 import { EMBEDDING_MODEL } from '../../embeddings/models/embeddingModel';
@@ -23,6 +25,7 @@ export function useAiSettingsPanelViewModel() {
   const { settings } = ai;
   const nanoText = useNanoStatus('text');
   const nanoImage = useNanoStatus('image');
+  const nanoAudio = useNanoStatus('audio');
   const localOnly = settings.textProvider === 'gemini-nano-local';
   const allowCloud = settings.photoCloudFallback && !localOnly;
   const photoQueue = usePhotoQueue(
@@ -30,6 +33,14 @@ export function useAiSettingsPanelViewModel() {
     settings.enabled,
     allowCloud,
     nanoImage?.state === 'available',
+    current.locale,
+  );
+  const allowAudioCloud = settings.audioCloudFallback && !localOnly;
+  const audioQueue = useAudioQueue(
+    ai.uid,
+    settings.enabled,
+    allowAudioCloud,
+    nanoAudio?.state === 'available',
     current.locale,
   );
   const [download, setDownload] = useState<number | 'error' | null>(null);
@@ -126,8 +137,13 @@ export function useAiSettingsPanelViewModel() {
   const embeddingsOn = settings.enabled && settings.onDeviceEmbeddings;
 
   const downloadMode =
-    nanoImage?.state === 'downloadable' || nanoImage?.state === 'downloading' ? 'image' : 'text';
-  const chosen = downloadMode === 'image' ? nanoImage : nanoText;
+    nanoImage?.state === 'downloadable' || nanoImage?.state === 'downloading'
+      ? 'image'
+      : nanoAudio?.state === 'downloadable' || nanoAudio?.state === 'downloading'
+        ? 'audio'
+        : 'text';
+  const chosen =
+    downloadMode === 'image' ? nanoImage : downloadMode === 'audio' ? nanoAudio : nanoText;
   const downloading = typeof download === 'number';
   let nanoLine = t.nano.checking;
   if (downloading) nanoLine = t.nano.downloadPercent(number.format(Math.round(download * 100)));
@@ -139,27 +155,48 @@ export function useAiSettingsPanelViewModel() {
   else if (nanoImage?.state === 'available') nanoLine = t.nano.imageOnly;
   else if (chosen?.state === 'unavailable') nanoLine = t.nano.unavailable[chosen.reason];
 
-  const photoProgress = photoQueue.progress;
-  const imageReady = nanoImage?.state === 'available';
-  const photoStatus = !photoQueue.hasMove
-    ? t.nano.photosNoMove
-    : !settings.enabled
-      ? t.nano.photosOff
-      : photoQueue.paused
-        ? t.statusPaused
-        : !imageReady && !allowCloud
-          ? nanoImage
-            ? t.nano.photosLocalWaiting
-            : t.nano.checking
-          : photoProgress?.phase === 'processing'
-            ? t.nano.photosProcessing
-            : photoProgress?.phase === 'scanError'
-              ? t.nano.photosScanError
-              : photoProgress?.phase === 'done'
-                ? photoProgress.failed > 0
-                  ? null
-                  : t.nano.photosDone
-                : t.statusScanning;
+  const labels = {
+    paused: t.statusPaused,
+    checking: t.nano.checking,
+    scanning: t.statusScanning,
+    pause: t.pause,
+    resume: t.resume,
+  };
+  const commonCopy = {
+    autoRetry: t.nano.photosAutoRetry,
+    retryNow: t.nano.photosRetryNow,
+    cancel: t.nano.photosCancel,
+    confirmScope: t.nano.photosConfirmScope,
+    confirmAllow: t.nano.photosConfirmAllow,
+  };
+  const photoCopy = {
+    title: t.nano.photosTitle,
+    hint: t.nano.photosHint,
+    noMove: t.nano.photosNoMove,
+    off: t.nano.photosOff,
+    waiting: t.nano.photosLocalWaiting,
+    processing: t.nano.photosProcessing,
+    scanError: t.nano.photosScanError,
+    done: t.nano.photosDone,
+    failed: t.nano.photosFailed,
+    exhausted: t.nano.photosExhausted,
+    failureItem: t.nano.photosFailurePhoto,
+    failureReasons: t.nano.photosFailureReasons,
+    progress: t.nano.photosProgress,
+    failureDetails: t.nano.photosFailureDetails,
+    cloudLabel: t.nano.photosCloudLabel,
+    confirmTitle: t.nano.photosConfirmTitle,
+    confirmDescription: t.nano.photosConfirmDescription,
+    ...commonCopy,
+    ...labels,
+  };
+  const audioCopy = {
+    ...t.audio,
+    ...labels,
+    ...commonCopy,
+    waiting: t.audio.localWaiting,
+    failureReasons: { ...t.nano.photosFailureReasons, ...t.audio.failureReasons },
+  };
   return {
     t,
     nano: {
@@ -181,8 +218,10 @@ export function useAiSettingsPanelViewModel() {
         );
       },
     },
+    photoCopy,
+    audioCopy,
     photos: {
-      statusLine: photoStatus,
+      ...mediaQueueSettings(photoQueue, settings.enabled, allowCloud, nanoImage, number, photoCopy),
       cloud: {
         allowed: allowCloud,
         disabled: !settings.enabled || localOnly,
@@ -191,47 +230,24 @@ export function useAiSettingsPanelViewModel() {
           if (!localOnly) ai.update({ photoCloudFallback: value });
         },
       },
-      failures: photoProgress?.failed
-        ? {
-            summary: t.nano.photosFailed(photoProgress.failed),
-            reasons: Object.entries(t.nano.photosFailureReasons).flatMap(([reason, label]) => {
-              const count = photoProgress.reasons[reason as keyof typeof photoProgress.reasons];
-              return count ? [t.nano.photosFailureLine(count, label)] : [];
-            }),
-            items: photoProgress.failureItems.flatMap(({ path, reason, detail }) => {
-              const segments = path.split('/');
-              const boxCode = segments[3];
-              const photoId = segments.at(-1);
-              if (!boxCode || !photoId) return [];
-              return [
-                {
-                  key: path,
-                  label: t.nano.photosFailurePhoto(boxCode, photoId.slice(-6)),
-                  reason: [t.nano.photosFailureReasons[reason], detail].filter(Boolean).join(' · '),
-                },
-              ];
-            }),
-            retry: photoProgress.exhausted ? t.nano.photosExhausted(photoProgress.exhausted) : null,
-            autoRetry:
-              photoProgress.retryAt !== null && !photoQueue.paused && (imageReady || allowCloud),
-          }
-        : null,
-      canRetry:
-        !photoQueue.paused &&
-        photoQueue.canControl &&
-        (!photoProgress ||
-          photoProgress.phase === 'scanError' ||
-          (photoProgress.phase === 'done' && (photoProgress.failed > 0 || !imageReady))),
-      retryNow: photoQueue.retryNow,
-      value: photoProgress?.processed ?? 0,
-      max: photoProgress?.total ?? 0,
-      progressText: t.nano.photosProgress(
-        number.format(photoProgress?.processed ?? 0),
-        number.format(photoProgress?.total ?? 0),
+    },
+    audio: {
+      ...mediaQueueSettings(
+        audioQueue,
+        settings.enabled,
+        allowAudioCloud,
+        nanoAudio,
+        number,
+        audioCopy,
       ),
-      canControl: photoQueue.canControl,
-      toggle: photoQueue.toggle,
-      toggleLabel: photoQueue.paused ? t.resume : t.pause,
+      cloud: {
+        allowed: allowAudioCloud,
+        disabled: !settings.enabled || localOnly,
+        description: localOnly ? t.audio.localOnly : t.audio.cloudDescription,
+        toggle: (value: boolean) => {
+          if (!localOnly) ai.update({ audioCloudFallback: value });
+        },
+      },
     },
     available: ai.available,
     enabled: settings.enabled,

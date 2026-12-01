@@ -123,15 +123,13 @@ it('reports an oversized prompt without generation and destroys the session', as
   const destroy = vi.fn();
   vi.stubGlobal('LanguageModel', {
     availability: vi.fn().mockResolvedValue('available'),
-    create: vi
-      .fn()
-      .mockResolvedValue({
-        prompt,
-        destroy,
-        measureContextUsage: vi.fn().mockResolvedValue(2000),
-        contextWindow: 2048,
-        contextUsage: 50,
-      }),
+    create: vi.fn().mockResolvedValue({
+      prompt,
+      destroy,
+      measureContextUsage: vi.fn().mockResolvedValue(2000),
+      contextWindow: 2048,
+      contextUsage: 50,
+    }),
   });
   await expect(
     promptNanoMedia({ type: 'image', value: new Blob() }, 'Describe', new AbortController().signal),

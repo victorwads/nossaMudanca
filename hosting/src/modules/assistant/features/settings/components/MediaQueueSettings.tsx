@@ -6,34 +6,48 @@ import { SwitchField } from '@design/forms';
 import { List, ListItem } from '@design/lists';
 import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
-import type { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
+import type { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
 
-type Panel = ReturnType<typeof useAiSettingsPanelViewModel>;
+interface MediaQueueCopy {
+  title: string;
+  hint: string;
+  autoRetry: string;
+  failureDetails: string;
+  retryNow: string;
+  cloudLabel: string;
+  confirmTitle: string;
+  cancel: string;
+  confirmDescription: string;
+  confirmScope: string;
+  confirmAllow: string;
+}
+type Queue = ReturnType<typeof mediaQueueSettings> & {
+  cloud: {
+    allowed: boolean;
+    disabled: boolean;
+    description: string;
+    toggle: (value: boolean) => void;
+  };
+};
 
-export function PhotoQueueSettings({
-  photos,
-  t,
-}: {
-  photos: Panel['photos'];
-  t: Panel['t']['nano'];
-}) {
+export function MediaQueueSettings({ queue, t }: { queue: Queue; t: MediaQueueCopy }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const { cloud, failures } = photos;
+  const { cloud, failures } = queue;
   return (
     <Card>
       <Stack gap={3}>
         <Stack gap={1}>
-          <Title level={2}>{t.photosTitle}</Title>
-          <Text variant="small">{t.photosHint}</Text>
+          <Title level={2}>{t.title}</Title>
+          <Text variant="small">{t.hint}</Text>
         </Stack>
         <Stack gap={2}>
-          {photos.statusLine && <Text live>{photos.statusLine}</Text>}
-          {photos.max > 0 && (
+          {queue.statusLine && <Text live>{queue.statusLine}</Text>}
+          {queue.max > 0 && (
             <ProgressBar
-              label={t.photosTitle}
-              value={photos.value}
-              max={photos.max}
-              valueText={photos.progressText}
+              label={t.title}
+              value={queue.value}
+              max={queue.max}
+              valueText={queue.progressText}
             />
           )}
           {failures && (
@@ -42,37 +56,33 @@ export function PhotoQueueSettings({
                 <Stack gap={1}>
                   <Text variant="strong">{failures.summary}</Text>
                   {failures.retry && <Text>{failures.retry}</Text>}
-                  {failures.autoRetry && <Text>{t.photosAutoRetry}</Text>}
+                  {failures.autoRetry && <Text>{t.autoRetry}</Text>}
                 </Stack>
               </Banner>
-              <Collapsible title={t.photosFailureDetails}>
-                {failures.items.length > 0 ? (
-                  <List label={t.photosFailureDetails}>
-                    {failures.items.map((item) => (
-                      <ListItem key={item.key} title={item.label} subtitle={item.reason} wrapText />
-                    ))}
-                  </List>
-                ) : (
-                  failures.reasons.map((reason) => <Text key={reason}>{reason}</Text>)
-                )}
+              <Collapsible title={t.failureDetails}>
+                <List label={t.failureDetails}>
+                  {failures.items.map((item) => (
+                    <ListItem key={item.key} title={item.label} subtitle={item.reason} wrapText />
+                  ))}
+                </List>
               </Collapsible>
             </>
           )}
-          {photos.canControl && (
+          {queue.canControl && (
             <Row>
-              {photos.canRetry && (
-                <Button variant="secondary" onClick={photos.retryNow}>
-                  {t.photosRetryNow}
+              {queue.canRetry && (
+                <Button variant="secondary" onClick={queue.retryNow}>
+                  {t.retryNow}
                 </Button>
               )}
-              <Button variant="ghost" onClick={photos.toggle}>
-                {photos.toggleLabel}
+              <Button variant="ghost" onClick={queue.toggle}>
+                {queue.toggleLabel}
               </Button>
             </Row>
           )}
         </Stack>
         <SwitchField
-          label={t.photosCloudLabel}
+          label={t.cloudLabel}
           description={cloud.description}
           checked={cloud.allowed}
           disabled={cloud.disabled}
@@ -85,14 +95,14 @@ export function PhotoQueueSettings({
       <Sheet
         open={confirmOpen && !cloud.disabled && !cloud.allowed}
         onClose={() => setConfirmOpen(false)}
-        title={t.photosConfirmTitle}
-        closeLabel={t.photosCancel}
+        title={t.confirmTitle}
+        closeLabel={t.cancel}
       >
-        <Text>{t.photosConfirmDescription}</Text>
-        <Text variant="small">{t.photosConfirmScope}</Text>
+        <Text>{t.confirmDescription}</Text>
+        <Text variant="small">{t.confirmScope}</Text>
         <Row justify="end">
           <Button variant="secondary" autoFocus onClick={() => setConfirmOpen(false)}>
-            {t.photosCancel}
+            {t.cancel}
           </Button>
           <Button
             onClick={() => {
@@ -100,7 +110,7 @@ export function PhotoQueueSettings({
               cloud.toggle(true);
             }}
           >
-            {t.photosConfirmAllow}
+            {t.confirmAllow}
           </Button>
         </Row>
       </Sheet>

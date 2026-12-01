@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { photoAnalysisPatch } from './localPhotoRepository';
-import { PhotoProcessingError, type PhotoFailures } from './photoFailures';
-import { runPhotoQueue } from './photoQueue';
+import { MediaProcessingError, type MediaFailures } from '../../media-queue/services/mediaFailures';
+import { runMediaQueue } from '../../media-queue/services/mediaQueue';
 
 const photo = (path: string) => ({
   path,
@@ -20,7 +20,7 @@ function setup() {
     save: vi.fn(() => Promise.resolve()),
     report: vi.fn(),
     persist: vi.fn(),
-    failures: new Map() as PhotoFailures,
+    failures: new Map() as MediaFailures,
     signal: new AbortController().signal,
   };
 }
@@ -45,12 +45,12 @@ describe('photo queue', () => {
     input.analyze
       .mockResolvedValueOnce(analysis)
       .mockRejectedValueOnce(
-        new PhotoProcessingError(
+        new MediaProcessingError(
           'decode',
           new DOMException('Image could not be decoded', 'InvalidStateError'),
         ),
       );
-    await runPhotoQueue({ ...input, now: () => 0 });
+    await runMediaQueue({ ...input, now: () => 0 });
     expect(input.save.mock.calls.map((args: unknown[]) => args[0])).toEqual([
       photo('first'),
       photo('last'),
@@ -83,16 +83,16 @@ describe('photo queue', () => {
   it('keeps going when saving a photo fails', async () => {
     const input = setup();
     input.save.mockRejectedValueOnce(new Error('offline'));
-    await runPhotoQueue(input);
+    await runMediaQueue(input);
     expect(input.save).toHaveBeenCalledTimes(3);
     expect(input.failures.get('first')?.reason).toBe('save');
   });
 
   it('skips backoff, resumes only due photos and stops after four attempts', async () => {
     const input = setup();
-    input.analyze.mockRejectedValue(new PhotoProcessingError('nanoUnavailable'));
+    input.analyze.mockRejectedValue(new MediaProcessingError('nanoUnavailable'));
     const list = () => Promise.resolve([photo('middle')]);
-    const pass = (time: number) => runPhotoQueue({ ...input, list, now: () => time });
+    const pass = (time: number) => runMediaQueue({ ...input, list, now: () => time });
     await pass(0);
     await pass(59_999);
     expect(input.analyze).toHaveBeenCalledOnce();
@@ -107,7 +107,7 @@ describe('photo queue', () => {
       retryAt: null,
     });
     input.analyze.mockResolvedValue(analysis);
-    await runPhotoQueue({ ...input, list, retryNow: true });
+    await runMediaQueue({ ...input, list, retryNow: true });
     expect(input.save).toHaveBeenCalledOnce();
     expect(input.failures.size).toBe(0);
   });
@@ -117,7 +117,7 @@ describe('photo queue', () => {
     try {
       const input = setup();
       input.analyze.mockImplementationOnce(() => new Promise(() => undefined));
-      const pass = runPhotoQueue({ ...input, timeoutMs: 50 });
+      const pass = runMediaQueue({ ...input, timeoutMs: 50 });
       await vi.advanceTimersByTimeAsync(50);
       await pass;
       expect(input.save).toHaveBeenCalledTimes(2);
@@ -134,7 +134,7 @@ describe('photo queue', () => {
       controller.abort();
       return Promise.resolve(analysis);
     });
-    await runPhotoQueue({ ...input, signal: controller.signal });
+    await runMediaQueue({ ...input, signal: controller.signal });
     expect(input.save).not.toHaveBeenCalled();
     expect(input.persist).not.toHaveBeenCalled();
   });

@@ -1,4 +1,4 @@
-export const PHOTO_FAILURE_REASONS = [
+export const MEDIA_FAILURE_REASONS = [
   'download',
   'decode',
   'nanoUnavailable',
@@ -10,13 +10,13 @@ export const PHOTO_FAILURE_REASONS = [
   'save',
   'timeout',
 ] as const;
-export type PhotoFailureReason = (typeof PHOTO_FAILURE_REASONS)[number];
+export type MediaFailureReason = (typeof MEDIA_FAILURE_REASONS)[number];
 
-export class PhotoProcessingError extends Error {
-  override name = 'PhotoProcessingError';
+export class MediaProcessingError extends Error {
+  override name = 'MediaProcessingError';
 
   constructor(
-    readonly reason: PhotoFailureReason,
+    readonly reason: MediaFailureReason,
     cause?: unknown,
     readonly localError?: unknown,
   ) {
@@ -25,7 +25,7 @@ export class PhotoProcessingError extends Error {
 }
 
 export function failureDetail(error: unknown): string | undefined {
-  if (error instanceof PhotoProcessingError) {
+  if (error instanceof MediaProcessingError) {
     const details = [failureDetail(error.cause), failureDetail(error.localError)].filter(Boolean);
     return details.length ? details.join(' · ').slice(0, 500) : undefined;
   }
@@ -37,74 +37,72 @@ export function failureDetail(error: unknown): string | undefined {
   );
 }
 
-const MAX_PHOTO_ATTEMPTS = 4;
-export interface PhotoFailure {
-  reason: PhotoFailureReason;
+const MAX_MEDIA_ATTEMPTS = 4;
+export interface MediaFailure {
+  reason: MediaFailureReason;
   detail?: string;
   attempts: number;
   retryAt: number | null;
 }
 
-export function nextPhotoFailure(
-  reason: PhotoFailureReason,
+export function nextMediaFailure(
+  reason: MediaFailureReason,
   attempts: number,
   now: number,
   detail?: string,
-): PhotoFailure {
+): MediaFailure {
   return {
     reason,
     ...(detail ? { detail } : {}),
     attempts,
-    retryAt: attempts >= MAX_PHOTO_ATTEMPTS ? null : now + 60_000 * 2 ** (attempts - 1),
+    retryAt: attempts >= MAX_MEDIA_ATTEMPTS ? null : now + 60_000 * 2 ** (attempts - 1),
   };
 }
 
-export type PhotoFailures = Map<string, PhotoFailure>;
-const memory = new Map<string, PhotoFailures>();
+export type MediaFailures = Map<string, MediaFailure>;
+const memory = new Map<string, MediaFailures>();
 
-export function createPhotoFailureStore(key: string) {
-  const storageKey = `nossaMudanca.ai.photoFailures.v1:${key}`;
+export function createMediaFailureStore(scope: 'photo' | 'audio', key: string) {
+  const storageKey = `nossaMudanca.ai.${scope}Failures.v1:${key}`;
   return {
-    load(): PhotoFailures {
+    load(): MediaFailures {
       try {
         const raw: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? '[]');
         if (!Array.isArray(raw)) return new Map();
         return new Map(
-          raw.filter((entry): entry is [string, PhotoFailure] => {
+          raw.filter((entry): entry is [string, MediaFailure] => {
             if (!Array.isArray(entry) || typeof entry[0] !== 'string') return false;
-            const value = entry[1] as Partial<PhotoFailure> | null | undefined;
+            const value = entry[1] as Partial<MediaFailure> | null | undefined;
             return (
               value?.reason !== undefined &&
-              PHOTO_FAILURE_REASONS.includes(value.reason) &&
+              MEDIA_FAILURE_REASONS.includes(value.reason) &&
               (value.detail === undefined ||
                 (typeof value.detail === 'string' && value.detail.length <= 500)) &&
               typeof value.attempts === 'number' &&
               Number.isInteger(value.attempts) &&
               value.attempts > 0 &&
-              value.attempts <= MAX_PHOTO_ATTEMPTS &&
+              value.attempts <= MAX_MEDIA_ATTEMPTS &&
               (value.retryAt === null || Number.isFinite(value.retryAt))
             );
           }),
         );
       } catch {
-        return new Map(memory.get(key));
+        return new Map(memory.get(storageKey));
       }
     },
-    save(failures: PhotoFailures) {
+    save(failures: MediaFailures) {
       try {
         if (failures.size) window.localStorage.setItem(storageKey, JSON.stringify([...failures]));
         else window.localStorage.removeItem(storageKey);
-        memory.delete(key);
+        memory.delete(storageKey);
       } catch {
-        memory.set(key, new Map(failures));
+        memory.set(storageKey, new Map(failures));
       }
     },
   };
 }
 
-export const isPhotoWorkAborted = (signal: AbortSignal) => signal.aborted;
-
-export async function runPhotoStep<T>(
+export async function runMediaStep<T>(
   signal: AbortSignal,
   timeoutMs: number,
   operation: (signal: AbortSignal) => Promise<T>,
@@ -112,7 +110,7 @@ export async function runPhotoStep<T>(
   const controller = new AbortController();
   const stepSignal = AbortSignal.any([signal, controller.signal]);
   stepSignal.throwIfAborted();
-  const timer = setTimeout(() => controller.abort(new PhotoProcessingError('timeout')), timeoutMs);
+  const timer = setTimeout(() => controller.abort(new MediaProcessingError('timeout')), timeoutMs);
   let abort: () => void = () => undefined;
   try {
     return await Promise.race([

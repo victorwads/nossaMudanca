@@ -523,7 +523,7 @@ export class FirestoreAppTools implements AppToolsPort {
           .filter((doc) => !isDeleted(doc.data()))
           .map((doc) => doc.ref);
     const all = (await Promise.all(boxes.map((box) => this.audiosOf(box)))).flat();
-    const audios = input.onlyWithoutTranscript ? all.filter((audio) => !audio.transcript) : all;
+    const audios = input.onlyWithoutTranscript ? all.filter((audio) => audio.transcript === null) : all;
     return { audios: await Promise.all(audios.map((audio) => this.withUrl(ctx, audio))) };
   }
 

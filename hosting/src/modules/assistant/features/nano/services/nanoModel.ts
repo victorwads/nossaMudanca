@@ -10,16 +10,19 @@ import type { FirebaseApp } from 'firebase/app';
 
 export const NANO_PROVIDER = 'gemini-nano-local';
 export const NANO_MODEL = 'gemini-nano';
-export type NanoMode = 'text' | 'image';
+export type NanoMode = 'text' | 'image' | 'audio';
 type Availability = 'available' | 'downloadable' | 'downloading' | 'unavailable';
 export type NanoStatus =
   | { state: Exclude<Availability, 'unavailable'> }
   | { state: 'unavailable'; reason: 'desktop' | 'secure' | 'browser' | 'model' };
 
-type MediaPrompt = {
+interface MediaPrompt {
   role: 'user';
-  content: [{ type: 'text'; value: string }, { type: 'image'; value: Blob }];
-};
+  content: [
+    { type: 'text'; value: string },
+    { type: 'image'; value: Blob } | { type: 'audio'; value: AudioBuffer },
+  ];
+}
 interface NativeSession {
   destroy(): void;
   prompt(

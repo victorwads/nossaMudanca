@@ -5,7 +5,7 @@ import { SelectField, SwitchField } from '@design/forms';
 import { Text } from '@design/typography';
 import { NanoAvailabilityNotice } from '../../nano/components/NanoAvailabilityNotice';
 import { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
-import { PhotoQueueSettings } from './PhotoQueueSettings';
+import { MediaQueueSettings } from './MediaQueueSettings';
 
 /** Seção "IA" das configurações: interruptores, provedor, fila de embeddings e consumo. */
 export function AiSettingsPanel() {
@@ -101,7 +101,8 @@ export function AiSettingsPanel() {
           )}
         </Stack>
       </Card>
-      <PhotoQueueSettings photos={vm.photos} t={vm.t.nano} />
+      <MediaQueueSettings queue={vm.photos} t={vm.photoCopy} />
+      <MediaQueueSettings queue={vm.audio} t={vm.audioCopy} />
       <Collapsible title={vm.usage.title}>
         <Stack gap={2}>
           {vm.usage.loading && <Loading label={vm.t.usageLoading} />}

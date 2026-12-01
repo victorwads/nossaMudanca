@@ -453,7 +453,7 @@ export function toAudio(path: string, id: string, data: DocData = {}): Audio {
     contentType: str(data.contentType),
     durationMs: num(data.durationMs),
     sizeBytes: num(data.sizeBytes),
-    transcript: typeof data.transcript === 'string' && data.transcript ? data.transcript : null,
+    transcript: typeof data.transcript === 'string' && (data.transcript || data.transcribedBy === 'ai') ? data.transcript : null,
     ...(data.transcribedBy === 'user' || data.transcribedBy === 'ai' ? { transcribedBy: data.transcribedBy } : {}),
     ...(typeof data.transcribedAt === 'string' ? { transcribedAt: data.transcribedAt } : {}),
     uploadedBy: str(data.uploadedBy),
@@ -510,7 +510,7 @@ export function collectPendingMedia(scan: ScannedBox[], kindsFilter?: PendingKin
     photos.forEach((photo) => addPhoto(photo));
     items.forEach(({ item, photos: itemPhotos }) => itemPhotos.forEach((photo) => addPhoto(photo, item)));
     if (kinds.has('audio_transcript'))
-      for (const audio of audios.filter((a) => !a.transcript))
+      for (const audio of audios.filter((a) => a.transcript === null))
         found.push({
           media: audio,
           entry: {
@@ -564,7 +564,7 @@ export function buildMoveSummary(
     if (box.fragile) totals.fragileBoxes += 1;
     const allPhotos = [...photos, ...items.flatMap((entry) => entry.photos)];
     for (const photo of allPhotos) for (const kind of photoMissing(photo)) pending[kind] += 1;
-    pending.audio_transcript += audios.filter((audio) => !audio.transcript).length;
+    pending.audio_transcript += audios.filter((audio) => audio.transcript === null).length;
     totals.items += items.length;
     totals.photos += allPhotos.length;
     totals.audios += audios.length;

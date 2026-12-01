@@ -8,6 +8,7 @@ describe('preferências de IA', () => {
       onDeviceEmbeddings: false,
       textProvider: 'auto',
       photoCloudFallback: false,
+      audioCloudFallback: false,
     });
     expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('auto');
     expect(parseAiSettings({ textProvider: 'anthropic' }).textProvider).toBe('anthropic');
@@ -18,6 +19,12 @@ describe('preferências de IA', () => {
   it('só autoriza fotos na nuvem com uma preferência booleana explícita', () => {
     expect(parseAiSettings({ photoCloudFallback: 'true' }).photoCloudFallback).toBe(false);
     expect(parseAiSettings({ photoCloudFallback: true }).photoCloudFallback).toBe(true);
+  });
+
+  it('requires separate, explicit consent for cloud audio', () => {
+    expect(parseAiSettings({ audioCloudFallback: 'true' }).audioCloudFallback).toBe(false);
+    expect(parseAiSettings({ photoCloudFallback: true }).audioCloudFallback).toBe(false);
+    expect(parseAiSettings({ audioCloudFallback: true }).audioCloudFallback).toBe(true);
   });
 
   it('busca no aparelho só com a IA ligada', () => {

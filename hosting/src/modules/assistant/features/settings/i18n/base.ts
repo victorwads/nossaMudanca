@@ -61,6 +61,27 @@ export default interface AiSettingsTranslation extends Translation {
     photosAutoRetry: string;
     photosRetryNow: string;
   };
+  audio: {
+    title: string;
+    hint: string;
+    noMove: string;
+    off: string;
+    localWaiting: string;
+    processing: string;
+    done: string;
+    scanError: string;
+    cloudLabel: string;
+    cloudDescription: string;
+    localOnly: string;
+    failureDetails: string;
+    confirmTitle: string;
+    confirmDescription: string;
+    progress: (done: string, total: string) => string;
+    failed: (count: number) => string;
+    exhausted: (count: number) => string;
+    failureItem: (box: string, id: string) => string;
+    failureReasons: Record<string, string>;
+  };
   providerLocal: string;
   queueTitle: string;
   queueProgress: (indexed: string, total: string) => string;

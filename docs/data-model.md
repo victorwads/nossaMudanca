@@ -115,12 +115,12 @@ O guia público em `/docs` contém um exemplo JSON validado para copiar e import
 ```text
 moves/{moveId}/boxes/{boxCode}/audios/{audioId}
   storagePath, contentType, durationMs, sizeBytes,
-  transcript?: string | null,     # vazio = pendente (transcrição via MCP/IA)
+  transcript?: string | null,     # ausente/null = pendente; vazio com autoria IA = sem fala inteligível
   transcribedBy?: 'user' | 'ai', transcribedAt?,
   uploadedBy, createdAt, deletedAt?, deletedBy?
 ```
 
-Storage: `moves/{moveId}/boxes/{boxCode}/audios/{audioId}.{webm|m4a|ogg}` (audio/*, até 20 MB).
+Storage: `moves/{moveId}/boxes/{boxCode}/audios/{audioId}.{webm|m4a|ogg}` (audio/*; objeto menor que 100 MiB).
 ## Exclusão lógica (soft delete)
 
 Remoções feitas pelo MCP nunca apagam nada fisicamente (nem documentos, nem arquivos do Storage):
@@ -144,7 +144,7 @@ Pendente = campo ausente ou null.
 
 A fila **Configurações > IA** percorre fotos vivas da mudança compartilhada enquanto a aba está aberta e com IA ligada. Tenta descrição e OCR pelo Gemini Nano multimodal do Chrome, com JPEG orientado e reduzido no aparelho. Se a pessoa autorizar a análise de fotos na nuvem, falhas locais usam Gemini 3.8 Flash via Firebase AI Logic (Vertex AI, com App Check); selecionar Gemini Nano como provedor impede o envio mesmo com a autorização salva. Veja [diagnóstico e política de repetição](photo-queue.md).
 
-A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, os carimbos de tempo e `model` (`gemini-nano` ou `gemini-3.8-flash`); não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura. A pausa e a repetição são por dispositivo; áudio não entra nesta fila.
+A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, os carimbos de tempo e `model` (`gemini-nano` ou `gemini-3.8-flash`); não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura. A pausa e a repetição são por dispositivo. A [fila de transcrição](audio-queue.md) é separada, usa o Nano primeiro e só envia trechos ao Vertex se o usuário autorizar o fallback de áudio. Grava `transcribedBy: ai`/`transcribedAt` e aciona a mesma revisão da caixa e a mesma varredura de embeddings.
 
 ## Revisão de itens pela IA
 
@@ -233,6 +233,7 @@ users/{uid}
         onDeviceEmbeddings: boolean,      # "Busca inteligente no aparelho" (só vale com enabled)
         textProvider: 'auto'|'gemini-nano-local'|'google-vertex'|'google-ai-studio'|'openai'|'anthropic',
         photoCloudFallback?: boolean,      # padrão false; consente envio de fotos pendentes ao Vertex
+        audioCloudFallback?: boolean,      # padrão false; consente envio de trechos de gravações ao Vertex
         updatedAt }
 
 users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só FieldValue.increment

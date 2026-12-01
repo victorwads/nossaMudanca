@@ -94,6 +94,43 @@ const en: AiSettingsTranslation = {
     photosAutoRetry: 'Keep this page open for the remaining automatic retries.',
     photosRetryNow: 'Retry now',
   },
+  audio: {
+    title: 'Transcription queue',
+    hint: 'Keep this page open to transcribe box recordings. By default, transcription runs only on your device.',
+    noMove: 'Open a shared move to transcribe audio.',
+    off: 'Turn on AI services to transcribe audio.',
+    localWaiting:
+      'Waiting for Gemini Nano audio support. No recordings will be sent for cloud transcription.',
+    processing: 'Transcribing recordings…',
+    done: 'No pending recordings remain.',
+    scanError: 'Could not find recordings. Check your connection and try again.',
+    cloudLabel: 'Allow cloud audio transcription',
+    cloudDescription:
+      'If Gemini Nano cannot transcribe, the app sends the audio segment to Google Vertex AI.',
+    localOnly: 'Unavailable with the Gemini Nano provider: it only transcribes on this device.',
+    failureDetails: 'View failed recordings',
+    confirmTitle: 'Allow recordings to be sent?',
+    confirmDescription:
+      'If Gemini Nano cannot transcribe, the app will send segments of pending and future recordings to Google Vertex AI for transcription.',
+    progress: (done, total) => `${done} of ${total} recordings transcribed`,
+    failed: (count) =>
+      count === 1
+        ? '1 recording could not be transcribed'
+        : `${count} recordings could not be transcribed`,
+    exhausted: (count) =>
+      count === 1
+        ? '1 recording reached the automatic retry limit.'
+        : `${count} recordings reached the automatic retry limit.`,
+    failureItem: (box, id) => `Box ${box} · Recording ${id}`,
+    failureReasons: {
+      download: 'Could not download the recording from storage.',
+      decode: 'The recording is damaged or uses an unsupported format.',
+      nanoUnavailable: 'Gemini Nano is not ready for audio.',
+      nano: 'Gemini Nano could not transcribe the recording.',
+      cloud: 'Google Vertex AI could not transcribe the segment.',
+      invalidResponse: 'AI did not return a valid transcript.',
+    },
+  },
   providerLocal: 'On this device',
   queueTitle: 'Indexing for search',
   queueProgress: (indexed, total) => `${indexed} of ${total} items indexed`,

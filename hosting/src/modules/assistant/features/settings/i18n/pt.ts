@@ -94,6 +94,41 @@ const pt: AiSettingsTranslation = {
     photosAutoRetry: 'Mantenha a página aberta para repetir as tentativas restantes.',
     photosRetryNow: 'Tentar agora',
   },
+  audio: {
+    title: 'Fila de transcrição',
+    hint: 'Mantenha esta página aberta para transcrever os áudios das caixas. Por padrão, a transcrição roda só no aparelho.',
+    noMove: 'Abra uma mudança compartilhada para transcrever áudios.',
+    off: 'Ligue os Serviços de IA para transcrever áudios.',
+    localWaiting:
+      'Aguardando o Gemini Nano para áudio. Nenhuma gravação será enviada para transcrição na nuvem.',
+    processing: 'Transcrevendo áudios…',
+    done: 'Não há mais áudios pendentes.',
+    scanError: 'Não foi possível buscar os áudios. Verifique a conexão e tente agora.',
+    cloudLabel: 'Permitir transcrição de áudios na nuvem',
+    cloudDescription:
+      'Se o Gemini Nano não conseguir transcrever, o app envia o trecho de áudio ao Google Vertex AI.',
+    localOnly: 'Indisponível com o provedor Gemini Nano: ele só transcreve no aparelho.',
+    failureDetails: 'Ver áudios com falha',
+    confirmTitle: 'Permitir o envio de áudios?',
+    confirmDescription:
+      'Se o Gemini Nano não conseguir transcrever, o app enviará trechos de gravações pendentes e futuras ao Google Vertex AI para transcrição.',
+    progress: (done, total) => `${done} de ${total} áudios transcritos`,
+    failed: (count) =>
+      count === 1 ? '1 áudio não foi transcrito' : `${count} áudios não foram transcritos`,
+    exhausted: (count) =>
+      count === 1
+        ? '1 áudio atingiu o limite de tentativas automáticas.'
+        : `${count} áudios atingiram o limite de tentativas automáticas.`,
+    failureItem: (box, id) => `Caixa ${box} · Áudio ${id}`,
+    failureReasons: {
+      download: 'Não foi possível baixar o áudio do armazenamento.',
+      decode: 'O áudio está danificado ou usa um formato não compatível.',
+      nanoUnavailable: 'O Gemini Nano não está pronto para áudio.',
+      nano: 'Não foi possível transcrever com o Gemini Nano.',
+      cloud: 'O Google Vertex AI não conseguiu transcrever o trecho.',
+      invalidResponse: 'A IA não retornou uma transcrição válida.',
+    },
+  },
   providerLocal: 'Neste aparelho',
   queueTitle: 'Indexação para a busca',
   queueProgress: (indexed, total) => `${indexed} de ${total} itens indexados`,

@@ -17,6 +17,8 @@ export interface AiSettings {
   textProvider: AiTextProvider;
   /** Authorizes sending pending photos to Vertex when local analysis fails. */
   photoCloudFallback: boolean;
+  /** Separate opt-in for box recordings. */
+  audioCloudFallback: boolean;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -24,6 +26,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   onDeviceEmbeddings: false,
   textProvider: 'auto',
   photoCloudFallback: false,
+  audioCloudFallback: false,
 };
 
 export function isAiTextProvider(value: unknown): value is AiTextProvider {
@@ -37,6 +40,7 @@ export function parseAiSettings(value: unknown): AiSettings {
     enabled: raw.enabled === true,
     onDeviceEmbeddings: raw.onDeviceEmbeddings === true,
     photoCloudFallback: raw.photoCloudFallback === true,
+    audioCloudFallback: raw.audioCloudFallback === true,
     textProvider:
       raw.textProvider === 'google'
         ? 'google-ai-studio'

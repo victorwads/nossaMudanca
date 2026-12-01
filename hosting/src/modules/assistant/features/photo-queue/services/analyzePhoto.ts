@@ -1,7 +1,7 @@
 import type { FirebaseApp } from 'firebase/app';
 import { promptNanoMedia, NanoUnavailableError, NANO_MODEL } from '../../nano/services/nanoModel';
 import { generatePhotoInCloud, CLOUD_PHOTO_MODEL } from './cloudPhotoModel';
-import { PhotoProcessingError, runPhotoStep } from './photoFailures';
+import { MediaProcessingError, runMediaStep } from '../../media-queue/services/mediaFailures';
 import { bytesToBase64 } from '../../webmcp/models/base64';
 import type { PhotoAnalysis } from './localPhotoRepository';
 
@@ -21,14 +21,14 @@ export function parsePhotoAnalysis(raw: string): Omit<PhotoAnalysis, 'model'> {
   try {
     result = JSON.parse(json) as Partial<PhotoAnalysis> | null;
   } catch {
-    throw new PhotoProcessingError('invalidResponse');
+    throw new MediaProcessingError('invalidResponse');
   }
   if (
     typeof result?.description !== 'string' ||
     !result.description.trim() ||
     typeof result.extractedText !== 'string'
   ) {
-    throw new PhotoProcessingError('invalidResponse');
+    throw new MediaProcessingError('invalidResponse');
   }
   return {
     description: result.description.trim().slice(0, 4000),
@@ -50,19 +50,19 @@ export async function analyzePhoto(
     image = await normalizePhoto(blob, signal);
   } catch (error) {
     signal.throwIfAborted();
-    throw new PhotoProcessingError('decode', error);
+    throw new MediaProcessingError('decode', error);
   }
 
   try {
-    const raw = await runPhotoStep(signal, 35_000, (abort) =>
+    const raw = await runMediaStep(signal, 35_000, (abort) =>
       promptNanoMedia({ type: 'image', value: image }, text, abort, RESPONSE),
     );
     return { ...parsePhotoAnalysis(raw), model: NANO_MODEL };
   } catch (error) {
     signal.throwIfAborted();
     if (!allowCloud) {
-      if (error instanceof PhotoProcessingError) throw error;
-      throw new PhotoProcessingError(
+      if (error instanceof MediaProcessingError) throw error;
+      throw new MediaProcessingError(
         error instanceof NanoUnavailableError ? 'nanoUnavailable' : 'nano',
         error,
       );
@@ -80,8 +80,8 @@ export async function analyzePhoto(
       return { ...parsePhotoAnalysis(raw), model: CLOUD_PHOTO_MODEL };
     } catch (cloudError) {
       signal.throwIfAborted();
-      throw new PhotoProcessingError(
-        cloudError instanceof PhotoProcessingError ? cloudError.reason : 'cloud',
+      throw new MediaProcessingError(
+        cloudError instanceof MediaProcessingError ? cloudError.reason : 'cloud',
         cloudError,
         error,
       );

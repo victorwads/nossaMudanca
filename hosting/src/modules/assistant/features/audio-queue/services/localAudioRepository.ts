@@ -1,0 +1,83 @@
+import { contentChanged } from '@nossa-mudanca/app-tools';
+import {
+  collection,
+  doc,
+  getDocsFromServer,
+  runTransaction,
+  type Firestore,
+} from 'firebase/firestore';
+
+interface AudioCandidate {
+  path: string;
+  boxPath: string;
+  storagePath: string;
+  contentType: string;
+}
+export interface AudioTranscription {
+  transcript: string;
+  model: string;
+}
+interface AudioFields {
+  deletedAt?: string;
+  transcribedBy?: 'user' | 'ai';
+  transcript?: string | null;
+  storagePath?: string;
+  contentType?: string;
+}
+
+const hasTranscript = (audio: AudioFields) =>
+  audio.transcript != null && (audio.transcript !== '' || audio.transcribedBy === 'ai');
+
+export function audioTranscriptionPatch(
+  audio: AudioFields,
+  result: AudioTranscription,
+  now: string,
+) {
+  if (audio.deletedAt || hasTranscript(audio)) return null;
+  return {
+    transcript: result.transcript,
+    transcribedBy: 'ai',
+    transcribedAt: now,
+    model: result.model,
+  };
+}
+
+export function createLocalAudioRepository(db: Firestore, moveId: string) {
+  return {
+    async list(signal: AbortSignal) {
+      signal.throwIfAborted();
+      const pending: AudioCandidate[] = [];
+      const boxes = await getDocsFromServer(collection(db, 'moves', moveId, 'boxes'));
+      for (const box of boxes.docs) {
+        signal.throwIfAborted();
+        if (box.data().deletedAt || box.data().audioCount === 0) continue;
+        const audios = await getDocsFromServer(collection(box.ref, 'audios'));
+        for (const audio of audios.docs) {
+          const fields = audio.data() as AudioFields;
+          const { deletedAt, storagePath, contentType } = fields;
+          if (!deletedAt && !hasTranscript(fields) && storagePath && contentType) {
+            pending.push({ path: audio.ref.path, boxPath: box.ref.path, storagePath, contentType });
+          }
+        }
+      }
+      return pending;
+    },
+    async save(candidate: AudioCandidate, result: AudioTranscription, signal: AbortSignal) {
+      const audio = doc(db, candidate.path);
+      const box = doc(db, candidate.boxPath);
+      await runTransaction(db, async (tx) => {
+        signal.throwIfAborted();
+        const [saved, parent] = await Promise.all([tx.get(audio), tx.get(box)]);
+        signal.throwIfAborted();
+        if (!parent.exists() || parent.data().deletedAt) return;
+        const data = saved.data() as AudioFields | undefined;
+        if (data?.storagePath !== candidate.storagePath) return;
+        const now = new Date().toISOString();
+        const patch = audioTranscriptionPatch(data, result, now);
+        if (!patch) return;
+        tx.update(audio, patch);
+        tx.update(box, contentChanged(now));
+      });
+    },
+  };
+}

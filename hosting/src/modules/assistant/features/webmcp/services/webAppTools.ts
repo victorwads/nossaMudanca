@@ -612,7 +612,9 @@ export function createWebAppTools({
         ? [await requireBox(ctx, input.moveId, input.boxCode)]
         : (await liveBoxes(input.moveId)).map((item) => item.ref);
       const all = (await Promise.all(boxes.map(audiosOf))).flat();
-      const audios = input.onlyWithoutTranscript ? all.filter((audio) => !audio.transcript) : all;
+      const audios = input.onlyWithoutTranscript
+        ? all.filter((audio) => audio.transcript === null)
+        : all;
       return { audios: await Promise.all(audios.map(withUrl)) };
     },
 
