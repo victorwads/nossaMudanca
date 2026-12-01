@@ -1,0 +1,8 @@
+@media (min-width: 900px) {
+  .ds-sheet[data-placement='drawer'] {
+    margin: 0 0 0 auto;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
