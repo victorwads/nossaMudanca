@@ -46,6 +46,25 @@ export default interface AiSettingsTranslation extends Translation {
     openAiConfirmDescription: string;
     googleConfirmTitle: string;
     googleConfirmDescription: string;
+    autoTitle: string;
+    autoQuestion: (codes: string) => string;
+    openConversation: string;
+    running: (count: number) => string;
+    reasons: Record<
+      | 'auth'
+      | 'quota'
+      | 'credits'
+      | 'spendCap'
+      | 'appCheck'
+      | 'unavailable'
+      | 'timeout'
+      | 'nano'
+      | 'nanoTools'
+      | 'notReviewed'
+      | 'stopped'
+      | 'unknown',
+      string
+    >;
   };
   nanoModalities: Record<'text' | 'image' | 'audio', string>;
   nanoShort: (

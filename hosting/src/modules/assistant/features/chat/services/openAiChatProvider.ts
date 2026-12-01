@@ -200,6 +200,14 @@ export function createOpenAiChatProvider(config: OpenAiDeviceConfig, scope: stri
           const status: unknown = error instanceof OpenAI.APIError ? error.status : undefined;
           const timedOut = error instanceof OpenAI.APIConnectionTimeoutError;
           const code: unknown = error instanceof OpenAI.APIError ? error.code : undefined;
+          const info = {
+            ...(typeof status === 'number' ? { status } : {}),
+            ...(typeof code === 'string' && /^[\w.-]{1,60}$/.test(code)
+              ? { detail: code }
+              : timedOut
+                ? { detail: 'timeout' }
+                : {}),
+          };
           const billing = code === 'insufficient_quota' || code === 'billing_hard_limit_reached';
           if (attempt === 0 && config.tier === 'flex' && !billing && (status === 429 || timedOut)) {
             await delay(500, request.signal);
@@ -217,6 +225,7 @@ export function createOpenAiChatProvider(config: OpenAiDeviceConfig, scope: stri
                     ? 'quota'
                     : 'unavailable',
             'OpenAI request failed',
+            info,
           );
         }
       }

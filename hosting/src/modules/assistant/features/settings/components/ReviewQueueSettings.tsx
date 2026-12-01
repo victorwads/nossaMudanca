@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Button } from '@design/buttons';
-import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
-import { Banner, ProgressBar } from '@design/feedback';
+import { Button, ButtonLink } from '@design/buttons';
+import { Card, PanelGrid, Row, Stack } from '@design/containers';
+import { FailureDetails, ProgressBar } from '@design/feedback';
 import { SelectField, SwitchField } from '@design/forms';
-import { List, ListItem } from '@design/lists';
 import { Text, Title } from '@design/typography';
 import type { useAiSettingsPanelViewModel } from './AiSettingsPanel.viewmodel';
 import { CloudConsentSheet } from './CloudConsentSheet';
@@ -15,13 +14,9 @@ export function ReviewQueueSettings({
 }) {
   const { review, t } = vm;
   const [confirm, setConfirm] = useState(false);
-  const { queue } = review;
-  const { progress } = queue;
+  const { progress } = review;
   const canRetry =
-    !queue.paused &&
-    review.ready &&
-    progress.phase !== 'processing' &&
-    (progress.failed > 0 || progress.phase === 'scanError');
+    !review.paused && review.ready && (progress.failed > 0 || review.state.phase === 'scanError');
   return (
     <PanelGrid>
       <Card>
@@ -58,35 +53,36 @@ export function ReviewQueueSettings({
             />
           )}
           {review.enabled && progress.failed > 0 && (
-            <>
-              <Banner tone="warning">
-                <Stack gap={1}>
-                  <Text variant="strong">{t.review.failed(progress.failed)}</Text>
-                  {progress.exhausted > 0 && <Text>{t.review.exhausted(progress.exhausted)}</Text>}
-                  {review.ready && !queue.paused && progress.retryAt !== null && (
-                    <Text>{t.nano.photosAutoRetry}</Text>
-                  )}
-                </Stack>
-              </Banner>
-              <Collapsible title={t.review.failureDetails}>
-                <List label={t.review.failureDetails}>
-                  {review.failures.map(({ path, label, message }) => (
-                    <ListItem key={path} title={label} subtitle={message} wrapText />
-                  ))}
-                </List>
-              </Collapsible>
-            </>
+            <FailureDetails
+              summary={t.review.failed(progress.failed)}
+              hints={[
+                ...(review.exhausted > 0 ? [t.review.exhausted(review.exhausted)] : []),
+                ...(review.ready && !review.paused && review.state.retryAt !== null
+                  ? [t.nano.photosAutoRetry]
+                  : []),
+              ]}
+              detailsTitle={t.review.failureDetails}
+              items={review.failures}
+              onRetry={() => review.clearErrors(true)}
+              onClear={() => review.clearErrors(false)}
+              retryLabel={t.mediaErrors.clearAndRetry}
+              clearLabel={t.mediaErrors.clearErrors}
+              retryDisabled={!canRetry}
+              {...(review.conversationLink
+                ? { link: { to: review.conversationLink, label: t.review.openConversation } }
+                : {})}
+            />
           )}
-          {queue.canControl && (
+          {review.canControl && (
             <Row>
-              {canRetry && (
-                <Button variant="secondary" onClick={queue.retryNow}>
-                  {t.nano.photosRetryNow}
-                </Button>
-              )}
-              <Button variant="ghost" onClick={queue.toggle}>
-                {queue.paused ? t.resume : t.pause}
+              <Button variant="ghost" onClick={review.toggle}>
+                {review.paused ? t.resume : t.pause}
               </Button>
+              {review.conversationLink && progress.failed === 0 && (
+                <ButtonLink variant="ghost" to={review.conversationLink}>
+                  {t.review.openConversation}
+                </ButtonLink>
+              )}
             </Row>
           )}
         </Stack>

@@ -5,6 +5,7 @@ import {
   Banner,
   ElapsedTime,
   EmptyState,
+  FailureDetails,
   Loading,
   ProgressBar,
   ProgressRings,
@@ -100,6 +101,28 @@ export function FeedbackPreview({ name }: { name: ComponentName<'feedback'> }) {
       return <ElapsedTime since="2025-01-01T00:00:00Z" />;
     case 'EmptyState':
       return <EmptyState title="No items yet" description="Add an item to get started." />;
+    case 'FailureDetails':
+      return (
+        <FailureDetails
+          summary="2 boxes could not be reviewed"
+          hints={['The next attempt happens automatically in 2 minutes.']}
+          detailsTitle="Failure details"
+          items={[
+            {
+              id: 'a',
+              title: 'Box CX-004',
+              reason: '401 Invalid key · OpenAI',
+              to: '#feedback-FailureDetails',
+            },
+            { id: 'b', title: 'Box CX-009', reason: '429 Usage limit reached · Google AI' },
+          ]}
+          onRetry={() => undefined}
+          onClear={() => undefined}
+          retryLabel="Retry now"
+          clearLabel="Clear errors"
+          link={{ to: '#feedback-FailureDetails', label: 'Open review conversation' }}
+        />
+      );
     case 'Loading':
       return <Loading label="Loading" />;
     case 'ProgressRings':

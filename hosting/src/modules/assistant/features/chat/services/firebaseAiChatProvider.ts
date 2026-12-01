@@ -101,23 +101,33 @@ function toProviderError(error: unknown): unknown {
     return new ChatProviderError('unavailable', error.message);
   if (!(error instanceof AIError)) return error;
   const text = error.message;
-  if (/\bspend cap breached\b/i.test(text)) return new ChatProviderError('spend-cap', text);
-  if (/app.?check/i.test(text)) return new ChatProviderError('app-check', text);
+  const status = error.customErrorData?.status;
+  const statusText = error.customErrorData?.statusText;
+  const detail = [error.code, statusText]
+    .filter((part): part is string => Boolean(part) && /^[\w .:/-]{1,60}$/.test(part ?? ''))
+    .join(' · ');
+  const info = {
+    ...(typeof status === 'number' ? { status } : {}),
+    ...(detail ? { detail } : {}),
+  };
+  if (/\bspend cap breached\b/i.test(text)) return new ChatProviderError('spend-cap', text, info);
+  if (/app.?check/i.test(text)) return new ChatProviderError('app-check', text, info);
   if (
     /prepayment|credits?.*(?:depleted|exhausted|insufficient)|billing.*(?:disabled|not enabled|required)/i.test(
       text,
     )
   ) {
-    return new ChatProviderError('credits', text);
+    return new ChatProviderError('credits', text, info);
   }
-  if (/\b429\b|quota|resource.exhausted/i.test(text)) return new ChatProviderError('quota', text);
+  if (/\b429\b|quota|resource.exhausted/i.test(text))
+    return new ChatProviderError('quota', text, info);
   if (
     error.code === 'api-not-enabled' ||
     /\b(?:404|500|502|503|504)\b|not found|unavailable|failed to fetch/i.test(text)
   ) {
-    return new ChatProviderError('unavailable', text);
+    return new ChatProviderError('unavailable', text, info);
   }
-  return new ChatProviderError('unknown', text);
+  return new ChatProviderError('unknown', text, info);
 }
 
 // Site key pública do app nossamudanca; projetos próprios podem sobrescrevê-la.

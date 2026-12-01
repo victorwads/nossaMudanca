@@ -24,6 +24,8 @@ export const reference = {
     Banner: 'tone: info | warning | error; action; children',
     ElapsedTime: 'since',
     EmptyState: 'title; description; action',
+    FailureDetails:
+      'summary; hints; detailsTitle; items: id, title, reason, to; onRetry (required); onClear (required); retryLabel; clearLabel; link',
     Loading: 'label',
     ProgressBar: 'value; max; valueText; label',
     ProgressRings:

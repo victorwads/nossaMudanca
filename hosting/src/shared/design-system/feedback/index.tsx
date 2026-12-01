@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 export { ElapsedTime, type ElapsedTimeProps } from './ElapsedTime';
+export { FailureDetails, type FailureDetailsProps, type FailureItem } from './FailureDetails';
 export {
   ProgressRings,
   type ProgressRingItem,

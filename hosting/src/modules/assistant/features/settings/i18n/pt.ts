@@ -64,6 +64,25 @@ const pt: AiSettingsTranslation = {
     googleConfirmTitle: 'Enviar texto ao Google AI?',
     googleConfirmDescription:
       'O Google AI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado.',
+    autoTitle: 'Revisão automática',
+    autoQuestion: (codes) =>
+      `Revise as caixas pendentes de revisão: ${codes}. Uma por vez, cadastre os itens e preencha o nome e a descrição da caixa quando faltarem.`,
+    openConversation: 'Abrir conversa da revisão',
+    running: (count) => (count === 1 ? '1 revisão em andamento' : `${count} revisões em andamento`),
+    reasons: {
+      auth: 'Chave inválida ou sem permissão',
+      quota: 'Limite de uso do provedor atingido',
+      credits: 'Sem créditos no provedor',
+      spendCap: 'Limite de gasto da nuvem atingido',
+      appCheck: 'Verificação do app falhou',
+      unavailable: 'Provedor indisponível',
+      timeout: 'Tempo esgotado',
+      nano: 'O Gemini Nano falhou',
+      nanoTools: 'O Gemini Nano não tem ferramentas ativadas neste navegador',
+      notReviewed: 'A IA terminou sem marcar a caixa como revisada',
+      stopped: 'Revisão interrompida',
+      unknown: 'Erro desconhecido',
+    },
   },
   nanoModalities: { text: 'Chat e revisões', image: 'Imagens', audio: 'Áudios' },
   nanoShort: (state) =>

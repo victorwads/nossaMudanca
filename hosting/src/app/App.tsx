@@ -21,12 +21,13 @@ export function App() {
             <UploadQueueProvider>
               {/* IA: preferências da conta e fila de embeddings da mudança atual. */}
               <AiSettingsProvider>
-                <AiBackgroundQueuesProvider>
-                  <WebMcpBridge />
-                  <AssistantRunsProvider>
+                {/* Conversas rodam fora das telas; a revisão automática também usa esse runner. */}
+                <AssistantRunsProvider>
+                  <AiBackgroundQueuesProvider>
+                    <WebMcpBridge />
                     <RouterProvider router={router} />
-                  </AssistantRunsProvider>
-                </AiBackgroundQueuesProvider>
+                  </AiBackgroundQueuesProvider>
+                </AssistantRunsProvider>
               </AiSettingsProvider>
             </UploadQueueProvider>
           </MoveProvider>

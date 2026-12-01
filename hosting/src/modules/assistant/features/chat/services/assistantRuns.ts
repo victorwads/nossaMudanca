@@ -16,6 +16,7 @@ export function createAssistantRuns(
   const snapshots = new Map<string, AssistantRunState>();
   const controllers = new Map<string, AbortController>();
   const confirmations = new Map<string, Map<string, (accepted: boolean) => void>>();
+  const outcomes = new Map<string, Promise<boolean>>();
   const grants = new Set<string>();
   const listeners = new Set<() => void>();
   const replies = new Set<(key: string, id: string, text: string) => void>();
@@ -103,23 +104,31 @@ export function createAssistantRuns(
         },
         isAutoConfirmed: () => viewed === key && grants.has(key),
       };
-      void Promise.resolve()
+      const finished = Promise.resolve()
         .then(() => {
           controller.signal.throwIfAborted();
           return execute(options, runtime);
         })
         .then((answered) => {
-          if (answered && !controller.signal.aborted && viewed !== key)
+          // Background runs (automatic reviews) never raise the "new reply" badge.
+          if (answered && !controller.signal.aborted && viewed !== key && !options.quiet)
             patch(key, { unread: true });
+          return answered;
         })
-        .catch(() => patch(key, { writeError: true }))
+        .catch(() => {
+          patch(key, { writeError: true });
+          return false;
+        })
         .finally(() => {
           controllers.delete(key);
           confirmations.delete(key);
           patch(key, { busy: false, streaming: false });
         });
+      outcomes.set(key, finished);
       return true;
     },
+    /** Resolves with whether the last run on this key answered; false when it failed or was stopped. */
+    outcome: (key: string) => outcomes.get(key),
     cancel(key: string) {
       controllers.get(key)?.abort();
     },

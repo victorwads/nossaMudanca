@@ -14,6 +14,7 @@ import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
 import { downloadNano, type NanoMode } from '../../nano/services/nanoModel';
 import { nanoToolCallingEnabled } from '../../nano/services/nanoTools';
 import { useMediaQueues } from '../../background-queues/context/mediaQueuesContext';
+import { chatPaths } from '../../chat/paths';
 import { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
 import { useEmbeddings } from '../../embeddings/context/embeddingsContext';
 import { EMBEDDING_MODEL } from '../../embeddings/models/embeddingModel';
@@ -298,16 +299,16 @@ export function useAiSettingsPanelViewModel() {
       },
       showMediaLinks:
         review.enabled &&
-        !review.queue.paused &&
+        !review.paused &&
         review.ready &&
-        review.queue.progress.phase === 'done' &&
-        review.queue.progress.total === 0 &&
-        review.queue.progress.failed === 0,
+        review.state.phase === 'idle' &&
+        review.state.pending === 0 &&
+        review.state.failures.length === 0,
       status: !settings.itemReviewEnabled
         ? t.review.off
-        : !review.queue.hasMove
+        : !review.hasMove
           ? t.review.noMove
-          : review.queue.paused
+          : review.paused
             ? t.statusPaused
             : !review.ready
               ? reviewLocalOnly
@@ -315,34 +316,35 @@ export function useAiSettingsPanelViewModel() {
                 : review.selected === 'openai' && !review.hasOpenAiKey
                   ? t.reviewOpenAiMissing
                   : t.review.modelBlocked
-              : review.queue.progress.phase === 'scanError'
+              : review.state.phase === 'scanError'
                 ? t.review.scanError
-                : review.queue.progress.phase === 'processing'
-                  ? t.review.processing
-                  : review.queue.progress.phase === 'done' && !review.queue.progress.failed
+                : review.state.running.length
+                  ? t.review.running(review.state.running.length)
+                  : review.state.pending === 0 && !review.state.failures.length
                     ? t.review.done
-                    : review.queue.progress.failed
+                    : review.state.failures.length
                       ? null
                       : t.statusScanning,
       progressText: t.review.progress(
-        number.format(review.queue.progress.processed),
-        number.format(review.queue.progress.total),
+        number.format(review.progress.processed),
+        number.format(review.progress.total),
       ),
-      failures: review.queue.progress.failureItems.map(({ path, reason }) => ({
-        path,
-        label: t.review.failureItem(path.split('/').at(-1) ?? ''),
-        message:
-          reason === 'invalidResponse'
-            ? t.review.invalidResponse
-            : reason === 'nano'
-              ? t.review.nanoError
-              : reason === 'cloud'
-                ? t.review.cloudError
-                : reason === 'reviewContext'
-                  ? t.review.contextError
-                  : reason === 'nanoUnavailable'
-                    ? t.review.localUnavailable
-                    : t.nano.photosFailureReasons[reason],
+      exhausted: review.state.failures.filter(({ retryAt }) => retryAt === null).length,
+      conversationLink: review.state.lastConversationId
+        ? chatPaths.conversation(review.state.lastConversationId)
+        : null,
+      failures: review.state.failures.map(({ code, failure, conversationId }) => ({
+        id: code,
+        title: t.review.failureItem(code),
+        reason: [
+          t.review.reasons[failure.code],
+          failure.status,
+          failure.detail,
+          failure.provider ? providerLabels[failure.provider] : undefined,
+        ]
+          .filter((part) => part !== undefined && part !== '')
+          .join(' · '),
+        ...(conversationId ? { to: chatPaths.conversation(conversationId) } : {}),
       })),
     },
     photoCopy,

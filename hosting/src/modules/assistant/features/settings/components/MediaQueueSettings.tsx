@@ -1,9 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@design/buttons';
-import { Card, Collapsible, PanelGrid, Row, Stack } from '@design/containers';
-import { Banner, ProgressBar } from '@design/feedback';
+import { Card, PanelGrid, Row, Stack } from '@design/containers';
+import { FailureDetails, ProgressBar } from '@design/feedback';
 import { SwitchField } from '@design/forms';
-import { List, ListItem } from '@design/lists';
 import { Sheet } from '@design/overlays';
 import { Text, Title } from '@design/typography';
 import type { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
@@ -90,56 +89,36 @@ export function MediaQueueSettings({
               />
             )}
             {failures && (
-              <>
-                <Banner tone="warning">
-                  <Stack gap={1}>
-                    <Text variant="strong">{failures.summary}</Text>
-                    {failures.retry && <Text>{failures.retry}</Text>}
-                    {failures.autoRetry && <Text>{t.autoRetry}</Text>}
-                  </Stack>
-                </Banner>
-                {failures.items.length > 0 && (
-                  <Collapsible title={t.failureDetails}>
-                    <List label={t.failureDetails}>
-                      {failures.items.map((item) => (
-                        <ListItem
-                          key={item.key}
-                          title={item.label}
-                          subtitle={item.reason}
-                          wrapText
-                        />
-                      ))}
-                    </List>
-                  </Collapsible>
-                )}
-              </>
+              <FailureDetails
+                summary={failures.summary}
+                hints={[
+                  ...(failures.retry ? [failures.retry] : []),
+                  ...(failures.autoRetry ? [t.autoRetry] : []),
+                ]}
+                detailsTitle={t.failureDetails}
+                items={failures.items.map((item) => ({
+                  id: item.key,
+                  title: item.label,
+                  reason: item.reason,
+                }))}
+                onRetry={queue.retryNow}
+                retryDisabled={!queue.canRetry}
+                retryLabel={t.retryNow}
+                onClear={() => {
+                  setClearedFor(null);
+                  setClearFor(queue.scopeKey);
+                }}
+                clearLabel={t.clearErrors}
+              />
             )}
-            {(queue.canControl || failures) && (
+            {queue.canControl && (
               <Row>
-                {queue.canRetry && (
-                  <Button variant="secondary" onClick={queue.retryNow}>
-                    {t.retryNow}
-                  </Button>
-                )}
-                {queue.canControl && (
-                  <Button
-                    variant={queue.canClearAndRetry ? 'ghost' : 'secondary'}
-                    onClick={queue.toggle}
-                  >
-                    {queue.toggleLabel}
-                  </Button>
-                )}
-                {failures && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setClearedFor(null);
-                      setClearFor(queue.scopeKey);
-                    }}
-                  >
-                    {t.clearErrors}
-                  </Button>
-                )}
+                <Button
+                  variant={queue.canClearAndRetry ? 'ghost' : 'secondary'}
+                  onClick={queue.toggle}
+                >
+                  {queue.toggleLabel}
+                </Button>
               </Row>
             )}
           </Stack>

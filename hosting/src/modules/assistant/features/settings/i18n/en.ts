@@ -62,6 +62,25 @@ const en: AiSettingsTranslation = {
     googleConfirmTitle: 'Send text to Google AI?',
     googleConfirmDescription:
       'Google AI may receive item data, photo descriptions, text read from photos, and transcripts. No photo or audio files are sent.',
+    autoTitle: 'Automatic review',
+    autoQuestion: (codes) =>
+      `Review the boxes pending review: ${codes}. One at a time, register the items and fill in the box name and description when missing.`,
+    openConversation: 'Open review conversation',
+    running: (count) => (count === 1 ? '1 review running' : `${count} reviews running`),
+    reasons: {
+      auth: 'Invalid key or no permission',
+      quota: 'Provider usage limit reached',
+      credits: 'No provider credits',
+      spendCap: 'Cloud spending limit reached',
+      appCheck: 'App verification failed',
+      unavailable: 'Provider unavailable',
+      timeout: 'Timed out',
+      nano: 'Gemini Nano failed',
+      nanoTools: 'Gemini Nano tools are not enabled in this browser',
+      notReviewed: 'The AI finished without marking the box as reviewed',
+      stopped: 'Review stopped',
+      unknown: 'Unknown error',
+    },
   },
   nanoModalities: { text: 'Chat and reviews', image: 'Images', audio: 'Audio' },
   nanoShort: (state) =>

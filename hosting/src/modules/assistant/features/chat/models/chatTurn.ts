@@ -87,6 +87,7 @@ const MAX_REVIEW_CALLS_PER_BOX = 48;
 const MAX_REVIEW_PAGES = 20;
 const REVIEW_LIST = 'boxes_list_pending_review';
 const REVIEW_WRITE = 'boxes_mark_reviewed';
+const REVIEW_BOX = 'boxes_update_box';
 const FINAL_INSTRUCTION =
   'The tool loop has ended. Answer the last question now, in its language, using only verified evidence below. State uncertainty and any incomplete or failed steps. A timed-out write may still have taken effect; do not claim it succeeded or failed without evidence. Never request more tools.';
 const LIMITED =
@@ -135,8 +136,18 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       moveId !== reviewMove
     )
       return null;
-    if (call.name === REVIEW_LIST && reviewHasMore) return REVIEW_LIST;
-    if (call.name === REVIEW_WRITE && typeof boxCode === 'string' && reviewBoxes.has(boxCode))
+    // Named boxes (a batch review) page by boxCode, so they follow the review limits too.
+    if (
+      call.name === REVIEW_LIST &&
+      (reviewHasMore || (reviewPages > 0 && typeof boxCode === 'string'))
+    )
+      return REVIEW_LIST;
+    // Filling the box name/category is part of its review, not an ordinary tool round.
+    if (
+      (call.name === REVIEW_WRITE || call.name === REVIEW_BOX) &&
+      typeof boxCode === 'string' &&
+      reviewBoxes.has(boxCode)
+    )
       return boxCode;
     return null;
   }

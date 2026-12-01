@@ -30,7 +30,7 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
   const number = new Intl.NumberFormat(current.locale);
   const [open, setOpen] = useState<QueueSection | null>(null);
 
-  const progress = { images: photoQueue, audio: audioQueue, reviews: review.queue }[
+  const progress = { images: photoQueue, audio: audioQueue, reviews: review }[
     open === 'images' || open === 'audio' || open === 'reviews' ? open : 'reviews'
   ].progress;
   const progressKey =
@@ -149,7 +149,7 @@ export function useAiQueueIndicators(): ProgressRingItem[] {
     add('images', 'image', photoQueue.progress.processed, photoQueue.progress.total);
   if (audioQueue.canControl)
     add('audio', 'audio-lines', audioQueue.progress.processed, audioQueue.progress.total);
-  if (review.queue.canControl)
-    add('reviews', 'clipboard-check', review.queue.progress.processed, review.queue.progress.total);
+  if (review.canControl)
+    add('reviews', 'clipboard-check', review.progress.processed, review.progress.total);
   return items;
 }

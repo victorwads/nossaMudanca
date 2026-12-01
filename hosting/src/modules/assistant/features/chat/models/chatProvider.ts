@@ -105,10 +105,19 @@ export const canFallback = (error: unknown): error is ChatProviderError =>
     error.code === 'unavailable' ||
     error.code === 'requires-tools');
 
+/** Safe facts about a provider failure: no keys, prompts or response bodies. */
+export interface ChatProviderErrorInfo {
+  /** HTTP status of the provider response, when there was one. */
+  status?: number;
+  /** Provider error code or status text (e.g. invalid_api_key), never free text. */
+  detail?: string;
+}
+
 export class ChatProviderError extends Error {
   constructor(
     readonly code: ChatProviderErrorCode,
     message: string,
+    readonly info: ChatProviderErrorInfo = {},
   ) {
     super(message);
     this.name = 'ChatProviderError';

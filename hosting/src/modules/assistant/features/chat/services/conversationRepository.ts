@@ -109,6 +109,7 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
     messages: readonly ChatMessage[],
     options: {
       create?: boolean;
+      title?: string;
       automaticTitle?: string | null;
       entryOffset?: number;
       messageOffset?: number;
@@ -127,7 +128,7 @@ export function createConversationRepository(db: Firestore, uid: string, moveId:
     let batch = writeBatch(db);
     if (options.create) {
       batch.set(ref(id), {
-        title: null,
+        title: options.title ? formatConversationTitle(options.title) : null,
         automaticTitle: options.automaticTitle ?? null,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

@@ -23,6 +23,10 @@ export interface ConversationRunOptions {
   providers: readonly ChatProvider[];
   tools: readonly ChatTool[];
   create: boolean;
+  /** Fixed title for a conversation created by the app (e.g. automatic review). */
+  title?: string;
+  /** Do not flag the finished reply as unread. */
+  quiet?: boolean;
   locale: string;
   rejected: string;
   presentError: (
@@ -105,6 +109,7 @@ export function runConversation(
         messageOffset: savedMessages,
         automaticTitle,
         create,
+        ...(options.title && create ? { title: options.title } : {}),
       }),
     );
     savedOffset += delta.length;

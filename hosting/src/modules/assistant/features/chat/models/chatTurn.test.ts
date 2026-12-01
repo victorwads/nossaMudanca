@@ -425,6 +425,35 @@ describe('chat termination', () => {
     });
   });
 
+  it('reviews a batch of named boxes without spending the ordinary tool budget', async () => {
+    const codes = ['CX-001', 'CX-002', 'CX-003', 'CX-004', 'CX-005', 'CX-006', 'CX-007'];
+    const list = tool('boxes_list_pending_review', false, { result: {} });
+    for (const code of codes)
+      vi.mocked(list.execute).mockResolvedValueOnce({
+        response: { result: { moveId: 'test', boxes: [{ code }], hasMore: false } },
+      });
+    const update = tool('boxes_update_box', false, { ok: true });
+    const mark = tool('boxes_mark_reviewed', false, { ok: true });
+    const provider = scriptedProvider([
+      ...codes.flatMap((boxCode) => [
+        [toolReply('boxes_list_pending_review', `list-${boxCode}`, { boxCode })],
+        [toolReply('boxes_update_box', `update-${boxCode}`, { boxCode, name: 'Panelas' })],
+        [toolReply('boxes_mark_reviewed', `mark-${boxCode}`, { boxCode })],
+      ]),
+      [answer],
+    ]);
+    await runChatTurn({
+      providers: [provider],
+      system: 'test',
+      tools: [list, update, mark],
+      messages: [{ role: 'user', text: 'revise as caixas' }],
+      confirm: vi.fn(),
+      onEvent: vi.fn(),
+    });
+    expect(mark.execute).toHaveBeenCalledTimes(7);
+    expect(update.execute).toHaveBeenCalledTimes(7);
+  });
+
   it('caps tool rounds at six and then requests one answer without tools', async () => {
     const verify = tool('truck_get_plan', false, { result: 'confirmed' });
     const provider = scriptedProvider([
