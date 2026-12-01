@@ -47,15 +47,42 @@ const en: AiSettingsTranslation = {
       model:
         'Unavailable: Chrome did not make the model available. Check hardware, free space, flags, and browser policies.',
     },
-    photosTitle: 'On-device photo processing',
-    photosHint:
-      'While this tab is open, Nano describes pending photos and reads their text. Only the results are saved to the move.',
+    photosTitle: 'Photo description and text recognition',
+    photosHint: 'While this page is open, the app tries Gemini Nano on this device first.',
     photosProgress: (done, total) => `${done} of ${total} photos processed`,
     photosNoMove: 'Open a shared move to process photos.',
-    photosWaiting: 'Waiting for AI services and Nano with image support.',
-    photosProcessing: 'Describing photos and extracting text…',
-    photosDone: 'No pending photos remain in this queue.',
-    photosError: 'Some photos could not be processed. We will retry in a few minutes.',
+    photosOff: 'Turn on AI services to process photos.',
+    photosLocalWaiting:
+      'Gemini Nano is not ready for images in this Chrome browser. No photos will be sent for analysis.',
+    photosProcessing: 'Describing photos and reading their text…',
+    photosDone: 'No pending photos remain.',
+    photosScanError: 'Could not find the photos. Check your connection and try again.',
+    photosCloudLabel: 'Allow cloud photo analysis',
+    photosCloudDescription:
+      'If Gemini Nano cannot analyze a photo, the app sends the image to Google Vertex AI. This permission applies to your account.',
+    photosLocalOnly:
+      'The Gemini Nano provider keeps photo analysis on this device without sending photos to the cloud.',
+    photosFailed: (count) =>
+      count === 1 ? '1 photo could not be processed' : `${count} photos could not be processed`,
+    photosFailureLine: (count, reason) => `${count} · ${reason}`,
+    photosExhausted: (count) =>
+      count === 1
+        ? '1 photo reached the automatic retry limit.'
+        : `${count} photos reached the automatic retry limit.`,
+    photosFailureReasons: {
+      download: 'Could not download the photo from storage.',
+      decode: 'The image is damaged or uses an unsupported format.',
+      nanoUnavailable: 'Gemini Nano is not ready for images.',
+      nano: 'Gemini Nano could not analyze the photo.',
+      cloud: 'Google Vertex AI could not analyze the photo.',
+      appCheck: 'Could not verify access to Google Vertex AI (App Check).',
+      quota: 'Google Vertex AI reached its usage limit.',
+      invalidResponse: 'AI did not return a valid description and text.',
+      save: 'Could not save the result.',
+      timeout: 'Processing took too long.',
+    },
+    photosAutoRetry: 'Photos with attempts left will be retried on this page.',
+    photosRetryNow: 'Retry now',
   },
   providerLocal: 'On this device',
   queueTitle: 'Indexing for search',

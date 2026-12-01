@@ -23,9 +23,12 @@ export function useAiSettingsPanelViewModel() {
   const { settings } = ai;
   const nanoText = useNanoStatus('text');
   const nanoImage = useNanoStatus('image');
+  const localOnly = settings.textProvider === 'gemini-nano-local';
+  const allowCloud = settings.photoCloudFallback && !localOnly;
   const photoQueue = usePhotoQueue(
     ai.uid,
     settings.enabled,
+    allowCloud,
     nanoImage?.state === 'available',
     current.locale,
   );
@@ -137,20 +140,26 @@ export function useAiSettingsPanelViewModel() {
   else if (chosen?.state === 'unavailable') nanoLine = t.nano.unavailable[chosen.reason];
 
   const photoProgress = photoQueue.progress;
+  const imageReady = nanoImage?.state === 'available';
   const photoStatus = !photoQueue.hasMove
     ? t.nano.photosNoMove
-    : !photoQueue.canControl
-      ? t.nano.photosWaiting
+    : !settings.enabled
+      ? t.nano.photosOff
       : photoQueue.paused
         ? t.statusPaused
-        : photoProgress?.phase === 'processing'
-          ? t.nano.photosProcessing
-          : photoProgress?.phase === 'done'
-            ? t.nano.photosDone
-            : photoProgress?.phase === 'error'
-              ? t.nano.photosError
-              : t.statusScanning;
-
+        : !imageReady && !allowCloud
+          ? nanoImage
+            ? t.nano.photosLocalWaiting
+            : t.nano.checking
+          : photoProgress?.phase === 'processing'
+            ? t.nano.photosProcessing
+            : photoProgress?.phase === 'scanError'
+              ? t.nano.photosScanError
+              : photoProgress?.phase === 'done'
+                ? photoProgress.failed > 0
+                  ? null
+                  : t.nano.photosDone
+                : t.statusScanning;
   return {
     t,
     nano: {
@@ -174,6 +183,33 @@ export function useAiSettingsPanelViewModel() {
     },
     photos: {
       statusLine: photoStatus,
+      cloud: {
+        allowed: allowCloud,
+        disabled: !settings.enabled || localOnly,
+        description: localOnly ? t.nano.photosLocalOnly : t.nano.photosCloudDescription,
+        toggle: (value: boolean) => {
+          if (!localOnly) ai.update({ photoCloudFallback: value });
+        },
+      },
+      failures: photoProgress?.failed
+        ? {
+            summary: t.nano.photosFailed(photoProgress.failed),
+            reasons: Object.entries(t.nano.photosFailureReasons).flatMap(([reason, label]) => {
+              const count = photoProgress.reasons[reason as keyof typeof photoProgress.reasons];
+              return count ? [t.nano.photosFailureLine(count, label)] : [];
+            }),
+            retry: photoProgress.exhausted ? t.nano.photosExhausted(photoProgress.exhausted) : null,
+            autoRetry:
+              photoProgress.retryAt !== null && !photoQueue.paused && (imageReady || allowCloud),
+          }
+        : null,
+      canRetry:
+        !photoQueue.paused &&
+        photoQueue.canControl &&
+        (imageReady || allowCloud) &&
+        (photoProgress?.phase === 'scanError' ||
+          (photoProgress?.phase === 'done' && photoProgress.failed > 0)),
+      retryNow: photoQueue.retryNow,
       value: photoProgress?.processed ?? 0,
       max: photoProgress?.total ?? 0,
       progressText: t.nano.photosProgress(

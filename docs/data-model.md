@@ -142,7 +142,9 @@ Fotos (de caixa e de item) têm dois campos independentes preenchidos pela IA ou
 Áudios têm `transcript` (+ transcribedBy, transcribedAt).
 Pendente = campo ausente ou null.
 
-A fila **Configurações > IA** percorre fotos vivas da mudança compartilhada enquanto a aba está aberta, com IA ligada e Gemini Nano multimodal disponível. Faz descrição e OCR sem enviar pixels a um provedor de inferência: lê o arquivo do Storage e grava os resultados no Firestore. A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, seus carimbos de tempo e `model: gemini-nano`; não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura, sem apagar o índice manualmente. A pausa é por aparelho e independente da de embeddings. Áudio não entra nesta fila.
+A fila **Configurações > IA** percorre fotos vivas da mudança compartilhada enquanto a aba está aberta e com IA ligada. Tenta descrição e OCR pelo Gemini Nano multimodal do Chrome. Se a pessoa autorizar a análise de fotos na nuvem, falhas locais usam Gemini 3.8 Flash via Firebase AI Logic (Vertex AI, com App Check); selecionar Gemini Nano como provedor impede o envio mesmo com a autorização salva. Veja [diagnóstico e política de repetição](photo-queue.md).
+
+A transação preenche só os campos ausentes, com `describedBy` / `extractedBy: ai`, os carimbos de tempo e `model` (`gemini-nano` ou `gemini-3.8-flash`); não sobrescreve edição do usuário nem reativa mídia removida. Atualiza `aiReview.status` para `pending` e `aiReview.contentChangedAt` na mesma transação. A descrição/OCR alteram o texto de origem dos embeddings: o `textHash` é recalculado na próxima varredura. A pausa e a repetição são por dispositivo; áudio não entra nesta fila.
 
 ## Revisão de itens pela IA
 
@@ -230,6 +232,7 @@ users/{uid}
   ai: { enabled: boolean,                 # interruptor "Serviços de IA"
         onDeviceEmbeddings: boolean,      # "Busca inteligente no aparelho" (só vale com enabled)
         textProvider: 'auto'|'gemini-nano-local'|'google-vertex'|'google-ai-studio'|'openai'|'anthropic',
+        photoCloudFallback?: boolean,      # padrão false; consente envio de fotos pendentes ao Vertex
         updatedAt }
 
 users/{uid}/aiUsage/{YYYY-MM}__{provider}__{model}     # agregado mensal, só FieldValue.increment

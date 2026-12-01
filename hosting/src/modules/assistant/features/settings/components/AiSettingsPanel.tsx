@@ -104,21 +104,53 @@ export function AiSettingsPanel() {
         <Stack gap={2}>
           <Text variant="strong">{vm.t.nano.photosTitle}</Text>
           <Text variant="small">{vm.t.nano.photosHint}</Text>
+          <SwitchField
+            label={vm.t.nano.photosCloudLabel}
+            description={vm.photos.cloud.description}
+            checked={vm.photos.cloud.allowed}
+            disabled={vm.photos.cloud.disabled}
+            onChange={vm.photos.cloud.toggle}
+          />
           <ProgressBar
             label={vm.t.nano.photosTitle}
             value={vm.photos.value}
             max={vm.photos.max}
             valueText={vm.photos.progressText}
           />
-          <Text variant="small">{vm.photos.statusLine}</Text>
-          <Button
-            variant="secondary"
-            size="small"
-            disabled={!vm.photos.canControl}
-            onClick={vm.photos.toggle}
-          >
-            {vm.photos.toggleLabel}
-          </Button>
+          {vm.photos.statusLine && <Text variant="small">{vm.photos.statusLine}</Text>}
+          {vm.photos.failures && (
+            <Banner tone="warning">
+              <Stack gap={1}>
+                <Text variant="strong">{vm.photos.failures.summary}</Text>
+                {vm.photos.failures.reasons.map((reason) => (
+                  <Text key={reason} variant="small">
+                    {reason}
+                  </Text>
+                ))}
+                {vm.photos.failures.retry && (
+                  <Text variant="small">{vm.photos.failures.retry}</Text>
+                )}
+                {vm.photos.failures.autoRetry && (
+                  <Text variant="small">{vm.t.nano.photosAutoRetry}</Text>
+                )}
+              </Stack>
+            </Banner>
+          )}
+          <Row gap={2}>
+            {vm.photos.canRetry && (
+              <Button variant="secondary" size="small" onClick={vm.photos.retryNow}>
+                {vm.t.nano.photosRetryNow}
+              </Button>
+            )}
+            <Button
+              variant="subtle"
+              size="small"
+              disabled={!vm.photos.canControl}
+              onClick={vm.photos.toggle}
+            >
+              {vm.photos.toggleLabel}
+            </Button>
+          </Row>
         </Stack>
       </Card>
       <Collapsible title={vm.usage.title}>

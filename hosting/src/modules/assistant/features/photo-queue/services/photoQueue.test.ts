@@ -1,61 +1,128 @@
 import { describe, expect, it, vi } from 'vitest';
-import { nanoPhotoPatch } from './localPhotoRepository';
+import { photoAnalysisPatch } from './localPhotoRepository';
+import { PhotoProcessingError, type PhotoFailures } from './photoFailures';
 import { runPhotoQueue } from './photoQueue';
 
-const photo = {
-  path: 'box/photos/photo',
+const photo = (path: string) => ({
+  path,
   boxPath: 'box',
   ownerPath: 'box',
-  storagePath: 'photo',
+  storagePath: path,
   contentType: 'image/png',
-};
-const analysis = { description: 'Cabo em caixa', extractedText: '' };
-const now = '2026-11-30T12:00:00.000Z';
+});
+const analysis = { description: 'Cabo em caixa', extractedText: '', model: 'gemini-nano' };
+const timestamp = '2026-11-30T12:00:00.000Z';
 
-describe('local photo queue', () => {
-  it('preserves existing descriptions and persists an empty OCR as processed', () => {
-    expect(nanoPhotoPatch({ description: 'Manual' }, analysis, now)).toEqual({
+function setup() {
+  return {
+    list: () => Promise.resolve([photo('first'), photo('middle'), photo('last')]),
+    analyze: vi.fn(() => Promise.resolve(analysis)),
+    save: vi.fn(() => Promise.resolve()),
+    report: vi.fn(),
+    persist: vi.fn(),
+    failures: new Map() as PhotoFailures,
+    signal: new AbortController().signal,
+  };
+}
+
+describe('photo queue', () => {
+  it('preserves manual fields and persists an empty OCR and the actual model', () => {
+    const cloud = { ...analysis, model: 'gemini-3.8-flash' };
+    expect(photoAnalysisPatch({ description: 'Manual' }, cloud, timestamp)).toEqual({
       extractedText: '',
       extractedBy: 'ai',
-      extractedAt: now,
-      model: 'gemini-nano',
+      extractedAt: timestamp,
+      model: cloud.model,
     });
-    expect(nanoPhotoPatch({ description: '', extractedText: '' }, analysis, now)).toBeNull();
-    expect(nanoPhotoPatch({ deletedAt: now }, analysis, now)).toBeNull();
+    expect(
+      photoAnalysisPatch({ description: '', extractedText: '' }, analysis, timestamp),
+    ).toBeNull();
+    expect(photoAnalysisPatch({ deletedAt: timestamp }, analysis, timestamp)).toBeNull();
   });
-  it('processes pending photos independently and reports failed ones without counting them', async () => {
-    const list = () => Promise.resolve([photo, { ...photo, path: 'second' }]);
-    const analyze = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('bad image'))
-      .mockResolvedValueOnce(analysis);
-    const save = vi.fn();
-    const report = vi.fn();
-    await runPhotoQueue({
-      list,
-      analyze,
-      save,
-      ready: () => Promise.resolve(true),
-      signal: new AbortController().signal,
-      report,
+
+  it('saves the last photo even when the one in the middle fails', async () => {
+    const input = setup();
+    input.analyze
+      .mockResolvedValueOnce(analysis)
+      .mockRejectedValueOnce(new PhotoProcessingError('decode'));
+    await runPhotoQueue({ ...input, now: () => 0 });
+    expect(input.save.mock.calls.map((args: unknown[]) => args[0])).toEqual([
+      photo('first'),
+      photo('last'),
+    ]);
+    expect(input.failures.get('middle')).toEqual({
+      reason: 'decode',
+      attempts: 1,
+      retryAt: 60_000,
     });
-    expect(save).toHaveBeenCalledOnce();
-    expect(report).toHaveBeenLastCalledWith({ phase: 'error', total: 2, processed: 1 });
+    expect(input.persist).toHaveBeenCalledOnce();
+    expect(input.report).toHaveBeenLastCalledWith({
+      phase: 'done',
+      total: 3,
+      processed: 2,
+      failed: 1,
+      exhausted: 0,
+      reasons: { decode: 1 },
+      retryAt: 60_000,
+    });
   });
-  it('does not write an analysis if paused mid-inference', async () => {
+
+  it('keeps going when saving a photo fails', async () => {
+    const input = setup();
+    input.save.mockRejectedValueOnce(new Error('offline'));
+    await runPhotoQueue(input);
+    expect(input.save).toHaveBeenCalledTimes(3);
+    expect(input.failures.get('first')?.reason).toBe('save');
+  });
+
+  it('skips backoff, resumes only due photos and stops after four attempts', async () => {
+    const input = setup();
+    input.analyze.mockRejectedValue(new PhotoProcessingError('nanoUnavailable'));
+    const list = () => Promise.resolve([photo('middle')]);
+    const pass = (time: number) => runPhotoQueue({ ...input, list, now: () => time });
+    await pass(0);
+    await pass(59_999);
+    expect(input.analyze).toHaveBeenCalledOnce();
+    await pass(60_000);
+    await pass(180_000);
+    await pass(420_000);
+    await pass(1_000_000);
+    expect(input.analyze).toHaveBeenCalledTimes(4);
+    expect(input.failures.get('middle')).toEqual({
+      reason: 'nanoUnavailable',
+      attempts: 4,
+      retryAt: null,
+    });
+    input.analyze.mockResolvedValue(analysis);
+    await runPhotoQueue({ ...input, list, retryNow: true });
+    expect(input.save).toHaveBeenCalledOnce();
+    expect(input.failures.size).toBe(0);
+  });
+
+  it('times out a stuck photo and moves on', async () => {
+    vi.useFakeTimers();
+    try {
+      const input = setup();
+      input.analyze.mockImplementationOnce(() => new Promise(() => undefined));
+      const pass = runPhotoQueue({ ...input, timeoutMs: 50 });
+      await vi.advanceTimersByTimeAsync(50);
+      await pass;
+      expect(input.save).toHaveBeenCalledTimes(2);
+      expect(input.failures.get('first')?.reason).toBe('timeout');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not write or consume a retry if paused mid-inference', async () => {
+    const input = setup();
     const controller = new AbortController();
-    const save = vi.fn();
-    await runPhotoQueue({
-      list: () => Promise.resolve([photo]),
-      analyze: () => {
-        controller.abort();
-        return Promise.resolve(analysis);
-      },
-      save,
-      ready: () => Promise.resolve(true),
-      signal: controller.signal,
-      report: vi.fn(),
+    input.analyze.mockImplementationOnce(() => {
+      controller.abort();
+      return Promise.resolve(analysis);
     });
-    expect(save).not.toHaveBeenCalled();
+    await runPhotoQueue({ ...input, signal: controller.signal });
+    expect(input.save).not.toHaveBeenCalled();
+    expect(input.persist).not.toHaveBeenCalled();
   });
 });

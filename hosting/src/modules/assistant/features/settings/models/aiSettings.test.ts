@@ -7,11 +7,17 @@ describe('preferências de IA', () => {
       enabled: false,
       onDeviceEmbeddings: false,
       textProvider: 'auto',
+      photoCloudFallback: false,
     });
     expect(parseAiSettings({ enabled: true, textProvider: 'gemini' }).textProvider).toBe('auto');
     expect(parseAiSettings({ textProvider: 'anthropic' }).textProvider).toBe('anthropic');
     expect(parseAiSettings({ textProvider: 'google' }).textProvider).toBe('google-ai-studio');
     expect(parseAiSettings({ textProvider: 'google-vertex' }).textProvider).toBe('google-vertex');
+  });
+
+  it('só autoriza fotos na nuvem com uma preferência booleana explícita', () => {
+    expect(parseAiSettings({ photoCloudFallback: 'true' }).photoCloudFallback).toBe(false);
+    expect(parseAiSettings({ photoCloudFallback: true }).photoCloudFallback).toBe(true);
   });
 
   it('busca no aparelho só com a IA ligada', () => {

@@ -6,7 +6,6 @@ import {
   runTransaction,
   type Firestore,
 } from 'firebase/firestore';
-import { NANO_MODEL } from '../../nano/services/nanoModel';
 
 export interface PhotoCandidate {
   path: string;
@@ -19,6 +18,7 @@ export interface PhotoCandidate {
 export interface PhotoAnalysis {
   description: string;
   extractedText: string;
+  model: string;
 }
 
 interface PhotoFields {
@@ -29,10 +29,10 @@ interface PhotoFields {
   extractedText?: string | null;
 }
 
-export function nanoPhotoPatch(photo: PhotoFields, result: PhotoAnalysis, now: string) {
+export function photoAnalysisPatch(photo: PhotoFields, result: PhotoAnalysis, now: string) {
   if (photo.deletedAt || (photo.description != null && photo.extractedText != null)) return null;
   return {
-    model: NANO_MODEL,
+    model: result.model,
     ...(photo.description == null
       ? { description: result.description, describedBy: 'ai', describedAt: now }
       : {}),
@@ -100,7 +100,7 @@ export function createLocalPhotoRepository(db: Firestore, moveId: string) {
         const data = saved.data() as PhotoFields | undefined;
         if (data?.storagePath !== candidate.storagePath) return;
         const now = new Date().toISOString();
-        const patch = nanoPhotoPatch(data, result, now);
+        const patch = photoAnalysisPatch(data, result, now);
         if (!patch) return;
         tx.update(photo, patch);
         tx.update(box, contentChanged(now));

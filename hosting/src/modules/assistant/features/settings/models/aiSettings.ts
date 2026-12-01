@@ -15,12 +15,15 @@ export interface AiSettings {
   /** Busca inteligente com o modelo de embeddings rodando no aparelho. */
   onDeviceEmbeddings: boolean;
   textProvider: AiTextProvider;
+  /** Authorizes sending pending photos to Vertex when local analysis fails. */
+  photoCloudFallback: boolean;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   enabled: false,
   onDeviceEmbeddings: false,
   textProvider: 'auto',
+  photoCloudFallback: false,
 };
 
 export function isAiTextProvider(value: unknown): value is AiTextProvider {
@@ -33,6 +36,7 @@ export function parseAiSettings(value: unknown): AiSettings {
   return {
     enabled: raw.enabled === true,
     onDeviceEmbeddings: raw.onDeviceEmbeddings === true,
+    photoCloudFallback: raw.photoCloudFallback === true,
     textProvider:
       raw.textProvider === 'google'
         ? 'google-ai-studio'

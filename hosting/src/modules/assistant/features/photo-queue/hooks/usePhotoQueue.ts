@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { getBlob, ref } from 'firebase/storage';
 import { LOCAL_MOVE_ID, useMoves } from '@/modules/moves';
 import { getFirebase } from '@/shared/config/firebase';
-import { nanoStatus, NANO_MODEL, NANO_PROVIDER } from '../../nano/services/nanoModel';
+import { NANO_MODEL, NANO_PROVIDER } from '../../nano/services/nanoModel';
 import { createAiUsageService } from '../../usage/services/aiUsageService';
 import { analyzePhoto } from '../services/analyzePhoto';
 import { createLocalPhotoRepository } from '../services/localPhotoRepository';
+import { createPhotoFailureStore, PhotoProcessingError } from '../services/photoFailures';
 import { runPhotoQueue, type PhotoQueueProgress } from '../services/photoQueue';
 
 const PAUSE_KEY = 'nossaMudanca.ai.photosPaused';
@@ -20,10 +21,11 @@ function isPaused() {
   }
 }
 
-/** Runs only while the AI settings tab is open. Closing it aborts outstanding inference. */
+/** Runs only while AI settings are open. Pause/navigation abort outstanding work. */
 export function usePhotoQueue(
   uid: string | null,
   enabled: boolean,
+  allowCloud: boolean,
   imageReady: boolean,
   language: string,
 ) {
@@ -33,8 +35,13 @@ export function usePhotoQueue(
   const [paused, setPaused] = useState(isPaused);
   const [state, setState] = useState<{ key: string; progress: PhotoQueueProgress } | null>(null);
   const running = useRef<AbortController | null>(null);
+  const retry = useRef<(() => void) | null>(null);
   const key = JSON.stringify([uid, moveId]);
-  const canControl = Boolean(enabled && imageReady && uid && moveId && firebase);
+  const localImageReady = useRef(imageReady);
+  useEffect(() => {
+    localImageReady.current = imageReady;
+  }, [imageReady]);
+  const canControl = Boolean(enabled && uid && moveId && firebase);
   useEffect(() => {
     if (!canControl || paused || !firebase || !moveId || !uid) return;
     const controller = new AbortController();
@@ -42,51 +49,87 @@ export function usePhotoQueue(
     const { signal } = controller;
     const repository = createLocalPhotoRepository(firebase.db, moveId);
     const usage = createAiUsageService(firebase.db, uid);
+    const store = createPhotoFailureStore(key);
     let timer: number;
-    const run = () => {
+    let busy = false;
+    const run = (retryNow: boolean) => {
+      if (signal.aborted || busy) return;
+      window.clearTimeout(timer);
+      // Gate only the start of a pass. Losing Nano mid-pass is handled per photo.
+      if (!allowCloud && !localImageReady.current) {
+        timer = window.setTimeout(() => run(false), 3000);
+        return;
+      }
+      busy = true;
       void runPhotoQueue({
         ...repository,
         signal,
-        ready: async () => (await nanoStatus('image')).state === 'available',
+        retryNow,
+        failures: store.load(),
+        persist: (failures) => store.save(failures),
         report: (progress) => setState({ key, progress }),
         analyze: async (photo, abort) => {
-          const file = await getBlob(ref(firebase.storage, photo.storagePath), LIMIT);
+          let file: Blob;
+          try {
+            file = await getBlob(ref(firebase.storage, photo.storagePath), LIMIT);
+          } catch {
+            throw new PhotoProcessingError('download');
+          }
           abort.throwIfAborted();
           const result = await analyzePhoto(
             firebase.app,
             file.slice(0, file.size, photo.contentType),
             language,
+            allowCloud,
             abort,
           );
-          usage.record(
-            {
-              provider: NANO_PROVIDER,
-              model: NANO_MODEL,
-              kind: 'generate',
-              requests: 1,
-              inputTokens: 0,
-            },
-            new Date(),
-          );
+          abort.throwIfAborted();
+          if (result.model === NANO_MODEL) {
+            usage.record(
+              {
+                provider: NANO_PROVIDER,
+                model: NANO_MODEL,
+                kind: 'generate',
+                requests: 1,
+                inputTokens: 0,
+              },
+              new Date(),
+            );
+          }
           return result;
         },
-      }).finally(() => {
-        if (!signal.aborted) timer = window.setTimeout(run, INTERVAL);
-      });
+      })
+        .then((retryAt) => {
+          if (!signal.aborted) {
+            const delay =
+              retryAt === null
+                ? INTERVAL
+                : Math.max(1000, Math.min(INTERVAL, retryAt - Date.now()));
+            timer = window.setTimeout(() => run(false), delay);
+          }
+        })
+        .finally(() => {
+          busy = false;
+        });
     };
-    timer = window.setTimeout(run, 0);
+    retry.current = () => run(true);
+    timer = window.setTimeout(() => run(false), 0);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
-      if (running.current === controller) running.current = null;
+      if (running.current === controller) {
+        running.current = null;
+        retry.current = null;
+      }
     };
-  }, [canControl, firebase, key, language, moveId, paused, uid]);
+  }, [allowCloud, canControl, firebase, key, language, moveId, paused, uid]);
 
   return {
     paused,
     canControl,
     hasMove: Boolean(moveId),
     progress: state?.key === key ? state.progress : null,
+    retryNow: () => retry.current?.(),
     toggle: () => {
       if (!canControl) return;
       const next = !paused;

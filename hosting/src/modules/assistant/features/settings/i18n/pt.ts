@@ -48,15 +48,43 @@ const pt: AiSettingsTranslation = {
       model:
         'Indisponível: o Chrome não liberou o modelo. Confira os requisitos de hardware, espaço, as flags e as políticas do navegador.',
     },
-    photosTitle: 'Processamento de fotos no aparelho',
+    photosTitle: 'Descrição de fotos e leitura de texto',
     photosHint:
-      'Nesta aba, o Nano descreve as fotos pendentes e lê o texto das imagens. Só os resultados são salvos na mudança.',
+      'O app tenta usar o Gemini Nano neste aparelho enquanto esta página estiver aberta.',
     photosProgress: (done, total) => `${done} de ${total} fotos processadas`,
     photosNoMove: 'Abra uma mudança compartilhada para processar fotos.',
-    photosWaiting: 'Aguardando os Serviços de IA e o Nano com suporte a imagens.',
-    photosProcessing: 'Descrevendo fotos e extraindo texto…',
-    photosDone: 'Não há mais fotos pendentes nesta fila.',
-    photosError: 'Algumas fotos não puderam ser processadas. Tentaremos de novo em alguns minutos.',
+    photosOff: 'Ligue os Serviços de IA para processar fotos.',
+    photosLocalWaiting:
+      'O Gemini Nano ainda não está pronto para imagens neste Chrome. Nenhuma foto será enviada para análise.',
+    photosProcessing: 'Descrevendo fotos e lendo o texto…',
+    photosDone: 'Não há mais fotos pendentes.',
+    photosScanError: 'Não foi possível buscar as fotos. Verifique a conexão e tente agora.',
+    photosCloudLabel: 'Permitir análise de fotos na nuvem',
+    photosCloudDescription:
+      'Se o Gemini Nano não conseguir analisar uma foto, o app envia a imagem ao Google Vertex AI. A permissão vale para esta conta.',
+    photosLocalOnly:
+      'O provedor Gemini Nano mantém a análise de fotos no aparelho, sem envio à nuvem.',
+    photosFailed: (count) =>
+      count === 1 ? '1 foto não foi processada' : `${count} fotos não foram processadas`,
+    photosFailureLine: (count, reason) => `${count} · ${reason}`,
+    photosExhausted: (count) =>
+      count === 1
+        ? '1 foto atingiu o limite de tentativas automáticas.'
+        : `${count} fotos atingiram o limite de tentativas automáticas.`,
+    photosFailureReasons: {
+      download: 'Não foi possível baixar a foto do armazenamento.',
+      decode: 'A imagem está danificada ou usa um formato não compatível.',
+      nanoUnavailable: 'O Gemini Nano não está pronto para imagens.',
+      nano: 'Não foi possível analisar com o Gemini Nano.',
+      cloud: 'O Google Vertex AI não conseguiu analisar a foto.',
+      appCheck: 'Não foi possível verificar o acesso ao Google Vertex AI (App Check).',
+      quota: 'O Google Vertex AI atingiu o limite de uso.',
+      invalidResponse: 'A IA não retornou uma descrição e um texto válidos.',
+      save: 'Não foi possível salvar o resultado.',
+      timeout: 'O processamento demorou demais.',
+    },
+    photosAutoRetry: 'As fotos com tentativas restantes serão reprocessadas nesta página.',
+    photosRetryNow: 'Tentar agora',
   },
   providerLocal: 'Neste aparelho',
   queueTitle: 'Indexação para a busca',

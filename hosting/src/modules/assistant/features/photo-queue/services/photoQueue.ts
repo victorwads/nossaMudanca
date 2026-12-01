@@ -1,51 +1,99 @@
 import type { PhotoAnalysis, PhotoCandidate } from './localPhotoRepository';
+import {
+  isPhotoWorkAborted,
+  nextPhotoFailure,
+  PhotoProcessingError,
+  runPhotoStep,
+  type PhotoFailureReason,
+  type PhotoFailures,
+} from './photoFailures';
 
 export interface PhotoQueueProgress {
-  phase: 'scanning' | 'processing' | 'done' | 'error';
+  phase: 'scanning' | 'processing' | 'done' | 'scanError';
   total: number;
   processed: number;
+  failed: number;
+  exhausted: number;
+  reasons: Partial<Record<PhotoFailureReason, number>>;
+  retryAt: number | null;
 }
 
 export async function runPhotoQueue({
   list,
   analyze,
   save,
-  ready,
   signal,
   report,
+  failures,
+  persist,
+  retryNow = false,
+  now = Date.now,
+  timeoutMs = 90_000,
 }: {
   list: (signal: AbortSignal) => Promise<PhotoCandidate[]>;
   analyze: (photo: PhotoCandidate, signal: AbortSignal) => Promise<PhotoAnalysis>;
   save: (photo: PhotoCandidate, result: PhotoAnalysis, signal: AbortSignal) => Promise<void>;
-  ready: () => Promise<boolean>;
   signal: AbortSignal;
   report: (progress: PhotoQueueProgress) => void;
+  failures: PhotoFailures;
+  persist: (failures: PhotoFailures) => void;
+  retryNow?: boolean;
+  now?: () => number;
+  timeoutMs?: number;
 }) {
-  let total = 0;
+  let total = failures.size;
   let processed = 0;
-  let failed = false;
-  try {
-    signal.throwIfAborted();
-    report({ phase: 'scanning', total, processed });
-    const photos = await list(signal);
-    signal.throwIfAborted();
-    total = photos.length;
-    for (const photo of photos) {
-      if (!(await ready())) throw new Error('Gemini Nano is not ready');
-      signal.throwIfAborted();
-      report({ phase: 'processing', total, processed });
-      try {
-        const result = await analyze(photo, signal);
-        signal.throwIfAborted();
-        await save(photo, result, signal);
-        processed += 1;
-      } catch {
-        if (signal.aborted) return;
-        failed = true;
-      }
+  function progress(phase: PhotoQueueProgress['phase']) {
+    const reasons: PhotoQueueProgress['reasons'] = {};
+    let exhausted = 0;
+    let retryAt: number | null = null;
+    for (const failure of failures.values()) {
+      reasons[failure.reason] = (reasons[failure.reason] ?? 0) + 1;
+      if (failure.retryAt === null) exhausted += 1;
+      else retryAt = Math.min(retryAt ?? failure.retryAt, failure.retryAt);
     }
-  } catch {
-    failed = true;
+    if (!signal.aborted)
+      report({ phase, total, processed, failed: failures.size, exhausted, reasons, retryAt });
+    return retryAt;
   }
-  if (!signal.aborted) report({ phase: failed ? 'error' : 'done', total, processed });
+
+  let photos: PhotoCandidate[];
+  try {
+    progress('scanning');
+    photos = await runPhotoStep(signal, timeoutMs, list);
+    signal.throwIfAborted();
+  } catch {
+    progress('scanError');
+    return null;
+  }
+  total = photos.length;
+  const paths = new Set(photos.map((photo) => photo.path));
+  let pruned = false;
+  for (const path of failures.keys()) {
+    if (!paths.has(path)) pruned = failures.delete(path) || pruned;
+  }
+  if (pruned) persist(failures);
+
+  for (const photo of photos) {
+    if (signal.aborted) return null;
+    const previous = failures.get(photo.path);
+    if (!retryNow && previous && (previous.retryAt === null || previous.retryAt > now())) continue;
+    progress('processing');
+    let stage: PhotoFailureReason = 'nano';
+    try {
+      const result = await runPhotoStep(signal, timeoutMs, (abort) => analyze(photo, abort));
+      stage = 'save';
+      await runPhotoStep(signal, timeoutMs, (abort) => save(photo, result, abort));
+      signal.throwIfAborted();
+      processed += 1;
+      if (failures.delete(photo.path)) persist(failures);
+    } catch (error) {
+      if (isPhotoWorkAborted(signal)) return null;
+      const reason = error instanceof PhotoProcessingError ? error.reason : stage;
+      const attempts = retryNow && previous?.retryAt === null ? 1 : (previous?.attempts ?? 0) + 1;
+      failures.set(photo.path, nextPhotoFailure(reason, attempts, now()));
+      persist(failures);
+    }
+  }
+  return progress('done');
 }
