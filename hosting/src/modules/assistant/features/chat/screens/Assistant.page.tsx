@@ -12,10 +12,11 @@ import {
   ChatVoiceFeedback,
   ChatOptions,
   QuickReplies,
+  ToolActivityGroup,
   ToolActivityRow,
   TypingIndicator,
 } from '@design/chat';
-import { Collapsible, Row, Screen, Stack } from '@design/containers';
+import { Row, Screen, Stack } from '@design/containers';
 import { Badge, Banner, EmptyState, Loading } from '@design/feedback';
 import { RangeField, SelectField } from '@design/forms';
 import { Icon, Text } from '@design/typography';
@@ -283,17 +284,15 @@ export function AssistantPage() {
             }
             if (entry.kind === 'tool-group') {
               return (
-                <Collapsible
+                <ToolActivityGroup
                   key={entry.id}
                   title={t.tool.actions(entry.actions.length)}
                   summary={entry.boxes > 0 ? t.tool.boxesFound(entry.boxes) : undefined}
                 >
-                  <Stack gap={1}>
-                    {entry.actions.map((action) => (
-                      <AssistantToolActivity key={action.id} entry={action} vm={vm} />
-                    ))}
-                  </Stack>
-                </Collapsible>
+                  {entry.actions.map((action) => (
+                    <AssistantToolActivity key={action.id} entry={action} vm={vm} />
+                  ))}
+                </ToolActivityGroup>
               );
             }
             if (entry.kind === 'tool')
@@ -387,16 +386,16 @@ function AssistantToolActivity({
             <Button
               size="small"
               variant="secondary"
-              onClick={() => vm.answer(entry.callId, 'approve-conversation')}
-            >
-              {t.tool.confirmAll}
-            </Button>
-            <Button
-              size="small"
-              variant="secondary"
               onClick={() => vm.answer(entry.callId, 'decline')}
             >
               {t.tool.reject}
+            </Button>
+            <Button
+              size="small"
+              variant="subtle"
+              onClick={() => vm.answer(entry.callId, 'approve-conversation')}
+            >
+              {t.tool.confirmAll}
             </Button>
           </>
         ) : undefined

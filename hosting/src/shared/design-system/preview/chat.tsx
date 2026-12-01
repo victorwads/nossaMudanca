@@ -19,6 +19,7 @@ import {
   ChatLayout,
   ChatMessageList,
   QuickReplies,
+  ToolActivityGroup,
   ToolActivityRow,
   TypingIndicator,
 } from '../chat';
@@ -244,6 +245,23 @@ export function ChatPreview({ name }: { name: ComponentName<'chat'> }) {
           />
           <output>{value}</output>
         </>
+      );
+    case 'ToolActivityGroup':
+      return (
+        <ToolActivityGroup title="12 actions" summary="3 boxes found">
+          <ToolActivityRow
+            icon="box"
+            duration="235 ms"
+            title="Searching boxes"
+            name="boxes_search"
+            status="done"
+            statusLabel="Done"
+            argsLabel="Arguments"
+            args="{}"
+            resultLabel="Result"
+            result={null}
+          />
+        </ToolActivityGroup>
       );
     case 'ToolActivityRow':
       return (

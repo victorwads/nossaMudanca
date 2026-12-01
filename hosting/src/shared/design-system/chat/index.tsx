@@ -147,6 +147,30 @@ export function TypingIndicator({ label }: { label: string }) {
   );
 }
 
+export function ToolActivityGroup({
+  title,
+  summary,
+  children,
+}: {
+  title: string;
+  summary?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <details className="ds-chat__tool-group">
+      <summary className="ds-chat__tool-head">
+        <Icon name="list" />
+        <span className="ds-chat__tool-group-label">
+          {title}
+          {summary && <> · {summary}</>}
+        </span>
+        <Icon name="chevron-right" size={14} className="ds-chat__tool-chevron" />
+      </summary>
+      <div className="ds-chat__tool-group-body">{children}</div>
+    </details>
+  );
+}
+
 export type ToolCallStatus = 'running' | 'awaiting' | 'done' | 'error' | 'rejected';
 
 export interface ToolActivityRowProps {
@@ -197,9 +221,16 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
     actions,
     preview,
   } = props;
+  const awaiting = status === 'awaiting';
   return (
     <div className={`ds-chat__tool ds-chat__tool--${status}`}>
-      <details open={status === 'awaiting'}>
+      {awaiting && (
+        <div className="ds-chat__tool-pending" role="status">
+          <Icon name="hand" />
+          {statusLabel}
+        </div>
+      )}
+      <details>
         <summary
           className="ds-chat__tool-head"
           title={[title, summary, statusLabel].filter(Boolean).join(' · ')}
@@ -207,20 +238,26 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
           <Icon name={icon} />
           <span className="ds-chat__tool-label">{title}</span>
           {summary && <span className="ds-chat__tool-summary">{summary}</span>}
-          <span className="ds-chat__tool-status" role="status">
-            <Icon name={STATUS_ICON[status]} size={14} />
-            <span className="ds-visually-hidden">{statusLabel}</span>
-          </span>
-          {duration && <span className="ds-chat__tool-duration">{duration}</span>}
+          {!awaiting && (
+            <span className="ds-chat__tool-status" role="status">
+              <Icon name={STATUS_ICON[status]} size={14} />
+              <span className="ds-visually-hidden">{statusLabel}</span>
+            </span>
+          )}
+          {!awaiting && duration && <span className="ds-chat__tool-duration">{duration}</span>}
           <Icon name="chevron-right" size={14} className="ds-chat__tool-chevron" />
         </summary>
         <div className="ds-chat__tool-details">
           <code>{name}</code>
           <dl>
-            <dt>{argsLabel}</dt>
-            <dd>
-              <pre>{args}</pre>
-            </dd>
+            {!awaiting && (
+              <>
+                <dt>{argsLabel}</dt>
+                <dd>
+                  <pre>{args}</pre>
+                </dd>
+              </>
+            )}
             {result !== null && (
               <>
                 <dt>{resultLabel}</dt>
@@ -233,12 +270,15 @@ export function ToolActivityRow(props: ToolActivityRowProps) {
         </div>
       </details>
       {preview}
-      {actions && (
-        <div className="ds-chat__tool-actions">
-          <span>{statusLabel}</span>
-          {actions}
-        </div>
+      {awaiting && (
+        <dl className="ds-chat__tool-parameters">
+          <dt>{argsLabel}</dt>
+          <dd>
+            <pre>{args}</pre>
+          </dd>
+        </dl>
       )}
+      {actions && <div className="ds-chat__tool-actions">{actions}</div>}
     </div>
   );
 }
