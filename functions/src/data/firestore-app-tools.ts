@@ -21,6 +21,7 @@ import {
   missingBoxError,
   contributorSeed,
   buildBoxesForReview,
+  pendingReviewResult,
   buildMoveSummary,
   byCreation,
   bySequence,
@@ -631,9 +632,9 @@ export class FirestoreAppTools implements AppToolsPort {
     return buildMoveSummary(move.id, move.data(), scan, alive(apartment), alive(truck));
   }
 
-  async listBoxesNeedingReview(ctx: ToolContext, input: ToolInput<'boxes_list_boxes_needing_review'>) {
+  async listPendingReview(ctx: ToolContext, input: ToolInput<'boxes_list_pending_review'>) {
     await this.requireMember(ctx, input.moveId);
-    return { boxes: buildBoxesForReview(await this.scanMove(input.moveId, { reviewOnly: true })) };
+    return pendingReviewResult(input.moveId, buildBoxesForReview(await this.scanMove(input.moveId, { reviewOnly: true })));
   }
 
   markBoxAiValidated(ctx: ToolContext, input: ToolInput<'boxes_mark_box_ai_validated'>) {

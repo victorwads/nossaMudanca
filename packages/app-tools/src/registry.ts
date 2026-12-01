@@ -97,7 +97,7 @@ export function registerAppTools(
   server: ToolRegistrar,
   port: AppToolsPort,
   ctx: ToolContext,
-  options: CallOptions = {},
+  options: CallOptions & { includeLegacyAliases?: boolean } = {},
 ): void {
   for (const tool of appTools) {
     server.registerTool(
@@ -112,6 +112,15 @@ export function registerAppTools(
       // A validação completa (inclusive refinements) acontece em callAppTool.
       (args) => callAppTool(tool, port, ctx, args, options),
     );
+    if (options.includeLegacyAliases && tool.name === "boxes_list_pending_review") {
+      server.registerTool("boxes_list_boxes_needing_review", {
+        title: "Boxes: List pending item reviews (legacy alias)",
+        description: `Deprecated alias of ${tool.name}. ${tool.description}`,
+        inputSchema: tool.input.shape,
+        annotations: tool.annotations,
+        _meta: { "nossamudanca.web.app/module": tool.module },
+      }, (args) => callAppTool(tool, port, ctx, args, options));
+    }
   }
 }
 

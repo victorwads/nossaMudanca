@@ -1,3 +1,5 @@
+import type { pendingReviewResult } from './reviewInstructions.js';
+
 import type {
   ApartmentPlanView,
   Audio,
@@ -6,7 +8,6 @@ import type {
   AiReview,
   Box,
   BoxDetails,
-  BoxForReview,
   FurnitureView,
   ModelView,
   FurnitureSearchEntry,
@@ -81,7 +82,7 @@ export interface AudiosPort {
 
 export interface AiReviewPort {
   listPendingMedia(ctx: ToolContext, input: ToolInput<'boxes_list_pending_media'>): Promise<{ pending: PendingMedia[] }>;
-  listBoxesNeedingReview(ctx: ToolContext, input: ToolInput<'boxes_list_boxes_needing_review'>): Promise<{ boxes: BoxForReview[] }>;
+  listPendingReview(ctx: ToolContext, input: ToolInput<'boxes_list_pending_review'>): Promise<ReturnType<typeof pendingReviewResult>>;
   markBoxAiValidated(
     ctx: ToolContext,
     input: ToolInput<'boxes_mark_box_ai_validated'>,

@@ -26,13 +26,13 @@ e atualizar chamadas salvas. Isso evita expor operações duplicadas.
 | `move` · Resumo | `move_get` (metadados e contagens, sem conteúdo das caixas) |
 | `boxes` · Busca | `boxes_search` (EmbeddingGemma 300M, resultados por significado com fonte e trecho; fallback textual explícito) |
 | `boxes` · Mídias pendentes | `boxes_list_pending_media` (varre a mudança inteira; pendências de descrição, texto e transcrição com URL temporária) |
-| `boxes` · Revisão de itens | `boxes_list_boxes_needing_review` (caixas com `aiReview` pendente: itens, transcrições, descrições/textos das fotos), `boxes_mark_box_ai_validated` (com `expectedContentChangedAt` contra corrida). Upload/remoção de foto ou áudio marca a caixa como pendente. |
+| `boxes` · Revisão de itens | `boxes_list_pending_review` (caixas com `aiReview` pendente: itens, transcrições, descrições/textos das fotos), `boxes_mark_box_ai_validated` (com `expectedContentChangedAt` contra corrida). Upload/remoção de foto ou áudio marca a caixa como pendente. |
 | `truck` · Caminhão | `truck_get_plan` (configuração e último resultado), `truck_update_config` (preset ou medidas do baú, `defaultBoxCm`) |
 
 Prompt MCP (`prompts/list`): `processar_midias_pendentes(moveId)` instrui a IA a chamar
 `boxes_list_pending_media`, baixar cada mídia, descrever a foto, extrair o texto visível e transcrever os
 áudios, gravando tudo com as ferramentas (marcado como `ai`). Depois usa
-`boxes_list_boxes_needing_review` e reconcilia os itens antes de `boxes_mark_box_ai_validated`.
+`boxes_list_pending_review` e reconcilia os itens antes de `boxes_mark_box_ai_validated`.
 
 Os dados seguem [docs/data-model.md](../docs/data-model.md). Toda ferramenta com sufixo `remove_*` é exclusão lógica
 (`deletedAt`/`deletedBy`), e o app e o MCP ignoram o que foi removido. Edições da planta são

@@ -249,7 +249,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       extractedSource: { via: 'mcp', model: 'mcp' },
     });
 
-    const review = await a.port.listBoxesNeedingReview(alice, { moveId });
+    const review = await a.port.listPendingReview(alice, { moveId });
     const seen = review.boxes.find((box) => box.code === code)?.aiReview.contentChangedAt;
     expect(seen).toBeTruthy();
     const validated = await a.port.markBoxAiValidated(alice, {

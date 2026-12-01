@@ -262,6 +262,8 @@ export interface BoxForReview {
   name: string;
   category: string;
   aiReview: AiReview;
+  /** Send this token verbatim when marking the reviewed snapshot (null for legacy boxes). */
+  expectedContentChangedAt: string | null;
   items: Pick<Item, 'id' | 'name' | 'quantity' | 'description'>[];
   audios: { path: string; transcript: string | null; createdAt: string }[];
   photos: {

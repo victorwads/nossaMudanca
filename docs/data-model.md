@@ -163,7 +163,7 @@ Em **Caixas → Limpar textos de IA**, a prévia contabiliza descrições, OCR e
 Campos na caixa (moves/{moveId}/boxes/{boxCode}):
 - `aiReview`: { status: 'pending' | 'validated', validatedAt?, validatedBy? ('ai'), contentChangedAt }
 - Qualquer upload/remoção de foto (caixa ou item) ou áudio, no app ou no MCP, grava `aiReview.status = 'pending'` e `contentChangedAt = now`.
-- A IA (tarefa recorrente via MCP) lê transcrições e descrições/textos das fotos, atualiza os itens da caixa e chama `boxes_mark_box_ai_validated`, que grava status 'validated' e validatedAt.
+- Sob pedido, `boxes_list_pending_review` retorna só caixas pendentes que têm mídia viva, com descrição e OCR prontos em todas as fotos (inclusive as de itens) e transcrição pronta em todos os áudios. O retorno ensina a revisar só o cadastro de itens, sem processar mídia, e a passar `expectedContentChangedAt` (inclusive `null` em caixas legadas) a `boxes_mark_box_ai_validated`. O MCP mantém `boxes_list_boxes_needing_review` como alias legado.
 - Caixas sem `aiReview` e com fotos/áudios contam como 'pending'.
 - App: ícone de check verde ao lado do nome (lista e detalhe) quando status = 'validated'.
 

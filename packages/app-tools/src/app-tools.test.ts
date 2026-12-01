@@ -132,7 +132,7 @@ describe('adaptadores', () => {
     expect([...new Set(mentioned)]).toEqual([
       'boxes_list_pending_media', 'boxes_get_photo_image', 'boxes_set_photo_description',
       'boxes_set_photo_extracted_text', 'boxes_get_audio', 'boxes_set_audio_transcript',
-      'boxes_list_boxes_needing_review', 'boxes_add_item', 'boxes_update_item', 'boxes_remove_item',
+      'boxes_list_pending_review', 'boxes_add_item', 'boxes_update_item', 'boxes_remove_item',
       'boxes_mark_box_ai_validated',
     ]);
     for (const name of mentioned) expect(appTools.some((tool) => tool.name === name)).toBe(true);

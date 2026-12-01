@@ -390,17 +390,17 @@ export const boxesModule = {
           port.listPendingMedia(ctx, input),
       },
     ),
-    defineTool("list_boxes_needing_review", z.object({ moveId }), {
+    defineTool("list_pending_review", z.object({ moveId }), {
       icon: "package",
       progressLabel: { pt: "Buscando caixas para revisar", en: "Finding boxes to review" },
-      title: "List boxes needing review",
+      title: "List pending item reviews",
       annotations: read,
       result: "json",
       description:
-        "Lists boxes whose items need review after media changed. Includes current items, audio transcripts, photo descriptions, and OCR text.",
+        "Lists pending item reviews only when all live box and item photos have descriptions and OCR and all live recordings are transcribed. Returns the current items, media texts and instructions. Does not process media.",
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> =>
-        port.listBoxesNeedingReview(ctx, input),
+        port.listPendingReview(ctx, input),
     }),
     defineTool(
       "mark_box_ai_validated",
@@ -410,9 +410,10 @@ export const boxesModule = {
         expectedContentChangedAt: z
           .string()
           .max(40)
+          .nullable()
           .optional()
           .describe(
-            "aiReview.contentChangedAt returned by boxes_list_boxes_needing_review. Rejects the operation if the box changed since then.",
+            "Pass the exact expectedContentChangedAt value returned by boxes_list_pending_review (including null). Rejects if the media version changed.",
           ),
       }),
       {

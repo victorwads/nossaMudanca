@@ -112,10 +112,8 @@ try {
   assert(!('boxes' in summary) && summary.totals.photos === 1 && summary.totals.pending.photo_text === 1, 'move_get');
   const search = (await asAlice('boxes_search', { moveId: moveRef.id, query: 'Porcelana' })).json;
   assert(search.mode === 'text' && search.fallbackReason === 'no_index' && search.hits[0].boxCode === box.code, 'boxes_search fallback');
-  const toReview = (await asAlice('boxes_list_boxes_needing_review', { moveId: moveRef.id })).json.boxes;
-  assert(toReview.length === 1 && toReview[0].code === box.code, 'boxes_list_boxes_needing_review');
-  const validated = await asAlice('boxes_mark_box_ai_validated', { moveId: moveRef.id, boxCode: box.code, expectedContentChangedAt: toReview[0].aiReview.contentChangedAt });
-  assert(validated.json?.aiReview.status === 'validated', 'boxes_mark_box_ai_validated');
+  const waiting = (await asAlice('boxes_list_pending_review', { moveId: moveRef.id })).json;
+  assert(waiting.boxes.length === 0 && waiting.instructions.some((line) => line.includes('boxes_mark_box_ai_validated')), 'review waits for item media');
   const pending = (await asAlice('boxes_list_photos', { moveId: moveRef.id, onlyWithoutDescription: true })).json.photos;
   assert(pending.length === 1 && pending[0].id === photo.id, 'foto pendente de descrição');
   const image = await fetch(pending[0].url);
@@ -123,6 +121,13 @@ try {
   const viewed = await asAlice('boxes_get_photo_image', { path: photo.path });
   assert(viewed.content[0].type === 'image', 'boxes_get_photo_image devolve imagem');
   await asAlice('boxes_set_photo_description', { path: photo.path, description: 'Pilha de pratos brancos' });
+  await asAlice('boxes_set_photo_extracted_text', { path: photo.path, text: '' });
+  const toReview = (await asAlice('boxes_list_pending_review', { moveId: moveRef.id })).json.boxes;
+  assert(toReview.length === 1 && toReview[0].code === box.code, 'boxes_list_pending_review');
+  const legacy = (await asAlice('boxes_list_boxes_needing_review', { moveId: moveRef.id })).json;
+  assert(legacy.boxes[0]?.code === box.code, 'legacy review alias');
+  const validated = await asAlice('boxes_mark_box_ai_validated', { moveId: moveRef.id, boxCode: box.code, expectedContentChangedAt: toReview[0].expectedContentChangedAt });
+  assert(validated.json?.aiReview.status === 'validated', 'boxes_mark_box_ai_validated');
   const details = (await asAlice('boxes_get_box', { moveId: moveRef.id, boxCode: box.code })).json;
   assert(details.items[0].photos[0].describedBy === 'ai', 'descrição marcada como ai');
   assert((await asBob('boxes_set_photo_description', { path: photo.path, description: 'x' })).isError, 'Bob não descreve');

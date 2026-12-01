@@ -347,7 +347,9 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       const audioPath = `moves/${other}/boxes/${legacy.code}/audios/a1`;
       await db.doc(audioPath).set({ storagePath: audioPath + '.webm', contentType: 'audio/webm', durationMs: 1, sizeBytes: 1, transcript: 'dois pratos', uploadedBy: alice.uid, createdAt: 'z' });
 
-      const first = (await port.listBoxesNeedingReview(alice, { moveId: other })).boxes;
+      expect((await port.listPendingReview(alice, { moveId: other })).boxes.map((entry) => entry.code)).not.toContain(box.code);
+      await port.setPhotoExtractedText(alice, { path: photo.path, text: '' });
+      const first = (await port.listPendingReview(alice, { moveId: other })).boxes;
       expect(first.map((b) => b.code).sort()).toEqual([box.code, legacy.code].sort());
       expect(first.map((b) => b.code)).not.toContain(empty.code);
       const review = first.find((b) => b.code === box.code)!;
@@ -362,8 +364,11 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
       const second = await port.uploadPhoto(alice, { ...ref, base64: png, contentType: 'image/png' });
       await expect(port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: stale }))
         .rejects.toSatisfy((e) => e instanceof AppToolError && e.code === 'conflict');
-      const fresh = (await port.listBoxesNeedingReview(alice, { moveId: other })).boxes.find((b) => b.code === box.code)!;
-      const validated = await port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: fresh.aiReview.contentChangedAt });
+      expect((await port.listPendingReview(alice, { moveId: other })).boxes.map((entry) => entry.code)).not.toContain(box.code);
+      await port.setPhotoDescription(alice, { path: second.path, description: 'Outro livro' });
+      await port.setPhotoExtractedText(alice, { path: second.path, text: '' });
+      const fresh = (await port.listPendingReview(alice, { moveId: other })).boxes.find((b) => b.code === box.code)!;
+      const validated = await port.markBoxAiValidated(alice, { ...ref, expectedContentChangedAt: fresh.expectedContentChangedAt });
       expect(validated.aiReview).toMatchObject({ status: 'validated', validatedBy: 'ai' });
       expect((await port.listBoxes(alice, { moveId: other })).boxes.find((b) => b.code === box.code)?.aiReview?.status).toBe('validated');
       expect((await port.getMove(alice, { moveId: other })).totals.boxesNeedingReview).toBe(1);

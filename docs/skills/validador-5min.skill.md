@@ -21,7 +21,7 @@ Ferramentas: MCP `nossa-mudanca` (produção). Nunca exclua nada; remoções sã
 
 Uma caixa precisa de revisão quando `aiReview.status` é `pending` (qualquer foto/áudio novo ou removido) ou ausente com mídia.
 
-1. `boxes_list_boxes_needing_review(moveId)` (se ainda não existir, use `boxes_list_boxes` + `boxes_get_box` e considere pendente quem tem mídia e não está `validated`).
+1. `boxes_list_pending_review(moveId)` retorna apenas as caixas prontas, com toda a mídia processada. Use as instruções retornadas.
 2. Para cada caixa, ANTES de alterar qualquer coisa, leia tudo:
    - a lista atual de itens (nome, quantidade, descrição);
    - as transcrições de TODOS os áudios — o áudio é a fonte mais confiável: o usuário explica o que colocou, o que tirou e esclarece o que as fotos não mostram (ex.: "no final foi só um cabo HDMI");
@@ -31,7 +31,6 @@ Uma caixa precisa de revisão quando `aiReview.status` é `pending` (qualquer fo
    - Ajuste nome/quantidade/descrição quando a evidência for clara (`boxes_update_item`).
    - Itens que o usuário disse que saíram da caixa: `boxes_remove_item` (lógico). Na dúvida, NÃO remova.
    - Não invente itens a partir de suposições; prefira descrições genéricas ("miudezas: chaveiros, tazos") a itens incertos.
-   - **Dados da caixa ditos no áudio**: quando um áudio disser EXPLICITAMENTE o nome, a categoria ou as medidas da caixa (ex.: "essa é a caixa do ventilador, tem 60 por 40 por 50"), atualize com `boxes_update_box` (medidas em cm; largura × altura × profundidade na ordem falada). Só altere esses dados quando estiverem ditos claramente; não deduza medidas de fotos.
    - **Frágil**: se um áudio disser que a caixa tem vidro, louça, eletrônico sensível ou pedir "frágil", marque `boxes_update_box` com `fragile: true` e `fragileNote` curto (ex.: "Contém vidro"). Fotos mostrando claramente vidro/louça também justificam marcar.
    - **Carro / dentro de outra caixa**: se um áudio disser que a caixa vai no carro, grave `boxes_update_box` com `transport: 'car'` e troque o código para CR com `boxes_change_box_code(moveId, boxCode, prefix: 'CR')`. Se disser que a caixa está dentro de outra (ex.: "essa vai dentro da CX-003"), grave `boxes_update_box` com `parentBoxCode` da caixa mãe e troque para CI com `boxes_change_box_code(..., prefix: 'CI')`. Faça a troca de código por último na caixa (depois de itens e `boxes_update_box`) e use o código NOVO devolvido no `boxes_mark_box_ai_validated` (o antigo vira lápide; o `contentChangedAt` é mantido). Se `boxes_change_box_code` falhar no meio, repita a mesma chamada: ela retoma. Só faça isso quando o áudio disser claramente.
    - Sem instrução explícita: se a caixa não tiver nome nem categoria e o conteúdo for claro, preencha só o nome com algo descritivo curto. Nunca sobrescreva nome/medidas que o usuário já definiu sem um áudio mais recente pedindo.

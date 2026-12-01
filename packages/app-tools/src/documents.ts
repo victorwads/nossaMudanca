@@ -345,9 +345,9 @@ export function effectiveReview(stored: AiReview | null, hasMedia: boolean): AiR
 export const contentChanged = (now: string) => ({ 'aiReview.status': 'pending', 'aiReview.contentChangedAt': now, updatedAt: now });
 
 /** Nova revisão validada pela IA; recusa se chegou mídia depois da leitura dela. */
-export function validatedReview(stored: unknown, expectedContentChangedAt: string | undefined, now: string): AiReview {
+export function validatedReview(stored: unknown, expectedContentChangedAt: string | null | undefined, now: string): AiReview {
   const changedAt = toAiReview(stored)?.contentChangedAt;
-  if (expectedContentChangedAt !== undefined && changedAt && changedAt > expectedContentChangedAt)
+  if (expectedContentChangedAt !== undefined && (changedAt ?? null) !== expectedContentChangedAt)
     throw toolErrors.reviewOutdated();
   return { status: 'validated', validatedAt: now, validatedBy: 'ai', ...(changedAt ? { contentChangedAt: changedAt } : {}) };
 }
@@ -601,6 +601,10 @@ export function buildBoxesForReview(scan: ScannedBox[]): BoxForReview[] {
     const itemPhotos = items.flatMap(({ item, photos: list }) => list.map((photo) => ({ photo, item })));
     const aiReview = effectiveReview(box.aiReview, photos.length + itemPhotos.length + audios.length > 0);
     if (aiReview?.status !== 'pending') continue;
+    if (!photos.length && !itemPhotos.length && !audios.length) continue;
+    if (photos.some((photo) => photoMissing(photo).length > 0) ||
+        itemPhotos.some(({ photo }) => photoMissing(photo).length > 0) ||
+        audios.some((audio) => audio.transcript === null)) continue;
     const photoView = (photo: Photo, item?: Item) => ({
       path: photo.path,
       ...(item ? { itemId: item.id, itemName: item.name } : {}),
@@ -613,6 +617,7 @@ export function buildBoxesForReview(scan: ScannedBox[]): BoxForReview[] {
       name: box.name,
       category: box.category,
       aiReview,
+      expectedContentChangedAt: aiReview.contentChangedAt ?? null,
       items: items.map(itemSummary),
       audios: audios.map((audio) => ({ path: audio.path, transcript: audio.transcript, createdAt: audio.createdAt })),
       photos: [...photos.map((photo) => photoView(photo)), ...itemPhotos.map(({ photo, item }) => photoView(photo, item))],

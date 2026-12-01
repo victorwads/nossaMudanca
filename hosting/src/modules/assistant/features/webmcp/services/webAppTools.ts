@@ -1,3 +1,4 @@
+import { readPendingReviews } from '../../item-review/services/readPendingReviews';
 import {
   readLocalCollection,
   readLocalDocument,
@@ -17,11 +18,11 @@ import {
   DEFAULT_BOX_PREFIX,
   missingBoxError,
   contributorSeed,
-  buildBoxesForReview,
   buildMoveSummary,
   byCreation,
   bySequence,
   collectPendingMedia,
+  pendingReviewResult,
   contentChanged,
   formatBoxCode,
   isDeleted,
@@ -592,9 +593,10 @@ export function createWebAppTools({
     },
 
     async setPhotoDescription(ctx, input) {
-      const { ref } = await requirePhoto(ctx, input.path);
+      const { ref, box } = await requirePhoto(ctx, input.path);
       const at = now();
-      await updateDoc(ref, {
+      const batch = writeBatch(db);
+      batch.update(ref, {
         description: input.description,
         describedBy: 'ai',
         describedAt: at,
@@ -602,13 +604,16 @@ export function createWebAppTools({
         ...syncStamp(),
         describedSource: mcpMediaSource(at),
       });
+      batch.update(box, { ...contentChanged(at), ...syncStamp() });
+      await batch.commit();
       return photoOf(await getDoc(ref));
     },
 
     async setPhotoExtractedText(ctx, input) {
-      const { ref } = await requirePhoto(ctx, input.path);
+      const { ref, box } = await requirePhoto(ctx, input.path);
       const at = now();
-      await updateDoc(ref, {
+      const batch = writeBatch(db);
+      batch.update(ref, {
         extractedText: input.text,
         extractedBy: 'ai',
         extractedAt: at,
@@ -616,6 +621,8 @@ export function createWebAppTools({
         ...syncStamp(),
         extractedSource: mcpMediaSource(at),
       });
+      batch.update(box, { ...contentChanged(at), ...syncStamp() });
+      await batch.commit();
       return photoOf(await getDoc(ref));
     },
 
@@ -696,9 +703,10 @@ export function createWebAppTools({
     },
 
     async setAudioTranscript(ctx, input) {
-      const { ref } = await requireAudio(ctx, input.path);
+      const { ref, box } = await requireAudio(ctx, input.path);
       const at = now();
-      await updateDoc(ref, {
+      const batch = writeBatch(db);
+      batch.update(ref, {
         transcript: input.transcript,
         transcribedBy: 'ai',
         transcribedAt: at,
@@ -706,6 +714,8 @@ export function createWebAppTools({
         ...syncStamp(),
         transcribedSource: mcpMediaSource(at),
       });
+      batch.update(box, { ...contentChanged(at), ...syncStamp() });
+      await batch.commit();
       return audioOf(await getDoc(ref));
     },
 
@@ -760,9 +770,10 @@ export function createWebAppTools({
       return buildMoveSummary(snapshot.id, snapshot.data(), scan, alive(apartment), alive(truck));
     },
 
-    async listBoxesNeedingReview(ctx, input) {
+    async listPendingReview(ctx, input) {
       await requireMember(ctx, input.moveId);
-      return { boxes: buildBoxesForReview(await scanMove(input.moveId)) };
+      const { boxes } = await readPendingReviews(db, input.moveId);
+      return pendingReviewResult(input.moveId, boxes);
     },
 
     markBoxAiValidated(ctx, input) {
