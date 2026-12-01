@@ -29,24 +29,6 @@ const transport = z
   .enum(BOX_TRANSPORTS)
   .describe("Whether the box travels by truck or car.");
 const itemId = id.describe("Item ID returned by boxes_get_box.");
-const photoPath = z
-  .string()
-  .max(600)
-  .refine(
-    (value) => parsePhotoPath(value) !== null,
-    "Caminho de foto inválido.",
-  )
-  .describe(
-    "Photo document path returned by boxes_list_media or boxes_get_box.",
-  );
-const audioPath = z
-  .string()
-  .max(600)
-  .refine(
-    (value) => parseAudioPath(value) !== null,
-    "Caminho de áudio inválido.",
-  )
-  .describe("Audio document path returned by boxes_list_media.");
 const centimeters = z.number().positive().max(1000);
 export const dimensionsSchema = z
   .object({ widthCm: centimeters, heightCm: centimeters, depthCm: centimeters })
@@ -70,7 +52,6 @@ const description = z.string().trim().max(2000);
 const exampleBox = { ...exampleMove, boxCode: "CX-001" };
 const exampleItem = { ...exampleBox, itemId: "item-id" };
 const examplePhotoPath = "moves/move-id/boxes/CX-001/photos/photo-id";
-const exampleAudioPath = "moves/move-id/boxes/CX-001/audios/audio-id";
 
 export const boxesModule = {
   name: "boxes",
@@ -255,17 +236,16 @@ export const boxesModule = {
       example: { ...exampleBox, type: "all" },
       run: (port, ctx, input): Promise<unknown> => port.listMedia(ctx, input),
     }),
-    defineTool("get_photo_image", z.object({ path: photoPath }), {
-      icon: "image",
-      progressLabel: { pt: "Abrindo a foto", en: "Opening the photo" },
-      title: "Get photo image",
-      annotations: read,
-      result: "image",
-      description:
-        "Returns the photo as an image block for clients that cannot open the URL.",
-      example: { path: examplePhotoPath },
-      run: (port, ctx, input): Promise<unknown> =>
-        port.getPhotoImage(ctx, input),
+    defineTool("get_media", z.object({
+      type: z.enum(["photo", "audio"]),
+      path: z.string().max(600).describe("Exact media document path returned by boxes_search or boxes_list_media."),
+      includeContent: z.boolean().default(false).describe("Also return photo pixels or base64 audio."),
+    }).refine(({ type, path }) => type === "photo" ? Boolean(parsePhotoPath(path)) : Boolean(parseAudioPath(path)), "O caminho não corresponde ao tipo de mídia."), {
+      icon: "image", progressLabel: { pt: "Abrindo mídia", en: "Opening media" },
+      title: "Get media", annotations: read, result: "media",
+      description: "Returns photo or audio metadata and a temporary download URL. With includeContent true, adds an image block for photos or base64 for audio.",
+      example: { type: "photo", path: examplePhotoPath, includeContent: true },
+      run: (port, ctx, input): Promise<unknown> => port.getMedia(ctx, input),
     }),
     defineTool("set_media_text", z.object({
       mediaType: z.enum(["photo", "audio"]),
@@ -365,29 +345,6 @@ export const boxesModule = {
         },
         run: (port, ctx, input): Promise<unknown> =>
           port.uploadPhoto(ctx, input),
-      },
-    ),
-    defineTool(
-      "get_audio",
-      z.object({
-        path: audioPath,
-        includeContent: z
-          .boolean()
-          .default(false)
-          .describe(
-            "Includes base64 audio (up to 20 MB) in addition to the temporary URL.",
-          ),
-      }),
-      {
-        icon: "mic",
-        progressLabel: { pt: "Abrindo o áudio", en: "Opening the recording" },
-        title: "Get audio",
-        annotations: read,
-        result: "json",
-        description:
-          "Returns a recording with a temporary URL and, when includeContent is true, base64 audio for transcription.",
-        example: { path: exampleAudioPath, includeContent: true },
-        run: (port, ctx, input): Promise<unknown> => port.getAudio(ctx, input),
       },
     ),
   ],

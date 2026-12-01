@@ -6,7 +6,7 @@ Ferramentas: MCP `nossa-mudanca` (produção). Nunca exclua nada; remoções sã
 ## 1. Mídias pendentes (por mudança)
 
 1. `move_list`; para cada mudança, `boxes_list_pending_media`.
-2. **Fotos** (de caixa e de item): `boxes_get_photo_image`.
+2. **Fotos** (de caixa e de item): `boxes_get_media` (`type: photo`, `includeContent: true`).
    - `boxes_set_media_text` (`mediaType: photo`, `field: description`, `text`): descrição objetiva do que aparece (objetos, marcas, estado, onde estão).
    - `boxes_set_media_text` (`mediaType: photo`, `field: extractedText`, `text`) (parâmetro `text`): todo texto legível na imagem, separado por `; `. String vazia se não houver texto.
 3. **Áudios**: transcreva com o Whisper local (ver `docs/skills/transcricao-local.md`):

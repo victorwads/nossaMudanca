@@ -124,99 +124,21 @@ export const homeModule = {
           port.searchFurniture(ctx, input),
       },
     ),
-    defineTool("add_room", z.object({ moveId, ...roomFields }), {
-      icon: "house",
-      progressLabel: { pt: "Adicionando o cômodo", en: "Adding the room" },
-      title: "Add room",
-      annotations: {},
-      result: "json",
-      description:
-        "Adds a rectangular room to the floor plan, creating a manual plan if needed. All measurements are in meters.",
-      example: {
-        ...exampleMove,
-        name: "Living room",
-        kind: "living",
-        x: 0,
-        y: 0,
-        width: 5,
-        depth: 4,
-      },
-      run: (port, ctx, input): Promise<unknown> => port.addRoom(ctx, input),
+    defineTool("upsert_room", z.object({
+      moveId, id: roomId.optional(), enabled: z.boolean().optional(),
+      ...z.object(roomFields).partial().shape,
+    }).refine(({ id, name, kind, x, y, width, depth }) => id !== undefined || [name, kind, x, y, width, depth].every(field => field !== undefined), "Para criar um cômodo, informe nome, tipo, posição e dimensões."), {
+      icon: "house", progressLabel: { pt: "Salvando o cômodo", en: "Saving the room" },
+      title: "Upsert room", annotations: {}, result: "json",
+      description: "With id, updates only supplied room fields. Without id, adds a rectangular room. Measurements are in meters.",
+      example: { ...exampleMove, name: "Living room", kind: "living", x: 0, y: 0, width: 5, depth: 4 },
+      run: (port, ctx, input): Promise<unknown> => port.upsertRoom(ctx, input),
     }),
     defineTool(
-      "update_room",
+      "upsert_furniture",
       z.object({
         moveId,
-        roomId,
-        name: roomFields.name.optional(),
-        kind: roomFields.kind.optional(),
-        x: roomFields.x.optional(),
-        y: roomFields.y.optional(),
-        width: roomFields.width.optional(),
-        depth: roomFields.depth.optional(),
-        enabled: z.boolean().optional(),
-      }),
-      {
-        icon: "house",
-        progressLabel: { pt: "Atualizando o cômodo", en: "Updating the room" },
-        title: "Update room",
-        annotations: edit,
-        result: "json",
-        description:
-          "Updates the room name, kind, position, dimensions in meters, or whether it is enabled.",
-        example: { ...exampleMove, roomId: "room-id", width: 5.5 },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.updateRoom(ctx, input),
-      },
-    ),
-    defineTool(
-      "add_furniture",
-      z.object({
-        moveId,
-        name: furnitureFields.name,
-        kind: furnitureFields.kind.default("furniture"),
-        dimensions: furnitureDimensions.optional().describe("Width, depth and height in meters. Required unless all legacy w, d and h are supplied."),
-        ...legacyDimensions,
-        roomId: roomId
-          .optional()
-          .describe(
-            "Room for the furniture. If x and z are omitted, places it at the room center.",
-          ),
-        x: furnitureFields.x.optional(),
-        z: furnitureFields.z.optional(),
-        rotationDegrees: furnitureFields.rotationDegrees.optional(),
-        rotation: furnitureFields.rotation.optional(),
-        transport: furnitureFields.transport.optional(),
-        goesInTruck: furnitureFields.goesInTruck.optional(),
-        modelId: furnitureFields.modelId.optional(),
-        materialId: furnitureFields.materialId.optional(),
-        materialOverrides: furnitureFields.materialOverrides.optional(),
-        weightKg: furnitureFields.weightKg.optional(),
-        elevation: furnitureFields.elevation.optional(),
-        color: furnitureFields.color.optional(),
-        notes: furnitureFields.notes.optional(),
-      }).refine(
-        ({ dimensions, w, d, h }) => dimensions !== undefined || (w !== undefined && d !== undefined && h !== undefined),
-        { path: ["dimensions"], message: "Provide dimensions {width, depth, height} in meters or all legacy fields w, d and h." },
-      ),
-      {
-        icon: "armchair",
-        progressLabel: { pt: "Adicionando o móvel", en: "Adding the furniture" },
-        title: "Add furniture",
-        annotations: {},
-        result: "json",
-        description:
-          "Adds furniture and returns it with dimensions {width, depth, height} in meters. Prefer dimensions over legacy w, d and h. Rotation defaults to 0 degrees and transport to truck.",
-        example: { ...exampleMove, name: "Sofa", dimensions: { width: 2, depth: 0.85, height: 0.8 } },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.addFurniture(ctx, input),
-      },
-    ),
-    defineTool(
-      "update_furniture",
-      z.object({
-        moveId,
-        furnitureId,
+        id: furnitureId.optional(),
         name: furnitureFields.name.optional(),
         kind: furnitureFields.kind.optional(),
         dimensions: furnitureDimensions.partial().optional().describe("Width, depth and/or height in meters. Omitted axes stay unchanged. Values here take precedence over legacy w, d and h."),
@@ -247,23 +169,13 @@ export const homeModule = {
         elevation: furnitureFields.elevation.optional(),
         color: furnitureFields.color.optional(),
         notes: furnitureFields.notes.optional(),
-      }),
+      }).refine(({ id, name, dimensions, w, d, h }) => id !== undefined || (name !== undefined && (dimensions?.width ?? w) !== undefined && (dimensions?.depth ?? d) !== undefined && (dimensions?.height ?? h) !== undefined), "Para criar um móvel, informe o nome e as três dimensões."),
       {
-        icon: "armchair",
-        progressLabel: { pt: "Atualizando o móvel", en: "Updating the furniture" },
-        title: "Update furniture",
-        annotations: edit,
-        result: "json",
-        description:
-          "Updates only the supplied fields and returns the full furniture item. Use dimensions {width, depth, height} in meters, with any subset of axes; legacy w, d and h also work.",
-        example: {
-          ...exampleMove,
-          furnitureId: "furniture-id",
-          dimensions: { depth: 0.9 },
-          transport: "car",
-        },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.updateFurniture(ctx, input),
+        icon: "armchair", progressLabel: { pt: "Salvando o móvel", en: "Saving furniture" },
+        title: "Upsert furniture", annotations: {}, result: "json",
+        description: "With id, updates only supplied fields. Without id, creates furniture with a name and all three dimensions in meters. Prefer dimensions; legacy w, d and h also work.",
+        example: { ...exampleMove, name: "Sofa", dimensions: { width: 2, depth: 0.85, height: 0.8 } },
+        run: (port, ctx, input): Promise<unknown> => port.upsertFurniture(ctx, input),
       },
     ),
     defineTool("remove_furniture", z.object({ moveId, furnitureId }), {
@@ -327,50 +239,16 @@ export const homeModule = {
       example: exampleMove,
       run: (port, ctx, input): Promise<unknown> => port.listModels(ctx, input),
     }),
-    defineTool(
-      "create_model",
-      z.object({
-        moveId,
-        model: modelDefinition.describe("Procedural or GLB definition. Use defaultDimensions {width, depth, height} in meters. Legacy defaultDims {w, d, h} also works."),
-      }),
-      {
-        icon: "box",
-        progressLabel: { pt: "Criando o modelo", en: "Creating the model" },
-        title: "Create model",
-        annotations: {},
-        result: "json",
-        description:
-          "Creates a procedural or GLB model for the move and returns it with defaultDimensions in meters. Use registered materials for all slots.",
-        example: { ...exampleMove, model: exampleModel },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.createModel(ctx, input),
-      },
-    ),
-    defineTool(
-      "update_model",
-      z.object({
-        moveId,
-        modelId: modelKeySchema.describe(
-          "Model document ID from home_list_models.",
-        ),
-        model: modelDefinition.describe("Full replacement definition. Use defaultDimensions {width, depth, height} in meters. Legacy defaultDims {w, d, h} also works."),
-      }),
-      {
-        icon: "box",
-        progressLabel: { pt: "Atualizando o modelo", en: "Updating the model" },
-        title: "Update model",
-        annotations: edit,
-        result: "json",
-        description:
-          "Replaces a move model and returns it with defaultDimensions in meters. Built-in models cannot be edited.",
-        example: {
-          ...exampleMove,
-          modelId: "storage-bin",
-          model: exampleModel,
-        },
-        run: (port, ctx, input): Promise<unknown> =>
-          port.updateModel(ctx, input),
-      },
-    ),
+    defineTool("upsert_model", z.object({
+      moveId,
+      slug: modelKeySchema.optional().describe("Model slug from home_list_models. Defaults to the normalized model name."),
+      model: modelDefinition.describe("Complete procedural or GLB definition. Default dimensions are in meters."),
+    }), {
+      icon: "box", progressLabel: { pt: "Salvando o modelo", en: "Saving the model" },
+      title: "Upsert model", annotations: edit, result: "json",
+      description: "Creates or replaces a move model by slug. Omit slug to derive it from the model name. Built-in models cannot be edited.",
+      example: { ...exampleMove, model: exampleModel },
+      run: (port, ctx, input): Promise<unknown> => port.upsertModel(ctx, input),
+    }),
   ],
 } as const;

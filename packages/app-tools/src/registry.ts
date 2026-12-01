@@ -9,7 +9,7 @@ import {
   type ToolModule,
   type ToolName,
 } from "./tools.js";
-import type { PhotoImage } from "./types.js";
+import type { MediaContent } from "./types.js";
 
 export type ToolContent =
   | { type: "text"; text: string }
@@ -52,14 +52,11 @@ export async function callAppTool(
       input: unknown,
     ) => Promise<unknown>;
     const result = await run(port, ctx, parsed.data);
-    if (tool.result === "image") {
-      const { photo, base64, mimeType } = result as PhotoImage;
-      return {
-        content: [
-          { type: "image", data: base64, mimeType },
-          text(serializeToolPayload(photo)),
-        ],
-      };
+    if (tool.result === "media") {
+      const resultMedia = result as MediaContent;
+      const payload = { type: resultMedia.type, ...resultMedia.media };
+      const metadata = text(options.preserveEmptyFields ? JSON.stringify(payload) : serializeToolPayload(payload));
+      return { content: resultMedia.type === "photo" && resultMedia.image ? [{ type: "image", ...resultMedia.image }, metadata] : [metadata] };
     }
     return { content: [text(options.preserveEmptyFields ? JSON.stringify(result) : serializeToolPayload(result))] };
   } catch (error) {

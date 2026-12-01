@@ -61,7 +61,7 @@ registra as ferramentas com `document.modelContext.registerTool(tool, { signal }
 em Chrome antigo), só quando a API existe e há usuário logado. A mudança aberta vira o `moveId` padrão. Logout
 ou troca de mudança abortam o `signal` e desregistram. O adaptador é carregado sob demanda (chunk próprio).
 Diferenças do SDK web: consultas não entram em transação, então `boxes_upsert_item` acha o homônimo antes e relê o
-documento na transação, e `boxes_update_box` lê a cadeia de mães doc a doc. `boxes_list_media`/`boxes_get_audio` usam
+documento na transação, e `boxes_update_box` lê a cadeia de mães doc a doc. `boxes_list_media`/`boxes_get_media` usam
 `getDownloadURL` (`urlExpiresAt` = `9999-12-31…`, a URL não expira).
 
 ## Ferramentas de apresentação do Assistente

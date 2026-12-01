@@ -3,7 +3,7 @@ import type { pendingReviewResult } from './reviewInstructions.js';
 import type {
   ApartmentPlanView,
   Audio,
-  AudioContent,
+  MediaContent,
   AudioWithUrl,
   AiReview,
   Box,
@@ -16,7 +16,6 @@ import type {
   MoveSummary,
   PendingMedia,
   Photo,
-  PhotoImage,
   PhotoWithUrl,
   RoomSummary,
   TruckPlanView,
@@ -63,13 +62,9 @@ export interface ItemsPort {
 
 export interface PhotosPort {
   listMedia(ctx: ToolContext, input: ToolInput<'boxes_list_media'>): Promise<{ photos: PhotoWithUrl[]; audios: AudioWithUrl[] }>;
-  getPhotoImage(ctx: ToolContext, input: ToolInput<'boxes_get_photo_image'>): Promise<PhotoImage>;
+  getMedia(ctx: ToolContext, input: ToolInput<'boxes_get_media'>): Promise<MediaContent>;
   setMediaText(ctx: ToolContext, input: ToolInput<'boxes_set_media_text'>): Promise<Photo | Audio>;
   uploadPhoto(ctx: ToolContext, input: ToolInput<'boxes_upload_photo'>): Promise<Photo>;
-}
-
-export interface AudiosPort {
-  getAudio(ctx: ToolContext, input: ToolInput<'boxes_get_audio'>): Promise<AudioContent>;
 }
 
 export interface AiReviewPort {
@@ -84,10 +79,8 @@ export interface AiReviewPort {
 export interface ApartmentPort {
   getApartmentPlan(ctx: ToolContext, input: ToolInput<'home_get_plan'>): Promise<ApartmentPlanView>;
   searchFurniture(ctx: ToolContext, input: ToolInput<'home_search_furniture'>): Promise<{ furniture: FurnitureSearchEntry[] }>;
-  addRoom(ctx: ToolContext, input: ToolInput<'home_add_room'>): Promise<RoomSummary>;
-  updateRoom(ctx: ToolContext, input: ToolInput<'home_update_room'>): Promise<RoomSummary>;
-  addFurniture(ctx: ToolContext, input: ToolInput<'home_add_furniture'>): Promise<FurnitureView>;
-  updateFurniture(ctx: ToolContext, input: ToolInput<'home_update_furniture'>): Promise<FurnitureView>;
+  upsertRoom(ctx: ToolContext, input: ToolInput<'home_upsert_room'>): Promise<RoomSummary>;
+  upsertFurniture(ctx: ToolContext, input: ToolInput<'home_upsert_furniture'>): Promise<FurnitureView>;
   removeFurniture(ctx: ToolContext, input: ToolInput<'home_remove_furniture'>): Promise<Removed & { furnitureId: string }>;
 }
 
@@ -106,14 +99,7 @@ export interface ModelsPort {
     input: ToolInput<'home_get_material'>,
   ): Promise<{ material: MaterialView }>;
   listModels(ctx: ToolContext, input: ToolInput<'home_list_models'>): Promise<{ standard: readonly ModelView[]; models: ModelView[] }>;
-  createModel(
-    ctx: ToolContext,
-    input: ToolInput<'home_create_model'>,
-  ): Promise<ModelView>;
-  updateModel(
-    ctx: ToolContext,
-    input: ToolInput<'home_update_model'>,
-  ): Promise<ModelView>;
+  upsertModel(ctx: ToolContext, input: ToolInput<'home_upsert_model'>): Promise<ModelView>;
 }
 
 /** Porta completa: o backend implementa com Admin SDK, o front com Firestore Web. Não há exclusão de mudança. */
@@ -121,7 +107,6 @@ export type AppToolsPort = MovesPort &
   BoxesPort &
   ItemsPort &
   PhotosPort &
-  AudiosPort &
   AiReviewPort &
   ApartmentPort &
   TruckPort & ModelsPort;

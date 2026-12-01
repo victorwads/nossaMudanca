@@ -126,7 +126,7 @@ describe('toGeminiContents', () => {
     const response = { result: { path: photo } };
     expect(
       toGeminiContents(
-        [{ role: 'tool', results: [{ id: 'c1', name: 'boxes_get_photo_image', response }] }],
+        [{ role: 'tool', results: [{ id: 'c1', name: 'boxes_get_media', response }] }],
         new Map([['c1', image]]),
       ),
     ).toEqual([
@@ -137,7 +137,7 @@ describe('toGeminiContents', () => {
             type: 'functionResponse',
             functionResponse: {
               id: 'c1',
-              name: 'boxes_get_photo_image',
+              name: 'boxes_get_media',
               response,
               parts: [{ type: 'inlineData', inlineData: image }],
             },

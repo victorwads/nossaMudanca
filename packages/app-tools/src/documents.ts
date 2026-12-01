@@ -59,7 +59,7 @@ export const toolErrors = {
   reviewOutdated: () => conflict('A caixa recebeu mídia nova depois da sua leitura; revise de novo.'),
   roomNotFound: () => notFound('Cômodo não encontrado.'),
   furnitureNotFound: () => notFound('Móvel não encontrado.'),
-  noPlan: () => invalid('Ainda não há planta: crie um cômodo com home_add_room ou importe a planta no app.'),
+  noPlan: () => invalid('Ainda não há planta: crie um cômodo com home_upsert_room ou importe a planta no app.'),
   invalidPlan: (errors: string[]) => invalid('Planta inválida: ' + errors.join('; ')),
 };
 
@@ -700,7 +700,7 @@ export function apartmentPlanView(exists: boolean, data: DocData | undefined): A
 
 export type PlanEdit<T> = (plan: RawPlan | null) => { plan: RawPlan; result: T };
 
-type FurnitureFields = Pick<ToolInput<'home_update_furniture'>, 'dimensions' | 'rotationDegrees' | 'w' | 'd' | 'h' | 'rotation'>;
+type FurnitureFields = Pick<ToolInput<'home_upsert_furniture'>, 'dimensions' | 'rotationDegrees' | 'w' | 'd' | 'h' | 'rotation'>;
 
 /** Traduz aliases públicos para os campos que o Firestore usa. */
 function furniturePatch({ dimensions, rotationDegrees, w, d, h, rotation }: FurnitureFields) {
@@ -712,58 +712,17 @@ function furniturePatch({ dimensions, rotationDegrees, w, d, h, rotation }: Furn
   };
 }
 
-type MaterialOverrides = NonNullable<ToolInput<'home_update_furniture'>['materialOverrides']>;
+type MaterialOverrides = NonNullable<ToolInput<'home_upsert_furniture'>['materialOverrides']>;
 function materialOverridesMap(overrides: MaterialOverrides) {
   return Array.isArray(overrides)
     ? Object.fromEntries(overrides.map(({ slot, materialId }) => [slot, materialId]))
     : overrides;
 }
 
-/** Edições puras da planta; o adaptador lê, aplica, valida (validatePlan) e grava na transação. */
-export const planEdits = {
-  addRoom(input: ToolInput<'home_add_room'>, roomId: string): PlanEdit<RoomSummary> {
+function updateFurnitureInPlan(input: ToolInput<'home_upsert_furniture'>, id: string): PlanEdit<FurnitureView> {
     return (current) => {
-      const plan: RawPlan = current ?? { version: 1, name: 'Apartamento novo', source: 'manual', rooms: [], furniture: [] };
-      const { moveId: _moveId, ...fields } = input;
-      const room = { id: roomId, ...fields };
-      return { plan: { ...plan, rooms: [...plan.rooms, room] }, result: roomSummary(room) };
-    };
-  },
-  updateRoom(input: ToolInput<'home_update_room'>): PlanEdit<RoomSummary> {
-    return (current) => {
-      const room = current?.rooms.find((r) => r.id === input.roomId);
-      if (!current || !room) throw toolErrors.roomNotFound();
-      const { moveId: _moveId, roomId: _roomId, ...patch } = input;
-      const updated = { ...room, ...defined(patch) };
-      return { plan: { ...current, rooms: current.rooms.map((r) => (r === room ? updated : r)) }, result: roomSummary(updated) };
-    };
-  },
-  addFurniture(input: ToolInput<'home_add_furniture'>, furnitureId: string): PlanEdit<FurnitureView> {
-    return (current) => {
-      if (!current) throw toolErrors.noPlan();
-      const room = input.roomId ? current.rooms.find((r) => r.id === input.roomId) : undefined;
-      if (input.roomId && !room) throw toolErrors.roomNotFound();
-      const { moveId: _moveId, goesInTruck, transport, materialOverrides, dimensions, rotationDegrees, w, d, h, rotation, ...fields } = input;
-      const patch = furniturePatch({ dimensions, rotationDegrees, w, d, h, rotation });
-      if (patch.w === undefined || patch.d === undefined || patch.h === undefined)
-        throw invalid('Informe largura, profundidade e altura em metros.');
-      const furniture = {
-        transport: furnitureTransportOf({ transport, goesInTruck: goesInTruck ?? true }),
-        ...(materialOverrides ? { materialOverrides: materialOverridesMap(materialOverrides) } : {}),
-        id: furnitureId,
-        ...defined(fields),
-        ...patch,
-        rotation: patch.rotation ?? 0,
-        x: input.x ?? (room ? num(room.x) + num(room.width) / 2 : 0),
-        z: input.z ?? (room ? num(room.y) + num(room.depth) / 2 : 0),
-      };
-      return { plan: { ...current, furniture: [...current.furniture, furniture] }, result: encodeFurniture(toFurniture(furniture)) };
-    };
-  },
-  updateFurniture(input: ToolInput<'home_update_furniture'>): PlanEdit<FurnitureView> {
-    return (current) => {
-      const { plan, furniture } = findFurniture(current, input.furnitureId);
-      const { moveId: _moveId, furnitureId: _id, goesInTruck, transport, materialOverrides, dimensions, rotationDegrees, w, d, h, rotation, ...fields } = input;
+      const { plan, furniture } = findFurniture(current, id);
+      const { moveId: _moveId, id: _id, goesInTruck, transport, materialOverrides, dimensions, rotationDegrees, w, d, h, rotation, ...fields } = input;
       const patch = { ...fields, ...furniturePatch({ dimensions, rotationDegrees, w, d, h, rotation }) };
       const { goesInTruck: _legacy, ...previous } = furniture;
       const updated: DocData = { ...previous, ...defined(patch), transport: transport ?? (goesInTruck === undefined ? furnitureTransportOf(furniture) : furnitureTransportOf({ goesInTruck })) };
@@ -776,6 +735,48 @@ export const planEdits = {
         plan: { ...plan, furniture: plan.furniture.map((f) => (f === furniture ? updated : f)) },
         result: encodeFurniture(toFurniture(updated)),
       };
+    };
+}
+
+/** Edições puras da planta; o adaptador lê, aplica, valida (validatePlan) e grava na transação. */
+export const planEdits = {
+  upsertRoom(input: ToolInput<'home_upsert_room'>, roomId: string): PlanEdit<RoomSummary> {
+    return (current) => {
+      if (input.id) {
+        const room = current?.rooms.find((entry) => entry.id === input.id);
+        if (!current || !room) throw toolErrors.roomNotFound();
+        const { moveId: _moveId, id: _id, ...fields } = input;
+        const updated = { ...room, ...defined(fields) };
+        return { plan: { ...current, rooms: current.rooms.map((entry) => entry === room ? updated : entry) }, result: roomSummary(updated) };
+      }
+      const plan: RawPlan = current ?? { version: 1, name: 'Apartamento novo', source: 'manual', rooms: [], furniture: [] };
+      const { moveId: _moveId, id: _id, ...fields } = input;
+      const room = { id: roomId, ...defined(fields) };
+      return { plan: { ...plan, rooms: [...plan.rooms, room] }, result: roomSummary(room) };
+    };
+  },
+  upsertFurniture(input: ToolInput<'home_upsert_furniture'>, furnitureId: string): PlanEdit<FurnitureView> {
+    return (current) => {
+      if (input.id) return updateFurnitureInPlan(input, input.id)(current);
+      if (!current) throw toolErrors.noPlan();
+      const room = input.roomId ? current.rooms.find((r) => r.id === input.roomId) : undefined;
+      if (input.roomId && !room) throw toolErrors.roomNotFound();
+      const { moveId: _moveId, id: _id, goesInTruck, transport, materialOverrides, dimensions, rotationDegrees, w, d, h, rotation, ...fields } = input;
+      const patch = furniturePatch({ dimensions, rotationDegrees, w, d, h, rotation });
+      if (patch.w === undefined || patch.d === undefined || patch.h === undefined)
+        throw invalid('Informe largura, profundidade e altura em metros.');
+      const furniture = {
+        transport: furnitureTransportOf({ transport, goesInTruck: goesInTruck ?? true }),
+        ...(materialOverrides ? { materialOverrides: materialOverridesMap(materialOverrides) } : {}),
+        id: furnitureId,
+        ...defined(fields),
+        kind: input.kind ?? 'furniture',
+        ...patch,
+        rotation: patch.rotation ?? 0,
+        x: input.x ?? (room ? num(room.x) + num(room.width) / 2 : 0),
+        z: input.z ?? (room ? num(room.y) + num(room.depth) / 2 : 0),
+      };
+      return { plan: { ...current, furniture: [...current.furniture, furniture] }, result: encodeFurniture(toFurniture(furniture)) };
     };
   },
   removeFurniture(

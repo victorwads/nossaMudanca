@@ -19,10 +19,9 @@ e atualizar chamadas salvas. Isso evita expor operações duplicadas.
 | `move` · Mudanças | `move_list`, `move_upsert` (o criador entra em `members` e `memberProfiles`), `move_upsert` (nome, origem/destino `{address, scheduledAt}`, `notes`). Não há exclusão de mudança. |
 | `boxes` · Caixas | `boxes_list_boxes`, `boxes_get_box` (itens + fotos), `boxes_create_box` (CX/CR/CI-NNN, `prefix`), `boxes_update_box` (nome, categoria, dimensões, mãe, frágil, `transport`), `boxes_change_box_code` (troca o prefixo, retomável), `boxes_remove_box` |
 | `boxes` · Itens | `boxes_upsert_item`, `boxes_upsert_item` (nome, quantidade, descrição), `boxes_remove_item` |
-| `boxes` · Fotos | `boxes_list_media` (com URL temporária de 15 min), `boxes_get_photo_image` (bloco de imagem), `boxes_set_photo_description` (`describedBy: 'ai'`), `boxes_set_photo_extracted_text` (OCR, `extractedBy: 'ai'`; `''` = sem texto), `boxes_upload_photo` (base64, até 10 MB), `boxes_remove_photo` |
-| `boxes` · Áudios | `boxes_list_media` (com URL temporária), `boxes_get_audio` (URL e, se pedido, base64), `boxes_set_audio_transcript` (`transcribedBy: 'ai'`), `boxes_remove_audio` |
-| `home` · Planta e móveis | `home_get_plan`, `home_search_furniture`, `home_add_room`, `home_update_room`, `home_add_furniture`, `home_update_furniture` (inclui `transport`), `home_remove_furniture` |
-| `home` · Materiais e modelos | `home_list_materials`, `home_get_material`, `home_list_models`, `home_create_model`, `home_update_model` |
+| `boxes` · Mídia | `boxes_list_media` (fotos e/ou áudios), `boxes_get_media` (URL e, opcionalmente, imagem ou áudio base64), `boxes_set_media_text` (descrição, OCR ou transcrição com proveniência), `boxes_upload_photo` |
+| `home` · Planta e móveis | `home_get_plan`, `home_search_furniture`, `home_upsert_room`, `home_upsert_furniture` (inclui `transport`), `home_remove_furniture` |
+| `home` · Materiais e modelos | `home_list_materials`, `home_get_material`, `home_list_models`, `home_upsert_model` |
 | `move` · Resumo | `move_get` (metadados e contagens, sem conteúdo das caixas) |
 | `boxes` · Busca | `boxes_search` (EmbeddingGemma 300M, resultados por significado com fonte e trecho; fallback textual explícito) |
 | `boxes` · Mídias pendentes | `boxes_list_pending_media` (varre a mudança inteira; pendências de descrição, texto e transcrição com URL temporária) |

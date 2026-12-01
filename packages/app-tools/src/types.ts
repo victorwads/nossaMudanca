@@ -122,12 +122,6 @@ export interface BoxDetails extends Box {
   childBoxes: Pick<Box, 'code' | 'name'>[];
 }
 
-export interface PhotoImage {
-  photo: Photo;
-  base64: string;
-  mimeType: string;
-}
-
 /** Exclusão lógica: documentos (ou móveis) com deletedAt não aparecem no app nem no MCP. */
 export interface SoftDeleted {
   deletedAt?: string;
@@ -201,17 +195,16 @@ export interface AudioWithUrl extends Audio {
   urlExpiresAt: string;
 }
 
-export interface AudioContent extends AudioWithUrl {
-  /** Conteúdo em base64, só quando includeContent = true. */
-  base64?: string;
-}
+export type MediaContent =
+  | { type: "photo"; media: PhotoWithUrl; image?: { data: string; mimeType: string } }
+  | { type: "audio"; media: AudioWithUrl & { base64?: string } };
 /** O que falta processar por IA numa mídia (docs/data-model.md, 'Processamento de mídia por IA'). */
 export const PENDING_KINDS = ['photo_description', 'photo_text', 'audio_transcript'] as const;
 export type PendingKind = (typeof PENDING_KINDS)[number];
 
 export interface PendingMedia {
   kind: 'photo' | 'audio';
-  /** Caminho do documento (use em boxes_get_photo_image/boxes_get_audio e nas tools de gravação). */
+  /** Caminho do documento (use em boxes_get_media e nas tools de gravação). */
   path: string;
   boxCode: string;
   boxName: string;

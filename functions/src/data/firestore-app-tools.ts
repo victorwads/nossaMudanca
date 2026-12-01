@@ -1,5 +1,5 @@
 import { syncStamp } from './sync-stamp.js';
-import { BOX_MODEL_ID, modelSlug, moveModelsPath, registeredModel, type MoveModel } from '@nossa-mudanca/planner-core';
+import { standardModels, modelSlug, moveModelsPath, registeredModel, type MoveModel } from '@nossa-mudanca/planner-core';
 import { randomUUID } from 'node:crypto';
 import {
   FieldValue,
@@ -68,7 +68,7 @@ import {
   validatePlan,
   type AppToolsPort,
   type Audio,
-  type AudioContent,
+  type MediaContent,
   type AudioWithUrl,
   type Box,
   type BoxDetails,
@@ -141,26 +141,16 @@ export class FirestoreAppTools implements AppToolsPort {
     const snapshot = await this.db.collection(moveModelsPath(moveId)).get();
     return modelLists(snapshot.docs.map((model) => registeredModel(model.id, model.data() as MoveModel)));
   }
-  async createModel(ctx: ToolContext, { moveId, model }: ToolInput<'home_create_model'>) {
-    const slug = modelSlug(model.name);
-    if (!slug) throw new AppToolError('invalid_argument', 'Nome de modelo inválido.');
-    if (slug === BOX_MODEL_ID) throw new AppToolError('conflict', 'ID reservado para o modelo padrão.');
-    const ref = this.db.collection(moveModelsPath(moveId)).doc(slug);
+  async upsertModel(ctx: ToolContext, { moveId, slug, model }: ToolInput<'home_upsert_model'>) {
+    const key = slug ?? modelSlug(model.name);
+    if (!key) throw new AppToolError('invalid_argument', 'Nome de modelo inválido.');
+    if (standardModels.some(({ id }) => id === key)) throw new AppToolError('conflict', 'ID reservado para um modelo padrão.');
+    const ref = this.db.collection(moveModelsPath(moveId)).doc(key);
     await this.db.runTransaction(async (tx) => {
       await this.requireMemberIn(tx, ctx, moveId);
-      if ((await tx.get(ref)).exists) throw new AppToolError('conflict', 'Já existe um modelo com este nome.');
-      tx.create(ref, { ...model, ...this.touch(ctx) });
-    });
-    return modelView(registeredModel(ref.id, model));
-  }
-  async updateModel(ctx: ToolContext, { moveId, modelId, model }: ToolInput<'home_update_model'>) {
-    const ref = this.db.collection(moveModelsPath(moveId)).doc(modelId);
-    await this.db.runTransaction(async (tx) => {
-      await this.requireMemberIn(tx, ctx, moveId);
-      if (modelId === BOX_MODEL_ID || !(await tx.get(ref)).exists) throw new AppToolError('not_found', 'Modelo não encontrado nesta mudança.');
       tx.set(ref, { ...model, ...this.touch(ctx) });
     });
-    return modelView(registeredModel(modelId, model));
+    return modelView(registeredModel(key, model));
   }
 
   private moveRef(moveId: string) {
@@ -457,11 +447,19 @@ export class FirestoreAppTools implements AppToolsPort {
     return { ref, snapshot, box, owner: ref.parent.parent as DocumentReference };
   }
 
-  async getPhotoImage(ctx: ToolContext, input: ToolInput<'boxes_get_photo_image'>) {
-    const { snapshot } = await this.requirePhoto(ctx, input.path);
-    const photo = toPhoto(snapshot);
-    const data = await this.files.read(photo.storagePath);
-    return { photo, base64: data.toString('base64'), mimeType: photo.contentType };
+  async getMedia(ctx: ToolContext, input: ToolInput<'boxes_get_media'>): Promise<MediaContent> {
+    if (input.type === 'photo') {
+      const { snapshot } = await this.requirePhoto(ctx, input.path);
+      const photo = toPhoto(snapshot);
+      const link = await this.links.issue(ctx, photo);
+      const media = { ...photo, url: link.url, urlExpiresAt: link.expiresAt };
+      if (!input.includeContent) return { type: 'photo', media };
+      const data = await this.files.read(photo.storagePath);
+      return { type: 'photo', media, image: { data: data.toString('base64'), mimeType: photo.contentType } };
+    }
+    const { snapshot } = await this.requireAudio(ctx, input.path);
+    const audio = await this.withUrl(ctx, toAudio(snapshot));
+    return { type: 'audio', media: input.includeContent ? { ...audio, base64: (await this.files.read(audio.storagePath)).toString('base64') } : audio };
   }
 
   async setMediaText(ctx: ToolContext, input: ToolInput<'boxes_set_media_text'>) {
@@ -539,13 +537,6 @@ export class FirestoreAppTools implements AppToolsPort {
     const snapshot = await ref.get();
     if (!alive(snapshot)) throw toolErrors.audioNotFound();
     return { ref, snapshot, box };
-  }
-
-  async getAudio(ctx: ToolContext, input: ToolInput<'boxes_get_audio'>): Promise<AudioContent> {
-    const { snapshot } = await this.requireAudio(ctx, input.path);
-    const audio = await this.withUrl(ctx, toAudio(snapshot));
-    if (!input.includeContent) return audio;
-    return { ...audio, base64: (await this.files.read(audio.storagePath)).toString('base64') };
   }
 
   // ---- Contagens da mudança e pendências de IA ----
@@ -679,20 +670,12 @@ export class FirestoreAppTools implements AppToolsPort {
     });
   }
 
-  addRoom(ctx: ToolContext, input: ToolInput<'home_add_room'>) {
-    return this.editPlan(ctx, input.moveId, planEdits.addRoom(input, shortId('room')));
+  upsertRoom(ctx: ToolContext, input: ToolInput<'home_upsert_room'>) {
+    return this.editPlan(ctx, input.moveId, planEdits.upsertRoom(input, shortId('room')));
   }
 
-  updateRoom(ctx: ToolContext, input: ToolInput<'home_update_room'>) {
-    return this.editPlan(ctx, input.moveId, planEdits.updateRoom(input));
-  }
-
-  addFurniture(ctx: ToolContext, input: ToolInput<'home_add_furniture'>) {
-    return this.editPlan(ctx, input.moveId, planEdits.addFurniture(input, shortId('f')));
-  }
-
-  updateFurniture(ctx: ToolContext, input: ToolInput<'home_update_furniture'>) {
-    return this.editPlan(ctx, input.moveId, planEdits.updateFurniture(input));
+  upsertFurniture(ctx: ToolContext, input: ToolInput<'home_upsert_furniture'>) {
+    return this.editPlan(ctx, input.moveId, planEdits.upsertFurniture(input, shortId('f')));
   }
 
   removeFurniture(ctx: ToolContext, input: ToolInput<'home_remove_furniture'>) {

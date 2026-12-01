@@ -115,17 +115,17 @@ it('pairs local image and tool output with the provider call ID', () => {
       {
         role: 'assistant',
         text: '',
-        toolCalls: [{ id: 'call_1', name: 'boxes_get_photo_image', args: {} }],
+        toolCalls: [{ id: 'call_1', name: 'boxes_get_media', args: {} }],
       },
       {
         role: 'tool',
-        results: [{ id: 'call_1', name: 'boxes_get_photo_image', response: { ok: true } }],
+        results: [{ id: 'call_1', name: 'boxes_get_media', response: { ok: true } }],
       },
     ],
     inlineImages: new Map([['call_1', { mimeType: 'image/jpeg', data: 'AAAA' }]]),
   });
   expect(input.slice(1)).toEqual([
-    { type: 'function_call', name: 'boxes_get_photo_image', call_id: 'call_1', arguments: '{}' },
+    { type: 'function_call', name: 'boxes_get_media', call_id: 'call_1', arguments: '{}' },
     {
       type: 'function_call_output',
       call_id: 'call_1',

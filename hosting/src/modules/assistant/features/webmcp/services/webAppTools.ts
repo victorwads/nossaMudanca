@@ -1,3 +1,4 @@
+import { modelSlug, standardModels } from '@nossa-mudanca/planner-core';
 import { saveReviewedItems } from '../../item-review/services/saveReviewedItems';
 import { readPendingReviews } from '../../item-review/services/readPendingReviews';
 import {
@@ -371,21 +372,16 @@ export function createWebAppTools({
       await requireMember(ctx, moveId);
       return modelLists((await modelsStore.list(moveId)).models);
     },
-    async createModel(ctx, { moveId, model }) {
-      await requireMember(ctx, moveId);
-      const created = await modelsStore.create(moveId, model);
-      if (!created)
-        throw new AppToolError(
-          'conflict',
-          'Já existe um modelo com este nome ou o ID é reservado.',
-        );
-      return modelView(created);
-    },
-    async updateModel(ctx, { moveId, modelId, model }) {
-      await requireMember(ctx, moveId);
-      const updated = await modelsStore.replace(moveId, modelId, model);
-      if (!updated) throw new AppToolError('not_found', 'Modelo não encontrado nesta mudança.');
-      return modelView(updated);
+    async upsertModel(ctx, { moveId, slug, model }) {
+      const key = slug ?? modelSlug(model.name);
+      if (!key) throw new AppToolError('invalid_argument', 'Nome de modelo inválido.');
+      if (standardModels.some(({ id }) => id === key))
+        throw new AppToolError('conflict', 'ID reservado para um modelo padrão.');
+      return runTransaction(db, async (transaction) => {
+        await requireMemberIn(transaction, ctx, moveId);
+        transaction.set(doc(db, 'moves', moveId, 'models', key), { ...model, ...touch(ctx) });
+        return modelView({ ...model, id: key });
+      });
     },
 
     // ---- Mudanças (nunca excluídas) ----
@@ -605,13 +601,31 @@ export function createWebAppTools({
       return { photos: photoLinks, audios: audioLinks };
     },
 
-    async getPhotoImage(ctx, input) {
-      const { snapshot } = await requirePhoto(ctx, input.path);
-      const photo = photoOf(snapshot);
-      const data = new Uint8Array(
-        await (await files.blob(ctx.uid, asset(withDownload(photo, snapshot)))).arrayBuffer(),
-      );
-      return { photo, base64: bytesToBase64(data), mimeType: photo.contentType };
+    async getMedia(ctx, input) {
+      if (input.type === 'photo') {
+        const { snapshot } = await requirePhoto(ctx, input.path);
+        const photo = withDownload(photoOf(snapshot), snapshot);
+        const media = await withUrl(ctx, photo);
+        if (!input.includeContent) return { type: 'photo', media };
+        const data = await files.blob(ctx.uid, asset(photo));
+        return {
+          type: 'photo',
+          media,
+          image: {
+            data: bytesToBase64(new Uint8Array(await data.arrayBuffer())),
+            mimeType: photo.contentType,
+          },
+        };
+      }
+      const { snapshot } = await requireAudio(ctx, input.path);
+      const source = withDownload(audioOf(snapshot), snapshot);
+      const audio = await withUrl(ctx, source);
+      if (!input.includeContent) return { type: 'audio', media: audio };
+      const data = await files.blob(ctx.uid, asset(source));
+      return {
+        type: 'audio',
+        media: { ...audio, base64: bytesToBase64(new Uint8Array(await data.arrayBuffer())) },
+      };
     },
 
     async setMediaText(ctx, input) {
@@ -668,16 +682,6 @@ export function createWebAppTools({
         throw error;
       }
       return photoOf(await getDoc(ref));
-    },
-
-    // ---- Áudios da caixa ----
-    async getAudio(ctx, input) {
-      const { snapshot } = await requireAudio(ctx, input.path);
-      const source = withDownload(audioOf(snapshot), snapshot);
-      const audio = await withUrl(ctx, source);
-      if (!input.includeContent) return audio;
-      const data = await files.blob(ctx.uid, asset(source));
-      return { ...audio, base64: bytesToBase64(new Uint8Array(await data.arrayBuffer())) };
     },
 
     // ---- Contagens da mudança e pendências de IA ----
@@ -760,20 +764,12 @@ export function createWebAppTools({
       return { furniture: hits.flatMap(({ id }) => current.get(id) ?? []) };
     },
 
-    addRoom(ctx, input) {
-      return editPlan(ctx, input.moveId, planEdits.addRoom(input, 'room-' + newId()));
+    upsertRoom(ctx, input) {
+      return editPlan(ctx, input.moveId, planEdits.upsertRoom(input, 'room-' + newId()));
     },
 
-    updateRoom(ctx, input) {
-      return editPlan(ctx, input.moveId, planEdits.updateRoom(input));
-    },
-
-    addFurniture(ctx, input) {
-      return editPlan(ctx, input.moveId, planEdits.addFurniture(input, 'f-' + newId()));
-    },
-
-    updateFurniture(ctx, input) {
-      return editPlan(ctx, input.moveId, planEdits.updateFurniture(input));
+    upsertFurniture(ctx, input) {
+      return editPlan(ctx, input.moveId, planEdits.upsertFurniture(input, 'f-' + newId()));
     },
 
     removeFurniture(ctx, input) {

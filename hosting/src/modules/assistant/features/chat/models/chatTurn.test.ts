@@ -101,7 +101,7 @@ describe('runChatTurn', () => {
   });
 
   it('entrega pixels ao provedor, mas não ao histórico nem aos eventos de tela', async () => {
-    const call = { id: 'vision', name: 'boxes_get_photo_image', args: {} };
+    const call = { id: 'vision', name: 'boxes_get_media', args: {} };
     const image = { mimeType: 'image/jpeg', data: 'AAAA' };
     const provider = scriptedProvider([
       [{ type: 'message', message: { role: 'assistant', text: '', toolCalls: [call] } }],

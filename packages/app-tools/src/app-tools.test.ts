@@ -106,10 +106,16 @@ describe('callAppTool', () => {
     expect(onUnexpectedError).toHaveBeenCalledOnce();
   });
 
-  it('devolve bloco de imagem para boxes_get_photo_image', async () => {
-    const getPhotoImage = vi.fn().mockResolvedValue({ photo: { id: 'p' }, base64: 'AAA', mimeType: 'image/png' });
-    const result = await callAppTool(tool('boxes_get_photo_image'), fakePort({ getPhotoImage }), ctx, { path: 'moves/m/boxes/CX-001/photos/p' });
-    expect(result.content[0]).toEqual({ type: 'image', data: 'AAA', mimeType: 'image/png' });
+  it('devolve metadados e conteúdo somente quando pedido', async () => {
+    const getMedia = vi.fn().mockResolvedValueOnce({ type: 'photo', media: { id: 'p', url: 'temporary' }, image: { data: 'AAA', mimeType: 'image/png' } }).mockResolvedValueOnce({ type: 'photo', media: { id: 'p', url: 'temporary' } }).mockResolvedValueOnce({ type: 'audio', media: { id: 'a', url: 'temporary', base64: 'YQ==' } });
+    const port = fakePort({ getMedia });
+    const path = 'moves/m/boxes/CX-001/photos/p';
+    const image = await callAppTool(tool('boxes_get_media'), port, ctx, { type: 'photo', path, includeContent: true });
+    expect(image.content).toEqual([{ type: 'image', data: 'AAA', mimeType: 'image/png' }, { type: 'text', text: '{"type":"photo","id":"p","url":"temporary"}' }]);
+    expect((await callAppTool(tool('boxes_get_media'), port, ctx, { type: 'photo', path })).content).toEqual(image.content.slice(1));
+    expect(getMedia).toHaveBeenNthCalledWith(2, ctx, { type: 'photo', path, includeContent: false });
+    const audio = await callAppTool(tool('boxes_get_media'), port, ctx, { type: 'audio', path: 'moves/m/boxes/CX-001/audios/a', includeContent: true });
+    expect(audio.content).toEqual([{ type: 'text', text: '{"type":"audio","id":"a","url":"temporary","base64":"YQ=="}' }]);
   });
 });
 
@@ -130,7 +136,7 @@ describe('adaptadores', () => {
     const text = handler({ moveId: 'abc' }).messages[0].content.text as string;
     const mentioned = text.match(/\b(?:move|boxes|home|truck)_[a-z_]+\b/g) ?? [];
     expect([...new Set(mentioned)]).toEqual([
-      'boxes_list_pending_media', 'boxes_get_photo_image', 'boxes_set_media_text', 'boxes_get_audio',
+      'boxes_list_pending_media', 'boxes_get_media', 'boxes_set_media_text',
       'boxes_list_pending_review', 'boxes_mark_reviewed',
     ]);
     for (const name of mentioned) expect(appTools.some((tool) => tool.name === name)).toBe(true);
@@ -148,7 +154,7 @@ describe('adaptadores', () => {
     const updateTruckConfig = vi.fn();
     const empty = await callAppTool(tool('truck_update_config'), fakePort({ updateTruckConfig }), { uid: 'a' }, { moveId: 'm' });
     expect(empty.isError).toBe(true);
-    const badAudio = await callAppTool(tool('boxes_get_audio'), fakePort(), { uid: 'a' }, { path: 'moves/m/boxes/CX-001/photos/p' });
+    const badAudio = await callAppTool(tool('boxes_get_media'), fakePort(), { uid: 'a' }, { type: 'audio', path: 'moves/m/boxes/CX-001/photos/p' });
     expect(badAudio.isError).toBe(true);
     expect(updateTruckConfig).not.toHaveBeenCalled();
   });

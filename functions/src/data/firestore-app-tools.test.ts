@@ -71,7 +71,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     await expectNotFound(port.upsertItem(bob, { ...box, id: item.id, quantity: 9 }));
     await expectNotFound(port.removeItem(bob, { ...box, itemId: item.id }));
     await expectNotFound(port.listMedia(bob, { type: 'photo', onlyWithoutTranscript: false, moveId, onlyWithoutDescription: false }));
-    await expectNotFound(port.getPhotoImage(bob, { path: photoPath }));
+    await expectNotFound(port.getMedia(bob, { type: 'photo', path: photoPath, includeContent: true }));
     await expectNotFound(port.setMediaText(bob, { mediaType: 'photo', field: 'description', path: photoPath, text: 'x' }));
     await expectNotFound(port.uploadPhoto(bob, { ...box, base64: 'AAAA', contentType: 'image/png' }));
     await expectNotFound(port.listBoxes(alice, { moveId: 'test-inexistente' }));
@@ -151,15 +151,15 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     const described = await port.setMediaText(alice, { mediaType: 'photo', field: 'description', path: boxPhoto.path, text: 'Caixa fechada' });
     expect(described).toMatchObject({ description: 'Caixa fechada', describedBy: 'ai', describedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
     expect((await port.listMedia(alice, { type: 'photo', onlyWithoutTranscript: false, ...box, onlyWithoutDescription: true })).photos).toEqual([]);
-    const image = await port.getPhotoImage(alice, { path: itemPhoto.path });
-    expect(image).toMatchObject({ base64: png, mimeType: 'image/png' });
+    const image = await port.getMedia(alice, { type: 'photo', path: itemPhoto.path, includeContent: true });
+    expect(image).toMatchObject({ type: 'photo', image: { data: png, mimeType: 'image/png' }, media: { url: expect.any(String) } });
 
     await db.doc(boxPhoto.path).update({ deleted: true, deletedAt: new Date().toISOString(), deletedBy: alice.uid });
     await db.doc(boxPhoto.path.split('/photos/')[0]).update({ photoCount: 0, 'aiReview.status': 'pending', 'aiReview.contentChangedAt': new Date().toISOString() });
     const afterPhoto = await port.getBox(alice, box);
     expect(afterPhoto.photos).toEqual([]);
     expect(afterPhoto.photoCount).toBe(0);
-    await expectNotFound(port.getPhotoImage(alice, { path: boxPhoto.path }));
+    await expectNotFound(port.getMedia(alice, { type: 'photo', path: boxPhoto.path, includeContent: true }));
 
     // Soft delete: nada é apagado fisicamente, só some das listagens.
     await port.removeItem(alice, { ...box, itemId: item.id });
@@ -168,7 +168,7 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     expect((await db.doc(`moves/${moveId}/boxes/${code}/items/${item.id}`).get()).data()).toMatchObject({ deletedBy: alice.uid });
     expect((await port.getBox(alice, box)).items).toEqual([]);
     expect((await port.listMedia(alice, { type: 'photo', onlyWithoutTranscript: false, ...box, onlyWithoutDescription: false })).photos).toEqual([]);
-    await expectNotFound(port.getPhotoImage(alice, { path: itemPhoto.path }));
+    await expectNotFound(port.getMedia(alice, { type: 'photo', path: itemPhoto.path, includeContent: true }));
   });
 
   it('remoção manual da caixa é lógica: some da lista, mantém o doc e não reutiliza o código', async () => {
@@ -257,20 +257,20 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
   });
 
   it('planta: cômodos e móveis com goesInTruck e remoção lógica', async () => {
-    await expectNotFound(port.addRoom(bob, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 }));
-    await expect(port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, transport: 'truck', modelId: 'sofa' }))
+    await expectNotFound(port.upsertRoom(bob, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 }));
+    await expect(port.upsertFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, transport: 'truck', modelId: 'sofa' }))
       .rejects.toSatisfy((e) => e instanceof AppToolError && e.code === 'invalid_argument');
-    const room = await port.addRoom(alice, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 });
-    const sofa = await port.addFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, transport: 'truck', modelId: 'sofa', roomId: room.id });
+    const room = await port.upsertRoom(alice, { moveId, name: 'Sala', kind: 'living', x: 0, y: 0, width: 4, depth: 3 });
+    const sofa = await port.upsertFurniture(alice, { moveId, name: 'Sofá', kind: 'furniture', w: 2, d: 0.9, h: 0.8, rotation: 0, transport: 'truck', modelId: 'sofa', roomId: room.id });
     expect(sofa).toMatchObject({ x: 2, z: 1.5, roomId: room.id, transport: 'truck', modelId: 'sofa' });
     const query = 'onde está o sofa?';
     await expectNotFound(port.searchFurniture(bob, { moveId, query }));
     const furniture = { id: sofa.id, roomName: 'Sala', dimensions: { width: 2, depth: 0.9, height: 0.8 }, transport: 'truck' };
     expect((await port.getApartmentPlan(alice, { moveId })).furniture).toMatchObject([furniture]);
     expect(await port.searchFurniture(alice, { moveId, query })).toMatchObject({ furniture: [furniture] });
-    await port.updateFurniture(alice, { moveId, furnitureId: sofa.id, transport: 'car', materialId: 'linen', roomId: null });
-    await port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });
-    await expect(port.updateFurniture(alice, { moveId, furnitureId: sofa.id, roomId: 'nope' })).rejects.toBeInstanceOf(AppToolError);
+    await port.upsertFurniture(alice, { moveId, id: sofa.id, transport: 'car', materialId: 'linen', roomId: null });
+    await port.upsertRoom(alice, { moveId, id: room.id, name: 'Sala de estar' });
+    await expect(port.upsertFurniture(alice, { moveId, id: sofa.id, roomId: 'nope' })).rejects.toBeInstanceOf(AppToolError);
     let plan = await port.getApartmentPlan(alice, { moveId });
     expect(plan.rooms[0].name).toBe('Sala de estar');
     expect(plan.furniture[0]).toMatchObject({ id: sofa.id, transport: 'car', materialId: 'linen' });
@@ -396,9 +396,9 @@ describe.skipIf(!emulator)('FirestoreAppTools (emulador)', () => {
     await db.doc(`moves/${moveId}/boxes/${code}`).update({ audioCount: 1 });
     const pending = await port.listMedia(alice, { type: 'audio', onlyWithoutDescription: false, moveId, onlyWithoutTranscript: true });
     expect(pending.audios.map((a) => a.path)).toContain(audioPath);
-    const content = await port.getAudio(alice, { path: audioPath, includeContent: true });
-    expect(content.base64).toBe(Buffer.from('audio').toString('base64'));
-    await expectNotFound(port.getAudio(bob, { path: audioPath, includeContent: false }));
+    const content = await port.getMedia(alice, { type: 'audio', path: audioPath, includeContent: true });
+    expect(content.type === 'audio' ? content.media.base64 : undefined).toBe(Buffer.from('audio').toString('base64'));
+    await expectNotFound(port.getMedia(bob, { type: 'audio', path: audioPath, includeContent: false }));
     expect(await port.setMediaText(alice, { mediaType: 'audio', field: 'transcript', path: audioPath, text: 'Caixa da cozinha' })).toMatchObject({ transcript: 'Caixa da cozinha', transcribedBy: 'ai', transcribedSource: { via: 'mcp', model: 'mcp', at: expect.any(String) } });
     expect((await port.listMedia(alice, { type: 'audio', onlyWithoutDescription: false, moveId, boxCode: code, onlyWithoutTranscript: true })).audios).toEqual([]);
     await db.doc(audioPath).update({ deleted: true, deletedAt: new Date().toISOString(), deletedBy: alice.uid });

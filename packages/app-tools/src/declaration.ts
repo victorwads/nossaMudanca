@@ -16,7 +16,7 @@ interface ToolDetails<Input extends z.ZodObject> {
   /** Valid sample input for documentation only. Never used to execute the tool. */
   example: z.input<Input>;
   annotations: ToolAnnotations;
-  result: "json" | "image";
+  result: "json" | "media";
   /** Optional localized UI summary of a successful result; omitted from tool transports. */
   summarize?: ToolSummarizer;
   run(

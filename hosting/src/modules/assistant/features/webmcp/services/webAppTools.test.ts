@@ -229,8 +229,16 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     });
     const raw = await getDoc(doc(a.db, photo.path));
     expect(raw.data()).toMatchObject({ sizeBytes: 70, uploadedBy: alice.uid, description: null });
-    const image = await a.port.getPhotoImage(alice, { path: photo.path });
-    expect(image).toMatchObject({ base64: PNG, mimeType: 'image/png' });
+    const image = await a.port.getMedia(alice, {
+      type: 'photo',
+      path: photo.path,
+      includeContent: true,
+    });
+    expect(image).toMatchObject({
+      type: 'photo',
+      image: { data: PNG, mimeType: 'image/png' },
+    });
+    expect(typeof image.media.url).toBe('string');
     const listed = await a.port.listMedia(alice, {
       type: 'photo',
       onlyWithoutTranscript: false,
@@ -326,8 +334,8 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       createdAt: new Date().toISOString(),
     });
     await updateDoc(doc(a.db, 'moves', moveId, 'boxes', code), { audioCount: 1, ...syncStamp() });
-    const audio = await a.port.getAudio(alice, { path, includeContent: true });
-    expect(audio).toMatchObject({ base64: 'AQID', sizeBytes: 3, transcript: null });
+    const audio = await a.port.getMedia(alice, { type: 'audio', path, includeContent: true });
+    expect(audio.media).toMatchObject({ base64: 'AQID', sizeBytes: 3, transcript: null });
     const listed = await a.port.listMedia(alice, {
       type: 'audio',
       onlyWithoutDescription: false,
@@ -363,11 +371,14 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     });
     const box = await a.port.getBox(alice, { moveId, boxCode: code });
     expect(box).toMatchObject({ audioCount: 0, aiReview: { status: 'pending' } });
-    await rejectsWith(a.port.getAudio(alice, { path, includeContent: false }), 'not_found');
+    await rejectsWith(
+      a.port.getMedia(alice, { type: 'audio', path, includeContent: false }),
+      'not_found',
+    );
   });
 
   it('edita a planta (cômodos e móveis, com remoção lógica) e o caminhão', async () => {
-    const room = await a.port.addRoom(alice, {
+    const room = await a.port.upsertRoom(alice, {
       moveId,
       name: 'Sala',
       kind: 'living',
@@ -376,7 +387,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
       width: 4,
       depth: 3,
     });
-    const sofa = await a.port.addFurniture(alice, {
+    const sofa = await a.port.upsertFurniture(alice, {
       moveId,
       name: 'Sofá',
       kind: 'furniture',
@@ -396,13 +407,13 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
         { id: sofa.id, dimensions: { width: 2, depth: 0.9, height: 0.8 }, transport: 'truck' },
       ],
     });
-    await a.port.updateRoom(alice, { moveId, roomId: room.id, name: 'Sala de estar' });
+    await a.port.upsertRoom(alice, { moveId, id: room.id, name: 'Sala de estar' });
     expect(await a.port.searchFurniture(alice, { moveId, query: 'sala de estar' })).toMatchObject({
       furniture: [{ id: sofa.id, roomName: 'Sala de estar' }],
     });
-    await a.port.updateFurniture(alice, {
+    await a.port.upsertFurniture(alice, {
       moveId,
-      furnitureId: sofa.id,
+      id: sofa.id,
       transport: 'car',
       materialId: 'linen',
       roomId: null,
@@ -415,10 +426,7 @@ describe.skipIf(!firestoreHost)('createWebAppTools (emuladores)', () => {
     plan = await a.port.getApartmentPlan(alice, { moveId });
     expect(plan.furniture).toEqual([]);
     expect(await a.port.searchFurniture(alice, { moveId, query })).toEqual({ furniture: [] });
-    await rejectsWith(
-      a.port.updateFurniture(alice, { moveId, furnitureId: sofa.id, h: 1 }),
-      'not_found',
-    );
+    await rejectsWith(a.port.upsertFurniture(alice, { moveId, id: sofa.id, h: 1 }), 'not_found');
 
     const truck = await a.port.updateTruckConfig(alice, { moveId, preset: 'large' });
     expect(truck.config.preset).toBe('large');
