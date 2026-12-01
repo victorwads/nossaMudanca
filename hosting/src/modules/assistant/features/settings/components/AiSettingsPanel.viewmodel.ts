@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { SelectOption } from '@design/forms';
+import { useNavigate, useSearchParams } from 'react-router';
+import {
+  AI_SECTIONS,
+  aiSettingsSection,
+  aiSettingsSectionQuery,
+} from '../models/aiSettingsSection';
 import { getFirebase } from '@/shared/config/firebase';
 import { formatMegabytes } from '@/shared/format/bytes';
 import { useTranslation } from '@/shared/i18n';
 import { useNanoStatus } from '../../nano/hooks/useNanoStatus';
-import { downloadNano, nanoNoticeKind } from '../../nano/services/nanoModel';
+import { downloadNano, nanoNoticeKind, type NanoMode } from '../../nano/services/nanoModel';
 import { useAudioQueue } from '../../audio-queue/hooks/useAudioQueue';
 import { mediaQueueSettings } from './mediaQueueSettings.viewmodel';
 import { usePhotoQueue } from '../../photo-queue/hooks/usePhotoQueue';
@@ -20,6 +26,17 @@ type UsageState =
 
 export function useAiSettingsPanelViewModel() {
   const { scoped: t, current } = useTranslation((translation) => translation.assistant.settings);
+  const [query] = useSearchParams();
+  const navigate = useNavigate();
+  const section = aiSettingsSection(query.get('section'));
+  const tabs = AI_SECTIONS.map((id) => ({
+    id,
+    label: t.sections[id],
+    selected: section === id,
+    onSelect: () => {
+      if (section !== id) void navigate({ search: aiSettingsSectionQuery(id, query) });
+    },
+  }));
   const ai = useAiSettings();
   const embeddings = useEmbeddings();
   const { settings } = ai;
@@ -43,7 +60,9 @@ export function useAiSettingsPanelViewModel() {
     nanoAudio?.state === 'available',
     current.locale,
   );
-  const [download, setDownload] = useState<number | 'error' | null>(null);
+  const [download, setDownload] = useState<{ mode: NanoMode; progress: number | 'error' } | null>(
+    null,
+  );
   const megabytes = EMBEDDING_MODEL.downloadMegabytes;
   const period = usagePeriod(new Date());
   const usageKey = `${ai.uid ?? ''}|${period}`;
@@ -136,23 +155,16 @@ export function useAiSettingsPanelViewModel() {
 
   const embeddingsOn = settings.enabled && settings.onDeviceEmbeddings;
 
-  const downloadMode =
-    nanoImage?.state === 'downloadable' || nanoImage?.state === 'downloading'
-      ? 'image'
-      : nanoAudio?.state === 'downloadable' || nanoAudio?.state === 'downloading'
-        ? 'audio'
-        : 'text';
-  const chosen =
-    downloadMode === 'image' ? nanoImage : downloadMode === 'audio' ? nanoAudio : nanoText;
-  const downloading = typeof download === 'number';
+  const mode = section === 'images' ? 'image' : section === 'audio' ? 'audio' : 'text';
+  const chosen = mode === 'image' ? nanoImage : mode === 'audio' ? nanoAudio : nanoText;
+  const modalProgress = download?.mode === mode ? download.progress : null;
+  const downloading = typeof download?.progress === 'number';
+  const percent = typeof modalProgress === 'number' ? Math.round(modalProgress * 100) : null;
   let nanoLine = t.nano.checking;
-  if (downloading) nanoLine = t.nano.downloadPercent(number.format(Math.round(download * 100)));
-  else if (nanoText?.state === 'available' && nanoImage?.state === 'available')
-    nanoLine = t.nano.ready;
+  if (percent !== null) nanoLine = t.nano.downloadPercent(number.format(percent));
+  else if (chosen?.state === 'available') nanoLine = t.nanoReady[mode];
   else if (chosen?.state === 'downloading') nanoLine = t.nano.downloading;
   else if (chosen?.state === 'downloadable') nanoLine = t.nano.downloadable;
-  else if (nanoText?.state === 'available') nanoLine = t.nano.chatOnly;
-  else if (nanoImage?.state === 'available') nanoLine = t.nano.imageOnly;
   else if (chosen?.state === 'unavailable') nanoLine = t.nano.unavailable[chosen.reason];
 
   const labels = {
@@ -199,22 +211,25 @@ export function useAiSettingsPanelViewModel() {
   };
   return {
     t,
+
+    section,
+    tabs,
     nano: {
       line: nanoLine,
-      notice: nanoNoticeKind(nanoText, nanoImage),
-      progress: downloading ? Math.round(download * 100) : null,
+      notice: nanoNoticeKind(chosen, null),
+      progress: percent,
       canDownload:
         settings.enabled &&
         !downloading &&
         (chosen?.state === 'downloadable' || chosen?.state === 'downloading'),
-      error: download === 'error' && chosen?.state !== 'available',
+      error: modalProgress === 'error' && chosen?.state !== 'available',
       download: () => {
-        setDownload(0);
-        void downloadNano(downloadMode, (value) =>
-          setDownload(Math.max(0, Math.min(1, value))),
+        setDownload({ mode, progress: 0 });
+        void downloadNano(mode, (value) =>
+          setDownload({ mode, progress: Math.max(0, Math.min(1, value)) }),
         ).then(
           () => setDownload(null),
-          () => setDownload('error'),
+          () => setDownload({ mode, progress: 'error' }),
         );
       },
     },

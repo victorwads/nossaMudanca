@@ -2,6 +2,13 @@ import type AiSettingsTranslation from './base';
 
 const en: AiSettingsTranslation = {
   unavailable: 'Sign in to use the AI features.',
+  sectionsLabel: 'AI sections',
+  sections: { general: 'General', search: 'Search', images: 'Images', audio: 'Audio' },
+  nanoReady: {
+    text: 'Ready for chat.',
+    image: 'Ready to analyze images.',
+    audio: 'Ready to transcribe recordings.',
+  },
   enabledLabel: 'AI services',
   enabledDescription: 'Turns on the app artificial intelligence features for your account.',
   embeddingsLabel: 'Smart search on this device',

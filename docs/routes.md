@@ -9,7 +9,7 @@ URLs canônicas são em inglês; os nomes das telas continuam traduzidos.
 | Apartamento | `/home/floor-plan`, `/home/3d`, `/home/furniture` |
 | Transporte | `/transport/3d`, `/transport/configuration`, `/transport/cargo` |
 | Mudança | `/move`, `/move/new` |
-| Configurações | `/settings/appearance`, `/settings/storage`, `/settings/ai` |
+| Configurações | `/settings/appearance`, `/settings/storage`, `/settings/ai` (abas `?section=search`, `?section=images`, `?section=audio`) |
 | Assistente | `/assistant`, `/assistant/:conversationId`, `/assistant/tools` |
 | Guia do planejador (público) | `/docs` |
 | Login de teste (sem link no menu) | `/login/phone` |

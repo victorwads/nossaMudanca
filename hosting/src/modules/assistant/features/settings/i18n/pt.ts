@@ -2,6 +2,13 @@ import type AiSettingsTranslation from './base';
 
 const pt: AiSettingsTranslation = {
   unavailable: 'Entre com sua conta para usar os recursos de IA.',
+  sectionsLabel: 'Seções de IA',
+  sections: { general: 'Geral', search: 'Pesquisa', images: 'Imagens', audio: 'Áudios' },
+  nanoReady: {
+    text: 'Pronto para o chat.',
+    image: 'Pronto para analisar imagens.',
+    audio: 'Pronto para transcrever áudios.',
+  },
   enabledLabel: 'Serviços de IA',
   enabledDescription: 'Liga os recursos de inteligência artificial do app para a sua conta.',
   embeddingsLabel: 'Busca inteligente no aparelho',

@@ -2,6 +2,9 @@ import type { Translation } from '@wads.dev/i18n-ts';
 
 export default interface AiSettingsTranslation extends Translation {
   unavailable: string;
+  sectionsLabel: string;
+  sections: Record<'general' | 'search' | 'images' | 'audio', string>;
+  nanoReady: Record<'text' | 'image' | 'audio', string>;
   enabledLabel: string;
   enabledDescription: string;
   embeddingsLabel: string;
