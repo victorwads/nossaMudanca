@@ -74,7 +74,17 @@ moves/{moveId}/plans/truck
 
 Ordem das fases: Encaixotar → Apartamento novo (planta + móveis) → Caminhão (caixas com medidas + móveis com transport = truck) → Desencaixotar.
 
-### Arquitetura da planta (`Room`, JSON v1)
+### Arquivos públicos do Novo lar (JSON v2)
+
+Use `format: "nossa-mudanca/plan"` para a planta, `nossa-mudanca/model` para um modelo e `nossa-mudanca/home` para a planta com seus modelos. No topo: `format`, `version: 2` e `units: "meters"` (única unidade aceita; padrão se omitida). No pacote, `plan` e cada definição de `models` contêm apenas o corpo, sem repetir o cabeçalho.
+
+- Planta mínima: `name` e ao menos um cômodo em `rooms`, com `id`, `name`, `width`, `depth`. O padrão é `kind: "living"` e canto `(0, 0)`. `furniture` e `models` omitidos equivalem a `[]`.
+- Móvel: `id`, `name`, `dimensions: {width, depth, height}` em metros. Centro no plano (`x,z`) e `rotationDegrees` começam em zero; `kind` é `furniture`, `transport` é `none`. `roomId` referencia um cômodo. Em modelos, use `defaultDimensions` com os mesmos três campos.
+- O cômodo contém `walls`, `openings` e `fixtures`. Vãos referenciam uma parede do próprio cômodo. Para churrasqueira, use `kind: "barbecue"`. `publishedAreaSquareMeters` é área em m², `exteriorEdges` contém segmentos externos. Prefira IDs estáveis (`living-room`, `sofa-1`); renomear não muda IDs.
+- Peças procedurais usam coordenadas locais, Y para cima; o visualizador escala o conjunto para as dimensões do móvel. `weightKg` é massa em quilogramas. A interface pode mostrar centímetros; não escreva cm nos campos de comprimento.
+- `detectHomeImport` seleciona pelo cabeçalho. Planos/modelos avulsos antigos e pacotes v1 continuam aceitos; não há escrita no Firestore na leitura. O backup pré-substituição usa v1 para guardar inclusive configurações históricas que a exportação pública não carrega. Não compartilhe esse backup como arquivo público.
+
+### Arquitetura da planta persistida (`Room`, armazenamento v1)
 
 Tudo em metros. `outline` usa vértices `{x,y}` no plano absoluto; sem ele vale o retângulo do cômodo.
 Os campos abaixo são opcionais, e plantas antigas com segmentos `{a,b}` continuam legíveis.
