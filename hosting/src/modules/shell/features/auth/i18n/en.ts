@@ -6,6 +6,8 @@ const en: AuthTranslation = {
   signIn: 'Sign in with Google',
   signingIn: 'Signing in…',
   signOut: 'Sign out',
+  signOutConfirm: 'Sign out of your account on this device?',
+  cancel: 'Cancel',
   settings: 'Settings',
   account: 'Your account',
   openAccount: 'Open account menu',

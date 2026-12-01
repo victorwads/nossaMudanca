@@ -32,9 +32,25 @@ export function UserMenu({ children }: { children?: ReactNode }) {
         <Button variant="secondary" block onClick={vm.openSettings}>
           {vm.t.settings}
         </Button>
-        <Button variant="danger" block onClick={vm.signOut}>
-          {vm.t.signOut}
-        </Button>
+        {vm.confirming ? (
+          <Stack gap={2}>
+            <Text variant="strong" live>
+              {vm.t.signOutConfirm}
+            </Text>
+            <Row gap={2} wrap={false}>
+              <Button variant="secondary" block autoFocus onClick={vm.cancelSignOut}>
+                {vm.t.cancel}
+              </Button>
+              <Button variant="danger" block onClick={vm.signOut}>
+                {vm.t.signOut}
+              </Button>
+            </Row>
+          </Stack>
+        ) : (
+          <Button variant="danger" block onClick={vm.askSignOut}>
+            {vm.t.signOut}
+          </Button>
+        )}
       </Sheet>
     </>
   );

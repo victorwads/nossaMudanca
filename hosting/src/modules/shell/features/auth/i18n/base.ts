@@ -6,6 +6,8 @@ export default interface AuthTranslation extends Translation {
   signIn: string;
   signingIn: string;
   signOut: string;
+  signOutConfirm: string;
+  cancel: string;
   settings: string;
   account: string;
   openAccount: string;
