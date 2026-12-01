@@ -70,60 +70,7 @@ export default defineConfig({
         navigateFallback: APP_SHELL,
         navigateFallbackDenylist: SERVER_ROUTES,
         cleanupOutdatedCaches: true,
-        // Só o download de arquivos do Storage é cacheado; Firestore, Auth, uploads (POST) e
-        // demais googleapis vão direto para a rede.
-        runtimeCaching: [
-          {
-            // Conteúdo (alt=media) de fotos e áudios: imutável, cada upload tem caminho novo.
-            // O bucket envia CORS, então guardamos só respostas completas (200, não opacas).
-            // SDK downloads (getBlob/getBytes) must keep Authorization and reach the rules.
-            urlPattern: ({ url, request }) =>
-              url.origin === 'https://firebasestorage.googleapis.com' &&
-              url.pathname.startsWith('/v0/b/nossamudanca.firebasestorage.app/o/') &&
-              url.searchParams.get('alt') === 'media' &&
-              Boolean(url.searchParams.get('token')) &&
-              !request.headers.has('Authorization'),
-            method: 'GET',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'storage-media',
-              expiration: {
-                maxEntries: 500,
-                maxAgeSeconds: 60 * 24 * 60 * 60,
-                purgeOnQuotaError: true,
-              },
-              cacheableResponse: { statuses: [200] },
-              // Com o arquivo inteiro em cache, pedidos com Range (áudio) recebem o trecho (206).
-              rangeRequests: true,
-              plugins: [
-                {
-                  // <img>/<audio> pedem no-cors e o áudio pede Range: na rede, baixa o arquivo
-                  // inteiro via CORS, sem Range, para popular o cache com a resposta completa.
-                  requestWillFetch: ({ request }) =>
-                    Promise.resolve(
-                      new Request(request.url, { mode: 'cors', credentials: 'omit' }),
-                    ),
-                },
-              ],
-            },
-          },
-          {
-            // Metadados (getDownloadURL): rede primeiro, cache para abrir offline.
-            urlPattern: ({ url }) =>
-              url.origin === 'https://firebasestorage.googleapis.com' &&
-              url.pathname.startsWith('/v0/b/nossamudanca.firebasestorage.app/o/') &&
-              !url.searchParams.has('alt') &&
-              !url.searchParams.has('name'),
-            method: 'GET',
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'storage-metadata',
-              networkTimeoutSeconds: 4,
-              expiration: { maxEntries: 1000, maxAgeSeconds: 60 * 24 * 60 * 60 },
-              cacheableResponse: { statuses: [200] },
-            },
-          },
-        ],
+        // Mídia vive no provedor do app; o service worker nunca intercepta Storage/Auth.
       },
     }),
   ],

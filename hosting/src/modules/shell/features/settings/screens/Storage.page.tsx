@@ -24,10 +24,11 @@ export function StoragePage({ children }: { children: ReactNode }) {
               ))}
             </Stack>
           )}
-          {vm.feedback && <Banner tone="info">{vm.feedback}</Banner>}
+          {vm.feedback && <Banner tone={vm.feedback.tone}>{vm.feedback.text}</Banner>}
           <Button variant="secondary" block disabled={vm.busy} onClick={vm.clearMedia}>
             {vm.t.clearMedia}
           </Button>
+          <Text variant="small">{vm.t.mediaCacheHint}</Text>
           <Stack gap={1}>
             <Button variant="danger" block disabled={vm.busy} onClick={vm.clearOffline}>
               {vm.t.clearOffline}

@@ -12,7 +12,7 @@ export function useStorageViewModel() {
   const [device, setDevice] = useState<DeviceState>({ status: 'loading' });
   const [measureToken, setMeasureToken] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ text: string; tone: 'info' | 'error' } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -50,7 +50,9 @@ export function useStorageViewModel() {
     setFeedback(null);
     try {
       await deviceStorageService.clearMediaCaches();
-      setFeedback(t.mediaCleared);
+      setFeedback({ text: t.mediaCleared, tone: 'info' });
+    } catch {
+      setFeedback({ text: t.clearMediaFailed, tone: 'error' });
     } finally {
       setBusy(false);
       setDevice({ status: 'loading' });

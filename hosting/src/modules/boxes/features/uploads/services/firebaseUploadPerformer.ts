@@ -1,5 +1,7 @@
 import { doc, increment, runTransaction, type Firestore } from 'firebase/firestore';
 import { ref, uploadBytesResumable, type FirebaseStorage } from 'firebase/storage';
+import { syncStamp } from '@/shared/config/firestoreLocalFirst';
+import { createFirebaseMedia, MEDIA_UPLOAD_CACHE_CONTROL } from '@/shared/media/firebaseMedia';
 import { audioCollectionPath } from '../../audios/models/audio';
 import { aiReviewPendingFields } from '../../packing/services/aiReviewFields';
 import { contributionFields } from '../../packing/services/contributionFields';
@@ -7,9 +9,6 @@ import { photoCollectionPath } from '../../photos/models/photo';
 import { readImageSize } from '../../photos/services/imageSize';
 import { UploadFailure, type StoredUpload } from '../models/upload';
 import type { UploadPerformer } from './uploadQueue';
-
-/** Cada upload tem caminho novo: o arquivo nunca muda e pode ficar em cache para sempre. */
-const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 function errorCode(error: unknown): string {
   return typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
@@ -28,11 +27,11 @@ function uploadFile(
   upload: StoredUpload,
   onProgress: (fraction: number) => void,
   signal: AbortSignal,
-): Promise<void> {
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const task = uploadBytesResumable(ref(storage, upload.storagePath), upload.blob, {
       contentType: upload.contentType,
-      cacheControl: IMMUTABLE_CACHE_CONTROL,
+      cacheControl: MEDIA_UPLOAD_CACHE_CONTROL,
     });
     const abort = () => {
       task.cancel();
@@ -49,7 +48,7 @@ function uploadFile(
       },
       () => {
         signal.removeEventListener('abort', abort);
-        resolve();
+        resolve(task.snapshot.metadata.generation);
       },
     );
   });
@@ -81,10 +80,9 @@ export function createFirebaseUploadPerformer(
   storage: FirebaseStorage,
   now: () => string = () => new Date().toISOString(),
 ): UploadPerformer {
+  const media = createFirebaseMedia(storage, db);
   return async (upload, onProgress, signal) => {
     try {
-      await uploadFile(storage, upload, onProgress, signal);
-      const data = await mediaDocument(upload);
       const boxPath = ['moves', upload.moveId, 'boxes', upload.boxCode] as const;
       const boxRef = doc(db, ...boxPath);
       const itemRef = upload.itemId ? doc(db, ...boxPath, 'items', upload.itemId) : null;
@@ -96,6 +94,17 @@ export function createFirebaseUploadPerformer(
               ...(upload.itemId ? { itemId: upload.itemId } : {}),
             });
       const mediaRef = doc(db, first, ...rest, upload.id);
+      // A retry after a successful commit must not overwrite the immutable object.
+      if (await runTransaction(db, async (tx) => (await tx.get(mediaRef)).exists())) return;
+      signal.throwIfAborted();
+      const generation = await uploadFile(storage, upload, onProgress, signal);
+      const [data, download] = await Promise.all([
+        mediaDocument(upload),
+        media
+          .uploaded(upload.storagePath, generation)
+          .catch(() => ({ storageGeneration: generation })),
+      ]);
+      await media.seed(upload.storagePath, generation, upload.blob);
       await runTransaction(db, async (tx) => {
         const existing = await tx.get(mediaRef);
         if (existing.exists()) return;
@@ -108,15 +117,16 @@ export function createFirebaseUploadPerformer(
         )
           throw new UploadFailure('gone');
         const at = now();
-        tx.set(mediaRef, { ...data, updatedAt: at });
+        tx.set(mediaRef, { ...data, ...download, updatedAt: at, ...syncStamp() });
         const counter = upload.kind === 'audio' ? 'audioCount' : 'photoCount';
         // Quem enviou entra nos contribuidores da caixa (mesma transação do documento).
         const touched = {
           ...contributionFields(upload.uploadedBy, at),
           ...aiReviewPendingFields(),
+          ...syncStamp(),
         };
         if (itemRef) {
-          tx.update(itemRef, { photoCount: increment(1), updatedAt: at });
+          tx.update(itemRef, { photoCount: increment(1), updatedAt: at, ...syncStamp() });
           tx.update(boxRef, touched);
         } else {
           tx.update(boxRef, { [counter]: increment(1), ...touched });

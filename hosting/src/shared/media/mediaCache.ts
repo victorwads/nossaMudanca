@@ -1,6 +1,7 @@
 /** Byte store only: neither download URLs nor Authorization headers become cache keys. */
 const CACHE_NAME = 'box-media-bytes-v1';
-const LEGACY_CACHES = ['storage-media', 'storage-metadata'];
+const LEGACY_BYTES = 'storage-media';
+const LEGACY_CACHES = [LEGACY_BYTES, 'storage-metadata'];
 const CACHE_LOCK = 'nossa-mudanca:media-cache';
 const inflight = new Map<string, Promise<unknown>>();
 
@@ -25,8 +26,15 @@ export async function readCachedMedia(bucket: string, path: string, generation: 
 }
 
 export async function readLegacyMedia(url: string) {
-  const response = await globalThis.caches?.match(url, { cacheName: LEGACY_CACHES[0]! });
+  const response = await globalThis.caches?.match(url, { cacheName: LEGACY_BYTES });
   return response?.status === 200 ? response.blob() : undefined;
+}
+
+export async function removeLegacyMedia(bucket: string, path: string) {
+  if (!globalThis.caches || !(await caches.has(LEGACY_BYTES))) return;
+  const cache = await caches.open(LEGACY_BYTES);
+  const object = `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}`;
+  await cache.delete(object, { ignoreSearch: true });
 }
 
 export async function writeCachedMedia(
@@ -46,8 +54,8 @@ export async function writeCachedMedia(
 }
 
 export async function pruneCachedMedia(bucket: string, path: string, keep?: string) {
-  const cache = await globalThis.caches?.open(CACHE_NAME);
-  if (!cache) return;
+  if (!globalThis.caches || !(await caches.has(CACHE_NAME))) return;
+  const cache = await caches.open(CACHE_NAME);
   const key = cacheKey(bucket, path);
   const entries = await cache.keys(key.href, { ignoreSearch: true });
   await Promise.all(

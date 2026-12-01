@@ -24,6 +24,8 @@ export default interface SettingsTranslation extends Translation {
   clearMedia: string;
   confirmClearMedia: string;
   mediaCleared: string;
+  mediaCacheHint: string;
+  clearMediaFailed: string;
   clearOffline: string;
   clearOfflineHint: string;
   confirmClearOffline: string;

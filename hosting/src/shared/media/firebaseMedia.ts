@@ -2,14 +2,17 @@ import { getAuth } from 'firebase/auth';
 import { doc, runTransaction, type Firestore } from 'firebase/firestore';
 import { getDownloadURL, getMetadata, ref, type FirebaseStorage } from 'firebase/storage';
 import { useFirebaseEmulators } from '@/shared/config/env';
+import { syncStamp } from '@/shared/config/firestoreLocalFirst';
 import {
   MAX_MEDIA_BYTES,
   pruneCachedMedia,
   readCachedMedia,
   readLegacyMedia,
+  removeLegacyMedia,
   withMediaLock,
   writeCachedMedia,
 } from './mediaCache';
+import { observeMediaCache } from './observeMediaCache';
 
 export interface MediaDownloadFields {
   downloadUrl?: string;
@@ -38,9 +41,15 @@ export const MEDIA_UPLOAD_CACHE_CONTROL = 'private, no-store';
 
 /** A box-code rename preserves the original Storage path, but it never changes move. */
 function belongsToDocument(asset: MediaAsset) {
-  const [, moveId, ...documentParts] = asset.path.split('/');
+  const [root, moveId, ...documentParts] = asset.path.split('/');
   const kind = documentParts.at(-2);
-  if (!moveId || !['photos', 'audios'].includes(kind ?? '')) return false;
+  if (
+    root !== 'moves' ||
+    !moveId ||
+    documentParts[0] !== 'boxes' ||
+    !['photos', 'audios'].includes(kind ?? '')
+  )
+    return false;
   const [, objectMove, boxes, box, segment, item, mediaFolder, file, ...extra] =
     asset.storagePath.split('/');
   return (
@@ -96,6 +105,7 @@ export function createFirebaseMedia(
       : STORAGE_ORIGIN);
   const currentUid = options?.currentUid ?? (() => getAuth(storage.app).currentUser?.uid ?? null);
   const bucket = () => ref(storage).bucket;
+  if (typeof window !== 'undefined') observeMediaCache(db, storage);
   const resolved = new Map<string, Download>();
 
   function assertAuthorized(uid: string, asset: MediaAsset) {
@@ -143,7 +153,7 @@ export function createFirebaseMedia(
         current.downloadUrl !== asset.downloadUrl
       )
         return;
-      tx.update(target, download);
+      tx.update(target, { ...download, ...syncStamp() });
     }).catch(() => undefined);
     return download;
   }
@@ -180,10 +190,21 @@ export function createFirebaseMedia(
       const name = bucket();
       return withMediaLock(name, asset.storagePath, async () => {
         assertAuthorized(uid, asset);
-        let download = await resolve(uid, asset);
         const cached = (version: string) =>
           readCachedMedia(name, asset.storagePath, version).catch(() => undefined);
+        const fromCache = validGeneration(asset.storageGeneration)
+          ? await cached(asset.storageGeneration)
+          : undefined;
+        if (fromCache) {
+          assertAuthorized(uid, asset);
+          return fromCache;
+        }
+        let download = await resolve(uid, asset);
         let blob = await cached(download.storageGeneration);
+        if (blob) {
+          assertAuthorized(uid, asset);
+          return blob;
+        }
         // Reuse original Workbox bytes for immutable legacy objects (not on replacement).
         if (!blob && !asset.storageGeneration)
           blob = await readLegacyMedia(download.downloadUrl).catch(() => undefined);
@@ -200,9 +221,9 @@ export function createFirebaseMedia(
           if (!blob) throw new Error(`Storage download failed (${result.status})`);
         }
         assertAuthorized(uid, asset);
-        await writeCachedMedia(name, asset.storagePath, download.storageGeneration, blob).catch(
-          () => undefined,
-        );
+        await writeCachedMedia(name, asset.storagePath, download.storageGeneration, blob)
+          .then(() => removeLegacyMedia(name, asset.storagePath))
+          .catch(() => undefined);
         await pruneCachedMedia(name, asset.storagePath, download.storageGeneration).catch(
           () => undefined,
         );
@@ -212,7 +233,9 @@ export function createFirebaseMedia(
     /** Read the download token via Storage rules, even immediately after uploading. */
     async uploaded(path: string, generation: string) {
       const downloadUrl = await getDownloadURL(ref(storage, path));
-      return { downloadUrl, storageGeneration: generation };
+      return validGeneration(generation)
+        ? { downloadUrl, storageGeneration: generation }
+        : { downloadUrl };
     },
     async seed(path: string, generation: string, blob: Blob) {
       if (!validGeneration(generation)) return;
@@ -225,7 +248,9 @@ export function createFirebaseMedia(
     forget(path: string) {
       if (!path) return Promise.resolve();
       const name = bucket();
-      return withMediaLock(name, path, () => pruneCachedMedia(name, path)).catch(() => undefined);
+      return withMediaLock(name, path, async () => {
+        await Promise.all([pruneCachedMedia(name, path), removeLegacyMedia(name, path)]);
+      }).catch(() => undefined);
     },
   };
 }

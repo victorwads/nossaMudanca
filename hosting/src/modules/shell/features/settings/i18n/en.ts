@@ -25,6 +25,9 @@ const en: SettingsTranslation = {
   confirmClearMedia:
     'Delete the photos and audio stored on this device? They will be downloaded again when opened.',
   mediaCleared: 'Photo and audio cache cleared.',
+  mediaCacheHint:
+    'Local copies avoid repeat downloads. Clearing them frees space on this device without deleting files from the move.',
+  clearMediaFailed: 'Could not clear local copies. Please try again.',
   clearOffline: 'Clear offline data',
   clearOfflineHint:
     'Deletes the local copy of your boxes and reloads the app. Changes not yet synced may be lost.',

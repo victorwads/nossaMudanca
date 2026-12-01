@@ -3,6 +3,17 @@ import type { Firestore } from 'firebase/firestore';
 import type { FirebaseStorage } from 'firebase/storage';
 import { UploadFailure, type StoredUpload } from '../models/upload';
 
+vi.mock('@/shared/media/firebaseMedia', () => ({
+  MEDIA_UPLOAD_CACHE_CONTROL: 'private, no-store',
+  createFirebaseMedia: () => ({
+    uploaded: async (_path: string, generation: string) => ({
+      downloadUrl: 'tokenized',
+      storageGeneration: generation,
+    }),
+    seed: async () => undefined,
+  }),
+}));
+
 /** Firestore em memória: caminho → dados. */
 const docs = new Map<string, Record<string, unknown>>();
 const uploads: { path: string; metadata: unknown }[] = [];
@@ -12,10 +23,11 @@ vi.mock('firebase/firestore', () => ({
   increment: (n: number) => ({ increment: n }),
   arrayUnion: (...values: string[]) => ({ arrayUnion: values }),
   serverTimestamp: () => 'SERVER_TS',
-  runTransaction: async (_db: unknown, run: (tx: unknown) => Promise<void>) => {
+  runTransaction: async (_db: unknown, run: (tx: unknown) => Promise<unknown>) => {
     const writes: (() => void)[] = [];
     const tx = {
-      get: (ref: { path: string }) => Promise.resolve({ exists: () => docs.has(ref.path) }),
+      get: (ref: { path: string }) =>
+        Promise.resolve({ exists: () => docs.has(ref.path), data: () => docs.get(ref.path) }),
       set: (ref: { path: string }, data: Record<string, unknown>) => {
         writes.push(() => docs.set(ref.path, data));
       },
@@ -30,14 +42,16 @@ vi.mock('firebase/firestore', () => ({
         });
       },
     };
-    await run(tx);
+    const result = await run(tx);
     for (const write of writes) write();
+    return result;
   },
 }));
 
 vi.mock('firebase/storage', () => ({
   ref: (_storage: unknown, path: string) => ({ path }),
   uploadBytesResumable: (fileRef: { path: string }, _blob: Blob, metadata: unknown) => ({
+    snapshot: { metadata: { generation: '123' } },
     cancel: () => undefined,
     on: (
       _event: string,
@@ -94,7 +108,7 @@ describe('createFirebaseUploadPerformer', () => {
     expect(progress).toEqual([0.5]);
     expect(uploads[0]).toEqual({
       path: 'moves/m1/boxes/CX-001/audios/a1.webm',
-      metadata: { contentType: 'audio/webm', cacheControl: 'public, max-age=31536000, immutable' },
+      metadata: { contentType: 'audio/webm', cacheControl: 'private, no-store' },
     });
     expect(docs.get('moves/m1/boxes/CX-001/audios/a1')).toEqual({
       storagePath: 'moves/m1/boxes/CX-001/audios/a1.webm',
@@ -104,6 +118,10 @@ describe('createFirebaseUploadPerformer', () => {
       transcript: null,
       uploadedBy: 'u1',
       createdAt: '2025-01-01T00:00:00.000Z',
+      updatedAt: '2025-01-02T00:00:00.000Z',
+      syncedAt: 'SERVER_TS',
+      downloadUrl: 'tokenized',
+      storageGeneration: '123',
     });
     expect(docs.get('moves/m1/boxes/CX-001')).toEqual({
       audioCount: 1,
@@ -111,6 +129,7 @@ describe('createFirebaseUploadPerformer', () => {
       updatedAt: '2025-01-02T00:00:00.000Z',
       updatedBy: 'u1',
       contributors: { arrayUnion: ['u1'] },
+      syncedAt: 'SERVER_TS',
       'aiReview.status': 'pending',
       'aiReview.contentChangedAt': 'SERVER_TS',
     });
@@ -126,8 +145,12 @@ describe('createFirebaseUploadPerformer', () => {
     });
     await perform(photo, () => undefined, signal);
     await perform(photo, () => undefined, signal);
-    expect(uploads).toHaveLength(2);
-    expect(docs.get('moves/m1/boxes/CX-001/items/it1')).toEqual({ photoCount: 1 });
+    expect(uploads).toHaveLength(1);
+    expect(docs.get('moves/m1/boxes/CX-001/items/it1')).toEqual({
+      photoCount: 1,
+      updatedAt: '2025-01-02T00:00:00.000Z',
+      syncedAt: 'SERVER_TS',
+    });
     expect(docs.get('moves/m1/boxes/CX-001/items/it1/photos/p1')).toMatchObject({
       description: null,
       sizeBytes: 3,

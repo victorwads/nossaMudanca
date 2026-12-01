@@ -1,15 +1,10 @@
 import { clearFirestoreOfflineCache } from '@/shared/config/firebase';
+import { clearCachedMedia } from '@/shared/media/mediaCache';
 import {
   AI_MODEL_CACHE,
   classifyCachedEntry,
   type DeviceStorageUsage,
 } from '../models/deviceStorage';
-
-/**
- * Caches de runtime do service worker com arquivos do Storage (ver vite.config.ts).
- * O precache do app (workbox-precache-*) nunca é apagado aqui.
- */
-const MEDIA_CACHES = ['storage-media', 'storage-metadata'];
 
 async function responseSize(response: Response): Promise<number> {
   const header = Number(response.headers.get('content-length'));
@@ -59,10 +54,7 @@ export const deviceStorageService = {
     ]);
     return { usage: estimate?.usage ?? null, quota: estimate?.quota ?? null, ...cached };
   },
-  clearMediaCaches: async () => {
-    if (!('caches' in window)) return;
-    await Promise.all(MEDIA_CACHES.map((name) => caches.delete(name)));
-  },
+  clearMediaCaches: clearCachedMedia,
   /** Apaga o cache do Firestore; `false` se não conseguiu (ex.: outra aba aberta). */
   clearOfflineData: async (): Promise<boolean> => {
     try {

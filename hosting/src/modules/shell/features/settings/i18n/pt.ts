@@ -25,6 +25,9 @@ const pt: SettingsTranslation = {
   confirmClearMedia:
     'Apagar as fotos e os áudios guardados neste aparelho? Eles voltam a ser baixados quando forem abertos.',
   mediaCleared: 'Cache de fotos e áudios limpo.',
+  mediaCacheHint:
+    'As cópias locais evitam novos downloads. Limpar libera espaço neste aparelho sem apagar arquivos da mudança.',
+  clearMediaFailed: 'Não foi possível limpar as cópias locais. Tente novamente.',
   clearOffline: 'Limpar dados offline',
   clearOfflineHint:
     'Apaga a cópia local das caixas e recarrega o app. Alterações ainda não sincronizadas podem ser perdidas.',
