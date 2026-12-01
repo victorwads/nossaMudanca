@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Link } from 'react-router';
 
 /** `subtle`: só texto, sem fundo nem borda, em cor apagada (ações discretas). */
@@ -14,7 +14,11 @@ interface CommonProps {
   accessibleLabel?: string;
 }
 
-function classes({ variant = 'primary', size = 'medium', block = false }: CommonProps): string {
+function classes({
+  variant = 'primary',
+  size = 'medium',
+  block = false,
+}: Pick<CommonProps, 'variant' | 'size' | 'block'>): string {
   return [
     'ds-button',
     `ds-button--${variant}`,
@@ -26,6 +30,7 @@ function classes({ variant = 'primary', size = 'medium', block = false }: Common
 }
 
 export interface ButtonProps extends CommonProps {
+  ref?: Ref<HTMLButtonElement>;
   onClick?: () => void;
   type?: 'button' | 'submit';
   disabled?: boolean;
@@ -33,17 +38,27 @@ export interface ButtonProps extends CommonProps {
   tooltip?: string;
 }
 
-export function Button(props: ButtonProps) {
-  const { children, onClick, type = 'button', disabled = false, accessibleLabel } = props;
+export function Button({
+  ref,
+  children,
+  onClick,
+  type = 'button',
+  disabled = false,
+  accessibleLabel,
+  autoFocus,
+  tooltip,
+  ...appearance
+}: ButtonProps) {
   return (
     <button
+      ref={ref}
       type={type}
-      className={classes(props)}
+      className={classes(appearance)}
       onClick={onClick}
       disabled={disabled}
-      autoFocus={props.autoFocus}
-      data-sheet-autofocus={props.autoFocus}
-      title={props.tooltip}
+      autoFocus={autoFocus}
+      data-sheet-autofocus={autoFocus}
+      title={tooltip}
       aria-label={accessibleLabel}
     >
       {children}
