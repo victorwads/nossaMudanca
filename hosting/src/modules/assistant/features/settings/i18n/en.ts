@@ -33,7 +33,7 @@ const en: AiSettingsTranslation = {
     nanoError: 'Gemini Nano could not review the box.',
     cloudLabel: 'Allow sending text for reviews',
     cloudDescription:
-      'Off by default. Allows sending text to the selected provider without attaching photos or recordings.',
+      'On by default. Allows sending text to the selected provider without attaching photos or recordings.',
     cloudLocalOnly: 'Gemini Nano does not send data to the cloud.',
     confirmTitle: 'Send text to a cloud provider?',
     confirmDescription:
@@ -62,6 +62,8 @@ const en: AiSettingsTranslation = {
     googleConfirmTitle: 'Send text to Google AI?',
     googleConfirmDescription:
       'Google AI may receive item data, photo descriptions, text read from photos, and transcripts. No photo or audio files are sent.',
+    blockedCloud: (provider) =>
+      `Review is stopped: turn on “Allow sending text for review” to use ${provider}.`,
     allBoxesLabel: 'Review boxes from all members',
     allBoxesDescription:
       'Off: only reviews boxes you worked on, so two members do not review the same box.',

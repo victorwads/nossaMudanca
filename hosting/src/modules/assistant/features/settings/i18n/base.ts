@@ -46,6 +46,7 @@ export default interface AiSettingsTranslation extends Translation {
     openAiConfirmDescription: string;
     googleConfirmTitle: string;
     googleConfirmDescription: string;
+    blockedCloud: (provider: string) => string;
     allBoxesLabel: string;
     allBoxesDescription: string;
     autoTitle: string;

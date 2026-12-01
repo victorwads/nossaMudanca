@@ -33,7 +33,7 @@ const pt: AiSettingsTranslation = {
     nanoError: 'O Gemini Nano não conseguiu revisar a caixa.',
     cloudLabel: 'Permitir envio de texto para revisão',
     cloudDescription:
-      'Desligado por padrão. Autoriza enviar apenas texto ao provedor escolhido, sem anexar fotos ou áudios.',
+      'Ligado por padrão. Autoriza enviar apenas texto ao provedor escolhido, sem anexar fotos ou áudios.',
     cloudLocalOnly: 'O provedor Gemini Nano não envia dados à nuvem.',
     confirmTitle: 'Enviar texto a um provedor na nuvem?',
     confirmDescription:
@@ -64,6 +64,8 @@ const pt: AiSettingsTranslation = {
     googleConfirmTitle: 'Enviar texto ao Google AI?',
     googleConfirmDescription:
       'O Google AI pode receber dados de itens, descrições e textos lidos de fotos e transcrições. Nenhum arquivo de foto ou áudio é enviado.',
+    blockedCloud: (provider) =>
+      `A revisão está parada: ligue “Permitir envio de texto para revisão” para usar ${provider}.`,
     allBoxesLabel: 'Revisar caixas de todos os membros',
     allBoxesDescription:
       'Desligado: revisa só as caixas em que você mexeu, para dois membros não revisarem a mesma caixa.',

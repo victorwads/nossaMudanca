@@ -317,7 +317,9 @@ export function useAiSettingsPanelViewModel() {
                 ? t.review.localUnavailable
                 : review.selected === 'openai' && !review.hasOpenAiKey
                   ? t.reviewOpenAiMissing
-                  : t.review.modelBlocked
+                  : review.blocked === 'cloudPermission'
+                    ? t.review.blockedCloud(providerLabels[review.selected])
+                    : t.review.modelBlocked
               : review.state.phase === 'scanError'
                 ? t.review.scanError
                 : review.state.running.length
