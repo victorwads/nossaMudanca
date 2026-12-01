@@ -22,7 +22,7 @@ vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, path: string) => path,
   runTransaction: async (_db: unknown, callback: (tx: unknown) => Promise<void>) =>
     callback({
-      get: async () => ({ data: stubs.docData }),
+      get: () => Promise.resolve({ data: stubs.docData }),
       update: stubs.update,
     }),
 }));
@@ -38,29 +38,34 @@ function cacheStorage() {
       ignoreSearch ? url.split('?')[0] === key.split('?')[0] : url === key,
     );
   return {
-    async open(name: string) {
+    open(name: string) {
       if (!stores.has(name)) stores.set(name, new Map());
       const store = stores.get(name)!;
-      return {
-        put: async (key: string, response: Response) => {
+      return Promise.resolve({
+        put: (key: string, response: Response) => {
           store.set(key, response.clone());
+          return Promise.resolve();
         },
-        match: async (key: string) => store.get(key)?.clone(),
-        keys: async (key: string, options: CacheQueryOptions) =>
-          keys(store, key, options.ignoreSearch).map((url) => new Request(url)),
-        delete: async (key: string | Request, options?: CacheQueryOptions) =>
-          keys(store, typeof key === 'string' ? key : key.url, options?.ignoreSearch)
-            .map((url) => store.delete(url))
-            .some(Boolean),
-      };
+        match: (key: string) => Promise.resolve(store.get(key)?.clone()),
+        keys: (key: string, options: CacheQueryOptions) =>
+          Promise.resolve(keys(store, key, options.ignoreSearch).map((url) => new Request(url))),
+        delete: (key: string | Request, options?: CacheQueryOptions) =>
+          Promise.resolve(
+            keys(store, typeof key === 'string' ? key : key.url, options?.ignoreSearch)
+              .map((url) => store.delete(url))
+              .some(Boolean),
+          ),
+      });
     },
-    match: async (key: string, options: MultiCacheQueryOptions) =>
-      stores
-        .get(options.cacheName ?? '')
-        ?.get(key)
-        ?.clone(),
-    delete: async (name: string) => stores.delete(name),
-    has: async (name: string) => stores.has(name),
+    match: (key: string, options: MultiCacheQueryOptions) =>
+      Promise.resolve(
+        stores
+          .get(options.cacheName ?? '')
+          ?.get(key)
+          ?.clone(),
+      ),
+    delete: (name: string) => Promise.resolve(stores.delete(name)),
+    has: (name: string) => Promise.resolve(stores.has(name)),
   };
 }
 
@@ -70,7 +75,7 @@ const bucket = 'test.firebasestorage.app';
 const downloadUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(storagePath)}?alt=media&token=test`;
 const legacy: MediaAsset = { path, storagePath, contentType: 'image/jpeg' };
 const asset = { ...legacy, downloadUrl, storageGeneration: '1' };
-const db = {} as Firestore;
+const db = {} as unknown as Firestore;
 const storage = {} as FirebaseStorage;
 const create = (uid = 'member') => createFirebaseMedia(storage, db, { currentUid: () => uid });
 const fetchMedia = vi.fn();
@@ -79,7 +84,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('caches', cacheStorage());
   vi.stubGlobal('fetch', fetchMedia);
-  fetchMedia.mockImplementation(async () => new Response('image'));
+  fetchMedia.mockImplementation(() => Promise.resolve(new Response('image')));
   stubs.getDownloadURL.mockResolvedValue(downloadUrl);
   stubs.getMetadata.mockResolvedValue({ generation: '1' });
   stubs.docData.mockReturnValue(legacy);

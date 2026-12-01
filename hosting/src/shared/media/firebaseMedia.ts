@@ -206,7 +206,7 @@ export function createFirebaseMedia(
           return blob;
         }
         // Reuse original Workbox bytes for immutable legacy objects (not on replacement).
-        if (!blob && !asset.storageGeneration)
+        if (!asset.storageGeneration)
           blob = await readLegacyMedia(download.downloadUrl).catch(() => undefined);
         if (!blob) {
           let result = await downloadBlob(asset, download);

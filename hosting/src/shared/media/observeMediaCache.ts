@@ -25,7 +25,7 @@ export function observeMediaCache(db: Firestore, storage: FirebaseStorage) {
       const { storagePath, storageGeneration, deletedAt, deleted } = doc.data();
       if (typeof storagePath !== 'string' || !storagePath.startsWith(`moves/${location.moveId}/`))
         continue;
-      const removed = Boolean(deletedAt || deleted === true);
+      const removed = Boolean(deletedAt) || deleted === true;
       const keep =
         typeof storageGeneration === 'string' && /^\d+$/.test(storageGeneration)
           ? storageGeneration

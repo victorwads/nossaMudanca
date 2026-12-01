@@ -7,10 +7,14 @@ const inflight = new Map<string, Promise<unknown>>();
 
 export const MAX_MEDIA_BYTES = 100 * 1024 * 1024;
 
+// These secure-context APIs are optional at runtime (including in Vitest/Node).
+const browser: { caches?: CacheStorage; location?: Location; navigator?: { locks?: LockManager } } =
+  globalThis;
+
 function cacheKey(bucket: string, path: string) {
   return new URL(
     `/__local-media/${encodeURIComponent(bucket)}/${path.split('/').map(encodeURIComponent).join('/')}`,
-    globalThis.location?.origin ?? 'https://local.invalid',
+    browser.location?.origin ?? 'https://local.invalid',
   );
 }
 
@@ -21,17 +25,17 @@ function versionKey(bucket: string, path: string, generation: string) {
 }
 
 export async function readCachedMedia(bucket: string, path: string, generation: string) {
-  const cache = await globalThis.caches?.open(CACHE_NAME);
+  const cache = await browser.caches?.open(CACHE_NAME);
   return (await cache?.match(versionKey(bucket, path, generation)))?.blob();
 }
 
 export async function readLegacyMedia(url: string) {
-  const response = await globalThis.caches?.match(url, { cacheName: LEGACY_BYTES });
+  const response = await browser.caches?.match(url, { cacheName: LEGACY_BYTES });
   return response?.status === 200 ? response.blob() : undefined;
 }
 
 export async function removeLegacyMedia(bucket: string, path: string) {
-  if (!globalThis.caches || !(await caches.has(LEGACY_BYTES))) return;
+  if (!browser.caches || !(await caches.has(LEGACY_BYTES))) return;
   const cache = await caches.open(LEGACY_BYTES);
   const object = `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}`;
   await cache.delete(object, { ignoreSearch: true });
@@ -43,7 +47,7 @@ export async function writeCachedMedia(
   generation: string,
   blob: Blob,
 ) {
-  const cache = await globalThis.caches?.open(CACHE_NAME);
+  const cache = await browser.caches?.open(CACHE_NAME);
   if (!cache) return;
   await cache.put(
     versionKey(bucket, path, generation),
@@ -54,7 +58,7 @@ export async function writeCachedMedia(
 }
 
 export async function pruneCachedMedia(bucket: string, path: string, keep?: string) {
-  if (!globalThis.caches || !(await caches.has(CACHE_NAME))) return;
+  if (!browser.caches || !(await caches.has(CACHE_NAME))) return;
   const cache = await caches.open(CACHE_NAME);
   const key = cacheKey(bucket, path);
   const entries = await cache.keys(key.href, { ignoreSearch: true });
@@ -69,7 +73,7 @@ export async function pruneCachedMedia(bucket: string, path: string, keep?: stri
 export function withMediaLock<T>(bucket: string, path: string, run: () => Promise<T>): Promise<T> {
   const key = cacheKey(bucket, path).href;
   const start = () => {
-    const locks = globalThis.navigator?.locks;
+    const locks = browser.navigator?.locks;
     return locks
       ? (locks.request(CACHE_LOCK, { mode: 'shared' }, () =>
           locks.request(key, () => run()),
@@ -87,10 +91,10 @@ export function withMediaLock<T>(bucket: string, path: string, run: () => Promis
 
 export async function clearCachedMedia() {
   const clear = async () => {
-    if (!globalThis.caches) return;
+    if (!browser.caches) return;
     await Promise.all([CACHE_NAME, ...LEGACY_CACHES].map((name) => caches.delete(name)));
   };
-  if (globalThis.navigator?.locks) await navigator.locks.request(CACHE_LOCK, clear);
+  if (browser.navigator?.locks) await navigator.locks.request(CACHE_LOCK, clear);
   else {
     await Promise.allSettled(inflight.values());
     await clear();

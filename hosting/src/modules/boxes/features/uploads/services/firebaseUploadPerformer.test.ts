@@ -6,11 +6,12 @@ import { UploadFailure, type StoredUpload } from '../models/upload';
 vi.mock('@/shared/media/firebaseMedia', () => ({
   MEDIA_UPLOAD_CACHE_CONTROL: 'private, no-store',
   createFirebaseMedia: () => ({
-    uploaded: async (_path: string, generation: string) => ({
-      downloadUrl: 'tokenized',
-      storageGeneration: generation,
-    }),
-    seed: async () => undefined,
+    uploaded: (_path: string, generation: string) =>
+      Promise.resolve({
+        downloadUrl: 'tokenized',
+        storageGeneration: generation,
+      }),
+    seed: () => Promise.resolve(),
   }),
 }));
 
