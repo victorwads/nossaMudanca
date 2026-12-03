@@ -588,4 +588,31 @@ describe('chat termination', () => {
     expect(provider.requests.at(-1)?.tools).toEqual([]);
     expect(transcript.at(-1)).toMatchObject({ text: final });
   });
+
+  it('retries without forcing a tool when the provider rejects the forced call after a domain loads', async () => {
+    const search = tool('boxes_search', false, { hits: [{ boxCode: 'CX-001' }] });
+    const discovery = toolReply('tools_enable_domains', 'enable-boxes');
+    const domainCall = discovery.message.toolCalls[0];
+    if (!domainCall) throw new Error('Expected domain tool call');
+    domainCall.args = { domains: ['boxes'] };
+    const provider = scriptedProvider([
+      [discovery],
+      [new ChatProviderError('unavailable', 'forced tool_choice rejected')],
+      [toolReply('boxes_search')],
+      [{ type: 'message', message: { role: 'assistant', text: 'Na CX-001.', toolCalls: [] } }],
+    ]);
+    const transcript = await runChatTurn({
+      providers: [provider],
+      messages: [{ role: 'user', text: 'cadê o peitoral do gato?' }],
+      system: '',
+      tools: [search],
+      optimizeContext: true,
+      confirm: vi.fn(),
+      onEvent: vi.fn(),
+    });
+    expect(provider.requests[1]?.forceTools).toBe(true);
+    expect(provider.requests[2]?.forceTools).toBeUndefined();
+    expect(search.execute).toHaveBeenCalledOnce();
+    expect(transcript.at(-1)).toMatchObject({ text: 'Na CX-001.' });
+  });
 });

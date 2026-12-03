@@ -293,6 +293,7 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
       (justEnabledDomain && declarations.length > 0);
     justEnabledDomain = false;
     const failures: ChatProviderFailure[] = [];
+    let retriedUnforced = false;
     while (!reply) {
       signal?.throwIfAborted();
       const provider = providers[providerIndex];
@@ -319,6 +320,18 @@ export async function runChatTurn(options: ChatTurnOptions): Promise<ChatMessage
         // Setup/consent failures before any tool work keep the actionable original error.
         if (round === 0 && !(error instanceof DOMException && error.name === 'TimeoutError'))
           throw new ChatProvidersError(failures);
+        // A provider can reject a forced tool call (e.g. right after loading a domain). Ask once
+        // more letting the model choose, instead of ending the turn before the actual search.
+        if (needsToolCall && !retriedUnforced && !exploration.aborted) {
+          console.warn('assistant: forced tool call failed, retrying unforced', error);
+          retriedUnforced = true;
+          needsToolCall = false;
+          continue;
+        }
+        console.warn(
+          'assistant: provider failed mid-turn, answering with gathered evidence',
+          error,
+        );
         return finish();
       }
     }
